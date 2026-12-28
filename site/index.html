@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>声岛 SoundIsle · 小队语音</title>
 <link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css?v=20261229-audio-fix1">
-<script defer src="servers.js"></script><script defer src="performance.js"></script><script defer src="app.js?v=20261229-audio-fix2"></script></head><body>
+<script defer src="servers.js"></script><script defer src="performance.js"></script><script defer src="app.js?v=20261229-audio-fix3"></script></head><body>
 <header><div class="bar"><div class="brand"><img src="logo.svg" alt="">声岛 <span>SoundIsle</span></div>
 <div class="spacer"></div><small class="network"><i id="status"></i><span id="network">正在连接</span></small>
 <button id="serversOpen" hidden>服务器管理</button>
@@ -27,7 +27,7 @@
 <div id="monitorLine" hidden>
 <div class="row"><label class="line"><b data-icon="head"></b>直通耳返<input type="checkbox" id="listen"></label><button id="playback" type="button">录 3 秒回放</button><button id="tune" class="plain">通话设置</button></div>
 <div id="monitorControl" hidden>
-<label for="monitorVolume" class="row">耳返音量<input id="monitorVolume" type="range" min="0" max="160" value="70" step="5"><output id="monitorPercent">70%</output></label>
+<label for="monitorVolume" class="row">耳返音量<input id="monitorVolume" type="range" min="0" max="200" value="100" step="5"><output id="monitorPercent">100%</output></label>
 <div class="row"><progress id="monitorBar" max="1" value="0" aria-label="耳返输出电平"></progress><span id="monitorValue"></span></div>
 </div>
 <small>请戴好耳机。试听不受通话阈值影响，录音仅在本机临时回放。</small>
@@ -58,8 +58,8 @@
 
 <section class="adjust">
 <div class="row"><strong>麦克风调节</strong><span class="spacer"></span><button type="button" id="defaults" class="plain">恢复默认</button></div>
-<label for="volume">输入音量 <output id="volValue">100%</output></label>
-<input type="range" min="0" max="200" id="volume" step="1" value="100">
+<label for="volume">输入音量 <output id="volValue">200%</output></label>
+<input type="range" min="0" max="400" id="volume" step="1" value="200">
 <label for="sensitivity">说话阈值 <output id="gateValue">-48 dB</output></label>
 <input type="range" min="-65" max="-20" step="1" id="sensitivity" value="-48">
 <div id="settingsMeter"></div>

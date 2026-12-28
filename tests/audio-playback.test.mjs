@@ -44,12 +44,31 @@ test('an unavailable saved speaker falls back to the default output', () => {
 test('starting the local microphone keeps remote shared audio alive', () => {
   assert.match(app, /function resumeRemotePlayback\(\)/);
   assert.match(app, /a\.onpause=\(\)=>\{if\(!a\.isConnected\|\|!a\.srcObject\|\|a\.muted\)return;/);
-  assert.match(app, /if\(k==='mic'&&t\)\{resumeRemotePlayback\(\);setTimeout\(\(\)=>\{if\(room\)resumeRemotePlayback\(\)\},350\)\}/);
+  assert.match(app, /if\(k==='mic'&&t\)\{resumeRemotePlayback\(\);for\(const delay of \[350,1200\]\)setTimeout\(\(\)=>\{if\(room\)resumeRemotePlayback\(\)\},delay\)\}/);
   assert.match(app, /for\(const p of peers\.values\(\)\)if\(p!==self\)for\(const a of Object\.values\(p\.audios\|\|\{\}\)\)/);
 });
 
+test('input, shared, monitor and member volume controls default to their midpoint', () => {
+  assert.match(html, /type="range" min="0" max="400" id="volume" step="1" value="200"/);
+  assert.match(html, /id="monitorVolume" type="range" min="0" max="200" value="100"/);
+  assert.match(app, /localStorage\.getItem\('siVolumeV2'\)/);
+  assert.match(app, /Number\.isFinite\(savedInputVolume\)\?Math\.max\(0,Math\.min\(400,savedInputVolume\)\):200/);
+  assert.match(app, /soundRange\.min=0;soundRange\.max=200;soundRange\.step=1;soundRange\.value=Math\.round\(initialSoundLevel\*100\)/);
+  assert.match(app, /const initialSoundLevel=Number\.isFinite\(savedSoundLevel\)\?Math\.max\(0,Math\.min\(200,savedSoundLevel\)\)\/100:1/);
+  assert.match(app, /range\.min=0;range\.max=200;range\.value=p\.level\*100/);
+});
+
+test('receiver can amplify above unity while midpoint remains on the direct path', () => {
+  assert.match(app, /function setAudioGain\(a,value\)/);
+  assert.match(app, /if\(!state&&wanted<=1\)\{a\.volume=wanted;return\}/);
+  assert.match(app, /createMediaElementSource\(a\),gain=outputCtx\.createGain\(\),limiter=outputCtx\.createDynamicsCompressor\(\)/);
+  assert.match(app, /state\.gain\.gain\.setTargetAtTime\(wanted,now,\.015\)/);
+  assert.match(app, /setAudioGain\(a,k==='sound'\?p\.share\.soundLevel:p\.level\)/);
+  assert.match(app, /setAudioGain\(p\.audios\.mic,p\.level\)/);
+});
+
 test('cache-busted assets and prominent unlock styling are shipped', () => {
-  assert.match(html, /app\.js\?v=20261229-audio-fix2/);
+  assert.match(html, /app\.js\?v=20261229-audio-fix3/);
   assert.match(html, /style\.css\?v=20261229-audio-fix1/);
   assert.match(css, /#unlock\{background:var\(--lime\)/);
   assert.match(css, /@keyframes unlock-pulse/);
