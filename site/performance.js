@@ -31,12 +31,13 @@ async function publication(t,waiting){
 }
 function countViewers(m){
  const t=tracks.screen;if(!t)return;
- t.viewers=m.viewers;
+ const previous=t.viewers;t.viewers=m.viewers;
  if(m.viewers>0||!$('pauseUnused').checked){t.idleSince=null;publication(t,false)}
  else{
   t.idleSince??=performance.now();
   if(performance.now()-t.idleSince>=2500)publication(t,true)
  }
+ if(previous>0&&m.viewers>0&&previous!==m.viewers&&!t.tuning)limit('screen')
 }
 const voiceMeters=new Map();
 let voiceTimer;
@@ -65,7 +66,7 @@ function speechMeter(p,t){
 }
 function syncPreset(){
  for(const b of document.querySelectorAll('#presets button')){
-  b.setAttribute('aria-pressed',String(b.dataset.q===$('quality').value&&$('previewLocal').checked===(b.dataset.q==='ultra')))
+  b.setAttribute('aria-pressed',String(b.dataset.q===$('quality').value&&(b.dataset.scene||'motion')===$('shareScene').value))
  }
 }
 function performanceSettings(){
@@ -81,9 +82,9 @@ function performanceSettings(){
  for(const b of document.querySelectorAll('#presets button')){
   b.onclick=()=>{
    if($('quality').disabled)return;
-   $('previewLocal').checked=b.dataset.q==='ultra';$('previewLocal').onchange();
-   $('pauseUnused').checked=true;$('pauseUnused').onchange();
-   $('quality').value=b.dataset.q;$('quality').onchange()
+   $('quality').value=b.dataset.q;
+   $('shareScene').value=b.dataset.scene||'motion';
+   applyShareSettings()
   }
  }
  const codecs=$('codecMode');

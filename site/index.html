@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>声岛 SoundIsle · 小队语音</title>
 <link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css?v=20261229-audio-fix1">
-<script defer src="servers.js"></script><script defer src="performance.js"></script><script defer src="app.js?v=20261229-audio-fix3"></script></head><body>
+<script defer src="servers.js"></script><script defer src="performance.js?v=20261229-share-quality1"></script><script defer src="app.js?v=20261229-share-quality1"></script></head><body>
 <header><div class="bar"><div class="brand"><img src="logo.svg" alt="">声岛 <span>SoundIsle</span></div>
 <div class="spacer"></div><small class="network"><i id="status"></i><span id="network">正在连接</span></small>
 <button id="serversOpen" hidden>服务器管理</button>
@@ -69,17 +69,18 @@
 <label class="line">智能降噪<input type="checkbox" id="noise" checked></label>
 <div id="shareOptions"><strong>屏幕共享 · 性能设置</strong>
 <div id="presets">
-<button type="button" data-q="fast">性能<small>720p · 60 帧</small></button>
-<button type="button" data-q="full">均衡<small>1080p · 60 帧</small></button>
-<button type="button" data-q="ultra">高清<small>1080p · 90 帧</small></button>
+<button type="button" data-q="fast" data-scene="motion">游戏<small>720p · 60 帧</small></button>
+<button type="button" data-q="full" data-scene="motion">高清游戏<small>1080p · 60 帧</small></button>
+<button type="button" data-q="1080" data-scene="text">文字 / 文档<small>1080p · 30 帧</small></button>
 </div>
+<label>共享场景<select id="shareScene"><option value="motion">游戏 / 视频 · 流畅优先</option><option value="text">文字 / 文档 · 清晰优先</option></select></label>
+<label>分辨率与帧率<select id="quality"><option value="540">省流 · 540p / 15 帧</option><option value="720">标准 · 720p / 30 帧</option><option value="1080">清晰 · 1080p / 30 帧</option><option value="fast">流畅 · 720p / 60 帧</option><option value="full">高清 · 1080p / 60 帧</option><option value="quick">实验 · 720p / 90 帧</option><option value="ultra">实验 · 1080p / 90 帧</option></select></label>
+<p id="shareHint">文字 / 文档优先清晰度，游戏 / 视频优先流畅度。共享声音需在浏览器的分享窗口中勾选。</p>
 <label class="line">显示自己的共享预览<input id="previewLocal" type="checkbox"></label>
 <label class="line">无人观看时暂停发送<input id="pauseUnused" type="checkbox" checked></label>
 <p>暂停时仍保留屏幕采集权限。有人观看会自动恢复，点「停止共享」可完全结束采集。</p>
 <label>编码偏好<select id="codecMode"><option value="auto">自动 · 优先低功耗</option><option value="h264">优先 H.264</option><option value="vp8">兼容 · VP8</option></select></label>
-<p id="codecNote">下次进入小队时生效。硬件加速取决于浏览器和显卡。</p>
-<label>屏幕共享画质<select id="quality"><option value="720">流畅 · 720p / 30 帧</option><option value="full">游戏 · 1080p / 60 帧</option><option value="ultra">实验 · 1080p / 90 帧</option><option value="quick">实验 · 720p / 90 帧</option><option value="fast">高帧率 · 720p / 60 帧</option><option value="1080">高清 · 1080p / 30 帧</option><option value="540">省流 · 540p / 15 帧</option></select></label>
-<p>共享中可调整目标帧率。60 / 90 帧优先保证流畅度，实际画质和帧率受采集、编码与网络影响。共享声音需在浏览器的分享窗口中勾选。</p></div></section>
+<p id="codecNote">下次进入小队时生效。高帧率共享优先 H.264；是否启用硬件编码由浏览器和显卡决定。</p></div></section>
 <section id="invitation" hidden><label>房间码<div class="row"><input id="roomCode" readonly><button id="copyCode" type="button" data-icon="copy">复制</button></div></label>
 <label id="addresses" hidden>主机地址<select id="host"></select></label>
 <label>邀请链接<div class="row"><input id="link" readonly><button type="button" id="copyLink" data-icon="copy">复制</button></div></label>

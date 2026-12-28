@@ -1,0 +1,131 @@
+// Regression checks for scene-based screen-share quality controls.
+// Run with: node --test tests/screen-share.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+const perf = readFileSync(new URL('../site/performance.js', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+
+const budgetSource = app.slice(
+  app.indexOf('const SHARE_EGRESS_BUDGET='),
+  app.indexOf('async function tuneCapture('),
+);
+const { screenBitrate, SHARE_EGRESS_BUDGET } = new Function(
+  `${budgetSource}; return { screenBitrate, SHARE_EGRESS_BUDGET };`,
+)();
+
+test('screen-share budgets match the tested clarity and high-frame-rate profiles', () => {
+  for (const profile of [
+    '540:{h:540,f:15,b:800000}',
+    '720:{h:720,f:30,b:2500000}',
+    '1080:{h:1080,f:30,b:4000000}',
+    'fast:{h:720,f:60,b:4500000}',
+    'full:{h:1080,f:60,b:7000000}',
+    'quick:{h:720,f:90,b:6000000}',
+    'ultra:{h:1080,f:90,b:10000000}',
+  ]) {
+    assert.ok(app.includes(profile), profile);
+  }
+});
+
+test('per-viewer bitrate stays inside the fan-out budget while preserving captured scaling caps', () => {
+  assert.equal(SHARE_EGRESS_BUDGET, 150000000);
+  const ultra = { b: 10000000 };
+  const full = { b: 7000000 };
+  const fast = { b: 4500000 };
+  assert.equal(screenBitrate(ultra, 0, 1), 10000000);
+  assert.equal(screenBitrate(ultra, 0, 15), 10000000);
+  assert.equal(screenBitrate(ultra, 0, 20), 7500000);
+  assert.equal(screenBitrate(ultra, 0, 30), 5000000);
+  assert.equal(screenBitrate(full, 0, 30), 5000000);
+  assert.equal(screenBitrate(fast, 0, 30), 4500000);
+  assert.equal(screenBitrate(ultra, 720, 20), 3500000);
+  assert.equal(screenBitrate(ultra, 540, 20), 2000000);
+  assert.equal(screenBitrate(ultra, undefined, 1), 10000000);
+});
+
+test('content hint and degradation preference follow the scene, not the frame rate', () => {
+  assert.ok(app.includes("track.contentHint=scene==='text'?'detail':'motion';"));
+  assert.doesNotMatch(app, /track\.contentHint=f>=60/);
+  assert.ok(app.includes("const {h,f}=profiles[quality],w=Math.round(h*16/9),scene=shareSceneKey($('shareScene').value);"));
+  assert.ok(app.includes('track.profile=quality;track.scene=scene;track.tuning=false;'));
+  assert.ok(
+    app.includes(
+      "if(k==='screen')p.degradationPreference=scene==='text'?'maintain-resolution':track?.balance?'balanced':'maintain-framerate';",
+    ),
+  );
+  assert.ok(
+    app.includes(
+      "if(!target||target.f<60||track.scene==='text'||track.tuning||track!==tracks.screen||track.waiting)return;",
+    ),
+  );
+});
+
+test('the UI exposes recommended game, HD game and text presets plus an independent scene select', () => {
+  assert.ok(html.includes('data-q="fast" data-scene="motion">游戏'));
+  assert.ok(html.includes('data-q="full" data-scene="motion">高清游戏'));
+  assert.ok(html.includes('data-q="1080" data-scene="text">文字 / 文档'));
+  assert.ok(html.includes('<select id="shareScene">'));
+  assert.ok(html.includes('value="motion">游戏 / 视频 · 流畅优先'));
+  assert.ok(html.includes('value="text">文字 / 文档 · 清晰优先'));
+  assert.ok(html.includes('<select id="quality">'));
+  for (const option of [
+    'value="540">省流 · 540p / 15 帧',
+    'value="720">标准 · 720p / 30 帧',
+    'value="1080">清晰 · 1080p / 30 帧',
+    'value="fast">流畅 · 720p / 60 帧',
+    'value="full">高清 · 1080p / 60 帧',
+    'value="quick">实验 · 720p / 90 帧',
+    'value="ultra">实验 · 1080p / 90 帧',
+  ]) {
+    assert.ok(html.includes(option), option);
+  }
+  assert.ok(html.includes('<p id="shareHint">'));
+  assert.doesNotMatch(html, /data-q="ultra"/);
+});
+
+test('90 fps is marked experimental and the guide explains scene, bandwidth and fan-out tradeoffs', () => {
+  for (const text of [
+    '文字 / 文档优先清晰度：网络紧张时先降帧率、保分辨率。',
+    '游戏 / 视频优先流畅度：网络紧张时优先保帧率。',
+    '90 帧为实验档，需要 90Hz 以上显示器、硬件编码和稳定上行。',
+    '多人观看时会按人数限制单路码率。',
+    '共享声音需在浏览器的分享窗口中勾选。',
+  ]) {
+    assert.ok(app.includes(text), text);
+  }
+});
+
+test('preset buttons update both settings and keep pressed state in sync', () => {
+  assert.ok(perf.includes("b.setAttribute('aria-pressed',String(b.dataset.q===$('quality').value&&(b.dataset.scene||'motion')===$('shareScene').value))"));
+  assert.ok(perf.includes("$('quality').value=b.dataset.q;"));
+  assert.ok(perf.includes("$('shareScene').value=b.dataset.scene||'motion';"));
+  assert.ok(perf.includes('applyShareSettings()'));
+  assert.doesNotMatch(perf, /previewLocal'\)\.checked=b\.dataset/);
+});
+
+test('scene and quality changes are saved, and old saved qualities keep their former hint polarity', () => {
+  assert.ok(app.includes("const initialQuality=Object.hasOwn(profiles,localStorage.quality)?localStorage.quality:'fast';"));
+  assert.ok(app.includes("const savedScene=localStorage.siShareScene;"));
+  assert.ok(app.includes("$('shareScene').value=savedScene==='text'||savedScene==='motion'?savedScene:(profiles[initialQuality].f>=60?'motion':'text');"));
+  assert.ok(app.includes("localStorage.quality=$('quality').value;localStorage.siShareScene=$('shareScene').value;"));
+  assert.ok(app.includes("$('quality').onchange=applyShareSettings;"));
+  assert.ok(app.includes("$('shareScene').onchange=applyShareSettings;"));
+});
+
+test('viewer-count changes refresh the sender limit and diagnostics explain restrictions', () => {
+  assert.ok(perf.includes('const previous=t.viewers;t.viewers=m.viewers;'));
+  assert.ok(perf.includes("if(previous>0&&m.viewers>0&&previous!==m.viewers&&!t.tuning)limit('screen')"));
+  assert.ok(app.includes("cpu:'本机编码受限，可降低帧率/分辨率'"));
+  assert.ok(app.includes("bandwidth:'带宽受限，已自动取舍'"));
+  assert.ok(app.includes("fanoutCapped?'多人观看限码率':'',"));
+  assert.ok(app.includes("'当前场景：'+sceneName(track.scene)"));
+  assert.ok(app.includes("track.scaled?'自动降分辨率':''"));
+});
+
+test('the updated share logic is cache-busted for existing browsers', () => {
+  assert.ok(html.includes('app.js?v=20261229-share-quality1'));
+  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality1"></script>'));
+});

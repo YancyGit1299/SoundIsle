@@ -494,7 +494,7 @@ function checkViewer(p,s,prev,fps){
 }
 function checkSender(track,s,captured,sent){
  const target=profiles[track.profile];
- if(!target||target.f<60||track.tuning||track!==tracks.screen||track.waiting)return;
+ if(!target||target.f<60||track.scene==='text'||track.tuning||track!==tracks.screen||track.waiting)return;
  if(!track.balance&&s.frameHeight&&s.frameHeight<Math.min(target.h*.65,600)&&s.qualityLimitationReason==='bandwidth'){
   track.balance=true;track.scaled=0;track.slow=0;limit('screen');return
  }
@@ -540,16 +540,17 @@ async function frameInfo(){
  if(out){
   const target=profiles[track.profile]?.f;
   const cap=track.getSettings().frameRate;
-  const issue={cpu:'本机编码受限',bandwidth:'带宽受限',other:'其他限制'}[s.qualityLimitationReason];
+  const issue={cpu:'本机编码受限，可降低帧率/分辨率',bandwidth:'带宽受限，已自动取舍',other:'其他编码限制'}[s.qualityLimitationReason];
   const captured=rate(src,'frames'),sent=rate(s,'framesEncoded');
   checkSender(track,s,captured,sent);
-  const note=[cap&&cap+1<target?'采集设置 '+Math.round(cap):'',issue,track.balance?'清晰度保护':'',track.scaled?'流畅优先':''].filter(Boolean).join(' · ');
+  const fanoutCapped=!!track.viewers&&Math.floor(SHARE_EGRESS_BUDGET/Math.max(1,track.viewers))<profiles[track.profile].b;
+  const note=[cap&&cap+1<target?'采集设置 '+Math.round(cap):'',issue,fanoutCapped?'多人观看限码率':'',track.balance?'清晰度保护':'',track.scaled?'自动降分辨率':''].filter(Boolean).join(' · ');
   label.textContent=size+'目标 '+target+' · 采集 '+captured+' · 发送 '+sent+' fps'+(note?' · '+note:'');
   label.title='采集和发送为浏览器统计值。画面静止时帧率可能下降。';
   const codec=stats.get(s.codecId)?.mimeType?.split('/')[1]||'协商中';
   const efficient=s.powerEfficientEncoder===true?' · 低功耗编码':'';
   $('shareStats').textContent=codec+efficient+' · '+label.textContent;
-  $('shareStats').title=s.encoderImplementation||'浏览器未报告编码器型号';
+  $('shareStats').title=[s.encoderImplementation||'浏览器未报告编码器型号','当前场景：'+sceneName(track.scene),'实际帧率和清晰度还受采集源、网络与观看人数影响'].join('；');
  }else{
   const fps=rate(s,'framesDecoded');
   checkViewer(p,s,prev,fps);
@@ -652,32 +653,42 @@ window.onkeydown=e=>{if(e.code==='ControlRight'&&!hello.globalKey)key(true)};
 window.onkeyup=e=>{if(e.code==='ControlRight'&&!hello.globalKey)key(false)};
 window.onblur=()=>{if(!hello.globalKey)key(false)};
 const profiles={
- 540:{h:540,f:15,b:700000},720:{h:720,f:30,b:1500000},1080:{h:1080,f:30,b:3000000},
- fast:{h:720,f:60,b:2800000},full:{h:1080,f:60,b:4500000},
- quick:{h:720,f:90,b:4000000},ultra:{h:1080,f:90,b:7000000}
+ 540:{h:540,f:15,b:800000},720:{h:720,f:30,b:2500000},1080:{h:1080,f:30,b:4000000},
+ fast:{h:720,f:60,b:4500000},full:{h:1080,f:60,b:7000000},
+ quick:{h:720,f:90,b:6000000},ultra:{h:1080,f:90,b:10000000}
 };
+// The SFU relays one source to every viewer without transcoding. Reserve about a
+// quarter of the 200 Mbps server uplink for audio, retransmissions and bursts,
+// then spread the rest across the viewers of this share.
+const SHARE_EGRESS_BUDGET=150000000;
+function shareSceneKey(value){return value==='text'?'text':'motion'}
+function sceneName(value){return value==='text'?'文字优先':'流畅优先'}
+function screenBitrate(profile,scaled,viewers=1){
+ let bitrate=profile.b;
+ if(scaled)bitrate=Math.min(bitrate,scaled===720?3500000:2000000);
+ return Math.min(bitrate,Math.floor(SHARE_EGRESS_BUDGET/Math.max(1,viewers)));
+}
 async function tuneCapture(track,quality){
  track.tuning=true;track.balance=false;track.scaled=0;track.slow=0;track.good=0;track.retryScaleAfter=0;
- const {h,f}=profiles[quality],w=Math.round(h*16/9);
+ const {h,f}=profiles[quality],w=Math.round(h*16/9),scene=shareSceneKey($('shareScene').value);
  const constraints={height:{ideal:h,max:h},width:{ideal:w,max:w},frameRate:{ideal:f,max:f}};
- track.contentHint=f>=60?'motion':'detail';
+ track.contentHint=scene==='text'?'detail':'motion';
  try{await track.applyConstraints(constraints)}
  catch{toast('当前采集源未接受画质设置，请停止后重新共享。')}
- track.profile=quality;track.tuning=false;
+ track.profile=quality;track.scene=scene;track.tuning=false;
 }
 async function limit(k){
  let s=senders[k];if(!s)return;let p=s.getParameters();
  if(!p.encodings?.length)return;
- const profile=profiles[tracks.screen?.profile||$('quality').value];
- const scaled=tracks.screen?.scaled;
- const ratio=scaled?Math.max(1,(tracks.screen.getSettings().height||profile.h)/scaled):1;
- p.encodings[0].maxBitrate=({mic:32000,sound:64000,screen:profile.b})[k];
+ const track=tracks.screen,profile=profiles[track?.profile||$('quality').value];
+ const scaled=track?.scaled,scene=track?.scene||shareSceneKey($('shareScene').value);
+ const ratio=scaled?Math.max(1,(track.getSettings().height||profile.h)/scaled):1;
+ p.encodings[0].maxBitrate=({mic:32000,sound:64000,screen:screenBitrate(profile,scaled,track?.viewers||1)})[k];
  if(k==='screen'){
   p.encodings[0].maxFramerate=profile.f;
   p.encodings[0].scaleResolutionDownBy=ratio;
-  if(scaled)p.encodings[0].maxBitrate=Math.min(profile.b,scaled===720?3500000:2000000)
  }
- if(k==='screen')p.degradationPreference=tracks.screen?.balance?'balanced':profile.f>=60?'maintain-framerate':'maintain-resolution';
+ if(k==='screen')p.degradationPreference=scene==='text'?'maintain-resolution':track?.balance?'balanced':'maintain-framerate';
  try{await s.setParameters(p)}catch{
   if(k!=='screen'||s!==senders.screen)return;
   try{
@@ -721,15 +732,28 @@ async function begin(){
  }
  try{await pc.setLocalDescription(await pc.createOffer());if(g===gen)send('offer',{gen,sdp:pc.localDescription})}catch{if(g===gen)recover()}
 }
-$('quality').value=Object.hasOwn(profiles,localStorage.quality)?localStorage.quality:'fast';
-$('quality').onchange=async()=>{
- syncPreset();checkAcceleration();
- const q=localStorage.quality=$('quality').value,t=tracks.screen;
- if(!t)return;
- $('quality').disabled=true;
- try{await tuneCapture(t,q);if(tracks.screen===t)await limit('screen')}
- finally{$('quality').disabled=false}
-};
+const initialQuality=Object.hasOwn(profiles,localStorage.quality)?localStorage.quality:'fast';
+$('quality').value=initialQuality;
+const savedScene=localStorage.siShareScene;
+$('shareScene').value=savedScene==='text'||savedScene==='motion'?savedScene:(profiles[initialQuality].f>=60?'motion':'text');
+localStorage.siShareScene=$('shareScene').value;
+function updateShareGuide(){
+ const profile=profiles[$('quality').value],scene=$('shareScene').value;
+ let text=scene==='text'?'文字 / 文档优先清晰度：网络紧张时先降帧率、保分辨率。':'游戏 / 视频优先流畅度：网络紧张时优先保帧率。';
+ if(profile.f>=90)text+=' 90 帧为实验档，需要 90Hz 以上显示器、硬件编码和稳定上行。';
+ $('shareHint').textContent=text+' 多人观看时会按人数限制单路码率。共享声音需在浏览器的分享窗口中勾选。';
+}
+async function applyShareSettings(){
+ syncPreset();checkAcceleration();updateShareGuide();
+ localStorage.quality=$('quality').value;localStorage.siShareScene=$('shareScene').value;
+ const t=tracks.screen;if(!t)return;
+ $('quality').disabled=$('shareScene').disabled=true;
+ try{await tuneCapture(t,$('quality').value);if(tracks.screen===t)await limit('screen')}
+ finally{$('quality').disabled=$('shareScene').disabled=false}
+}
+$('quality').onchange=applyShareSettings;
+$('shareScene').onchange=applyShareSettings;
+updateShareGuide();
 $('channel').onchange=()=>switchSquad(+$('channel').value);
 function switchSquad(ch){
  if(!room||!room.names[ch])return;
