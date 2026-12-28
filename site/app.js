@@ -368,7 +368,7 @@ function attach(p,k,t){
  let v=p.share.video;v.srcObject=t&&(p!==self||showPreview())?new MediaStream([t]):null;
  }else if(p!==self){
  let a=p.audios[k];if(a){a.pause();a.srcObject=null;a.remove();delete p.audios[k]}clearAudioRoute(p,k);
- if(t){a=el('audio');const route={stream:new MediaStream([t]),nodes:[],dest:null};p.audioRoutes[k]=route;a.autoplay=true;a.playsInline=true;a.srcObject=route.stream;a.volume=k==='sound'?p.share.soundLevel:p.level;a.muted=deaf||(k==='sound'&&p.share.soundMuted);$('audios').append(a);p.audios[k]=a;
+ if(t){a=el('audio');const route={stream:new MediaStream([t]),nodes:[],dest:null};p.audioRoutes[k]=route;a.autoplay=true;a.playsInline=true;a.srcObject=route.stream;a.volume=k==='sound'?p.share.soundLevel:p.level;a.muted=deaf||(k==='sound'&&p.share.soundMuted);a.onpause=()=>{if(!a.isConnected||!a.srcObject||a.muted)return;setTimeout(()=>{if(a.isConnected&&a.srcObject&&a.paused&&!a.muted)playRemoteAudio(a)},250)};$('audios').append(a);p.audios[k]=a;
   applyAudioSink(a);playRemoteAudio(a)}
  }
  updateShareAudio(p);paint(p)
@@ -409,6 +409,9 @@ async function playRemoteAudio(a){
   if(e.name!=='AbortError')console.warn('远端语音播放失败',e);
   return false
  }
+}
+function resumeRemotePlayback(){
+ for(const p of peers.values())if(p!==self)for(const a of Object.values(p.audios||{}))if(a.isConnected&&a.srcObject&&!a.muted)playRemoteAudio(a)
 }
 $('unlock').onclick=unlockAudio;
 function removePerson(p){if(!p)return;for(const tr of Object.values(p.tracks))if(tr)tr.onended=null;p.main.box.remove();p.share.box.remove();p.stopMeter?.();for(const k of Object.keys(p.audios)){clearAudioRoute(p,k);let a=p.audios[k];a.pause();a.srcObject=null;a.remove()}peers.delete(p.id)}
@@ -578,6 +581,7 @@ async function replace(k,t){
  if(t){t.onended=()=>{if(tracks[k]===t){replace(k,null);if(k!=='screen')toast('设备采集已停止，请检查设备后重新开启。')}};if(k==='mic')t.enabled=$('mode').value!=='hold'||held}
  if(k==='screen'&&!t&&tracks.sound)replace('sound',null);
  attach(self,k,t);state();
+ if(k==='mic'&&t){resumeRemotePlayback();setTimeout(()=>{if(room)resumeRemotePlayback()},350)}
  try{await senders[k]?.replaceTrack(publishingTrack(k))}catch{if(room)recover()}
 }
 async function toggle(k,force=false){

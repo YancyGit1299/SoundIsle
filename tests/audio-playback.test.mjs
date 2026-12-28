@@ -41,8 +41,15 @@ test('an unavailable saved speaker falls back to the default output', () => {
   assert.match(app, /setSinkId\(''\)/);
 });
 
+test('starting the local microphone keeps remote shared audio alive', () => {
+  assert.match(app, /function resumeRemotePlayback\(\)/);
+  assert.match(app, /a\.onpause=\(\)=>\{if\(!a\.isConnected\|\|!a\.srcObject\|\|a\.muted\)return;/);
+  assert.match(app, /if\(k==='mic'&&t\)\{resumeRemotePlayback\(\);setTimeout\(\(\)=>\{if\(room\)resumeRemotePlayback\(\)\},350\)\}/);
+  assert.match(app, /for\(const p of peers\.values\(\)\)if\(p!==self\)for\(const a of Object\.values\(p\.audios\|\|\{\}\)\)/);
+});
+
 test('cache-busted assets and prominent unlock styling are shipped', () => {
-  assert.match(html, /app\.js\?v=20261229-audio-fix1/);
+  assert.match(html, /app\.js\?v=20261229-audio-fix2/);
   assert.match(html, /style\.css\?v=20261229-audio-fix1/);
   assert.match(css, /#unlock\{background:var\(--lime\)/);
   assert.match(css, /@keyframes unlock-pulse/);
