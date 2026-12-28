@@ -71,6 +71,10 @@
 
 部署前备份位于 `/root/wwryuyin.online.before-share-quality-20261229-023238`。只更新 `app.js`、`performance.js`、`index.html`，`style.css` 未变；Nginx、音岛后端和监控保持 active，没有重启。
 
+## 品牌统一
+
+页面标题与页头中文品牌由“声岛”统一为“音岛”，英文 `SoundIsle` 保留。仅更新 `index.html`，部署前备份位于 `/root/wwryuyin.online.before-brand-rename-20261229-023418`；Nginx、音岛后端和监控保持 active，没有重启。
+
 ## 验证结果
 
 自动化回归（`node --test tests/audio-playback.test.mjs tests/screen-share.test.mjs`）：17/17 通过；`node --check site/app.js`、`node --check site/performance.js` 通过。
@@ -102,7 +106,7 @@
 - `https://wwryuyin.online/` 返回 200，HTML 已引用带新版本参数的 `app.js` 与 `performance.js`，正文与本地测试版本逐字节一致。
 - 线上 `app.js` SHA-256：`2a8be02774169475adea4868f093382712184caead6e19ee9640981a8b402ac9`。
 - 线上 `performance.js` SHA-256：`9740b684943e1f441af7c57a87fe8955efacb193c414b376c5565a53af23e835`。
-- 线上 `index.html` SHA-256：`e5cc88cfadf7fe1f271cc1eb5426a0974c93b934c00a315e28ccb2030d55139b`。
+- 线上 `index.html` SHA-256：`3a2f764bb118e9d43aa2f3b29cacbdfef84168d6a493938f1e27d27477f159cf`。
 - 线上 `style.css` SHA-256：`e28c7d473c8bf3861ccc4927bd13ae9eafef50a03b3a67428f6c90bd29a786dc`。
 - `nginx`、`soundisle-pc.service`、`soundisle-pc-health.timer` 均保持 active。
 
@@ -126,5 +130,6 @@
 3. 共享音频共存提交：`fix: keep remote audio playing while local microphone starts`。
 4. 音量与共存增强提交：`fix: expand audio gain ranges and reinforce playback coexistence`。
 5. 屏幕共享优化提交：`feat: add content-aware screen sharing presets and fanout guard`。
+6. 品牌统一提交：`chore: rename brand to 音岛 SoundIsle`。
 
 当前工作区未配置任何远端仓库，因此提交保存在本地 Git；配置远端后可直接推送 `main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。
