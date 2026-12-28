@@ -57,8 +57,6 @@ const processors=new Map();
 let moduleReady,monitorPlayer,monitoring=0;
 const tuning={volume:Number(localStorage.getItem('siVolume')??100),threshold:Number(localStorage.getItem('siGate')??-48)};
 $('noise').checked=$('homeNoise').checked=localStorage.siNoise!=='0';
-$('voiceEnhance').checked=localStorage.voiceEnhance!=='0';
-$('voiceEnhance').onchange=()=>{localStorage.voiceEnhance=$('voiceEnhance').checked?'1':'0';for(const p of peers.values())if(p!==self&&p.tracks.mic)attach(p,'mic',p.tracks.mic)};
 function readout({db=-90,open=false}={}){
  if(document.hidden||(room&&!$('modal').open))return;
  const n=Math.max(0,Math.min(30,Math.round((db+65)/2)));
@@ -360,17 +358,6 @@ function updateShareAudio(p){
  if(b){b.hidden=p===self||!p.screen||!p.sound;b.replaceChildren(icon(p.share.soundMuted?'silent':'volume'),p.share.soundMuted?'开启共享声音':'关闭共享声音');b.title=p.share.soundMuted?'开启此共享画面的声音':'关闭此共享画面的声音'}
  if(r){r.hidden=p===self||!p.screen||!p.sound;r.value=Math.round(p.share.soundLevel*100)}
 }
-function enhancedVoiceStream(p,t){
- const raw=new MediaStream([t]);
- if(localStorage.voiceEnhance==='0')return {stream:raw,nodes:[],dest:null};
- try{
-  const ac=audio(),src=ac.createMediaStreamSource(raw),hp=ac.createBiquadFilter(),gain=ac.createGain(),clarity=ac.createBiquadFilter(),comp=ac.createDynamicsCompressor(),dest=ac.createMediaStreamDestination();
-  hp.type='highpass';hp.frequency.value=80;clarity.type='peaking';clarity.frequency.value=2400;clarity.Q.value=.8;clarity.gain.value=3;
-  gain.gain.value=1.15;comp.threshold.value=-25;comp.knee.value=16;comp.ratio.value=2.5;comp.attack.value=.003;comp.release.value=.18;
-  src.connect(hp).connect(gain).connect(clarity).connect(comp).connect(dest);ac.resume().catch(()=>{});
-  return {stream:dest.stream,nodes:[src,hp,gain,clarity,comp],dest};
- }catch{return {stream:raw,nodes:[],dest:null}}
-}
 function attach(p,k,t){
  if(!p)return;
  if(k==='mic'){p.stopMeter?.();p.stopMeter=null;
@@ -381,12 +368,49 @@ function attach(p,k,t){
  let v=p.share.video;v.srcObject=t&&(p!==self||showPreview())?new MediaStream([t]):null;
  }else if(p!==self){
  let a=p.audios[k];if(a){a.pause();a.srcObject=null;a.remove();delete p.audios[k]}clearAudioRoute(p,k);
- if(t){a=el('audio');let route=k==='mic'?enhancedVoiceStream(p,t):{stream:new MediaStream([t]),nodes:[],dest:null};p.audioRoutes[k]=route;a.srcObject=route.stream;a.volume=k==='sound'?p.share.soundLevel:p.level;a.muted=deaf||(k==='sound'&&p.share.soundMuted);$('audios').append(a);p.audios[k]=a;
- if(a.setSinkId)a.setSinkId($('outDevice').value).catch(()=>{});a.play().catch(e=>{if(route.dest&&e.name==='NotSupportedError'){clearAudioRoute(p,k);route={stream:new MediaStream([t]),nodes:[],dest:null};p.audioRoutes[k]=route;a.srcObject=route.stream;a.play().catch(x=>{if(x.name==='NotAllowedError')$('unlock').hidden=false})}else if(e.name==='NotAllowedError')$('unlock').hidden=false})}
+ if(t){a=el('audio');const route={stream:new MediaStream([t]),nodes:[],dest:null};p.audioRoutes[k]=route;a.autoplay=true;a.playsInline=true;a.srcObject=route.stream;a.volume=k==='sound'?p.share.soundLevel:p.level;a.muted=deaf||(k==='sound'&&p.share.soundMuted);$('audios').append(a);p.audios[k]=a;
+  applyAudioSink(a);playRemoteAudio(a)}
  }
  updateShareAudio(p);paint(p)
 }
-$('unlock').onclick=()=>{audio();document.querySelectorAll('audio').forEach(a=>a.play().catch(()=>{}));$('unlock').hidden=true};
+let unlockArmed=false;
+function armAudioUnlock(){
+ $('unlock').hidden=false;
+ if(unlockArmed)return;
+ unlockArmed=true;
+ toast('浏览器限制了自动播放，请点击“开启声音”。');
+ const retry=()=>{unlockAudio()};
+ document.addEventListener('pointerdown',retry,{capture:true,once:true});
+ document.addEventListener('keydown',retry,{capture:true,once:true});
+}
+function unlockAudio(){
+ audio();
+ const players=[...document.querySelectorAll('#audios audio')];
+ return Promise.allSettled(players.map(a=>a.play())).then(results=>{
+  const ok=results.every(r=>r.status==='fulfilled');
+  if(ok){$('unlock').hidden=true;unlockArmed=false}
+  return ok
+ });
+}
+function applyAudioSink(a){
+ const sink=$('outDevice').value;
+ if(!sink||typeof a.setSinkId!=='function')return;
+ a.setSinkId(sink).catch(()=>{
+  if($('outDevice').value!==sink)return;
+  $('outDevice').value='';
+  for(const other of document.querySelectorAll('#audios audio'))if(other.setSinkId)other.setSinkId('').catch(()=>{});
+  toast('所选扬声器不可用，已切回默认输出');
+ });
+}
+async function playRemoteAudio(a){
+ try{await a.play();return true}
+ catch(e){
+  if(e.name==='NotAllowedError'){armAudioUnlock();return false}
+  if(e.name!=='AbortError')console.warn('远端语音播放失败',e);
+  return false
+ }
+}
+$('unlock').onclick=unlockAudio;
 function removePerson(p){if(!p)return;for(const tr of Object.values(p.tracks))if(tr)tr.onended=null;p.main.box.remove();p.share.box.remove();p.stopMeter?.();for(const k of Object.keys(p.audios)){clearAudioRoute(p,k);let a=p.audios[k];a.pause();a.srcObject=null;a.remove()}peers.delete(p.id)}
 function paint(p){
  if(!room||!self||peers.get(p.id)!==p)return;
@@ -580,7 +604,7 @@ $('deaf').onclick=()=>{
  deaf=!deaf;
  $('audios').querySelectorAll('audio').forEach(a=>{
   a.muted=deaf;
-  if(!deaf)a.play().catch(()=>{$('unlock').hidden=false})
+  if(!deaf)playRemoteAudio(a)
  });
  if(deaf)$('unlock').hidden=true;
  state()
@@ -716,7 +740,7 @@ function leave(lost=false){
  if(!lost)send('leave');else retry=room.code;
  closeMedia();for(let t of Object.values(tracks))if(t)stopInput(t);
  tracks={};deaf=held=false;clearInterval(timer);for(let p of peers.values())removePerson(p);
- room=self=null;$('room').hidden=true;$('home').hidden=false;$('modal').close();$('unlock').hidden=true;
+ room=self=null;$('room').hidden=true;$('home').hidden=false;$('modal').close();$('unlock').hidden=true;unlockArmed=false;
  $('network').textContent=hello.pc?(hello.club?'小队服务器在线':'云端测试已连接'):hello.desktop?'本机就绪':'服务器在线';if(!lost){$('channel').value='0';history.replaceState(null,'','/')}
 }
 $('leave').onclick=()=>leave();

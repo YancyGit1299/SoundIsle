@@ -129,3 +129,9 @@ body:has(#room:not([hidden])) header{display:none}
 
 .tilebar .shareVolume{width:86px;height:26px;padding:0;background:#0e0e18ce;border:0;accent-color:var(--lime);cursor:pointer}
 
+
+/* Audio recovery prompt: only visible when the browser blocks autoplay. */
+#unlock{background:var(--lime);color:#15220d;border-color:transparent;font-weight:750;padding:14px 26px;box-shadow:0 8px 30px #0009,0 0 0 4px #b5fb6833;animation:unlock-pulse 1.6s ease-in-out infinite}
+#unlock:hover{filter:brightness(1.06);background-color:var(--lime)}
+@keyframes unlock-pulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}
+@media(prefers-reduced-motion:reduce){#unlock{animation:none}}

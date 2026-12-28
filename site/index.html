@@ -2,8 +2,8 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>声岛 SoundIsle · 小队语音</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
-<script defer src="servers.js"></script><script defer src="performance.js"></script><script defer src="app.js"></script></head><body>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css?v=20261229-audio-fix1">
+<script defer src="servers.js"></script><script defer src="performance.js"></script><script defer src="app.js?v=20261229-audio-fix1"></script></head><body>
 <header><div class="bar"><div class="brand"><img src="logo.svg" alt="">声岛 <span>SoundIsle</span></div>
 <div class="spacer"></div><small class="network"><i id="status"></i><span id="network">正在连接</span></small>
 <button id="serversOpen" hidden>服务器管理</button>
@@ -67,7 +67,6 @@
 <label>说话模式<select id="mode"><option value="open">自由说话</option><option value="hold">按住右 Ctrl 说话</option></select></label>
 <p id="modeTip"></p>
 <label class="line">智能降噪<input type="checkbox" id="noise" checked></label>
-<label class="line">人声增强<input type="checkbox" id="voiceEnhance" checked></label>
 <div id="shareOptions"><strong>屏幕共享 · 性能设置</strong>
 <div id="presets">
 <button type="button" data-q="fast">性能<small>720p · 60 帧</small></button>
@@ -102,6 +101,5 @@
 <p id="serverPrivacy">仅导入可信来源的文件。记录保存在本机 Windows 账户下，房主配置请勿转发。</p>
 <div role="alert" id="serverError" hidden></div>
 </dialog>
-<div id="toast" role="status" hidden></div><div id="audios"></div><button hidden id="unlock">点击恢复声音</button>
+<div id="toast" role="status" hidden></div><div id="audios"></div><button hidden id="unlock">开启声音</button>
 </body></html>
-
