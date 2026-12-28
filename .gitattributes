@@ -1,0 +1,2 @@
+# Keep deployed frontend bytes exact (the live files use CRLF in places).
+* -text

@@ -1,0 +1,9 @@
+# Local harness scratch files
+.ptc-repl-*
+
+# Local tooling and OS files
+node_modules/
+__pycache__/
+*.log
+Thumbs.db
+.DS_Store
