@@ -495,6 +495,18 @@ function checkViewer(p,s,prev,fps){
 function checkSender(track,s,captured,sent){
  const target=profiles[track.profile];
  if(!target||target.f<60||track.scene==='text'||track.tuning||track!==tracks.screen||track.waiting)return;
+ const numericCaptured=Number(captured);
+ const lowCapture=Number.isFinite(numericCaptured)&&numericCaptured>0&&numericCaptured<Math.max(20,target.f*.62);
+ track.captureSlow=lowCapture?(track.captureSlow||0)+1:0;
+ if(track.captureSlow>=4){
+  const next=target.h>=1080?(target.f>=90&&numericCaptured>=40?'full':'1080'):(target.f>=90&&numericCaptured>=40?'fast':'720');
+  if(next!==track.profile){
+   track.captureSlow=0;track.frameFallback=true;$('quality').value=next;
+   applyShareSettings({persist:false});
+   toast('采集帧率持续偏低，已自动降到 '+profiles[next].f+' 帧保持稳定。');
+   return
+  }
+ }
  if(!track.balance&&s.frameHeight&&s.frameHeight<Math.min(target.h*.65,600)&&s.qualityLimitationReason==='bandwidth'){
   track.balance=true;track.scaled=0;track.slow=0;limit('screen');return
  }
@@ -544,7 +556,7 @@ async function frameInfo(){
   const captured=rate(src,'frames'),sent=rate(s,'framesEncoded');
   checkSender(track,s,captured,sent);
   const fanoutCapped=!!track.viewers&&Math.floor(SHARE_EGRESS_BUDGET/Math.max(1,track.viewers))<profiles[track.profile].b;
-  const note=[cap&&cap+1<target?'采集设置 '+Math.round(cap):'',issue,fanoutCapped?'多人观看限码率':'',track.balance?'清晰度保护':'',track.scaled?'自动降分辨率':''].filter(Boolean).join(' · ');
+  const note=[cap&&cap+1<target?'采集设置 '+Math.round(cap):'',issue,fanoutCapped?'多人观看限码率':'',track.frameFallback?'自动降帧':'',track.balance?'清晰度保护':'',track.scaled?'自动降分辨率':''].filter(Boolean).join(' · ');
   label.textContent=size+'目标 '+target+' · 采集 '+captured+' · 发送 '+sent+' fps'+(note?' · '+note:'');
   label.title='采集和发送为浏览器统计值。画面静止时帧率可能下降。';
   const codec=stats.get(s.codecId)?.mimeType?.split('/')[1]||'协商中';
@@ -669,7 +681,7 @@ function screenBitrate(profile,scaled,viewers=1){
  return Math.min(bitrate,Math.floor(SHARE_EGRESS_BUDGET/Math.max(1,viewers)));
 }
 async function tuneCapture(track,quality){
- track.tuning=true;track.balance=false;track.scaled=0;track.slow=0;track.good=0;track.retryScaleAfter=0;
+ track.tuning=true;track.balance=false;track.scaled=0;track.slow=0;track.good=0;track.captureSlow=0;
  const {h,f}=profiles[quality],w=Math.round(h*16/9),scene=shareSceneKey($('shareScene').value);
  const constraints={height:{ideal:h,max:h},width:{ideal:w,max:w},frameRate:{ideal:f,max:f}};
  track.contentHint=scene==='text'?'detail':'motion';
@@ -743,10 +755,11 @@ function updateShareGuide(){
  if(profile.f>=90)text+=' 90 帧为实验档，需要 90Hz 以上显示器、硬件编码和稳定上行。';
  $('shareHint').textContent=text+' 多人观看时会按人数限制单路码率。共享声音需在浏览器的分享窗口中勾选。';
 }
-async function applyShareSettings(){
+async function applyShareSettings({persist=true}={}){
  syncPreset();checkAcceleration();updateShareGuide();
- localStorage.quality=$('quality').value;localStorage.siShareScene=$('shareScene').value;
+ if(persist){localStorage.quality=$('quality').value;localStorage.siShareScene=$('shareScene').value}
  const t=tracks.screen;if(!t)return;
+ if(persist)t.frameFallback=false;
  $('quality').disabled=$('shareScene').disabled=true;
  try{await tuneCapture(t,$('quality').value);if(tracks.screen===t)await limit('screen')}
  finally{$('quality').disabled=$('shareScene').disabled=false}

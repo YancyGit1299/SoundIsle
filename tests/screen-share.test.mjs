@@ -70,6 +70,14 @@ test('manual H.264 preference is not silently replaced by VP8', () => {
   assert.doesNotMatch(perf, /mode==='h264'\).*!efficientH264/);
 });
 
+test('persistent low capture fps falls back to a same-resolution 30 or 60 fps profile', () => {
+  assert.ok(app.includes('const numericCaptured=Number(captured);'));
+  assert.ok(app.includes('track.captureSlow>=4'));
+  assert.ok(app.includes("applyShareSettings({persist:false});"));
+  assert.ok(app.includes("track.frameFallback?'自动降帧':''"));
+  assert.ok(app.includes('track.captureSlow=0;track.frameFallback=true;'));
+});
+
 test('the UI exposes recommended game, HD game and text presets plus an independent scene select', () => {
   assert.ok(html.includes('data-q="fast" data-scene="motion">游戏'));
   assert.ok(html.includes('data-q="full" data-scene="motion">高清游戏'));
@@ -117,7 +125,7 @@ test('scene and quality changes are saved, and old saved qualities keep their fo
   assert.ok(app.includes("const initialQuality=Object.hasOwn(profiles,localStorage.quality)?localStorage.quality:'fast';"));
   assert.ok(app.includes("const savedScene=localStorage.siShareScene;"));
   assert.ok(app.includes("$('shareScene').value=savedScene==='text'||savedScene==='motion'?savedScene:(profiles[initialQuality].f>=60?'motion':'text');"));
-  assert.ok(app.includes("localStorage.quality=$('quality').value;localStorage.siShareScene=$('shareScene').value;"));
+  assert.ok(app.includes("if(persist){localStorage.quality=$('quality').value;localStorage.siShareScene=$('shareScene').value}"));
   assert.ok(app.includes("$('quality').onchange=applyShareSettings;"));
   assert.ok(app.includes("$('shareScene').onchange=applyShareSettings;"));
 });
@@ -133,6 +141,6 @@ test('viewer-count changes refresh the sender limit and diagnostics explain rest
 });
 
 test('the updated share logic is cache-busted for existing browsers', () => {
-  assert.ok(html.includes('app.js?v=20261229-share-quality4'));
-  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality4"></script>'));
+  assert.ok(html.includes('app.js?v=20261229-share-quality5'));
+  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality5"></script>'));
 });
