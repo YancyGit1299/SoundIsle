@@ -13,7 +13,7 @@
 - 浏览器拦截自动播放时，显示醒目的 **“开启声音”** 按钮并提示原因；下一次鼠标点击或按键会自动恢复全部远端音频。无声时也会明确提示，而不是静默失败。
 - 保存的扬声器不可用时自动清空选择并切回系统默认输出。
 - 关闭“声音已关”时改用同样的受保护播放入口。
-- 样式使用 `?v=20261229-audio-fix1`；脚本后续已随共享优化升级到 `?v=20261229-share-quality1`，避免用户继续使用旧缓存。
+- 样式使用 `?v=20261229-audio-fix1`；脚本后续已随共享优化升级到 `?v=20261229-share-quality2`，避免用户继续使用旧缓存。
 
 本次只改了前端静态文件，没有重启 Nginx 或音岛后端。部署前已将原站备份到服务器 `/root/wwryuyin.online.before-audiofix-20261229-014528`，临时部署公钥已移除。
 
@@ -51,25 +51,31 @@
 
 ## 优化四：屏幕共享场景、码率与多人观看带宽保护
 
-旧版用帧率决定内容类型：`f>=60` 一律设为 `motion`，30fps 一律设为 `detail`。所以 60/90 帧共享文档、代码时，WebRTC 会更倾向保运动、牺牲文字细节；反过来 30 帧游戏也被当成静态内容。默认 `fast` 是 720p60 / 2.8Mbps，码率对高速运动偏紧；提高码率后，多人观看还会放大服务器转发压力。
+旧版用帧率决定内容类型：`f>=60` 一律设为 `motion`，30fps 一律设为 `detail`。所以 60/90 帧共享文档、代码时，WebRTC 会更倾向保运动、牺牲文字细节；反过来 30 帧游戏也被当成静态内容。本轮先把内容类型与帧率解耦；首版尝试过上调码率，但上线后用户反馈共享变卡，码率已回退，详见后面的热修复记录。
 
 本次改为“共享场景”和“分辨率/帧率”分开选择，预设按钮只负责同时填入推荐组合：
 
 | 快捷预设 | 场景 | 分辨率/帧率 | 视频码率 | 编码取舍 |
 |---|---|---|---:|---|
-| 游戏 | 游戏 / 视频 | 720p / 60 | 4.5 Mbps | `motion` + `maintain-framerate` |
-| 高清游戏 | 游戏 / 视频 | 1080p / 60 | 7 Mbps | `motion` + `maintain-framerate` |
-| 文字 / 文档 | 文字 / 文档 | 1080p / 30 | 4 Mbps | `detail` + `maintain-resolution` |
+| 游戏 | 游戏 / 视频 | 720p / 60 | 2.8 Mbps | `motion` + `maintain-framerate` |
+| 高清游戏 | 游戏 / 视频 | 1080p / 60 | 4.5 Mbps | `motion` + `maintain-framerate` |
+| 文字 / 文档 | 文字 / 文档 | 1080p / 30 | 3 Mbps | `detail` + `maintain-resolution` |
 
 - 内容提示与降级偏好只由“共享场景”决定，与帧率解耦：文字场景即使手动选择 60/90 帧，仍使用 `detail` 和 `maintain-resolution`；游戏场景即使选择 30 帧，也使用 `motion` 和 `maintain-framerate`。文字场景禁用“自动降分辨率/清晰度保护”这组游戏逻辑，网络不足时让 WebRTC 先降帧率；游戏场景保留原有自适应降分辨率和清晰度保护。
-- 档位码率同步调整：540p15 0.7→0.8 Mbps；720p30 1.5→2.5 Mbps；1080p30 3→4 Mbps；720p60 2.8→4.5 Mbps；1080p60 4.5→7 Mbps；720p90 4→6 Mbps；1080p90 7→10 Mbps。
+- 码率维持此前稳定的预算：540p15 0.7 Mbps、720p30 1.5 Mbps、1080p30 3 Mbps、720p60 2.8 Mbps、1080p60 4.5 Mbps、720p90 4 Mbps、1080p90 7 Mbps。首版曾统一上调，但因卡顿已全部回退。
 - 90fps 两档标记为“实验”。界面提示其需要 90Hz 以上显示器、硬件编码和稳定上行，同时保留实际采集/发送 fps 与受限原因统计。
-- 以服务器约 200Mbps 带宽为约束，为单路共享设置约 150Mbps 的转发预算：实际发送码率还受 `min(档位码率, 自动降档后的上限, 150Mbps ÷ 观看人数)` 限制。20 人观看时 1080p90 上限 7.5Mbps，30 人观看时上限 5Mbps；观看人数变化会重新应用 sender 参数，避免新增码率把多人房间压垮。该保护按单路共享估算，同时多路共享仍会叠加服务器总转发量。
+- 以服务器约 200Mbps 带宽为约束，为单路共享设置约 150Mbps 的转发预算：实际发送码率还受 `min(档位码率, 自动降档后的上限, 150Mbps ÷ 观看人数)` 限制。当前只在观看人数较多、预算低于档位码率时生效：1080p90（7Mbps）在 20 人观看时仍为 7Mbps，22 人起开始受限，30 人观看时上限 5Mbps；默认 720p60 在 30 人时仍为 2.8Mbps，不受影响。观看人数变化会重新应用 sender 参数。该保护按单路共享估算，同时多路共享仍会叠加服务器总转发量。
 - 共享统计继续显示实际分辨率、目标/采集/发送 fps 和编码限制原因，并补充“多人观看限码率”“自动降分辨率”等状态；鼠标悬停可查看编码器实现和当前场景。编码受限时提示降低帧率/分辨率。
 - 旧用户只保存了 `quality`：新 `siShareScene` 默认按旧档位推断（≥60fps 为游戏，<60fps 为文字），保持升级前的 `motion/detail` 倾向；之后用户显式切换场景才会改变。
-- 本轮不依赖显卡帧生成、不修改服务端转码。`app.js` 与 `performance.js` 都带 `?v=20261229-share-quality1`，避免新旧预设逻辑混用。
+- 本轮不依赖显卡帧生成、不修改服务端转码。`app.js` 与 `performance.js` 都带 `?v=20261229-share-quality2`，避免新旧预设逻辑混用。
 
 部署前备份位于 `/root/wwryuyin.online.before-share-quality-20261229-023238`。只更新 `app.js`、`performance.js`、`index.html`，`style.css` 未变；Nginx、音岛后端和监控保持 active，没有重启。
+
+### 2026-12-29 晚间热修复：回退共享码率
+
+首版上线后用户反馈共享屏幕明显变卡。当时服务器负载正常（约 0.16），最直接的嫌疑是码率上调（默认 720p60 2.8→4.5Mbps、1080p60 4.5→7Mbps、1080p90 7→10Mbps，其他档位也同步提高）；对上行有限或中间链路吃紧的用户，这会把带宽占满，反而造成丢包、卡顿和自动降帧。为优先恢复流畅度，已将七个档位全部回退到此前稳定值，保留场景解耦、内容提示、多人观看预算和诊断。
+
+线上版本升级到 `share-quality2`，本次只更新 `app.js` 和 `index.html`（`performance.js` 内容未变，通过新查询参数刷新）。部署前备份位于 `/root/wwryuyin.online.before-lagfix-20261229-194300`。如果回退后仍卡顿，应继续按共享统计里的实际 fps、编码受限原因和观看人数定位，而不是继续加码率。
 
 ## 品牌统一
 
@@ -91,30 +97,30 @@
 - 音量运行时验证：输入滑条 `0–400` 默认 `200`，耳返 `0–200` 默认 `100`，成员及共享声音默认增益 `1.0`、共享滑条 `0–200` 默认 `100`；默认时两个远端音频均未创建 Web Audio 路由，正常播放。
 - 将成员语音与共享声音增益都设为 2× 后：`outputCtx.state=running`，两个 `GainNode` 均达到 `2.0`，元素 `volume=1`、`paused=false`，播放时间正常前进；随后暂停并通过真实 `getTrack()+replace('mic',…)` 开麦，两个流在 120ms 内恢复，增益保持 2×，仍是原始元素和原始远端轨道。
 
-本次屏幕共享部分使用真实 Chrome（无头隔离配置）验证：
+本次屏幕共享部分在首版使用真实 Chrome（无头隔离配置）验证了场景与 sender 参数联动；码率回退后，当前档位数值和多人观看预算由自动化回归重新确认：
 
 - 首次进入默认：场景“游戏 / 视频”、档位 `fast`、快捷预设“游戏 720p · 60 帧”；点击“文字 / 文档”后变为 `1080p / 30 帧` 和 `text`，提示与本地存储同步。
 - 文字场景手动切到 90fps 后仍为 `detail` + `maintain-resolution`；游戏场景 90fps 为 `motion` + `maintain-framerate`。`tuneCapture` 设置 `track.contentHint` 与 `track.scene`，`RTCRtpSender.setParameters` 应用对应的降级偏好。
-- Sender 实际参数：游戏 720p60 为 4.5Mbps / 60fps，游戏 1080p60 为 7Mbps / 60fps，文字 1080p30 为 4Mbps / 30fps，文字 90fps 为 10Mbps，均与档位一致。
-- 观看人数保护：`countViewers` 从 1 变为 20/30/15 时，1080p90 的 sender `maxBitrate` 分别变为 7.5 / 5 / 10Mbps；默认 720p60 的 4.5Mbps 在 30 人时不受影响。
+- 首版 Chrome 实测中，`contentHint`、降级偏好和 sender 的码率/帧率均随场景与档位正确写入。回退后的当前档位为：游戏 720p60 2.8Mbps / 60fps，游戏 1080p60 4.5Mbps / 60fps，文字 1080p30 3Mbps / 30fps，文字 90fps 7Mbps。
+- 观看人数保护逻辑不变；按当前码率，`countViewers` 在 20/22/30 人观看时，1080p90 的上限分别为 7 / 6.818 / 5Mbps，默认 720p60 的 2.8Mbps 在 30 人时不受影响。
 - 自适应策略：文字场景收到“带宽受限且分辨率下降”的统计不会切到 `balanced` 或缩小分辨率，仍为 `maintain-resolution`；游戏场景带宽严重不足时保持原有“清晰度保护”，CPU 受限且发送落后时仍会自动把 1080p 降到 720p、码率上限 3.5Mbps。
 - 旧存储迁移：只有 `localStorage.quality='full'` 时推断为 `motion`；只有 `1080` 时推断为 `text`，与升级前的内容提示方向一致。
-- 部署后在真实 Chrome 中打开线上 `https://wwryuyin.online/?test=share-quality-live-smoke`，确认加载 `performance.js?v=20261229-share-quality1` 与 `app.js?v=20261229-share-quality1`，预设、场景和提示正常，点击文字预设可正确切换。
+- 首版部署后用真实 Chrome 打开线上 `https://wwryuyin.online/?test=share-quality-live-smoke`，确认加载 `performance.js` 与 `app.js` 的 `share-quality1` 版本，预设、场景和提示正常，点击文字预设可正确切换。回退后通过线上公共响应确认 HTML 引用 `share-quality2`，静态文件哈希与本地一致。
 
 线上回归：
 
 - `https://wwryuyin.online/` 返回 200，HTML 已引用带新版本参数的 `app.js` 与 `performance.js`，正文与本地测试版本逐字节一致。
-- 线上 `app.js` SHA-256：`2a8be02774169475adea4868f093382712184caead6e19ee9640981a8b402ac9`。
+- 线上 `app.js` SHA-256：`1984c39464898947fd8986bf96111e8d7ce2129bd411f81915bf5f24e146253d`。
 - 线上 `performance.js` SHA-256：`9740b684943e1f441af7c57a87fe8955efacb193c414b376c5565a53af23e835`。
-- 线上 `index.html` SHA-256：`3a2f764bb118e9d43aa2f3b29cacbdfef84168d6a493938f1e27d27477f159cf`。
+- 线上 `index.html` SHA-256：`2b44ace4d761aea69d70044c05837a9854c45f0fb26dd9c3b30abbe399076e8b`。
 - 线上 `style.css` SHA-256：`e28c7d473c8bf3861ccc4927bd13ae9eafef50a03b3a67428f6c90bd29a786dc`。
 - `nginx`、`soundisle-pc.service`、`soundisle-pc-health.timer` 均保持 active。
 
-> 受影响的用户需刷新页面（强制刷新一次更稳妥）后重新进入音岛，确认加载的是 `app.js?v=20261229-share-quality1` 与 `performance.js?v=20261229-share-quality1`。共享文字/代码建议选择“文字 / 文档”预设（1080p30）；游戏选择“游戏”或“高清游戏”。90fps 仅建议在显示器、硬件编码和上行都满足条件时使用；多人观看时会自动限制单路码率。若开麦后共享音频仍被系统静音：确认双方在同一小队、成员单独音量不为 0、底部按钮为“声音已开”，在设置里选择默认扬声器；蓝牙耳机可临时改用有线/USB 或关闭“免提通话”音频模式排查系统硬件路由。
+> 受影响的用户需刷新页面（强制刷新一次更稳妥）后重新进入音岛，确认加载的是 `app.js?v=20261229-share-quality2` 与 `performance.js?v=20261229-share-quality2`。共享文字/代码建议选择“文字 / 文档”预设（1080p30）；游戏选择“游戏”或“高清游戏”。90fps 仅建议在显示器、硬件编码和上行都满足条件时使用；多人观看时会自动限制单路码率。若开麦后共享音频仍被系统静音：确认双方在同一小队、成员单独音量不为 0、底部按钮为“声音已开”，在设置里选择默认扬声器；蓝牙耳机可临时改用有线/USB 或关闭“免提通话”音频模式排查系统硬件路由。
 
 ## 目录
 
-- `site/`：线上静态网页版。当前基线导入自 2026-12-29 01:32:51（北京时间）的线上版本，再应用音频修复、音量调整和屏幕共享优化。
+- `site/`：线上静态网页版。当前基线导入自 2026-12-29 01:32:51（北京时间）的线上版本，再应用音频修复、音量调整、屏幕共享优化和码率回退。
 - `tests/audio-playback.test.mjs`：远端语音直连、开关移除、自动播放恢复、输出设备回退、开麦时共享音频保活和缓存版本的回归检查。
 - `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移和编码诊断的回归检查。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
@@ -131,5 +137,6 @@
 4. 音量与共存增强提交：`fix: expand audio gain ranges and reinforce playback coexistence`。
 5. 屏幕共享优化提交：`feat: add content-aware screen sharing presets and fanout guard`。
 6. 品牌统一提交：`chore: rename brand to 音岛 SoundIsle`。
+7. 码率回退热修复：`fix: roll back screen share bitrates to restore smoothness`。
 
 当前工作区未配置任何远端仓库，因此提交保存在本地 Git；配置远端后可直接推送 `main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。

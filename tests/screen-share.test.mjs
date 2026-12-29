@@ -18,13 +18,13 @@ const { screenBitrate, SHARE_EGRESS_BUDGET } = new Function(
 
 test('screen-share budgets match the tested clarity and high-frame-rate profiles', () => {
   for (const profile of [
-    '540:{h:540,f:15,b:800000}',
-    '720:{h:720,f:30,b:2500000}',
-    '1080:{h:1080,f:30,b:4000000}',
-    'fast:{h:720,f:60,b:4500000}',
-    'full:{h:1080,f:60,b:7000000}',
-    'quick:{h:720,f:90,b:6000000}',
-    'ultra:{h:1080,f:90,b:10000000}',
+    '540:{h:540,f:15,b:700000}',
+    '720:{h:720,f:30,b:1500000}',
+    '1080:{h:1080,f:30,b:3000000}',
+    'fast:{h:720,f:60,b:2800000}',
+    'full:{h:1080,f:60,b:4500000}',
+    'quick:{h:720,f:90,b:4000000}',
+    'ultra:{h:1080,f:90,b:7000000}',
   ]) {
     assert.ok(app.includes(profile), profile);
   }
@@ -32,18 +32,19 @@ test('screen-share budgets match the tested clarity and high-frame-rate profiles
 
 test('per-viewer bitrate stays inside the fan-out budget while preserving captured scaling caps', () => {
   assert.equal(SHARE_EGRESS_BUDGET, 150000000);
-  const ultra = { b: 10000000 };
-  const full = { b: 7000000 };
-  const fast = { b: 4500000 };
-  assert.equal(screenBitrate(ultra, 0, 1), 10000000);
-  assert.equal(screenBitrate(ultra, 0, 15), 10000000);
-  assert.equal(screenBitrate(ultra, 0, 20), 7500000);
+  const ultra = { b: 7000000 };
+  const full = { b: 4500000 };
+  const fast = { b: 2800000 };
+  assert.equal(screenBitrate(ultra, 0, 1), 7000000);
+  assert.equal(screenBitrate(ultra, 0, 15), 7000000);
+  assert.equal(screenBitrate(ultra, 0, 20), 7000000);
+  assert.equal(screenBitrate(ultra, 0, 22), 6818181);
   assert.equal(screenBitrate(ultra, 0, 30), 5000000);
-  assert.equal(screenBitrate(full, 0, 30), 5000000);
-  assert.equal(screenBitrate(fast, 0, 30), 4500000);
+  assert.equal(screenBitrate(full, 0, 30), 4500000);
+  assert.equal(screenBitrate(fast, 0, 30), 2800000);
   assert.equal(screenBitrate(ultra, 720, 20), 3500000);
   assert.equal(screenBitrate(ultra, 540, 20), 2000000);
-  assert.equal(screenBitrate(ultra, undefined, 1), 10000000);
+  assert.equal(screenBitrate(ultra, undefined, 1), 7000000);
 });
 
 test('content hint and degradation preference follow the scene, not the frame rate', () => {
@@ -126,6 +127,6 @@ test('viewer-count changes refresh the sender limit and diagnostics explain rest
 });
 
 test('the updated share logic is cache-busted for existing browsers', () => {
-  assert.ok(html.includes('app.js?v=20261229-share-quality1'));
-  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality1"></script>'));
+  assert.ok(html.includes('app.js?v=20261229-share-quality2'));
+  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality2"></script>'));
 });

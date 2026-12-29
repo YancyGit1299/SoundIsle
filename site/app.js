@@ -653,9 +653,9 @@ window.onkeydown=e=>{if(e.code==='ControlRight'&&!hello.globalKey)key(true)};
 window.onkeyup=e=>{if(e.code==='ControlRight'&&!hello.globalKey)key(false)};
 window.onblur=()=>{if(!hello.globalKey)key(false)};
 const profiles={
- 540:{h:540,f:15,b:800000},720:{h:720,f:30,b:2500000},1080:{h:1080,f:30,b:4000000},
- fast:{h:720,f:60,b:4500000},full:{h:1080,f:60,b:7000000},
- quick:{h:720,f:90,b:6000000},ultra:{h:1080,f:90,b:10000000}
+ 540:{h:540,f:15,b:700000},720:{h:720,f:30,b:1500000},1080:{h:1080,f:30,b:3000000},
+ fast:{h:720,f:60,b:2800000},full:{h:1080,f:60,b:4500000},
+ quick:{h:720,f:90,b:4000000},ultra:{h:1080,f:90,b:7000000}
 };
 // The SFU relays one source to every viewer without transcoding. Reserve about a
 // quarter of the 200 Mbps server uplink for audio, retransmissions and bursts,
