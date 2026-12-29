@@ -254,7 +254,8 @@ v14 的处理：
 22. 网页音频测试版 gate 提交：`feat(web): rebuild speech gate with hysteresis and limiting`。
 23. 网页音频测试版路由/诊断提交：`feat(web): unify remote audio routing and diagnostics`。
 24. 网页真实 Chrome 验收套件提交：`test(web): add headless Chrome audio acceptance harness`。
-25. 网页音频测试版文档/发布包提交：`docs(web): record audio beta acceptance`、`chore(web): archive v15 audio beta package`。
+25. 网页音频测试版文档/发布包提交：`docs(web): record audio beta analysis and acceptance`、`chore(web): archive v15 audio beta package`。
+26. 干净提交上的最终真实浏览器留档：`test(web): record final browser acceptance`。
 
 好版本基线标签为 `web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`；网页音频测试版在分支 `test/web-audio-v15` 上，标签 `web-v15-audio-beta1`，`main` 暂不合入，直到真机/真人验收确认。
 

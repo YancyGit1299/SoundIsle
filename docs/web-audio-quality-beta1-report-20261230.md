@@ -100,7 +100,7 @@
 1. **Chrome 159：`MediaElementSource` 对 MediaStream 输出恒静音**。真实无头 Chrome 实测：合成音轨经 `<audio>`→`createMediaElementSource` 的 analyser RMS 为 0.000（元素 `currentTime` 仍前进）；WAV 对照 0.1415；本地 RTCPeerConnection loopback 的真实远端轨道同样 0.000（收到 103 包、`audioLevel≈0.0504`）；改 `createMediaStreamSource`+常驻 muted 锚点后 RMS≈0.0354。故放弃 MediaElementSource 方案，采用 StreamSource+锚点；这是本轮最重要的真实浏览器发现。
 2. **离房重进后开麦可能找不到 `speech-gate`**：新增关闭输入 AudioContext 后，原先全局 `moduleReady` 缓存了旧上下文的 `addModule` Promise。改为 `ensureGateModule(ac)` 按上下文缓存/重新加载（失败清缓存可重试），离房同步清理；rejoin 实测 addModule 累计 1→2→3 次、三个不同 ctx 全部成功。
 3. **speechMeter Source 泄漏**：生命周期测试暴露旧 `#people` DOM 行仍持有 `p.stopMeter` 闭包，导致 30 个输入 meter Source 在 GC 后残留。`removePerson` 置空 `stopMeter`、清空 peer 映射/DOM 后，最终 GC 的 MediaStreamAudioSourceNode/GainNode/AudioContext 存活均为 0。
-4. **多人高增益过冲**：8 路远端语音（amp 0.30–0.34，成员音量 200%）实测主 limiter 前峰值约 4.88/RMS 1.27，主 limiter 后仍达 **1.16–1.20**（`DynamicsCompressor` 不是 brickwall）。增加 `outputGuard` WaveShaper 后最终输出峰值 **0.9216**、RMS 0.4469，仍可听且无硬削波。
+4. **多人高增益过冲**：8 路远端语音（amp 0.30–0.34，成员音量 200%）实测主 limiter 前峰值约 4.57–4.88/RMS 1.27，主 limiter 后仍达 **1.16–1.20**（`DynamicsCompressor` 不是 brickwall）。增加 `outputGuard` WaveShaper 后最终输出峰值 **0.9216**、RMS 0.4409（最终干净提交复跑），仍可听且无硬削波。
 5. **立体声协商限制**：`setCodecPreferences` 追加 `stereo=1` 被 Chrome 159 拒绝（`InvalidModificationError: Missing codec from codec capabilities`）；已回退原能力并记录 `attempt.applied=false` 与 limitation。路径本身保持 2 声道；未改 SFU，不把本地声道保留当作端到端立体声成功。
 
 ## 5. 验收结果
@@ -123,7 +123,7 @@ node --test tests/audio-playback.test.mjs tests/audio-diagnostics.test.mjs tests
 node scripts/browser/run-audio-acceptance.mjs --group=all
 ```
 
-- 最终运行：`2026-12-30 07:39:35`（北京时间），11 组 **427/427 断言**、安全 **14/14**、退出码 0。
+- 最终运行：`2026-12-30 07:43:20`（北京时间，由 Lead 在干净提交 `1f3aa26` 上复跑确认；工作区干净、无其他代码改动），11 组 **427/427 断言**、安全 **14/14**、退出码 0。
 - 结果：`tests/browser/results/summary.json`、`summary.md`（脱敏）；原始本机结果由 `results/.gitignore` 忽略（含临时 profile 路径）。
 - 环境：Chrome 159.0.8154.113，`--headless=new`，独立临时 profile，`--mute-audio`，允许自动播放，fake 媒体设备；本地 127.0.0.1 静态服务 + 本地 `/ws` 信令桩；未连接用户 Chrome、未访问生产/SFU/`/stats`。
 
@@ -139,7 +139,7 @@ node scripts/browser/run-audio-acceptance.mjs --group=all
 | gate | 50/50 | 词尾 t95/t50/t10/t1=100/103/110/119 ms；轻声 -42 dBFS 开门；低噪 -60/高噪 -40(t=0)/渐变均不误开；-65 直通；400% 热峰 0.8964（<0.95） |
 | defaults | 55/55 | HTML/JS 默认 100%/-48 dB/降噪开；fake 麦克风 65→20→65 Hz；保存值保留；恢复默认；缓存/标签/诊断 UI |
 | rejoin | 28/28 | leave→rejoin→开麦 ×2：addModule 1→2→3 次、ctxId 1/4/7、AudioWorkletNode/65Hz live、无 InvalidStateError；开麦+远端共享同时运行 |
-| multi-talker | 15/15 | 8 路 × 200%：bus 前峰值 4.8774/RMS 1.2713 → limiter 后峰值 1.1725/RMS 0.4549（保留过冲证据）→ **guard 后峰值 0.9216/RMS 0.4469**；limiter reduction −14.80 dB |
+| multi-talker | 15/15 | 8 路 × 200%：bus 前峰值 4.572/RMS 1.2717 → limiter 后峰值 1.1836/RMS 0.4485（保留过冲证据）→ **guard 后峰值 0.9216/RMS 0.4409**；limiter reduction −14.14 dB |
 
 ### 5.3 分类口径
 
