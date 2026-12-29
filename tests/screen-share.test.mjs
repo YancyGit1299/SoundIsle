@@ -76,7 +76,9 @@ test('high-frame-rate capture requests a 40 fps floor and lowers resolution befo
   assert.ok(app.includes('track.captureSlow>=4&&!track.scaled'));
   assert.ok(app.includes('frameRate:f>=60?{ideal:f,min:40,max:f}:{ideal:f,max:f}'));
   assert.ok(app.includes("track.frameFallback?'优先保帧':''"));
-  assert.ok(app.includes("if(target.h>540){track.scaled=target.h>800?720:540;limit('screen');"));
+  assert.ok(app.includes('async function lowerCaptureForFrameRate(track,target)'));
+  assert.ok(app.includes('track.applyConstraints({height:{ideal:h,max:h},width:{ideal:w,max:w}'));
+  assert.ok(app.includes('track.scaled=h;track.captureSlow=0;await limit(\'screen\');'));
   assert.doesNotMatch(app, /applyShareSettings\(\{persist:false\}\)/);
 });
 

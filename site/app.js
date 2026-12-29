@@ -500,7 +500,7 @@ function checkSender(track,s,captured,sent){
  track.captureSlow=lowCapture?(track.captureSlow||0)+1:0;
  if(track.captureSlow>=4&&!track.scaled){
   track.captureSlow=0;track.frameFallback=true;
-  if(target.h>540){track.scaled=target.h>800?720:540;limit('screen');toast('采集帧率偏低，优先保持帧率，已降低共享分辨率。');return}
+  if(target.h>540){lowerCaptureForFrameRate(track,target);return}
   toast('采集源低于 40 帧，当前设备或游戏捕获方式限制了帧率。');
  }
  if(!track.balance&&s.frameHeight&&s.frameHeight<Math.min(target.h*.65,600)&&s.qualityLimitationReason==='bandwidth'){
@@ -524,6 +524,19 @@ function checkSender(track,s,captured,sent){
  if(track.slow<2||!s.frameHeight||s.frameHeight<=540)return;
  track.scaled=s.frameHeight>800?720:540;
  limit('screen');
+}
+async function lowerCaptureForFrameRate(track,target){
+ if(track.captureTuning||track.tuning||track!==tracks.screen)return;
+ track.captureTuning=true;
+ const h=target.h>800?720:540,w=Math.round(h*16/9);
+ const apply=withFloor=>track.applyConstraints({height:{ideal:h,max:h},width:{ideal:w,max:w},frameRate:target.f>=60?(withFloor?{ideal:target.f,min:40,max:target.f}:{ideal:target.f,max:target.f}):{ideal:target.f,max:target.f}});
+ try{
+  try{await apply(true)}catch{await apply(false)}
+  if(track!==tracks.screen)return;
+  track.scaled=h;track.captureSlow=0;await limit('screen');
+  toast('采集帧率偏低，已降低采集分辨率并优先保持帧率。')
+ }catch{toast('采集源无法通过降分辨率提高帧率，请改用无边框窗口共享。')}
+ finally{track.captureTuning=false}
 }
 async function frameInfo(){
  try{for(let [p,pc,type] of [[self,up,'outbound-rtp'],[peers.get(watching),down,'inbound-rtp']]){
