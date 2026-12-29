@@ -81,7 +81,7 @@ def main() -> int:
         shutil.copyfile(site / name, web / name)
 
     summary = args.summary or "网页端音频质量测试版：远端音频统一路由/释放/诊断、门限与共享声音改进。"
-    test_notes = args.test_notes or "验收结果以仓库 docs/web-audio-quality-beta1-plan-20261230.md 的最终记录为准；真实蓝牙/USB/真人多人通话仍需现场验收。"
+    test_notes = args.test_notes or "验收结果以仓库 docs/web-audio-quality-beta1-report-20261230.md 的最终记录为准；真实蓝牙/USB/真人多人通话仍需现场验收。"
 
     install_beta = ""
     if args.include_beta:
