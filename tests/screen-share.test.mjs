@@ -127,6 +127,13 @@ test('viewer-count changes refresh the sender limit and diagnostics explain rest
 });
 
 test('the updated share logic is cache-busted for existing browsers', () => {
-  assert.ok(html.includes('app.js?v=20261229-share-quality2'));
-  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality2"></script>'));
+  assert.ok(html.includes('app.js?v=20261229-share-quality3'));
+  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality3"></script>'));
+});
+
+
+test('H.264 preference falls back only when high-frame-rate hardware support is unavailable', () => {
+  assert.ok(perf.includes("if(mode==='h264')return h264CapabilityKnown&&profile?.f>=60&&!efficientH264?'vp8':'h264';"));
+  assert.ok(perf.includes('h264CapabilityKnown=true;'));
+  assert.ok(perf.includes('自动改用 VP8 保持流畅'));
 });
