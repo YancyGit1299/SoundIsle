@@ -33,7 +33,7 @@ DEFAULT_ZIP_GLOB = "SoundIsle-Windows-x64-portable-*.zip"
 
 BASE_FILES = [
     "SoundCore.exe", "SoundIsle.exe", "LoopbackCapture.exe", "ffmpeg.exe", "ffplay.exe", "libopus.dll",
-    "LICENSE", "README.txt", "OPUS-LICENSE.txt", "THIRD_PARTY.txt",
+    "LICENSE", "README.txt", "OPUS-LICENSE.txt", "SPEEXDSP-LICENSE.txt", "THIRD_PARTY.txt",
     "使用说明.txt", "安装与卸载.txt", "Install-SoundIsle.ps1", "Uninstall-SoundIsle.ps1",
     "VERSION", "BUILD-INFO.json", "SHA256SUMS",
 ]
@@ -42,7 +42,7 @@ OPTIONAL_EXES: list[str] = []
 MARKER = ".soundisle-build"
 CORE_REQUIRED = [
     "SoundCore.exe", "SoundIsle.exe", "LoopbackCapture.exe", "ffmpeg.exe", "ffplay.exe", "libopus.dll",
-    "LICENSE", "README.txt", "OPUS-LICENSE.txt", "THIRD_PARTY.txt",
+    "LICENSE", "README.txt", "OPUS-LICENSE.txt", "SPEEXDSP-LICENSE.txt", "THIRD_PARTY.txt",
     "使用说明.txt", "安装与卸载.txt", "VERSION", "BUILD-INFO.json", "SHA256SUMS",
 ]
 FORBIDDEN_NAME = [

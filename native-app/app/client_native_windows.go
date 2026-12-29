@@ -324,7 +324,9 @@ func (n *nativeCall) handle(f op) {
 		v["t"] = "servers"
 		emit(v)
 	case "settings":
-		n.gain.Store(int32(max(0, min(200, f.Volume))))
+		// Microphone pre-gain is 0–400% (default 100%, matching the web beta and
+		// the C# slider); member playback volume stays 0–200 below.
+		n.gain.Store(int32(max(0, min(400, f.Volume))))
 		n.threshold.Store(int32(max(-65, min(0, f.Gate))))
 		n.input.Store(int32(f.Input))
 		n.output.Store(int32(f.Output))

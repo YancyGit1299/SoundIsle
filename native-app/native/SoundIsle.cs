@@ -317,8 +317,9 @@ class Island : Form {
   Btn(p,"完成",520,22,110,36,delegate{ShowSettings(false);});
   L(p,"麦克风",26,78,280,25,sub);L(p,"扬声器",332,78,280,25,sub);
   input=Pick(p,26,109,288);output=Pick(p,332,109,298);
-  L(p,"麦克风增益  %",26,157,180,25,sub);gain=Num(p,26,188,0,200,100);
+  L(p,"麦克风增益  %",26,157,180,25,sub);gain=Num(p,26,188,0,400,100);
   L(p,"静音门限  dB",182,157,146,25,sub);gate=Num(p,182,188,-65,0,-48);
+  L(p,"最高 400%；内置压缩/限幅，开启回声消除/降噪",26,218,604,18,sub,12);
   ptt=Place(p,new CheckBox{Text="按住右 Ctrl 说话",ForeColor=text,Font=F(15)},332,182,280,34);
   monitor=Btn(p,"测试耳返",26,236,124,36,delegate{Apply();Post(new{t="monitor"});});
   level=Place(p,new ProgressBar{Maximum=100},168,247,204,13);

@@ -2,7 +2,10 @@
 
 package main
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 // Remote voice needs a small playout buffer of its own. WebRTC delivers audio
 // packets with network jitter and occasional reordering, while waveOut consumes
@@ -15,6 +18,21 @@ const (
 	audioJitterMaxFrame = 128
 	audioJitterReanchor = 4
 	audioJitterMaxDur   = 200 * time.Millisecond
+
+	// newAdaptiveAudioJitter starts at the low end of the window (60 ms) so a
+	// healthy call stays responsive. Reordering, late packets and PLC each
+	// request one +20 ms step (at most once per upward cooldown), capped at
+	// 140 ms. A run of clean packets requests one -10 ms step (at most once per
+	// downward cooldown), never below 60 ms. The cooldowns keep a single burst
+	// of loss/reordering from maxing the buffer out, and keep a short clean
+	// window from collapsing it again.
+	audioJitterAdaptiveMin          = 60 * time.Millisecond
+	audioJitterAdaptiveMax          = 140 * time.Millisecond
+	audioJitterAdaptiveUp           = 20 * time.Millisecond
+	audioJitterAdaptiveDown         = 10 * time.Millisecond
+	audioJitterAdaptiveStableFrames = 50
+	audioJitterAdaptiveUpCooldown   = 200 * time.Millisecond
+	audioJitterAdaptiveDownCooldown = 200 * time.Millisecond
 )
 
 type audioJitterAction uint8
@@ -40,33 +58,123 @@ type audioJitterStats struct {
 	duplicates uint64
 	plcFrames  uint64
 	resyncs    uint64
+	delayUps   uint64
+	delayDowns uint64
 }
 
-// audioJitter reorders incoming Opus packets, pauses playout by a fixed delay,
-// and fills short losses with libopus PLC. It is driven by a single goroutine:
-// push packets as they arrive, call next on a tick, decode what it returns,
-// then call commit. All comparisons use 16-bit sequence arithmetic so RTP wrap
-// around 65535 -> 0 is handled.
+// audioJitterSnapshot is an immutable, human-readable view of the current
+// playout delay and counters. Delay values are reported in milliseconds as
+// requested by diagnostics and tests; CurrentDelayMs is the delay used for the
+// next epoch/anchor and TargetDelayMs is the adaptive target (they match after
+// every applied step). MinObservedMs/MaxObservedMs are the extremes the
+// current delay has actually reached since construction.
+type audioJitterSnapshot struct {
+	Adaptive       bool
+	CurrentDelayMs int64
+	TargetDelayMs  int64
+	MinDelayMs     int64
+	MaxDelayMs     int64
+	MinObservedMs  int64
+	MaxObservedMs  int64
+	StableFrames   int
+	Accepted       uint64
+	Reordered      uint64
+	Late           uint64
+	Duplicates     uint64
+	PLCFrames      uint64
+	Resyncs        uint64
+	DelayUps       uint64
+	DelayDowns     uint64
+}
+
+func (s audioJitterSnapshot) String() string {
+	return fmt.Sprintf(
+		"adaptive=%t current=%dms target=%dms range=%d..%dms observed=%d..%dms stable=%d accepted=%d reordered=%d late=%d duplicates=%d plc=%d resyncs=%d up=%d down=%d",
+		s.Adaptive, s.CurrentDelayMs, s.TargetDelayMs, s.MinDelayMs, s.MaxDelayMs,
+		s.MinObservedMs, s.MaxObservedMs, s.StableFrames, s.Accepted, s.Reordered,
+		s.Late, s.Duplicates, s.PLCFrames, s.Resyncs, s.DelayUps, s.DelayDowns,
+	)
+}
+
+// audioJitter reorders incoming Opus packets, pauses playout by a configurable
+// delay, and fills short losses with libopus PLC. It is driven by a single
+// goroutine: push packets as they arrive, call next on a tick, decode what it
+// returns, then call commit. All comparisons use 16-bit sequence arithmetic so
+// RTP wrap around 65535 -> 0 is handled.
+//
+// A buffer created with newAudioJitter keeps its fixed delay forever. A buffer
+// created with newAdaptiveAudioJitter keeps the same packet/PLC/epoch semantics
+// and only varies the playout delay within 60..140 ms as described on the
+// adaptive constants above.
 type audioJitter struct {
-	delay   time.Duration
-	pending map[uint16][]byte
-	started bool
-	nextSeq uint16
-	nextAt  time.Time
-	lastDur time.Duration
-	missing int
-	onAir   bool
-	stats   audioJitterStats
+	delay    time.Duration // current playout delay
+	target   time.Duration // adaptive target; equal to delay for fixed buffers
+	minDelay time.Duration
+	maxDelay time.Duration
+	adaptive bool
+	pending  map[uint16][]byte
+	started  bool
+	nextSeq  uint16
+	nextAt   time.Time
+	lastDur  time.Duration
+	missing  int
+	onAir    bool
+
+	// Adaptive bookkeeping. stable counts consecutive clean playout frames
+	// since the last jitter/loss event. lastNow is the tick time of the pending
+	// decision so commit can apply time-based cooldowns without changing its
+	// signature. minSeen/maxSeen track the delay range actually reached.
+	stable     int
+	lastNow    time.Time
+	lastUpAt   time.Time
+	lastDownAt time.Time
+	minSeen    time.Duration
+	maxSeen    time.Duration
+	stats      audioJitterStats
 }
 
+// newAudioJitter keeps the original fixed-delay behaviour. All existing callers
+// and tests use this constructor.
 func newAudioJitter(delay time.Duration) *audioJitter {
 	if delay < 0 {
 		delay = 0
 	}
 	return &audioJitter{
-		delay:   delay,
-		pending: make(map[uint16][]byte),
-		lastDur: 20 * time.Millisecond,
+		delay:    delay,
+		target:   delay,
+		minDelay: delay,
+		maxDelay: delay,
+		pending:  make(map[uint16][]byte),
+		lastDur:  20 * time.Millisecond,
+		minSeen:  delay,
+		maxSeen:  delay,
+	}
+}
+
+// newAdaptiveAudioJitter returns a jitter buffer that starts at 60 ms and adapts
+// within 60..140 ms. It is a drop-in replacement for
+// newAudioJitter(audioJitterDelay): push, next, commit and reset keep exactly
+// the same contract, and the same packet/PLC/reorder/wrap/resync rules apply.
+//
+// The learned target survives idle gaps and large-jump resyncs: a fresh epoch
+// anchors at the current target instead of forgetting the network estimate.
+// Fixed-delay buffers are unaffected.
+func newAdaptiveAudioJitter() *audioJitter {
+	j := newAudioJitter(audioJitterAdaptiveMin)
+	j.adaptive = true
+	j.minDelay = audioJitterAdaptiveMin
+	j.maxDelay = audioJitterAdaptiveMax
+	j.minSeen = audioJitterAdaptiveMin
+	j.maxSeen = audioJitterAdaptiveMin
+	return j
+}
+
+func (j *audioJitter) observeDelay() {
+	if j.delay < j.minSeen {
+		j.minSeen = j.delay
+	}
+	if j.delay > j.maxSeen {
+		j.maxSeen = j.delay
 	}
 }
 
@@ -77,6 +185,13 @@ func (j *audioJitter) reset() {
 	j.nextAt = time.Time{}
 	j.missing = 0
 	j.onAir = false
+	j.stable = 0
+	j.lastNow = time.Time{}
+	if j.adaptive {
+		// Keep the learned target across pauses; the next epoch anchors at it.
+		j.delay = j.target
+		j.observeDelay()
+	}
 }
 
 // push hands an incoming payload to the reorder buffer. The caller owns payload
@@ -89,8 +204,13 @@ func (j *audioJitter) push(seq uint16, payload []byte, now time.Time) {
 		j.started = true
 		j.pending = make(map[uint16][]byte)
 		j.nextSeq = seq
+		if j.adaptive {
+			j.delay = j.target // anchor the new epoch at the current target
+			j.observeDelay()
+		}
 		j.nextAt = now.Add(j.delay)
 		j.missing = 0
+		j.stable = 0
 		j.pending[seq] = payload
 		j.stats.accepted++
 		return
@@ -106,10 +226,12 @@ func (j *audioJitter) push(seq uint16, payload []byte, now time.Time) {
 			j.stats.accepted++
 			j.nextSeq = seq
 			j.pending[seq] = payload
+			j.noteInstability(now)
 			return
 		}
 		// Too late to be useful: its slot has already been played or concealed.
 		j.stats.late++
+		j.noteInstability(now)
 		return
 	}
 	if d > audioJitterMaxFrame {
@@ -118,10 +240,15 @@ func (j *audioJitter) push(seq uint16, payload []byte, now time.Time) {
 		j.stats.resyncs++
 		j.pending = make(map[uint16][]byte)
 		j.nextSeq = seq
+		if j.adaptive {
+			j.delay = j.target
+			j.observeDelay()
+		}
 		j.nextAt = now.Add(j.delay)
 		j.lastDur = 20 * time.Millisecond
 		j.missing = 0
 		j.onAir = false
+		j.stable = 0
 		j.pending[seq] = payload
 		j.stats.accepted++
 		return
@@ -134,6 +261,7 @@ func (j *audioJitter) push(seq uint16, payload []byte, now time.Time) {
 	for queued := range j.pending {
 		if int16(queued-seq) > 0 {
 			j.stats.reordered++
+			j.noteInstability(now)
 			break
 		}
 	}
@@ -141,11 +269,76 @@ func (j *audioJitter) push(seq uint16, payload []byte, now time.Time) {
 	j.stats.accepted++
 }
 
+// noteInstability is called for every reorder, late packet and PLC frame.
+// Fixed-delay buffers ignore it. Adaptive buffers end the clean streak and,
+// when the upward cooldown has elapsed, raise the target and current delay by
+// 20 ms (capped at 140 ms) and move nextAt later by the same step. Packets
+// already queued therefore gain room instead of being dropped or concealed, and
+// a burst of events inside one cooldown adds only one step.
+func (j *audioJitter) noteInstability(now time.Time) {
+	if !j.adaptive {
+		return
+	}
+	j.stable = 0
+	if j.target >= j.maxDelay {
+		return
+	}
+	if !j.lastUpAt.IsZero() && now.Sub(j.lastUpAt) < audioJitterAdaptiveUpCooldown {
+		return
+	}
+	step := audioJitterAdaptiveUp
+	if room := j.maxDelay - j.target; step > room {
+		step = room
+	}
+	j.target += step
+	j.delay = j.target
+	j.lastUpAt = now
+	j.stats.delayUps++
+	if j.started {
+		j.nextAt = j.nextAt.Add(step)
+	}
+	j.observeDelay()
+}
+
+// noteStable is called after each clean frame was committed. Once
+// audioJitterAdaptiveStableFrames consecutive clean frames have played and the
+// downward cooldown has elapsed, the target and current delay drop by 10 ms
+// (never below 60 ms) and nextAt is pulled earlier by the same step so buffered
+// packets are played sooner. If a tick was late, nextAt may momentarily be due
+// immediately; the next tick simply plays the queued packet, which is the
+// intended catch-up. No packet is skipped, reordered or re-concealed.
+func (j *audioJitter) noteStable(now time.Time) {
+	if !j.adaptive {
+		return
+	}
+	j.stable++
+	if j.target <= j.minDelay || j.stable < audioJitterAdaptiveStableFrames {
+		return
+	}
+	if !j.lastDownAt.IsZero() && now.Sub(j.lastDownAt) < audioJitterAdaptiveDownCooldown {
+		return
+	}
+	step := audioJitterAdaptiveDown
+	if room := j.target - j.minDelay; step > room {
+		step = room
+	}
+	j.target -= step
+	j.delay = j.target
+	j.lastDownAt = now
+	j.stable = 0
+	j.stats.delayDowns++
+	if j.started {
+		j.nextAt = j.nextAt.Add(-step)
+	}
+	j.observeDelay()
+}
+
 // next reports what should happen at time now. Play and PLC decisions are not
 // committed until the caller has decoded them; call commit exactly once after
 // each such decision. Wait has no side effects; Idle may leave the current
 // epoch and lets the next push start a fresh one.
 func (j *audioJitter) next(now time.Time) audioJitterDecision {
+	j.lastNow = now
 	for {
 		if !j.started {
 			return audioJitterDecision{action: audioJitterIdle}
@@ -167,10 +360,15 @@ func (j *audioJitter) next(now time.Time) audioJitterDecision {
 		// A loss burst longer than our PLC budget. If later packets are already
 		// waiting, skip the remainder of the hole instead of stalling, otherwise
 		// let the stream go idle until the sender resumes.
-		if seq, ok := j.earliestPending(); ok {
+		if seq, ok := j.earliestPending(now); ok {
 			j.nextSeq = seq
 			j.nextAt = now
 			j.missing = 0
+			j.stable = 0
+			if j.adaptive {
+				j.delay = j.target
+				j.observeDelay()
+			}
 			j.stats.resyncs++
 			continue
 		}
@@ -187,6 +385,11 @@ func (j *audioJitter) commit(samples int, plc bool) {
 	if plc {
 		j.missing++
 		j.stats.plcFrames++
+		// Concealment means the stream is not keeping up. Grow the buffer (at
+		// most once per cooldown) so the next packet has breathing room. The
+		// expansion is applied before the concealment slot advances nextAt, so
+		// the next playable slot starts one step later.
+		j.noteInstability(j.lastNow)
 	} else {
 		if samples > 0 {
 			dur = time.Duration(samples) * time.Second / 48000
@@ -202,6 +405,9 @@ func (j *audioJitter) commit(samples int, plc bool) {
 	}
 	j.nextSeq++
 	j.nextAt = j.nextAt.Add(dur)
+	if !plc {
+		j.noteStable(j.lastNow)
+	}
 }
 
 // lastDurSamples is the number of PCM samples libopus must be asked to produce
@@ -221,7 +427,7 @@ func (j *audioJitter) lastDurSamples() int {
 
 // earliestPending finds the next usable packet and discards slots that are now
 // behind the playout cursor.
-func (j *audioJitter) earliestPending() (uint16, bool) {
+func (j *audioJitter) earliestPending(now time.Time) (uint16, bool) {
 	var best uint16
 	var bestRel int16
 	found := false
@@ -230,6 +436,7 @@ func (j *audioJitter) earliestPending() (uint16, bool) {
 		if rel <= 0 {
 			delete(j.pending, seq)
 			j.stats.late++
+			j.noteInstability(now)
 			continue
 		}
 		if !found || rel < bestRel {
@@ -238,3 +445,29 @@ func (j *audioJitter) earliestPending() (uint16, bool) {
 	}
 	return best, found
 }
+
+// snapshot returns a readable view of the delay and event counters. It is safe
+// to call between ticks and does not change state.
+func (j *audioJitter) snapshot() audioJitterSnapshot {
+	return audioJitterSnapshot{
+		Adaptive:       j.adaptive,
+		CurrentDelayMs: j.delay.Milliseconds(),
+		TargetDelayMs:  j.target.Milliseconds(),
+		MinDelayMs:     j.minDelay.Milliseconds(),
+		MaxDelayMs:     j.maxDelay.Milliseconds(),
+		MinObservedMs:  j.minSeen.Milliseconds(),
+		MaxObservedMs:  j.maxSeen.Milliseconds(),
+		StableFrames:   j.stable,
+		Accepted:       j.stats.accepted,
+		Reordered:      j.stats.reordered,
+		Late:           j.stats.late,
+		Duplicates:     j.stats.duplicates,
+		PLCFrames:      j.stats.plcFrames,
+		Resyncs:        j.stats.resyncs,
+		DelayUps:       j.stats.delayUps,
+		DelayDowns:     j.stats.delayDowns,
+	}
+}
+
+// dumpStats formats the current snapshot for tests and diagnostics.
+func (j *audioJitter) dumpStats() string { return j.snapshot().String() }

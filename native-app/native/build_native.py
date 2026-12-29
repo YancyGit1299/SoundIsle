@@ -61,6 +61,7 @@ DEFAULT_VERSION_FILE = QA_DIR / "VERSION"
 DEFAULT_THIRD_PARTY = QA_DIR / "licenses" / "THIRD_PARTY.txt"
 DEFAULT_RUNTIME_DIR = NATIVE_DIR / "runtime"
 DEFAULT_OPUS_LICENSE = NATIVE_DIR / "OPUS-LICENSE.txt"
+DEFAULT_SPEEXDSP_LICENSE = NATIVE_DIR / "SPEEXDSP-LICENSE.txt"
 DEFAULT_USAGE = QA_DIR / "package" / "使用说明.txt"
 DEFAULT_INSTALL_DOC = QA_DIR / "package" / "安装与卸载.txt"
 INSTALLER_DIR = QA_DIR / "installer"
@@ -97,6 +98,7 @@ BASE_PACKAGE_FILES = [
     "LICENSE",
     "README.txt",
     "OPUS-LICENSE.txt",
+    "SPEEXDSP-LICENSE.txt",
     "THIRD_PARTY.txt",
     "使用说明.txt",
     "安装与卸载.txt",
@@ -335,6 +337,7 @@ def collect_source_files(extra_sources: list[Path] | None = None) -> list[Path]:
             add(p)
     for rel in (
         "native/SoundIsle.cs", "native/isle.ico", "native/OPUS-LICENSE.txt",
+        "native/SPEEXDSP-LICENSE.txt",
         "native/build_native.py", "qa/VERSION", "qa/licenses/THIRD_PARTY.txt",
         "qa/package/使用说明.txt", "qa/package/安装与卸载.txt", "qa/installer/Install-SoundIsle.ps1",
         "qa/installer/Uninstall-SoundIsle.ps1",
@@ -647,6 +650,7 @@ def main(argv: list[str]) -> int:
         opus_archive = opus_archive.resolve()
     third_party = find_required_file(args.third_party, "SOUNDISLE_THIRD_PARTY", DEFAULT_THIRD_PARTY, "THIRD_PARTY.txt license snapshot")
     opus_license = find_required_file(None, "SOUNDISLE_OPUS_LICENSE", DEFAULT_OPUS_LICENSE, "Opus license text")
+    speexdsp_license = find_required_file(None, "SOUNDISLE_SPEEXDSP_LICENSE", DEFAULT_SPEEXDSP_LICENSE, "SpeexDSP/go-speexdsp license text")
     usage = find_required_file(None, "SOUNDISLE_USAGE", DEFAULT_USAGE, "使用说明.txt")
     install_doc = find_required_file(None, "SOUNDISLE_INSTALL_DOC", DEFAULT_INSTALL_DOC, "安装与卸载.txt")
     install_script = find_required_file(None, "SOUNDISLE_INSTALL_SCRIPT", INSTALLER_DIR / "Install-SoundIsle.ps1", "Install-SoundIsle.ps1")
@@ -681,6 +685,7 @@ def main(argv: list[str]) -> int:
         runtime_info = prepare_runtime(stage, runtime_dir, ffmpeg_archive, opus_archive, args.allow_runtime_mismatch)
         runtime_sources = runtime_info.pop("_sources")
         shutil.copyfile(opus_license, stage / "OPUS-LICENSE.txt")
+        shutil.copyfile(speexdsp_license, stage / "SPEEXDSP-LICENSE.txt")
         shutil.copyfile(third_party, stage / "THIRD_PARTY.txt")
         shutil.copyfile(usage, stage / "使用说明.txt")
         shutil.copyfile(install_doc, stage / "安装与卸载.txt")
@@ -705,6 +710,7 @@ def main(argv: list[str]) -> int:
             "FFmpeg LICENSE (GPLv3)": {"file": "LICENSE", "sha256": sha256_file(stage / "LICENSE")},
             "FFmpeg build README": {"file": "README.txt", "sha256": sha256_file(stage / "README.txt")},
             "Opus license": {"file": "OPUS-LICENSE.txt", "sha256": sha256_file(stage / "OPUS-LICENSE.txt")},
+            "SpeexDSP/go-speexdsp license": {"file": "SPEEXDSP-LICENSE.txt", "sha256": sha256_file(stage / "SPEEXDSP-LICENSE.txt")},
             "Go/module third-party notices": {"file": "THIRD_PARTY.txt", "sha256": sha256_file(stage / "THIRD_PARTY.txt")},
         }
         build_info = {

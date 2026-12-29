@@ -203,12 +203,78 @@ func unpack(dec uintptr, b []byte, pcm []int16) []int16 {
 	}
 	return pcm[:r]
 }
-func clamp16(v int) int16 { return int16(max(-32768, min(32767, v))) }
+
+// Master bus soft limiter. Each source is converted from PCM16 to a full-scale
+// float, multiplied by its 0..200% member volume and summed; the sum then goes
+// through one soft limiter before PCM16 conversion for waveOut. There is no
+// hard-clamp path: |x| <= 0.5 (-6 dBFS) is transparent, above it a C1
+// (value- and slope-continuous) tanh knee approaches the 0.98 ceiling, so the
+// int16 conversion can never reach the rails.
+const (
+	masterLimitThreshold = 0.5  // -6 dBFS: below this the bus is untouched
+	masterLimitCeiling   = 0.98 // asymptotic ceiling of the soft knee
+)
+
+// masterSoftLimit maps a full-scale mixed sample to the limited bus output.
+// The second result reports whether the soft knee engaged.
+func masterSoftLimit(x float64) (float64, bool) {
+	a := math.Abs(x)
+	if a <= masterLimitThreshold {
+		return x, false
+	}
+	span := masterLimitCeiling - masterLimitThreshold
+	y := masterLimitThreshold + span*math.Tanh((a-masterLimitThreshold)/span)
+	if x < 0 {
+		y = -y
+	}
+	return y, true
+}
+
+// pcm16FromUnit converts a full-scale float sample to PCM16 with round-to-
+// nearest. The limiters bound their output well inside ±1.0, so the rails are
+// only a defensive invariant; hitting one is counted as hard clipping so the
+// bus/mic statistics can prove it never happens.
+func pcm16FromUnit(x float64) (int16, bool) {
+	v := math.Round(x * 32768)
+	if v > 32767 {
+		return 32767, true
+	}
+	if v < -32768 {
+		return -32768, true
+	}
+	return int16(v), false
+}
+
+// audioBusStats is a snapshot of the master bus that feeds waveOut. Peak, RMS
+// and MixPeak are linear amplitudes where 1.0 is digital full scale.
+type audioBusStats struct {
+	Frames         uint64  // 20 ms output frames rendered
+	Samples        uint64  // output samples rendered
+	MixPeak        float64 // loudest source sum before the master limiter
+	Peak           float64 // loudest final PCM output after the limiter
+	RMS            float64 // RMS of the final PCM output over every rendered sample
+	LimitedSamples uint64  // samples above 0.5 that entered the soft knee
+	HardClip       uint64  // samples pinned to an int16 rail; 0 while the limiter holds
+}
+
+// PeakDBFS and RMSDBFS report the bus levels in dBFS.
+func (s audioBusStats) PeakDBFS() float64 { return busDBFS(s.Peak) }
+func (s audioBusStats) RMSDBFS() float64  { return busDBFS(s.RMS) }
+
+func busDBFS(x float64) float64 {
+	if x <= 0 {
+		return -120
+	}
+	return 20 * math.Log10(x)
+}
 
 type audioMix struct {
 	sync.Mutex
 	sources map[*audioSource]bool
 	n       *nativeCall
+	echoRef *echoReference
+	stats   audioBusStats
+	sumSq   float64
 }
 type audioSource struct {
 	pcm     []int16
@@ -217,7 +283,7 @@ type audioSource struct {
 }
 
 func newAudioMix(n *nativeCall) *audioMix {
-	m := &audioMix{sources: make(map[*audioSource]bool), n: n}
+	m := &audioMix{sources: make(map[*audioSource]bool), n: n, echoRef: newEchoReference()}
 	go m.run()
 	return m
 }
@@ -238,13 +304,20 @@ func (m *audioMix) enqueue(s *audioSource, b []int16) {
 }
 func (m *audioMix) drop(s *audioSource) { m.Lock(); delete(m.sources, s); m.Unlock() }
 
-// takeFrame consumes exactly one 20 ms output frame from every source that has
-// a complete frame available. Keeping partial frames in place is important:
-// WebRTC peers can send 10 ms Opus frames, and splitting one of those into a
-// zero-filled output block would insert an audible hole every 20 ms.
-func (m *audioMix) takeFrame(sum *[audioOutFrameSamples]int) bool {
+// takeFrameFloat consumes exactly one 20 ms output frame from every source that
+// has a complete frame available, converts each PCM16 sample to a full-scale
+// float32 and sums it scaled by the member's 0..200% volume. Keeping partial
+// frames in place is important: WebRTC peers can send 10 ms Opus frames, and
+// splitting one of those into a zero-filled output block would insert an
+// audible hole every 20 ms. The caller's buffer is cleared first.
+func (m *audioMix) takeFrameFloat(sum *[audioOutFrameSamples]float32) bool {
 	m.Lock()
 	defer m.Unlock()
+	return m.takeFrameFloatLocked(sum)
+}
+
+func (m *audioMix) takeFrameFloatLocked(sum *[audioOutFrameSamples]float32) bool {
+	clear(sum[:])
 	used := false
 	muted := m.n.mutedSink.Load()
 	for s := range m.sources {
@@ -263,13 +336,90 @@ func (m *audioMix) takeFrame(sum *[audioOutFrameSamples]int) bool {
 			}
 			m.n.volumeMu.RUnlock()
 		}
+		gain = max(0, min(200, gain))
+		scale := float32(gain) / float32(100*32768)
 		for i, v := range s.pcm[:audioOutFrameSamples] {
-			sum[i] += int(v) * gain / 100
+			sum[i] += float32(v) * scale
 		}
 		s.pcm = s.pcm[audioOutFrameSamples:]
 		used = true
 	}
 	return used
+}
+
+// takeFramePCM renders one 20 ms output frame end to end: float mix of all
+// ready sources, master soft limiter, PCM16 conversion and bus statistics. It
+// is the only path waveOut is fed from; the limiter's 0.98 ceiling keeps every
+// sample inside int16, so no sample ever needs hard clamping.
+func (m *audioMix) takeFramePCM(out *[audioOutFrameSamples]int16) bool {
+	m.Lock()
+	defer m.Unlock()
+	var mix [audioOutFrameSamples]float32
+	if !m.takeFrameFloatLocked(&mix) {
+		return false
+	}
+	var limited, hardClip uint64
+	var peak, sumSq float64
+	for i, mx := range mix {
+		x := float64(mx)
+		if a := math.Abs(x); a > m.stats.MixPeak {
+			m.stats.MixPeak = a
+		}
+		y, lim := masterSoftLimit(x)
+		if lim {
+			limited++
+		}
+		pcm, clipped := pcm16FromUnit(y)
+		if clipped {
+			hardClip++
+		}
+		out[i] = pcm
+		o := float64(pcm) / 32768
+		if a := math.Abs(o); a > peak {
+			peak = a
+		}
+		sumSq += o * o
+	}
+	m.stats.Frames++
+	m.stats.Samples += audioOutFrameSamples
+	m.stats.LimitedSamples += limited
+	m.stats.HardClip += hardClip
+	if peak > m.stats.Peak {
+		m.stats.Peak = peak
+	}
+	m.sumSq += sumSq
+	m.stats.RMS = math.Sqrt(m.sumSq / float64(m.stats.Samples))
+	return true
+}
+
+// busStats returns a copy of the master bus statistics.
+func (m *audioMix) busStats() audioBusStats {
+	m.Lock()
+	defer m.Unlock()
+	return m.stats
+}
+
+// publishEchoRef feeds the final limited PCM frame that was just handed to
+// waveOut into the echo reference ring. The reference buffer compensates the
+// output latency itself; the mixer only supplies the frame and the submission
+// time. Nil-safe for tests and mixes without a reference.
+func (m *audioMix) publishEchoRef(frame []int16, at time.Time) {
+	if m == nil || m.echoRef == nil {
+		return
+	}
+	m.echoRef.Push(frame, at)
+}
+
+// echoFrameAt returns the echo-reference frame aligned with a microphone frame
+// captured at t. It always returns audioOutFrameSamples samples (zeros when no
+// reference/mix is available) so it can be passed straight to the AEC stage.
+func (m *audioMix) echoFrameAt(t time.Time) []int16 {
+	if m != nil && m.echoRef != nil {
+		if ref := m.echoRef.FrameAt(t); len(ref) == audioOutFrameSamples {
+			return ref
+		}
+	}
+	return make([]int16, audioOutFrameSamples)
 }
 
 // bufferState reports whether any source has one playable 20 ms frame (ready)
@@ -397,19 +547,21 @@ func (m *audioMix) run() {
 		if queued >= waveMaxQueued || d.heads[pos].flags&16 != 0 {
 			continue
 		}
-		var sum [audioOutFrameSamples]int
-		if !m.takeFrame(&sum) {
+		// Final frame: float mix -> master soft limiter -> PCM16. This is the
+		// only audio ever handed to waveOut, and the same limited PCM becomes
+		// the echo reference once the driver accepts it.
+		var frame [audioOutFrameSamples]int16
+		if !m.takeFramePCM(&frame) {
 			continue
 		}
-		for i, v := range sum {
-			d.buffers[pos][i] = clamp16(v)
-		}
+		copy(d.buffers[pos][:], frame[:])
 		if !d.submit(pos) {
 			d.release()
 			d = nil
 			gov.reset()
 			continue
 		}
+		m.publishEchoRef(frame[:], time.Now())
 		pos = nextWaveBuffer(pos)
 	}
 }
@@ -445,12 +597,28 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 	src.monitor = true
 	defer n.mix.drop(&src)
 	var enc uintptr
+	var echoProc *echoProcessor
+	var chain *micChain
 	if !monitor {
 		enc = encodeVoice()
 		if enc == 0 {
 			return errors.New("缺少 libopus.dll")
 		}
 		defer oFree.Call(enc)
+		chain = newMicChain()
+		// --simulate skips AEC/NS so the synthetic loop stays deterministic;
+		// high-pass, pre-gain, compressor, limiter and gate still run on it.
+		// Real capture gets the echo canceller, closed when this record loop
+		// exits (mic off, preview switch, leave or device failure).
+		if !n.test {
+			proc, err := newEchoProcessor()
+			if err != nil {
+				note("回声消除/降噪初始化失败，已回退原始麦克风")
+			} else {
+				echoProc = proc
+				defer echoProc.Close()
+			}
+		}
 	}
 	var dev *device
 	var err error
@@ -468,12 +636,20 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 	tick := time.NewTicker(dt)
 	defer tick.Stop()
 	var packet [1500]byte
-	var index, frames, hold int
+	var monitorBuf [audioOutFrameSamples]int16
+	var index, frames int
+	reportedEchoFallback := false
+	// A nil *echoProcessor must stay a nil micEchoer: assigning the typed nil
+	// to the interface would make the chain call Process on it.
+	var echo micEchoer
+	if echoProc != nil {
+		echo = echoProc
+	}
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
-		case <-tick.C:
+		case now := <-tick.C:
 			var b [960]int16
 			if n.test {
 				for i := range b {
@@ -490,39 +666,44 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 				index = nextWaveBuffer(index)
 			}
 			frames++
+			// The level meter keeps its original meaning: the raw capture peak
+			// before any processing, so the UI reads exactly as it did before.
 			peak := 0
-			gain := int(n.gain.Load())
-			for i, v := range b {
+			for _, v := range b {
 				y := int(v)
 				if y < 0 {
 					y = -y
 				}
 				peak = max(peak, y)
-				if monitor {
-					b[i] = v / 3
-				} else {
-					b[i] = clamp16(int(v) * gain / 100)
-				}
 			}
 			if frames%8 == 0 {
 				emit(M{"t": "level", "value": min(100, peak*100/12000)})
 			}
 			if monitor {
-				n.mix.enqueue(&src, b[:])
+				// Ear monitor: untouched raw capture at the old /3 gain. No
+				// AEC/NS, high-pass, pre-gain, compressor, limiter or gate.
+				n.mix.enqueue(&src, monitorFrame(monitorBuf[:], b[:]))
 				continue
+			}
+			// Run the transmit chain on every captured frame, even while
+			// push-to-talk has the mic gated off: the AEC/NS state and its
+			// far-end history must stay aligned with live playback so echo is
+			// cancelled from the first syllable after unmute (the AEC+NS stage
+			// costs about 1% of one core). The result is simply not published
+			// while the mic is disabled.
+			var played []int16
+			if echoProc != nil {
+				played = n.mix.echoFrameAt(now)
+			}
+			out := chain.process(b[:], played, echo, int(n.gain.Load()), float64(n.threshold.Load()))
+			if echoProc != nil && !reportedEchoFallback && chain.echoFailed() {
+				reportedEchoFallback = true
+				note("回声消除处理异常，已回退原始麦克风")
 			}
 			if !n.micEnabled.Load() {
 				continue
 			}
-			gate := n.threshold.Load()
-			if gate <= -65 || float64(peak) > 32768*math.Pow(10, float64(gate)/20) {
-				hold = 11
-			} else if hold > 0 {
-				hold--
-			} else {
-				clear(b[:])
-			}
-			if data := encodePCM(enc, b[:], packet[:]); len(data) > 0 {
+			if data := encodePCM(enc, out, packet[:]); len(data) > 0 {
 				sample(l.mic, data, 20*time.Millisecond)
 			}
 		}
@@ -573,7 +754,7 @@ func (l *link) audioIn(t *webrtc.TrackRemote, id, kind string) {
 		return id == l.watchID
 	}
 
-	jitter := newAudioJitter(audioJitterDelay)
+	jitter := newAdaptiveAudioJitter()
 	tick := time.NewTicker(audioJitterTick)
 	defer tick.Stop()
 	count := 0

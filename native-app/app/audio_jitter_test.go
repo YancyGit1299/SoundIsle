@@ -3,6 +3,8 @@
 package main
 
 import (
+	"sort"
+	"strings"
 	"testing"
 	"time"
 )
@@ -341,5 +343,457 @@ func TestAudioJitterReanchorsOutOfOrderStart(t *testing.T) {
 	j.push(7, []byte("too-late"), base.Add(150*time.Millisecond))
 	if j.stats.late != 1 {
 		t.Fatalf("late after playout start = %d, want 1", j.stats.late)
+	}
+}
+
+type jitterArrival struct {
+	at  time.Duration
+	seq uint16
+	val byte
+}
+
+// driveJitter models audioIn: push packets with their arrival timestamps while
+// ticking next/commit at a fixed playout cadence. It returns Play and PLC
+// decisions in order together with the tick time of each. observe, when
+// non-nil, runs at the end of every tick.
+func driveJitter(j *audioJitter, base time.Time, arrivals []jitterArrival, tick time.Duration, samples int, end time.Duration, observe func(time.Duration)) (plays []audioJitterDecision, playAt []time.Duration, plcAt []time.Duration) {
+	ordered := append([]jitterArrival(nil), arrivals...)
+	sort.SliceStable(ordered, func(a, b int) bool { return ordered[a].at < ordered[b].at })
+	idx := 0
+	for t := time.Duration(0); t <= end; t += tick {
+		for idx < len(ordered) && ordered[idx].at <= t {
+			j.push(ordered[idx].seq, []byte{ordered[idx].val}, base.Add(ordered[idx].at))
+			idx++
+		}
+		switch d := j.next(base.Add(t)); d.action {
+		case audioJitterPlay:
+			plays = append(plays, d)
+			playAt = append(playAt, t)
+			j.commit(samples, false)
+		case audioJitterPLC:
+			plcAt = append(plcAt, t)
+			j.commit(0, true)
+		}
+		if observe != nil {
+			observe(t)
+		}
+	}
+	return plays, playAt, plcAt
+}
+
+func TestAudioJitterAdaptiveStartsAtSixtyMilliseconds(t *testing.T) {
+	base := time.Unix(20000, 0)
+	j := newAdaptiveAudioJitter()
+	s := j.snapshot()
+	if !s.Adaptive || s.CurrentDelayMs != 60 || s.TargetDelayMs != 60 ||
+		s.MinDelayMs != 60 || s.MaxDelayMs != 140 ||
+		s.MinObservedMs != 60 || s.MaxObservedMs != 60 {
+		t.Fatalf("initial adaptive snapshot = %+v, want adaptive 60..140 starting at 60", s)
+	}
+	j.push(0, []byte("a"), base)
+	if d := j.next(base.Add(59 * time.Millisecond)); d.action != audioJitterWait {
+		t.Fatalf("adaptive buffer played before its 60 ms initial delay: %+v", d)
+	}
+	if d := playAndCommit(j, base.Add(60*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("first adaptive slot: %+v, want play seq 0 at 60 ms", d)
+	}
+	if got := j.snapshot(); got.DelayUps != 0 || got.DelayDowns != 0 || got.PLCFrames != 0 || got.Accepted != 1 {
+		t.Fatalf("a clean first packet must not adapt or conceal: %+v", got)
+	}
+
+	// The fixed-delay constructor keeps its old contract and never adapts.
+	f := newAudioJitter(100 * time.Millisecond)
+	if fs := f.snapshot(); fs.Adaptive || fs.CurrentDelayMs != 100 || fs.TargetDelayMs != 100 || fs.MinDelayMs != 100 || fs.MaxDelayMs != 100 {
+		t.Fatalf("fixed snapshot = %+v, want non-adaptive 100 ms", fs)
+	}
+	f.push(0, []byte("a"), base)
+	if d := f.next(base.Add(99 * time.Millisecond)); d.action != audioJitterWait {
+		t.Fatalf("fixed jitter played before 100 ms: %+v", d)
+	}
+}
+
+func TestAudioJitterAdaptiveRaisesOnInstabilityAndCapsAt140(t *testing.T) {
+	base := time.Unix(21000, 0)
+	ms := func(n int) time.Time { return base.Add(time.Duration(n) * time.Millisecond) }
+	j := newAdaptiveAudioJitter()
+
+	j.push(0, []byte("p0"), ms(0))
+	if d := playAndCommit(j, ms(60), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("first slot: %+v, want play seq 0", d)
+	}
+
+	// Seq 2 arrives before seq 1, then seq 4 before seq 3. Both are repaired
+	// before their slots; the first reorder raises 60->80 and moves nextAt from
+	// 80 ms to 100 ms, the second lands inside the 200 ms cooldown and must not
+	// stack another step.
+	j.push(2, []byte("p2"), ms(65))
+	j.push(1, []byte("p1"), ms(66))
+	if s := j.snapshot(); s.TargetDelayMs != 80 || s.CurrentDelayMs != 80 || s.DelayUps != 1 || s.Reordered != 1 {
+		t.Fatalf("after first reorder: %+v, want target/current 80 ms with one up step", s)
+	}
+	j.push(4, []byte("p4"), ms(67))
+	j.push(3, []byte("p3"), ms(68))
+	if s := j.snapshot(); s.TargetDelayMs != 80 || s.DelayUps != 1 || s.Reordered != 2 {
+		t.Fatalf("second reorder inside cooldown stacked a step: %+v", s)
+	}
+	if d := j.next(ms(99)); d.action != audioJitterWait {
+		t.Fatalf("reorder expansion did not delay nextAt to 100 ms: %+v", d)
+	}
+	for i, want := range []struct {
+		at  int
+		seq uint16
+	}{{100, 1}, {120, 2}, {140, 3}, {160, 4}} {
+		d := playAndCommit(j, ms(want.at), 960)
+		if d.action != audioJitterPlay || d.seq != want.seq {
+			t.Fatalf("slot %d at %d ms: %+v, want play seq %d", i, want.at, d, want.seq)
+		}
+	}
+	if s := j.snapshot(); s.PLCFrames != 0 || s.Late != 0 || s.Resyncs != 0 || s.Accepted != 5 || s.TargetDelayMs != 80 {
+		t.Fatalf("expanded playout lost/duplicated packets or concealed: %+v", s)
+	}
+
+	// Spaced disturbances keep stepping 80 -> 100 -> 120 -> 140 and then stop.
+	j.push(0, []byte("late-0"), ms(300)) // below the cursor: late, outside cooldown
+	if s := j.snapshot(); s.TargetDelayMs != 100 || s.DelayUps != 2 || s.Late != 1 {
+		t.Fatalf("late packet at 300 ms: %+v, want target 100 ms and one late", s)
+	}
+	if !j.nextAt.Equal(ms(200)) {
+		t.Fatalf("late expansion: nextAt = %v, want 200 ms", j.nextAt)
+	}
+	if d := j.next(ms(520)); d.action != audioJitterPLC || d.seq != 5 {
+		t.Fatalf("gap at 520 ms: %+v, want PLC for seq 5", d)
+	}
+	j.commit(0, true)
+	if s := j.snapshot(); s.TargetDelayMs != 120 || s.DelayUps != 3 || s.PLCFrames != 1 {
+		t.Fatalf("PLC at 520 ms: %+v, want target 120 ms", s)
+	}
+	if !j.nextAt.Equal(ms(240)) {
+		t.Fatalf("PLC expansion: nextAt = %v, want 240 ms (200 ms + 20 ms expansion + 20 ms PLC frame)", j.nextAt)
+	}
+	j.push(1, []byte("late-1"), ms(740))
+	if s := j.snapshot(); s.TargetDelayMs != 140 || s.DelayUps != 4 || s.Late != 2 {
+		t.Fatalf("late packet at 740 ms: %+v, want cap 140 ms", s)
+	}
+	if !j.nextAt.Equal(ms(260)) {
+		t.Fatalf("late expansion: nextAt = %v, want 260 ms", j.nextAt)
+	}
+	j.push(2, []byte("late-2"), ms(960))
+	s := j.snapshot()
+	if s.TargetDelayMs != 140 || s.CurrentDelayMs != 140 || s.DelayUps != 4 || s.Late != 3 || s.DelayDowns != 0 {
+		t.Fatalf("target exceeded 140 ms cap: %+v", s)
+	}
+	if s.MinObservedMs != 60 || s.MaxObservedMs != 140 || s.MinDelayMs != 60 || s.MaxDelayMs != 140 {
+		t.Fatalf("observed delay range = %d..%d, want 60..140", s.MinObservedMs, s.MaxObservedMs)
+	}
+	for _, want := range []string{"adaptive=true", "current=140ms", "target=140ms", "range=60..140ms", "observed=60..140ms", "reordered=2", "late=3", "plc=1", "up=4", "down=0"} {
+		if !strings.Contains(s.String(), want) {
+			t.Fatalf("snapshot string %q missing %q", s.String(), want)
+		}
+	}
+}
+
+func TestAudioJitterAdaptiveDecaysOnStableStreamWithoutLoss(t *testing.T) {
+	base := time.Unix(22000, 0)
+	ms := func(n int) time.Time { return base.Add(time.Duration(n) * time.Millisecond) }
+	j := newAdaptiveAudioJitter()
+	j.push(0, []byte("p0"), ms(0))
+	if d := playAndCommit(j, ms(60), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("first slot: %+v, want play seq 0", d)
+	}
+	// Four late packets spaced 220 ms apart lift the target one 20 ms step at
+	// a time all the way to the 140 ms cap.
+	for _, at := range []int{100, 320, 540, 760} {
+		j.push(0, []byte("late"), ms(at))
+	}
+	if s := j.snapshot(); s.TargetDelayMs != 140 || s.DelayUps != 4 || s.Late != 4 {
+		t.Fatalf("raising to cap: %+v, want target 140 ms after four late packets", s)
+	}
+
+	// Start a clean epoch. The learned target survives the pause, so the new
+	// utterance anchors at 140 ms and then walks down 140 -> 60 at 10 ms per
+	// 50 clean frames (8 steps / 400 frames).
+	j.reset()
+	if s := j.snapshot(); s.TargetDelayMs != 140 || s.CurrentDelayMs != 140 || s.StableFrames != 0 || s.Late != 4 {
+		t.Fatalf("after reset: %+v, want target 140 ms preserved and counters kept", s)
+	}
+	const frames = 420
+	const epochAt = 2000 * time.Millisecond
+	arrivals := make([]jitterArrival, 0, frames)
+	for i := 0; i < frames; i++ {
+		arrivals = append(arrivals, jitterArrival{at: time.Duration(i*20) * time.Millisecond, seq: uint16(1000 + i), val: byte(i)})
+	}
+	epochBase := base.Add(epochAt)
+	// Stop right after the last packet is committed: the sender has no more
+	// audio to send, so ticks beyond 8440 ms would legitimately conceal the
+	// end-of-stream gap and are not part of this run.
+	plays, playAt, plcAt := driveJitter(j, epochBase, arrivals, audioJitterTick, 960, 8450*time.Millisecond, nil)
+	if len(plcAt) != 0 {
+		t.Fatalf("clean adaptive stream concealed %d frames: %v", len(plcAt), plcAt)
+	}
+	if len(plays) != frames {
+		t.Fatalf("played %d frames, want %d (packet loss during adaptation)", len(plays), frames)
+	}
+	for i, d := range plays {
+		if d.action != audioJitterPlay || d.seq != uint16(1000+i) || len(d.payload) != 1 || d.payload[0] != byte(i) {
+			t.Fatalf("play[%d] = %+v, want seq %d payload [%d]", i, d, 1000+i, byte(i))
+		}
+		steps := i / audioJitterAdaptiveStableFrames
+		if steps > 8 {
+			steps = 8
+		}
+		wantAt := time.Duration(140+20*i-10*steps) * time.Millisecond
+		if playAt[i] != wantAt {
+			t.Fatalf("play[%d] at %v, want %v (catch-up schedule after stable reductions)", i, playAt[i], wantAt)
+		}
+		if i > 0 && playAt[i] <= playAt[i-1] {
+			t.Fatalf("playout clock not monotonic at frame %d: %v after %v", i, playAt[i], playAt[i-1])
+		}
+	}
+	s := j.snapshot()
+	if s.CurrentDelayMs != 60 || s.TargetDelayMs != 60 || s.DelayDowns != 8 || s.DelayUps != 4 {
+		t.Fatalf("end of stable run: %+v, want current/target 60 ms with 8 down steps", s)
+	}
+	if s.MinObservedMs != 60 || s.MaxObservedMs != 140 {
+		t.Fatalf("observed range = %d..%d ms, want 60..140", s.MinObservedMs, s.MaxObservedMs)
+	}
+	if s.Accepted != 1+frames || s.Late != 4 || s.Reordered != 0 || s.Duplicates != 0 || s.PLCFrames != 0 || s.Resyncs != 0 {
+		t.Fatalf("counters after clean run: %+v", s)
+	}
+	if s.StableFrames != 20 {
+		t.Fatalf("stable frames after last reduction = %d, want 20", s.StableFrames)
+	}
+}
+
+func TestAudioJitterAdaptivePLCExpansionPreservesFrameLength(t *testing.T) {
+	base := time.Unix(23000, 0)
+	ms := func(n int) time.Time { return base.Add(time.Duration(n) * time.Millisecond) }
+	j := newAdaptiveAudioJitter()
+	j.push(0, []byte("sixty-a"), base)
+	j.push(2, []byte("sixty-c"), base)
+
+	if d := playAndCommit(j, ms(60), 2880); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("first 60 ms frame: %+v, want play seq 0", d)
+	}
+	if got := j.lastDurSamples(); got != 2880 {
+		t.Fatalf("lastDurSamples after 60 ms frame = %d, want 2880", got)
+	}
+	// Seq 1 is lost. PLC at 120 ms must request the previous 60 ms frame size,
+	// raise the target 60 -> 80 and push the next slot from 180 ms to 200 ms.
+	d := j.next(ms(120))
+	if d.action != audioJitterPLC || d.seq != 1 || d.samples != 2880 {
+		t.Fatalf("adaptive PLC: %+v, want PLC seq 1 with 2880 samples", d)
+	}
+	j.commit(0, true)
+	if s := j.snapshot(); s.TargetDelayMs != 80 || s.CurrentDelayMs != 80 || s.DelayUps != 1 || s.PLCFrames != 1 {
+		t.Fatalf("after PLC: %+v, want target 80 ms with one up step", s)
+	}
+	if !j.nextAt.Equal(ms(200)) {
+		t.Fatalf("PLC expansion: nextAt = %v, want 200 ms (180 ms + 20 ms expansion)", j.nextAt)
+	}
+	if d := j.next(ms(199)); d.action != audioJitterWait {
+		t.Fatalf("expanded slot played before 200 ms: %+v", d)
+	}
+	// Seq 2 was already queued and now plays at the expanded slot; the 60 ms
+	// frame length is preserved for the slots that follow.
+	if d := playAndCommit(j, ms(200), 2880); d.action != audioJitterPlay || d.seq != 2 {
+		t.Fatalf("expanded slot: %+v, want play seq 2 at 200 ms", d)
+	}
+	if !j.nextAt.Equal(ms(260)) {
+		t.Fatalf("after 60 ms frame at 200 ms: nextAt = %v, want 260 ms", j.nextAt)
+	}
+	j.push(3, []byte("sixty-d"), ms(215))
+	if d := j.next(ms(259)); d.action != audioJitterWait {
+		t.Fatalf("60 ms frame slot was shortened: %+v", d)
+	}
+	if d := playAndCommit(j, ms(260), 2880); d.action != audioJitterPlay || d.seq != 3 {
+		t.Fatalf("following slot: %+v, want play seq 3 at 260 ms", d)
+	}
+
+	// A second loss 210 ms later (outside the upward cooldown) conceals again
+	// with 60 ms and lifts the target to 100 ms without delaying valid packets.
+	if d := playAndCommit(j, ms(330), 0); d.action != audioJitterPLC || d.seq != 4 || d.samples != 2880 {
+		t.Fatalf("second adaptive PLC: %+v, want PLC seq 4 with 2880 samples", d)
+	}
+	if !j.nextAt.Equal(ms(400)) {
+		t.Fatalf("second PLC expansion: nextAt = %v, want 400 ms", j.nextAt)
+	}
+	j.push(5, []byte("sixty-f"), ms(340))
+	if d := playAndCommit(j, ms(400), 2880); d.action != audioJitterPlay || d.seq != 5 {
+		t.Fatalf("after second loss: %+v, want play seq 5 at 400 ms", d)
+	}
+	if d := j.next(ms(459)); d.action != audioJitterWait {
+		t.Fatalf("60 ms frame length lost after adaptive PLC: %+v", d)
+	}
+
+	s := j.snapshot()
+	if s.PLCFrames != 2 || s.DelayUps != 2 || s.CurrentDelayMs != 100 || s.TargetDelayMs != 100 {
+		t.Fatalf("final adaptive PLC state: %+v, want 2 PLC, target 100 ms", s)
+	}
+	if s.Accepted != 4 || s.Late != 0 || s.Reordered != 0 || s.Resyncs != 0 {
+		t.Fatalf("valid packets lost during adaptive PLC expansion: %+v", s)
+	}
+	if s.MaxObservedMs != 100 || s.MinObservedMs != 60 {
+		t.Fatalf("observed range = %d..%d ms, want 60..100", s.MinObservedMs, s.MaxObservedMs)
+	}
+}
+
+func TestAudioJitterAdaptiveSequenceWrapAndDuplicates(t *testing.T) {
+	base := time.Unix(24000, 0)
+	ms := func(n int) time.Time { return base.Add(time.Duration(n) * time.Millisecond) }
+	j := newAdaptiveAudioJitter()
+	seqs := []uint16{65534, 65535, 0, 1}
+	payloads := []string{"a", "b", "c", "d"}
+	for i, seq := range seqs {
+		j.push(seq, []byte(payloads[i]), base)
+	}
+	j.push(0, []byte("duplicate-c"), ms(10))
+	if s := j.snapshot(); s.Duplicates != 1 || s.Accepted != 4 || s.Reordered != 0 || s.TargetDelayMs != 60 {
+		t.Fatalf("duplicate before wrap playout: %+v, want one duplicate, no adaptation", s)
+	}
+	for i, at := range []int{60, 80, 100, 120} {
+		d := playAndCommit(j, ms(at), 960)
+		if d.action != audioJitterPlay || d.seq != seqs[i] || string(d.payload) != payloads[i] {
+			t.Fatalf("wrap slot %d at %d ms: %+v, want seq %d payload %q", i, at, d, seqs[i], payloads[i])
+		}
+	}
+	if s := j.snapshot(); s.PLCFrames != 0 || s.Late != 0 || s.Resyncs != 0 || s.Reordered != 0 || s.TargetDelayMs != 60 {
+		t.Fatalf("sequence wrap disturbed adaptive playout: %+v", s)
+	}
+	// 65535 was already played at 80 ms; across the wrap it is still late.
+	j.push(65535, []byte("late-b"), ms(130))
+	s := j.snapshot()
+	if s.Late != 1 || s.TargetDelayMs != 80 || s.CurrentDelayMs != 80 || s.DelayUps != 1 {
+		t.Fatalf("late packet across wrap: %+v, want late=1 and target 80 ms", s)
+	}
+	if s.Accepted != 4 || s.Duplicates != 1 {
+		t.Fatalf("late duplicate changed accept/duplicate counters: %+v", s)
+	}
+}
+
+func TestAudioJitterAdaptiveLongLossBurstAndResync(t *testing.T) {
+	base := time.Unix(25000, 0)
+	ms := func(n int) time.Time { return base.Add(time.Duration(n) * time.Millisecond) }
+	j := newAdaptiveAudioJitter()
+	j.push(0, []byte("first"), base)
+	j.push(10, []byte("resume"), base)
+
+	if d := playAndCommit(j, ms(60), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("first slot: %+v, want play seq 0", d)
+	}
+	// Three missing frames are concealed with the usual budget. The first PLC
+	// raises the target 60 -> 80 and moves the next slot from 80 ms to 120 ms;
+	// the other two are inside the cooldown and must not stack steps.
+	for i, want := range []struct {
+		at, next int
+		seq      uint16
+	}{{80, 120, 1}, {120, 140, 2}, {140, 160, 3}} {
+		d := playAndCommit(j, ms(want.at), 0)
+		if d.action != audioJitterPLC || d.seq != want.seq || d.samples != 960 {
+			t.Fatalf("concealment %d at %d ms: %+v, want PLC seq %d with 960 samples", i, want.at, d, want.seq)
+		}
+		if !j.nextAt.Equal(ms(want.next)) {
+			t.Fatalf("after PLC %d: nextAt = %v, want %d ms", i, j.nextAt, want.next)
+		}
+	}
+	if s := j.snapshot(); s.PLCFrames != 3 || s.DelayUps != 1 || s.TargetDelayMs != 80 || s.CurrentDelayMs != 80 {
+		t.Fatalf("three-frame loss: %+v, want 3 PLC, one up step, target 80 ms", s)
+	}
+	// The loss burst is longer than the PLC budget: the buffer skips the rest
+	// of the hole and resumes at the first queued packet, still counting one
+	// resync and without dropping the valid packet.
+	d := playAndCommit(j, ms(160), 960)
+	if d.action != audioJitterPlay || d.seq != 10 {
+		t.Fatalf("after loss burst: %+v, want play seq 10", d)
+	}
+	if !j.nextAt.Equal(ms(180)) {
+		t.Fatalf("after resume: nextAt = %v, want 180 ms", j.nextAt)
+	}
+	if s := j.snapshot(); s.PLCFrames != 3 || s.Resyncs != 1 || s.Late != 0 || s.Accepted != 2 || s.TargetDelayMs != 80 {
+		t.Fatalf("long-loss resync state: %+v", s)
+	}
+
+	// A sender restart (large sequence jump) starts a fresh epoch at the
+	// current 80 ms target and keeps the existing resync semantics.
+	j.push(500, []byte("new"), ms(300))
+	if s := j.snapshot(); s.Resyncs != 2 || s.Accepted != 3 || s.TargetDelayMs != 80 {
+		t.Fatalf("large jump resync: %+v, want resyncs=2 and target 80 ms preserved", s)
+	}
+	if !j.nextAt.Equal(ms(380)) {
+		t.Fatalf("large jump anchor: nextAt = %v, want 380 ms (300 ms + current 80 ms target)", j.nextAt)
+	}
+	if d := j.next(ms(379)); d.action != audioJitterWait {
+		t.Fatalf("fresh adaptive epoch played before current target: %+v", d)
+	}
+	if d := playAndCommit(j, ms(380), 960); d.action != audioJitterPlay || d.seq != 500 {
+		t.Fatalf("after large jump: %+v, want play seq 500", d)
+	}
+	if s := j.snapshot(); s.TargetDelayMs != 80 || s.CurrentDelayMs != 80 || s.Resyncs != 2 || s.PLCFrames != 3 || s.DelayUps != 1 {
+		t.Fatalf("final long-loss/resync state: %+v", s)
+	}
+}
+
+func TestAudioJitterAdaptiveDownCooldown(t *testing.T) {
+	base := time.Unix(26000, 0)
+	ms := func(n int) time.Time { return base.Add(time.Duration(n) * time.Millisecond) }
+	j := newAdaptiveAudioJitter()
+	j.push(0, []byte("seed"), base)
+	if d := playAndCommit(j, ms(60), 960); d.action != audioJitterPlay {
+		t.Fatalf("seed slot: %+v, want play", d)
+	}
+	// Raise the target to 80 ms and start a clean epoch anchored at 80 ms.
+	j.push(0, []byte("late"), ms(100))
+	if s := j.snapshot(); s.TargetDelayMs != 80 || s.DelayUps != 1 || s.Late != 1 {
+		t.Fatalf("raise to 80 ms: %+v", s)
+	}
+	j.reset()
+
+	// 2 ms frames make 50 clean frames pass in 100 ms, i.e. before the 200 ms
+	// downward cooldown. The first reduction (80 -> 70) is allowed at 178 ms;
+	// the next 50-frame threshold at ~278 ms must be held off until 378 ms.
+	const frames = 161
+	arrivals := make([]jitterArrival, 0, frames)
+	for i := 0; i < frames; i++ {
+		arrivals = append(arrivals, jitterArrival{at: time.Duration(i*2) * time.Millisecond, seq: uint16(1000 + i), val: byte(i)})
+	}
+	epochBase := base.Add(time.Second)
+	var at300, at400 audioJitterSnapshot
+	plays, _, plcAt := driveJitter(j, epochBase, arrivals, 2*time.Millisecond, 96, 400*time.Millisecond, func(t time.Duration) {
+		switch t {
+		case 300 * time.Millisecond:
+			at300 = j.snapshot()
+		case 400 * time.Millisecond:
+			at400 = j.snapshot()
+		}
+	})
+	if len(plcAt) != 0 || len(plays) != frames {
+		t.Fatalf("2 ms clean stream: %d plays, %d PLC (want %d plays, 0 PLC)", len(plays), len(plcAt), frames)
+	}
+	for i, d := range plays {
+		if d.action != audioJitterPlay || d.seq != uint16(1000+i) {
+			t.Fatalf("play[%d] = %+v, want seq %d", i, d, 1000+i)
+		}
+	}
+	if at300.DelayDowns != 1 || at300.TargetDelayMs != 70 || at300.CurrentDelayMs != 70 {
+		t.Fatalf("at 300 ms (100 ms after first reduction): %+v, want target still held at 70 ms", at300)
+	}
+	if at400.DelayDowns != 2 || at400.TargetDelayMs != 60 || at400.CurrentDelayMs != 60 {
+		t.Fatalf("at 400 ms (200 ms after first reduction): %+v, want target 60 ms", at400)
+	}
+	s := j.snapshot()
+	if s.DelayDowns != 2 || s.DelayUps != 1 || s.CurrentDelayMs != 60 || s.TargetDelayMs != 60 || s.MinObservedMs != 60 || s.MaxObservedMs != 80 || s.PLCFrames != 0 || s.Late != 1 || s.Resyncs != 0 {
+		t.Fatalf("final down-cooldown state: %+v", s)
+	}
+}
+
+func TestAudioJitterSnapshotString(t *testing.T) {
+	j := newAdaptiveAudioJitter()
+	j.push(0, []byte("a"), time.Unix(27000, 0))
+	s := j.snapshot()
+	text := s.String()
+	if !strings.Contains(text, "current=60ms") || !strings.Contains(text, "target=60ms") {
+		t.Fatalf("snapshot String = %q, missing delay fields", text)
+	}
+	if got := j.dumpStats(); got != text {
+		t.Fatalf("dumpStats = %q, want %q", got, text)
 	}
 }

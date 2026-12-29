@@ -555,3 +555,170 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+================================================================================
+ADDENDUM (2026-12-30): github.com/androiddrew/go-speexdsp v0.2.0
+================================================================================
+
+Included in SoundCore.exe (native acoustic echo cancellation / noise suppression).
+Module: github.com/androiddrew/go-speexdsp v0.2.0
+Source:  https://github.com/androiddrew/go-speexdsp
+License: BSD-3-Clause (LICENSE below). It is a pure-Go port of parts of
+         SpeexDSP 1.2.1 (https://github.com/xiph/speexdsp, tag SpeexDSP-1.2.1,
+         commit 1b28a0f61bc31162979e1f26f3981fc3637095c8, BSD-3-Clause).
+Vendored: app/vendor/github.com/androiddrew/go-speexdsp/{LICENSE,NOTICE,echo,internal,preprocess}
+          (testdata/ is not vendored and not shipped; see THIRD_PARTY.md).
+Origin:  the four files below are copied verbatim from the module v0.2.0 archive
+         and kept in native-app/licenses/go-speexdsp/; SHA-256 of each is listed.
+
+This addendum is appended to the pre-existing Go runtime / Go module snapshot above,
+which is preserved unchanged (original 34,325 bytes, SHA-256
+06d408012b2a8c7db174e9c43627abb5b24cbbae54e81fc9fdf4a1cc8ec4a8ce).
+
+--------------------------------------------------------------------------------
+LICENSE (BSD-3-Clause license of go-speexdsp v0.2.0 (also carries the SpeexDSP upstream copyright holders))
+SHA-256: a428c92903c111e51f52b39fef37d6c8348a90bd4a88f35609820c5e328b7d9f
+--------------------------------------------------------------------------------
+
+Copyright 2026 Drew Bednar and contributors
+Copyright 2002-2008 	Xiph.org Foundation
+Copyright 2002-2008 	Jean-Marc Valin
+Copyright 2005-2007	Analog Devices Inc.
+Copyright 2005-2008	Commonwealth Scientific and Industrial Research
+                        Organisation (CSIRO)
+Copyright 1993, 2002, 2006 David Rowe
+Copyright 2003 		EpicGames
+Copyright 1992-1994	Jutta Degener, Carsten Bormann
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of the Xiph.org Foundation nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+NOTICE (Copyright, porting scope and upstream attribution notice)
+SHA-256: 23347349e94393b0b78ebb74d51452cf5d94e7b38f140f56838c10e5d37e4ae7
+--------------------------------------------------------------------------------
+
+go-speexdsp
+Copyright 2026 Drew Bednar and contributors
+
+Licensed under the BSD 3-Clause License (LICENSE), the license of the code
+it ports.
+
+This is a Go port of parts of SpeexDSP 1.2.1 (https://github.com/xiph/speexdsp,
+tag SpeexDSP-1.2.1, commit 1b28a0f61bc31162979e1f26f3981fc3637095c8):
+
+- echo, internal/mdf: libspeexdsp/mdf.c, the echo canceller
+  (Copyright (C) 2003-2008 Jean-Marc Valin).
+- preprocess: libspeexdsp/preprocess.c, the preprocessor (Copyright (C) 2003
+  Epic Games (written by Jean-Marc Valin), Copyright (C) 2004-2006 Epic
+  Games), and libspeexdsp/filterbank.c (Copyright (C) 2006 Jean-Marc Valin).
+- internal/fft: libspeexdsp/smallft.c (FFTPACK via Ogg Vorbis,
+  (C) 1994-2001 XIPHOPHORUS Company) and the USE_SMALLFT path of
+  libspeexdsp/fftwrap.c (Copyright (C) 2005-2006 Jean-Marc Valin).
+
+internal/room follows talkie-core's simulated room (from wonky-talkie's
+EchoRoom).
+
+Each ported file keeps its upstream copyright notice. SpeexDSP's COPYING is
+retained in third_party/licenses/speexdsp-COPYING.txt. Third-party terms,
+including test fixtures, are listed in THIRD_PARTY.md. Not affiliated with
+or endorsed by Xiph.org.
+
+--------------------------------------------------------------------------------
+THIRD_PARTY.md (Per-file upstream attribution and test-fixture terms (testdata is NOT vendored or shipped))
+SHA-256: 7509575308257b4a3a3cbcfdc57766c408000f054ea635d48b1523d88175b67d
+--------------------------------------------------------------------------------
+
+# Attribution and terms
+
+go-speexdsp is BSD-3-Clause (LICENSE/NOTICE), the license of the code it
+ports. Retained upstream notices are under `third_party/licenses/` and at
+the top of each ported file.
+
+| Component | Source/version | Terms |
+|---|---|---|
+| Echo canceller (`internal/mdf/mdf.go`) | `libspeexdsp/mdf.c`, SpeexDSP 1.2.1, commit `1b28a0f` | BSD-3-Clause (author-name variant), Copyright (C) 2003-2008 Jean-Marc Valin; notice at the top of `mdf.go` |
+| Preprocessor (`preprocess/preprocess.go`) | `libspeexdsp/preprocess.c`, SpeexDSP 1.2.1 | BSD-3-Clause (author-name variant), Copyright (C) 2003 Epic Games (written by Jean-Marc Valin), Copyright (C) 2004-2006 Epic Games; notice at the top of `preprocess.go` |
+| Bark filter bank (`preprocess/filterbank.go`) | `libspeexdsp/filterbank.c`, SpeexDSP 1.2.1 | BSD-3-Clause, Copyright (C) 2006 Jean-Marc Valin; notice at the top of `filterbank.go` |
+| FFT (`internal/fft/smallft.go`) | `libspeexdsp/smallft.c`, SpeexDSP 1.2.1, commit `1b28a0f` | BSD-style, (C) 1994-2001 XIPHOPHORUS Company, `speexdsp-COPYING.txt` |
+| FFT scaling (`internal/fft/fft.go`) | `libspeexdsp/fftwrap.c` (USE_SMALLFT), SpeexDSP 1.2.1 | BSD-3-Clause, Copyright (C) 2005-2006 Jean-Marc Valin, `speexdsp-COPYING.txt` |
+
+Test fixtures (`testdata/`, not part of the library):
+
+| Files | Source | Terms |
+|---|---|---|
+| `testdata/fft/in_*.f32` | Seeded random vectors written by `tools/fixtures` | BSD-3-Clause |
+| `testdata/clips/af_heart-weather.wav`, `am_michael-timer.wav` | Synthesized with Kokoro-82M v1.0 through kokoro-run (voices `af_heart`, `am_michael`), resampled to 16 kHz | Kokoro-82M is Apache-2.0 |
+| `testdata/clips/user-command.wav`, `user-reply.wav` | Excerpts of `turn_on_the_office_lights_test_clip.wav` from openWakeWord (github.com/dscripka/openWakeWord) | Apache-2.0 |
+| `testdata/scenarios/*/*.wav` | Composed from the clips above with seeded room simulation and noise by `tools/fixtures` | Apache-2.0 (from the clips) |
+| `testdata/fft/ref_*.f32`, `testdata/reference/`, `testdata/reference.json` | SpeexDSP 1.2.1 outputs for the inputs above, recorded by `tools/fixtures` | BSD-3-Clause (upstream outputs) |
+
+--------------------------------------------------------------------------------
+speexdsp-COPYING.txt (SpeexDSP 1.2.1 upstream COPYING (third_party/licenses/speexdsp-COPYING.txt))
+SHA-256: 2654a4264b2bfe298dedc508748d140111840c315cc8eb646a3a68c13fa75b01
+--------------------------------------------------------------------------------
+
+Copyright 2002-2008 	Xiph.org Foundation
+Copyright 2002-2008 	Jean-Marc Valin
+Copyright 2005-2007	Analog Devices Inc.
+Copyright 2005-2008	Commonwealth Scientific and Industrial Research
+                        Organisation (CSIRO)
+Copyright 1993, 2002, 2006 David Rowe
+Copyright 2003 		EpicGames
+Copyright 1992-1994	Jutta Degener, Carsten Bormann
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of the Xiph.org Foundation nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+================================================================================
+END OF ADDENDUM: github.com/androiddrew/go-speexdsp v0.2.0
+================================================================================
