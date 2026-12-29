@@ -59,7 +59,7 @@ test('content hint and degradation preference follow the scene, not the frame ra
   );
   assert.ok(
     app.includes(
-      "if(!target||target.f<60||track.scene==='text'||track.tuning||track!==tracks.screen||track.waiting)return;",
+      "if(!target||target.f<60||track.scene==='text'||track.tuning||track.captureTuning||track!==tracks.screen||track.waiting)return;",
     ),
   );
 });
@@ -70,16 +70,40 @@ test('manual H.264 preference is not silently replaced by VP8', () => {
   assert.doesNotMatch(perf, /mode==='h264'\).*!efficientH264/);
 });
 
-test('high-frame-rate capture requests a 40 fps floor and lowers resolution before lowering the target', () => {
+test('high-frame-rate capture keeps the target fps and lowers capture resolution first', () => {
   assert.ok(app.includes('const numericCaptured=Number(captured);'));
   assert.ok(app.includes('numericCaptured<Math.max(40,target.f*.8)'));
-  assert.ok(app.includes('track.captureSlow>=4&&!track.scaled'));
+  assert.ok(app.includes('track.captureSlow>=4'));
   assert.ok(app.includes('frameRate:f>=60?{ideal:f,min:40,max:f}:{ideal:f,max:f}'));
   assert.ok(app.includes("track.frameFallback?'优先保帧':''"));
   assert.ok(app.includes('async function lowerCaptureForFrameRate(track,target)'));
   assert.ok(app.includes('track.applyConstraints({height:{ideal:h,max:h},width:{ideal:w,max:w}'));
-  assert.ok(app.includes('track.scaled=h;track.captureSlow=0;await limit(\'screen\');'));
+  assert.ok(app.includes('const currentH=track.getSettings().height||target.h;'));
+  assert.ok(app.includes('const h=currentH>800?720:currentH>560?540:0'));
+  assert.ok(app.includes('track.frameFallback=true;track.captureFallbackH=h;track.scaled=h;track.captureSlow=0;track.captureFloorNotMet=false;track.captureGood=0;'));
+  const checkSender=app.slice(app.indexOf('function checkSender('),app.indexOf('async function lowerCaptureForFrameRate('));
+  assert.doesNotMatch(checkSender, /\$\('quality'\)\.value\s*=/);
+  assert.doesNotMatch(checkSender, /applyShareSettings\(/);
   assert.doesNotMatch(app, /applyShareSettings\(\{persist:false\}\)/);
+});
+
+test('capture fallback is gated by real motion and skips bandwidth-limited tracks', () => {
+  assert.ok(app.includes('const streamBitrate=s=>{'));
+  assert.ok(app.includes("const active=Number.isFinite(encodedBitrate)&&encodedBitrate>=Math.max(120000,target.b*.10);"));
+  assert.ok(app.includes("const lowCapture=Number.isFinite(numericCaptured)&&numericCaptured>0&&numericCaptured<Math.max(40,target.f*.8)&&active&&s.qualityLimitationReason!=='bandwidth'&&!track.balance;"));
+  assert.ok(app.includes("const captured=rate(src,'frames'),sent=rate(s,'framesEncoded'),encodedBitrate=streamBitrate(s);"));
+  assert.ok(app.includes('checkSender(track,s,captured,sent,encodedBitrate);'));
+});
+
+test('lowered capture resolution can recover after sustained stable fps without repeated flapping', () => {
+  assert.ok(app.includes('async function restoreCaptureForFrameRate(track,target){'));
+  assert.ok(app.includes('if(track.captureFallbackH){'));
+  assert.ok(app.includes('track.captureGood=stable?(track.captureGood||0)+1:0;'));
+  assert.ok(app.includes('if(track.captureGood>=25){track.captureGood=0;if(!track.captureNoRecovery)restoreCaptureForFrameRate(track,target)}'));
+  assert.ok(app.includes('track.captureRecoveryAttempted=true;'));
+  assert.ok(app.includes('if(track.captureRecoveryAttempted)track.captureNoRecovery=true;'));
+  assert.ok(app.includes('track.captureFallbackH=0;track.captureGood=0;track.captureRecoveryAttempted=false;track.captureNoRecovery=false;track.frameFallback=false;'));
+  assert.ok(app.includes('采集不足时会先降低采集分辨率，不自动修改目标帧率。'));
 });
 
 test('the UI exposes recommended game, HD game and text presets plus an independent scene select', () => {
@@ -145,6 +169,6 @@ test('viewer-count changes refresh the sender limit and diagnostics explain rest
 });
 
 test('the updated share logic is cache-busted for existing browsers', () => {
-  assert.ok(html.includes('app.js?v=20261229-share-quality5'));
-  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality5"></script>'));
+  assert.ok(html.includes('app.js?v=20261229-share-quality6'));
+  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality6"></script>'));
 });
