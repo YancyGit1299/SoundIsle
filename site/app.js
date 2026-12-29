@@ -492,26 +492,36 @@ function checkViewer(p,s,prev,fps){
   if(ticket===watchEpoch&&room&&generation===gen&&peers.get(p.id)===p&&p.screen&&p.ch===self.ch)watch(p.id)
  },650)
 }
+const CAPTURE_RECOVERY_SAMPLES=50,CAPTURE_SWITCH_COOLDOWN_MS=25000,BALANCE_CLEAR_SAMPLES=10;
 function checkSender(track,s,captured,sent,encodedBitrate){
  const target=profiles[track.profile];
  if(!target||target.f<60||track.scene==='text'||track.tuning||track.captureTuning||track!==tracks.screen||track.waiting)return;
  const numericCaptured=Number(captured);
  const active=Number.isFinite(encodedBitrate)&&encodedBitrate>=Math.max(120000,target.b*.10);
- const lowCapture=Number.isFinite(numericCaptured)&&numericCaptured>0&&numericCaptured<Math.max(40,target.f*.8)&&active&&s.qualityLimitationReason!=='bandwidth'&&!track.balance;
+ const currentH=track.getSettings().height||target.h;
+ const deepStep=!!track.captureFallbackH&&currentH>560&&target.h>720;
+ const need=deepStep?12:8;
+ const lowCapture=Number.isFinite(numericCaptured)&&numericCaptured>0&&numericCaptured<40&&active&&s.qualityLimitationReason!=='bandwidth'&&!track.balance;
  track.captureSlow=lowCapture?(track.captureSlow||0)+1:0;
  if(!lowCapture)track.captureFloorNotMet=false;
- if(track.captureSlow>=4){
+ const sinceSwitch=Date.now()-(track.captureChangedAt||0);
+ if(track.captureSlow>=need&&sinceSwitch>=CAPTURE_SWITCH_COOLDOWN_MS){
   track.captureSlow=0;
   lowerCaptureForFrameRate(track,target);
   return
  }
+ if(track.balance){
+  const clear=s.qualityLimitationReason!=='bandwidth'&&Number.isFinite(numericCaptured)&&numericCaptured>0;
+  track.balanceGood=clear?(track.balanceGood||0)+1:0;
+  if(track.balanceGood>=BALANCE_CLEAR_SAMPLES){track.balance=false;track.balanceGood=0;limit('screen')}
+ }
  if(!track.balance&&s.frameHeight&&s.frameHeight<Math.min(target.h*.65,600)&&s.qualityLimitationReason==='bandwidth'){
-  track.balance=true;track.scaled=0;track.slow=0;limit('screen');return
+  track.balance=true;track.balanceGood=0;track.scaled=0;track.slow=0;limit('screen');return
  }
  if(track.captureFallbackH){
   const stable=sent>=target.f*.88&&captured>=target.f*.9&&s.qualityLimitationReason==='none';
   track.captureGood=stable?(track.captureGood||0)+1:0;
-  if(track.captureGood>=25){track.captureGood=0;if(!track.captureNoRecovery)restoreCaptureForFrameRate(track,target)}
+  if(track.captureGood>=CAPTURE_RECOVERY_SAMPLES&&sinceSwitch>=CAPTURE_SWITCH_COOLDOWN_MS){track.captureGood=0;if(!track.captureNoRecovery)restoreCaptureForFrameRate(track,target)}
   return
  }
  if(track.scaled){
@@ -543,7 +553,7 @@ async function lowerCaptureForFrameRate(track,target){
  try{
   try{await apply(true)}catch{await apply(false)}
   if(track!==tracks.screen)return;
-  track.frameFallback=true;track.captureFallbackH=h;track.scaled=h;track.captureSlow=0;track.captureFloorNotMet=false;track.captureGood=0;
+  track.frameFallback=true;track.captureFallbackH=h;track.scaled=h;track.captureSlow=0;track.captureFloorNotMet=false;track.captureGood=0;track.captureChangedAt=Date.now();
   if(track.captureRecoveryAttempted)track.captureNoRecovery=true;
   await limit('screen');
   toast('采集帧率偏低，已降低采集分辨率并保持目标帧率。')
@@ -569,7 +579,7 @@ async function restoreCaptureForFrameRate(track,target){
   track.captureFallbackH=h<target.h?h:0;
   track.scaled=h<target.h?h:0;
   track.frameFallback=h<target.h;
-  track.good=0;track.captureGood=0;track.captureSlow=0;track.captureFloorNotMet=false;
+  track.captureChangedAt=Date.now();track.good=0;track.captureGood=0;track.captureSlow=0;track.captureFloorNotMet=false;
   await limit('screen');
   if(h===target.h)toast('采集已稳定，已恢复采集分辨率。')
  }finally{track.captureTuning=false}
@@ -732,7 +742,7 @@ function screenBitrate(profile,scaled,viewers=1){
  return Math.min(bitrate,Math.floor(SHARE_EGRESS_BUDGET/Math.max(1,viewers)));
 }
 async function tuneCapture(track,quality){
- track.tuning=true;track.balance=false;track.scaled=0;track.slow=0;track.good=0;track.captureSlow=0;track.captureFloorNotMet=false;track.captureFallbackH=0;track.captureGood=0;track.captureRecoveryAttempted=false;track.captureNoRecovery=false;track.frameFallback=false;
+ track.tuning=true;track.balance=false;track.balanceGood=0;track.scaled=0;track.slow=0;track.good=0;track.captureSlow=0;track.captureFloorNotMet=false;track.captureFallbackH=0;track.captureGood=0;track.captureChangedAt=0;track.captureRecoveryAttempted=false;track.captureNoRecovery=false;track.frameFallback=false;
  const {h,f}=profiles[quality],w=Math.round(h*16/9),scene=shareSceneKey($('shareScene').value);
  const constraints={height:{ideal:h,max:h},width:{ideal:w,max:w},frameRate:f>=60?{ideal:f,min:40,max:f}:{ideal:f,max:f}};
  track.contentHint=scene==='text'?'detail':'motion';
@@ -809,7 +819,7 @@ function updateShareGuide(){
  const profile=profiles[$('quality').value],scene=$('shareScene').value;
  let text=scene==='text'?'文字 / 文档优先清晰度：网络紧张时先降帧率、保分辨率。':'游戏 / 视频优先流畅度：网络紧张时优先保帧率。';
  if(profile.f>=90)text+=' 90 帧为实验档，需要 90Hz 以上显示器、硬件编码和稳定上行。';
- if(profile.f>=60)text+=' 采集不足时会先降低采集分辨率，不自动修改目标帧率。';
+ if(profile.f>=60)text+=' 采集长期低于 40 帧时会先降低采集分辨率（切换有冷却），不自动修改目标帧率。';
  $('shareHint').textContent=text+' 多人观看时会按人数限制单路码率。共享声音需在浏览器的分享窗口中勾选。';
 }
 async function applyShareSettings({persist=true}={}){

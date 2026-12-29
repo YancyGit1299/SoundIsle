@@ -1,6 +1,6 @@
 # 音岛 SoundIsle 网页客户端（wwryuyin.online）
 
-当前线上网页版的源代码镜像，包含音频修复、音量调整与屏幕共享质量优化记录；当前线上脚本为 `share-quality6` 保帧版。线上地址：<https://wwryuyin.online>。
+当前线上网页版的源代码镜像，包含音频修复、音量调整与屏幕共享质量优化记录；当前线上脚本为 `share-quality7` 低频切换版（目标帧率保持 60/90，采集 ≥40fps 不自动降低采集分辨率）。线上地址：<https://wwryuyin.online>。
 
 ## 修复一：部分用户听不到其他用户
 
@@ -13,7 +13,7 @@
 - 浏览器拦截自动播放时，显示醒目的 **“开启声音”** 按钮并提示原因；下一次鼠标点击或按键会自动恢复全部远端音频。无声时也会明确提示，而不是静默失败。
 - 保存的扬声器不可用时自动清空选择并切回系统默认输出。
 - 关闭“声音已关”时改用同样的受保护播放入口。
-- 样式使用 `?v=20261229-audio-fix1`；脚本后续已随共享优化升级到当前保帧版 `?v=20261229-share-quality6`，避免用户继续使用旧缓存。
+- 样式使用 `?v=20261229-audio-fix1`；脚本后续已随共享优化升级到当前低频切换版 `?v=20261230-share-quality7`，避免用户继续使用旧缓存。
 
 本次只改了前端静态文件，没有重启 Nginx 或音岛后端。部署前已将原站备份到服务器 `/root/wwryuyin.online.before-audiofix-20261229-014528`，临时部署公钥已移除。
 
@@ -77,21 +77,26 @@
 
 线上版本升级到 `share-quality2`，本次只更新 `app.js` 和 `index.html`（`performance.js` 内容未变，通过新查询参数刷新）。部署前备份位于 `/root/wwryuyin.online.before-lagfix-20261229-194300`。如果回退后仍卡顿，应继续按共享统计里的实际 fps、编码受限原因和观看人数定位，而不是继续加码率。
 
-### 2026-12-29 晚间更新：保目标帧率，只降采集分辨率（v12）
+### 2026-12-29 晚间更新、12-30 调整：保目标帧率，只降采集分辨率（v12 → v13）
 
-v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动把 1080p60/90 等档位降到 30 帧档。这等于静默修改用户选择的目标帧率，不可接受。v10（`e98b68a`）移除了自动降目标帧率，但只改了发送端的 `track.scaled`，没有真正重新申请采集约束；v11（`b117cbc`）补上了对采集轨调用 `applyConstraints`，但还没有区分静止画面，也没有恢复和防抖。v12（`share-quality6`）完成这组保帧规则：
+v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动把 1080p60/90 等档位降到 30 帧档。这等于静默修改用户选择的目标帧率，不可接受。v10（`e98b68a`）移除了自动降目标帧率，但只改了发送端的 `track.scaled`，没有真正重新申请采集约束；v11（`b117cbc`）补上了对采集轨调用 `applyConstraints`，但还没有区分静止画面，也没有恢复和防抖。v12（`share-quality6`）完成这组保帧规则；v13（`share-quality7`）保留保帧原则，把采集底线改为绝对 40fps，并显著放慢切换节奏：
 
 - **目标帧率固定**：高帧率共享不再自动修改档位、场景、`localStorage` 或目标 fps。游戏 60/90 帧档只会调整屏幕采集轨道的分辨率，观看端仍看到 60/90 帧目标。
 - **运动门控**：只有实际编码码率达到 `max(120kbps, 档位码率 × 10%)`、画面确有持续发送活动时，低采集帧率才计入采集不足。静止画面或低运动画面不会仅因采集 fps 低而反复降分辨率。
 - **只处理采集不足**：仅游戏/视频场景、目标 60/90 帧的屏幕共享生效；文字场景、带宽受限或已进入清晰度保护时不触发采集降分辨率，仍交给原有策略处理。
-- **逐级降低采集分辨率**：连续 4 次统计低于 `max(40, 目标帧率 × 80%)` 后，1080p → 720p → 540p 重新申请采集约束；请求保持目标帧率（60/90），先带 `min: 40` 尝试，不接受时去掉下限回退，`degradationPreference` 保持 `maintain-framerate`。
+- **逐级降低采集分辨率**：采集达到或超过绝对 **40fps** 时不自动降低采集分辨率；低于 40fps 且画面有持续发送活动时，首次需连续 8 次统计才触发，二次降档（如 720p → 540p）需连续 12 次且距上次自动切换至少 25 秒。按 1080p → 720p → 540p 重新申请采集约束；请求保持目标帧率（60/90），先带 `min: 40` 尝试，不接受时去掉下限回退，`degradationPreference` 保持 `maintain-framerate`。
 - **最低分辨率仍不足**：到 540p 后只提示“已保持目标帧率，当前采集源受限”，不继续降低分辨率，也不降目标帧率。
-- **稳定后恢复**：连续 25 次统计中发送达到目标约 88%、采集达到目标约 90% 且无编码限制时，从 540p 逐级恢复 720p、目标分辨率，并清除降级标记。
+- **稳定后恢复**：连续 50 次统计中发送达到目标约 88%、采集达到目标约 90% 且无编码限制，并且距上次切换至少 25 秒时，从 540p 逐级恢复 720p、目标分辨率，每次只恢复一档，并清除对应降级标记。
+- **清晰度保护自动解除**：处于 `track.balance`（“清晰度保护”）时，若连续 10 次统计收到 `qualityLimitationReason` 不是 `bandwidth` 且采集值有效，则自动清除 `balance` 并重新应用发送参数。
 - **防止反复升降**：恢复尝试后若采集再次不足，会标记 `captureNoRecovery`，本次共享内不再自动恢复；重新应用共享设置或重新共享后可重新评估。
-- **提示与诊断**：共享引导明确写着“采集不足时会先降低采集分辨率，不自动修改目标帧率”；共享统计继续显示目标/采集/发送 fps、实际分辨率、受限原因、编码器和“优先保帧／自动降分辨率”状态。
-- 本轮不提高码率、不增加服务器转码、不启用显卡帧生成；线上仅更新 `site/app.js`、`site/index.html`，并同步回归测试与项目文档。
+- **提示与诊断**：共享引导明确写着“采集长期低于 40 帧时会先降低采集分辨率（切换有冷却），不自动修改目标帧率。”；共享统计继续显示目标/采集/发送 fps、实际分辨率、受限原因、编码器和“优先保帧／自动降分辨率”状态。
+- v13 不提高码率、不增加服务器转码、不启用显卡帧生成；线上仅更新 `site/app.js`、`site/index.html`，并同步回归测试与项目文档。
 
-线上部署于 2026-12-29 22:28:45（北京时间），部署前备份位于 `/root/wwryuyin.online.before-keepfps-20261229-222845`。本次只替换 `app.js` 和 `index.html`，`performance.js`、`style.css` 内容未变；没有重启 Nginx 或音岛后端。
+v13 相对 v12 的改变：采集底线由 `max(40, 目标帧率 × 80%)` 改为绝对 40fps；首次降档确认由连续约 4 次改为 8 次；新增二次降档 12 次、切换后 25 秒冷却、恢复 50 次和恢复冷却；新增清晰度保护自动解除。目标 60/90 帧、码率、场景、发送端 `maintain-framerate` 和防反复升降规则均未改变。
+
+v12 线上部署于 2026-12-29 22:28:45（北京时间），部署前备份位于 `/root/wwryuyin.online.before-keepfps-20261229-222845`。v13 线上部署于 2026-12-30 04:21 左右（北京时间），部署前备份位于 `/root/wwryuyin.online.before-churn-20261230-042130`。两次都只替换 `app.js` 和 `index.html`，`performance.js`、`style.css` 内容未变；没有重启 Nginx 或音岛后端。
+
+**已知限制**：清晰度保护自动解除只在浏览器不再持续报告 `qualityLimitationReason='bandwidth'` 时生效。真实房间中曾出现上传约 0.07Mbps、318×178、采集/发送 7/3fps 并长期保持“带宽受限 · 清晰度保护”的状态；此时仍需停止共享后重新共享，本轮没有证明该锁死状态已被彻底修复。分辨率切换时观看端仍需等待新关键帧并重建解码器，仍可能出现短暂的解码 0fps 过渡；本轮通过减少切换频率缩短累计影响，没有消除该过渡，也没有修改观看端连续 3 次停滞后的重新订阅逻辑。
 
 ## 优化五：服务器端 SFU 诊断与原生观看端兼容修复
 
@@ -105,7 +110,7 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 - **线上部署**：最终二进制 SHA-256 为 `7d6c215650bfe6823f2e9634251080f686ea3e38543b15af9c09eb13b47a593f`。完整回退到改动前的备份在 `/root/soundisle-backup-before-sfu-stats-20261230-034436`（旧二进制 `7fc35db4…`）。部署在 03:47:44 完成，重启前活跃 SFU 连接为 0；Nginx、网页文件和 systemd 单元未改动。
 - **验证**：新增 7 项单测、`go vet`、`soundnative` 原生构建通过；本地测试房间与公网生产 SFU 均完成 H.264/VP8 双端模拟测试（音频 `gotAudio`，视频约 60fps 收发/解码）。03:46 的一轮公网测试捕捉到一次瞬时源端丢包（`packetsLost=54`、观众 NACK 15 包/370 序号、队列丢弃 0、RTT 约 16ms）；最终构建 03:48 复测未出现丢包，RTT 约 20ms。测试客户端已离房，最终活跃连接为 0。
 
-真实玩家房间的 v12 A/B 仍待参与者强制刷新后确认；届时可直接用诊断端点判断是采集不足、源端上行丢包、服务器队列丢弃还是观众侧丢包。
+真实玩家房间的 v13 A/B 仍待参与者强制刷新后确认；在诊断端点改成非侵入式之前，不应在活跃观看时查询；后续可用缓存统计判断是采集不足、源端上行丢包、服务器队列丢弃还是观众侧丢包。
 
 ## 品牌统一
 
@@ -113,7 +118,7 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 
 ## 验证结果
 
-自动化回归（`node --test tests/audio-playback.test.mjs tests/screen-share.test.mjs`）：21/21 通过；`node --check` 对 `site/app.js`、`site/performance.js`、`site/servers.js`、`site/gate.js` 均通过。
+自动化回归（`node --test tests/audio-playback.test.mjs tests/screen-share.test.mjs tests/capture-switch-logic.test.mjs`）：22/22 通过；`node --check` 对 `site/app.js`、`site/performance.js`、`site/servers.js`、`site/gate.js` 均通过。新增的 `capture-switch-logic.test.mjs` 在 Node `vm` 中截取 `checkSender`、降档、恢复和 balance 逻辑，用虚拟时钟验证 40fps 不触发、连续 8 次首次降档、二次降档 12 次与 25 秒冷却、恢复 50 次与冷却、balance 连续 10 次解除。
 
 音频部分此前已用真实 Chrome 在隔离的本地副本上验证，未连接生产房间、未使用真实麦克风：
 
@@ -127,7 +132,7 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 - 音量运行时验证：输入滑条 `0–400` 默认 `200`，耳返 `0–200` 默认 `100`，成员及共享声音默认增益 `1.0`、共享滑条 `0–200` 默认 `100`；默认时两个远端音频均未创建 Web Audio 路由，正常播放。
 - 将成员语音与共享声音增益都设为 2× 后：`outputCtx.state=running`，两个 `GainNode` 均达到 `2.0`，元素 `volume=1`、`paused=false`，播放时间正常前进；随后暂停并通过真实 `getTrack()+replace('mic',…)` 开麦，两个流在 120ms 内恢复，增益保持 2×，仍是原始元素和原始远端轨道。
 
-屏幕共享部分此前在真实 Chrome（无头隔离配置）验证了场景与 sender 参数联动；本轮保帧行为另用无头 Chrome 行为测试验证（使用隔离配置和模拟采集轨/sender，未连接生产房间）：
+屏幕共享部分此前在真实 Chrome（无头隔离配置）验证了场景与 sender 参数联动；v12 保帧行为当时另用无头 Chrome 行为测试验证（使用隔离配置和模拟采集轨/sender，未连接生产房间）：
 
 - 首次进入默认：场景“游戏 / 视频”、档位 `fast`、快捷预设“游戏 720p · 60 帧”；点击“文字 / 文档”后变为 `1080p / 30 帧` 和 `text`，提示与本地存储同步。
 - 文字场景手动切到 90fps 后仍为 `detail` + `maintain-resolution`；游戏场景 90fps 为 `motion` + `maintain-framerate`。`tuneCapture` 设置 `track.contentHint` 与 `track.scene`，`RTCRtpSender.setParameters` 应用对应的降级偏好。
@@ -135,34 +140,38 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 - 观看人数保护逻辑不变；按当前码率，`countViewers` 在 20/22/30 人观看时，1080p90 的上限分别为 7 / 6.818 / 5Mbps，默认 720p60 的 2.8Mbps 在 30 人时不受影响。
 - 自适应策略：文字场景收到“带宽受限且分辨率下降”的统计不会切到 `balanced` 或缩小分辨率，仍为 `maintain-resolution`；游戏场景带宽严重不足时保持原有“清晰度保护”，CPU 受限且发送落后时仍会自动把 1080p 降到 720p、码率上限 3.5Mbps。
 - 旧存储迁移：只有 `localStorage.quality='full'` 时推断为 `motion`；只有 `1080` 时推断为 `text`，与升级前的内容提示方向一致。
-- 本轮保帧行为（无头 Chrome，模拟采集轨和 sender）：
+- v12 当时的保帧行为（无头 Chrome，模拟采集轨和 sender）：
   - 静止画面、编码码率低于运动门槛时，连续低采集统计不降分辨率；
   - `qualityLimitationReason='bandwidth'` 时不触发采集降分辨率；
   - 1080p60 采集连续不足时，采集分辨率按 1080p → 720p → 540p 调整，`profile`/`quality` 始终为 `full`，目标保持 60fps；约束 `frameRate` 为 `{ideal:60,min:40,max:60}` 或去掉 `min` 的回退，`degradationPreference` 保持 `maintain-framerate`；
   - 540p 下限仍不足时只提示，保持 540p 与目标 60fps；
-  - 连续 25 次稳定达标后按 540p → 720p → 1080p 恢复，最终 `captureFallbackH=0`、`scaled=0`、`frameFallback=false`；
+  - v12 当时为连续 25 次稳定达标后按 540p → 720p → 1080p 恢复，最终 `captureFallbackH=0`、`scaled=0`、`frameFallback=false`；
   - 恢复后若再次采集不足，标记 `captureNoRecovery=true`，后续稳定时不再自动升降，避免反复抖动。
 
-当前线上核对（2026-12-29 22:28–22:30 北京时间）：
+- v13 本轮用确定性状态机测试覆盖新的 40fps 底线、8/12 次确认、25 秒冷却、50 次恢复和 balance 连续 10 次解除；**尚未完成真实房间长时间 A/B**，因此不能据此声称观看端 0fps 过渡已消除或带宽锁死已修复。
 
-- 公网抓取 `https://wwryuyin.online/` 与带查询串的 `index.html` 均返回 HTTP 200；服务器通过 Nginx HTTPS（Host 为 `wwryuyin.online`）读取到的 `index.html`、`app.js`、`performance.js` 也均为 HTTP 200，正文哈希与本地逐字节一致。
-- HTML 已引用 `performance.js?v=20261229-share-quality6` 与 `app.js?v=20261229-share-quality6`；线上脚本包含保帧提示、运动门控和恢复/防抖逻辑。
-- 线上 `app.js` SHA-256：`1cd29ba250372ad435d8bc3f5a010af5dd48f976c8c92a4fe26be69a400329c1`。
+当前线上核对（2026-12-30 04:21 之后，北京时间）：
+
+- 公网抓取 `https://wwryuyin.online/index.html`、带查询串的 `app.js` 和 `performance.js` 均返回 HTTP 200，正文哈希与本地逐字节一致。
+- HTML 已引用 `performance.js?v=20261230-share-quality7` 与 `app.js?v=20261230-share-quality7`；线上脚本包含 `CAPTURE_RECOVERY_SAMPLES=50`、`BALANCE_CLEAR_SAMPLES=10`、`numericCaptured<40` 和“采集长期低于 40 帧”提示。
+- 线上 `app.js` SHA-256：`7676d148594ff299af5f30895afa830c9e00c298a17f9f92411baf769064a163`。
 - 线上 `performance.js` SHA-256：`9740b684943e1f441af7c57a87fe8955efacb193c414b376c5565a53af23e835`。
-- 线上 `index.html` SHA-256：`de04624a478f283dab8d865103f76bee656179335f3122ee32912626943f9f3f`。
+- 线上 `index.html` SHA-256：`23de1eb19afe008dc17a1363ecc4ea3aca90de79ec254bfb0a907ee42bcd3943`。
 - 线上 `style.css` 未改动，仍为 `e28c7d473c8bf3861ccc4927bd13ae9eafef50a03b3a67428f6c90bd29a786dc`。
-- `nginx`、`soundisle-pc.service`、`soundisle-pc-health.timer` 均保持 active；本次未重启 Nginx 或音岛后端。
-- 截至 22:30，Nginx 日志中加载 `share-quality6` 的只有本轮验证请求，尚未有真实客户端刷新到新版。真实房间 A/B 需在所有参与者强制刷新并重新共享后完成。
+- 部署脚本核对 `nginx`、`soundisle-pc.service`、`soundisle-pc-health.timer` 均为 active；本次未重启 Nginx 或音岛后端。
+- 本次仅通过公网请求核对静态资源，尚未验证真实参与者页面已切换到新版；真实房间 A/B 仍需在所有参与者强制刷新并重新共享后完成。
 
-> 请所有参与者（尤其是共享者）按 `Ctrl+F5` 强制刷新并重新进入音岛，再重新发起共享；已打开的旧页面不会自行切换脚本。共享者页面应加载 `app.js?v=20261229-share-quality6` 与 `performance.js?v=20261229-share-quality6`。目标 60/90 帧应保持不变；采集不足时会先降低采集分辨率，稳定后逐级恢复。若 540p 下仍提示采集受限，请记录共享统计中的目标/采集/发送 fps、实际分辨率、受限原因和编码器；这通常意味着需要改用原生采集端，而不是继续在服务器或码率上加东西。共享文字/代码建议选择“文字 / 文档”预设（1080p30）；90fps 仅建议在显示器、硬件编码和上行都满足条件时使用；多人观看时会自动限制单路码率。若开麦后共享音频仍被系统静音：确认双方在同一小队、成员单独音量不为 0、底部按钮为“声音已开”，在设置里选择默认扬声器；蓝牙耳机可临时改用有线/USB 或关闭“免提通话”音频模式排查系统硬件路由。
+> 请所有参与者（尤其是共享者）按 `Ctrl+F5` 强制刷新并重新进入音岛，再重新发起共享；已打开的旧页面不会自行切换脚本。共享者页面应加载 `app.js?v=20261230-share-quality7` 与 `performance.js?v=20261230-share-quality7`。目标 60/90 帧应保持不变；采集达到 40fps 及以上时不再自动降低采集分辨率，低于 40fps 才按 8/12 次确认和 25 秒冷却逐级降低，稳定 50 次后逐级恢复。若仍显示“带宽受限 · 清晰度保护”且上传长期停在约 0.07Mbps，请先停止共享再重新共享；若恢复后 540p 下仍提示采集受限，请记录共享统计中的目标/采集/发送 fps、实际分辨率、受限原因和编码器；这通常意味着需要改用原生采集端，而不是继续在服务器或码率上加东西。共享文字/代码建议选择“文字 / 文档”预设（1080p30）；90fps 仅建议在显示器、硬件编码和上行都满足条件时使用；多人观看时会自动限制单路码率。若开麦后共享音频仍被系统静音：确认双方在同一小队、成员单独音量不为 0、底部按钮为“声音已开”，在设置里选择默认扬声器；蓝牙耳机可临时改用有线/USB 或关闭“免提通话”音频模式排查系统硬件路由。
 
 ## 目录
 
-- `site/`：线上静态网页版。当前基线导入自 2026-12-29 01:32:51（北京时间）的线上版本，再应用音频修复、音量调整、屏幕共享优化、码率回退、保目标帧率和采集分辨率恢复。
+- `site/`：线上静态网页版。当前基线导入自 2026-12-29 01:32:51（北京时间）的线上版本，再应用音频修复、音量调整、屏幕共享优化、码率回退、保目标帧率、40fps 采集底线与低频采集切换。
 - `tests/audio-playback.test.mjs`：远端语音直连、开关移除、自动播放恢复、输出设备回退、开麦时共享音频保活和缓存版本的回归检查。
-- `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、分辨率恢复和防抖的回归检查。
+- `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、40fps 底线、低频切换和防抖的回归检查。
+- `tests/capture-switch-logic.test.mjs`：用 Node `vm` 和虚拟时间验证采集降档、切换冷却、逐级恢复、防反复升降和清晰度保护解除的状态机。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
-- `release/SoundIsle-Web-v12-keep-target-fps.tgz`：当前线上保帧版（`share-quality6`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
+- `release/SoundIsle-Web-v13-low-churn.tgz`：当前线上低频切换版（`share-quality7`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
+- `release/SoundIsle-Web-v12-keep-target-fps.tgz`：上一版 v12 保帧版（`share-quality6`）发布包，保留作历史回退参考，不应作为当前最新版部署。
 - `release/SoundIsle-Web-v5-monitor-linux.tgz`：此前修复的 Linux 服务端构建产物；线上后端后续已由维护者升级，当前以后端实际部署为准。
 - `docs/server-sfu-observability-20261230.md`：本轮服务器端 SFU 诊断端点、原生观看端修复、UDP 缓冲核对、验证记录、备份与回退命令。
 - `docs/native-capture-agent-brief.md`：Windows 原生采集模块的执行说明与接口约束（并行任务文档）。
@@ -186,5 +195,8 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 12. 本地发布包归档提交：`chore: archive v12 keep-target-fps web package`。
 13. 原生采集模块说明提交：`docs: add native capture module agent brief`。
 14. 服务器端诊断记录提交：`docs: record SFU diagnostics and native viewer fix`。
+15. 原生采集可行性校正提交（并行工作）：`docs: correct native capture feasibility assessment`。
+16. 本轮 40fps 底线与低频切换提交（v13）：`fix: raise capture floor and slow resolution switching`。
+17. 本地发布包归档提交：`chore: archive v13 low-churn web package`。
 
 远端仓库为 `origin`：<https://github.com/YancyGit1299/SoundIsle>，`main` 跟踪 `origin/main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。

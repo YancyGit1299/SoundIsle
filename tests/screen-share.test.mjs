@@ -72,38 +72,44 @@ test('manual H.264 preference is not silently replaced by VP8', () => {
 
 test('high-frame-rate capture keeps the target fps and lowers capture resolution first', () => {
   assert.ok(app.includes('const numericCaptured=Number(captured);'));
-  assert.ok(app.includes('numericCaptured<Math.max(40,target.f*.8)'));
-  assert.ok(app.includes('track.captureSlow>=4'));
+  assert.ok(app.includes("const CAPTURE_RECOVERY_SAMPLES=50,CAPTURE_SWITCH_COOLDOWN_MS=25000,BALANCE_CLEAR_SAMPLES=10;"));
+  assert.ok(app.includes('const deepStep=!!track.captureFallbackH&&currentH>560&&target.h>720;'));
+  assert.ok(app.includes('const need=deepStep?12:8;'));
+  assert.ok(app.includes('track.captureSlow>=need&&sinceSwitch>=CAPTURE_SWITCH_COOLDOWN_MS'));
   assert.ok(app.includes('frameRate:f>=60?{ideal:f,min:40,max:f}:{ideal:f,max:f}'));
   assert.ok(app.includes("track.frameFallback?'优先保帧':''"));
   assert.ok(app.includes('async function lowerCaptureForFrameRate(track,target)'));
   assert.ok(app.includes('track.applyConstraints({height:{ideal:h,max:h},width:{ideal:w,max:w}'));
   assert.ok(app.includes('const currentH=track.getSettings().height||target.h;'));
   assert.ok(app.includes('const h=currentH>800?720:currentH>560?540:0'));
-  assert.ok(app.includes('track.frameFallback=true;track.captureFallbackH=h;track.scaled=h;track.captureSlow=0;track.captureFloorNotMet=false;track.captureGood=0;'));
+  assert.ok(app.includes('track.frameFallback=true;track.captureFallbackH=h;track.scaled=h;track.captureSlow=0;track.captureFloorNotMet=false;track.captureGood=0;track.captureChangedAt=Date.now();'));
   const checkSender=app.slice(app.indexOf('function checkSender('),app.indexOf('async function lowerCaptureForFrameRate('));
   assert.doesNotMatch(checkSender, /\$\('quality'\)\.value\s*=/);
   assert.doesNotMatch(checkSender, /applyShareSettings\(/);
   assert.doesNotMatch(app, /applyShareSettings\(\{persist:false\}\)/);
 });
 
-test('capture fallback is gated by real motion and skips bandwidth-limited tracks', () => {
+test('capture fallback uses a 40 fps floor, requires real motion, and skips bandwidth-limited tracks', () => {
   assert.ok(app.includes('const streamBitrate=s=>{'));
   assert.ok(app.includes("const active=Number.isFinite(encodedBitrate)&&encodedBitrate>=Math.max(120000,target.b*.10);"));
-  assert.ok(app.includes("const lowCapture=Number.isFinite(numericCaptured)&&numericCaptured>0&&numericCaptured<Math.max(40,target.f*.8)&&active&&s.qualityLimitationReason!=='bandwidth'&&!track.balance;"));
+  assert.ok(app.includes("const lowCapture=Number.isFinite(numericCaptured)&&numericCaptured>0&&numericCaptured<40&&active&&s.qualityLimitationReason!=='bandwidth'&&!track.balance;"));
   assert.ok(app.includes("const captured=rate(src,'frames'),sent=rate(s,'framesEncoded'),encodedBitrate=streamBitrate(s);"));
   assert.ok(app.includes('checkSender(track,s,captured,sent,encodedBitrate);'));
 });
 
-test('lowered capture resolution can recover after sustained stable fps without repeated flapping', () => {
+test('capture resolution changes are rate-limited, recover slowly, and unlock stale balance mode', () => {
   assert.ok(app.includes('async function restoreCaptureForFrameRate(track,target){'));
   assert.ok(app.includes('if(track.captureFallbackH){'));
   assert.ok(app.includes('track.captureGood=stable?(track.captureGood||0)+1:0;'));
-  assert.ok(app.includes('if(track.captureGood>=25){track.captureGood=0;if(!track.captureNoRecovery)restoreCaptureForFrameRate(track,target)}'));
+  assert.ok(app.includes('if(track.captureGood>=CAPTURE_RECOVERY_SAMPLES&&sinceSwitch>=CAPTURE_SWITCH_COOLDOWN_MS){track.captureGood=0;if(!track.captureNoRecovery)restoreCaptureForFrameRate(track,target)}'));
+  assert.ok(app.includes('if(track.balance){'));
+  assert.ok(app.includes("const clear=s.qualityLimitationReason!=='bandwidth'&&Number.isFinite(numericCaptured)&&numericCaptured>0;"));
+  assert.ok(app.includes('if(track.balanceGood>=BALANCE_CLEAR_SAMPLES){track.balance=false;track.balanceGood=0;limit(\'screen\')}'));
+  assert.ok(app.includes('captureChangedAt=Date.now();track.good=0;track.captureGood=0;track.captureSlow=0;track.captureFloorNotMet=false;'));
   assert.ok(app.includes('track.captureRecoveryAttempted=true;'));
   assert.ok(app.includes('if(track.captureRecoveryAttempted)track.captureNoRecovery=true;'));
-  assert.ok(app.includes('track.captureFallbackH=0;track.captureGood=0;track.captureRecoveryAttempted=false;track.captureNoRecovery=false;track.frameFallback=false;'));
-  assert.ok(app.includes('采集不足时会先降低采集分辨率，不自动修改目标帧率。'));
+  assert.ok(app.includes('track.captureFallbackH=0;track.captureGood=0;track.captureChangedAt=0;track.captureRecoveryAttempted=false;track.captureNoRecovery=false;track.frameFallback=false;'));
+  assert.ok(app.includes('采集长期低于 40 帧时会先降低采集分辨率（切换有冷却），不自动修改目标帧率。'));
 });
 
 test('the UI exposes recommended game, HD game and text presets plus an independent scene select', () => {
@@ -169,6 +175,6 @@ test('viewer-count changes refresh the sender limit and diagnostics explain rest
 });
 
 test('the updated share logic is cache-busted for existing browsers', () => {
-  assert.ok(html.includes('app.js?v=20261229-share-quality6'));
-  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality6"></script>'));
+  assert.ok(html.includes('app.js?v=20261230-share-quality7'));
+  assert.ok(html.includes('<script defer src="performance.js?v=20261230-share-quality7"></script>'));
 });
