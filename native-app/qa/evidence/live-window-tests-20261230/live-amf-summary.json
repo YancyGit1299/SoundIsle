@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "started_utc": "2026-12-29T21:35:51Z",
+  "title": "SoundIsle QA Synthetic 60fps",
+  "fps": 60,
+  "encoder": "amf",
+  "seconds": 9.0,
+  "window_exe": "C:\\Users\\Administrator\\Documents\\deepseek-harness\\default-workspace\\native-app\\qa\\capture\\bin\\SyntheticWindow.exe",
+  "go": "C:\\Users\\Administrator\\Documents\\Codex\\2026-12-27\\new-chat-3\\work\\go\\bin\\go.exe",
+  "go_test": "^TestWindowCaptureLive$",
+  "go_command": [
+    "C:\\Users\\Administrator\\Documents\\Codex\\2026-12-27\\new-chat-3\\work\\go\\bin\\go.exe",
+    "test",
+    "-tags",
+    "soundnative",
+    "-count=1",
+    "-v",
+    "-run",
+    "^TestWindowCaptureLive$",
+    "."
+  ],
+  "ok": true,
+  "errors": [],
+  "foreground": {
+    "before": "0x130410",
+    "after_launch": "0x130410",
+    "target_stole_focus": false,
+    "unchanged": true
+  },
+  "go_exit_code": 0,
+  "go_elapsed_s": 4.58,
+  "go_log": "go-test.log",
+  "go_log_excerpt": "=== RUN   TestWindowCaptureLive\n    video_capture_test.go:835: encodeStream: frames=203 err=capture or encoder unavailable events=6\n    video_capture_test.go:851: window \"SoundIsle QA Synthetic 60fps\": 203 encoded frames, capture events [map[codec:h264 fps:65 frames:67 name:amf source:window:SoundIsle QA Synthetic 60fps t:capture target:60] map[codec:h264 fps:60 frames:61 name:amf source:window:SoundIsle QA Synthetic 60fps t:capture target:60] map[codec:h264 fps:60 frames:62 name:amf source:window:SoundIsle QA Synthetic 60fps t:capture target:60]]\n--- PASS: TestWindowCaptureLive (3.53s)\nPASS\nok  \tsoundisle\t3.687s",
+  "target_exit_code": 0,
+  "target": {
+    "painted_frames": 541,
+    "elapsed_s": 9.001,
+    "painted_fps": 60.104,
+    "frame_interval_ms": {
+      "mean": 16.631,
+      "p50": 16.571,
+      "p95": 18.299,
+      "max": 19.885
+    },
+    "became_foreground": false,
+    "last_error": ""
+  },
+  "finished_utc": "2026-12-29T21:36:01Z"
+}

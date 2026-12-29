@@ -1,0 +1,12 @@
+{
+  "mode": "animation",
+  "title": "SoundIsle QA Synthetic 60fps",
+  "hwnd": "0x2311AA",
+  "pid": 31148,
+  "target_fps": 60,
+  "width": 640,
+  "height": 360,
+  "x": 1896,
+  "y": 1056,
+  "started_utc": "2026-12-29T21:35:42.7745971Z"
+}

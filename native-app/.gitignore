@@ -1,0 +1,20 @@
+# Build outputs and large runtime dependencies stay out of source control.
+native/runtime/
+native/dist/
+native/*.zip
+native/verify-*/
+app/qa/
+qa/**/bin/
+qa/**/obj/
+qa/out/
+qa/tmp/
+audio-spike/bin/
+audio-spike/obj/
+audio-spike/out/
+audio-spike/*.wav
+audio-spike/*.raw
+**/__pycache__/
+*.pdb
+*.user
+*.suo
+*.log

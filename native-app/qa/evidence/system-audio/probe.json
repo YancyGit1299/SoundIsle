@@ -1,0 +1,35 @@
+{
+  "tool": "LoopbackCapture",
+  "spike_version": "1.0.0",
+  "os": {
+    "label": "Windows 11 Pro 26H2",
+    "version": "10.0.26300.10251",
+    "build": 26300,
+    "windows_11": true,
+    "process_loopback_min_build": 20348,
+    "process_loopback_supported": true
+  },
+  "default_render_endpoint": "{0.0.0.00000000}.{d4c04bcb-1e25-4a13-b872-48c4723057a0}",
+  "render_endpoints": [
+    {
+      "id": "{0.0.0.00000000}.{d4c04bcb-1e25-4a13-b872-48c4723057a0}",
+      "friendly": "",
+      "desc": "耳机",
+      "interface": "HyperX Cloud III",
+      "is_default": true,
+      "state": 1,
+      "mute": false,
+      "volume": 0.65
+    },
+    {
+      "id": "{0.0.0.00000000}.{ff4e479c-058d-4913-b6c1-e890c77d323e}",
+      "friendly": "",
+      "desc": "2 - G4Q E",
+      "interface": "AMD High Definition Audio Device",
+      "is_default": false,
+      "state": 1,
+      "mute": false,
+      "volume": 0.59
+    }
+  ]
+}

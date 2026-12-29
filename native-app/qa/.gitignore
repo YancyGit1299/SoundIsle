@@ -1,0 +1,9 @@
+# QA-only build outputs and test scratch; never commit large binaries or user data.
+dist/
+sandbox/
+capture/bin/
+capture/results/
+__pycache__/
+*.partial
+*.zip
+*.log

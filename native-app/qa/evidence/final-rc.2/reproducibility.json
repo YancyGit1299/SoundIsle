@@ -1,0 +1,21 @@
+﻿{
+    "source_tree_sha256":  "70e0543fb12a427e9a368537cb76f6b348de75054fe8e21802a9f01e30bf8c04",
+    "a":  {
+              "LoopbackCapture.exe":  "4fc1a2e9747c56f8d716b62ca50cd1d941f4b97de007e7079db2ccf819ab5862",
+              "SoundCore.exe":  "b3568cb33a36215ede2cb84280f2386b011d8c334b6c8bd0e63de9aca35dbd6c",
+              "BUILD-INFO.json":  "5194e200542631e24e4183232c54457208aec245aec19e4a0e65df9bf43d6a9b",
+              "SoundIsle.exe":  "d9a04960322c33cfefe9fedffb0700b4ec3afc27fb2bd5cafde5be07b718b31c"
+          },
+    "b":  {
+              "LoopbackCapture.exe":  "7ceb707432bf9909f35ccdc28ed79e52cf2529f79c1d20699e759ba09877b736",
+              "SoundCore.exe":  "b3568cb33a36215ede2cb84280f2386b011d8c334b6c8bd0e63de9aca35dbd6c",
+              "BUILD-INFO.json":  "711b1100a092b8e1ae3fe45039d91e80e422868cb154e4639595d7aa5ac0b11d",
+              "SoundIsle.exe":  "5c6f1fd24c47319799e39cc4e28af541c9bbd1701b7b501e86b6c9faca6f384f"
+          },
+    "identical":  {
+                      "LoopbackCapture.exe":  false,
+                      "SoundCore.exe":  true,
+                      "BUILD-INFO.json":  false,
+                      "SoundIsle.exe":  false
+                  }
+}

@@ -198,6 +198,7 @@ v14 的处理：
 - `tests/audio-playback.test.mjs`：远端语音直连、开关移除、自动播放恢复、输出设备回退、开麦时共享音频保活和缓存版本的回归检查。
 - `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、40fps 底线、低频切换、自动恢复和 Chrome 解卡的回归检查。
 - `tests/capture-switch-logic.test.mjs`：用 Node `vm` 和虚拟时间验证采集降档、切换冷却、40fps 底线恢复、退避重试、清晰度保护解除和 Chrome 分辨率卡死解卡的状态机。
+- `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `native-app/qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.3.zip`（未纳入 Git）；使用方式与已实现/未实现范围见 [native-app/README.md](native-app/README.md)。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
 - `release/SoundIsle-Web-v14-auto-recovery.tgz`：当前线上自动恢复版（`share-quality8`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
 - `release/SoundIsle-Web-v13-low-churn.tgz`：上一版 v13 低频切换版（`share-quality7`）发布包，保留作历史回退参考，不应作为当前最新版部署。
@@ -230,5 +231,6 @@ v14 的处理：
 17. 本地发布包归档提交：`chore: archive v13 low-churn web package`。
 18. 本机资源压力后自动恢复提交（v14）：`fix: recover capture after local resource pressure`。
 19. 本地发布包归档提交：`chore: archive v14 auto-recovery web package`。
+20. 原生应用端 MVP 提交：`feat: add native Windows app capture and system audio MVP`。
 
 远端仓库为 `origin`：<https://github.com/YancyGit1299/SoundIsle>，`main` 跟踪 `origin/main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。

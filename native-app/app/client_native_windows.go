@@ -1,0 +1,632 @@
+//go:build windows && soundnative
+
+package main
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"golang.org/x/sys/windows"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+	"unsafe"
+
+	"github.com/gorilla/websocket"
+	"github.com/pion/rtcp"
+	"github.com/pion/webrtc/v4"
+	"github.com/pion/webrtc/v4/pkg/media"
+)
+
+var homeDir string
+var eventMu sync.Mutex
+
+func emit(v M)        { eventMu.Lock(); defer eventMu.Unlock(); json.NewEncoder(os.Stdout).Encode(v) }
+func note(msg string) { emit(M{"t": "notice", "msg": msg}) }
+func init()           { platformClient = runNative }
+
+type op struct {
+	T, Name, Text, ID, Encoder, Quality, File, Source string
+	Ch, Volume, Gate, Input, Output                   int
+	Value, Test, Sound                                bool
+}
+type feed struct {
+	source *websocket.Conn
+	msg    M
+}
+type internal struct{ fn func() }
+type nativeCall struct {
+	c                                                  *websocket.Conn
+	inbox                                              chan internal
+	media                                              *link
+	gen, ch                                            int
+	joined, muted, sharing, h264, talking, hold, sound bool
+	capture                                            string
+	watching, quality, encoder                         string
+	viewerCount                                        int
+	stopMic, stopCast, stopMonitor                     context.CancelFunc
+	sysSound                                           *systemSoundRun
+	soundWarned                                        bool
+	systemSoundOK                                      bool
+	mutedSink                                          atomic.Bool
+	mix                                                *audioMix
+	gain, threshold, input, output                     atomic.Int32
+	volumeMu                                           sync.RWMutex
+	peerVolume                                         map[string]int
+	micEnabled                                         atomic.Bool
+	test                                               bool
+}
+
+func (n *nativeCall) post(f func()) { n.inbox <- internal{f} }
+func (n *nativeCall) signal(v M) {
+	if n.c != nil {
+		n.c.SetWriteDeadline(time.Now().Add(6 * time.Second))
+		if n.c.WriteJSON(v) != nil {
+			n.c.Close()
+		}
+	}
+}
+func (n *nativeCall) state() {
+	if n.joined {
+		n.signal(M{"t": "state", "screen": n.sharing, "sound": n.sysSound != nil, "mic": n.micEnabled.Load(), "deaf": n.muted})
+	}
+	emit(M{"t": "controls", "mic": n.stopMic != nil, "active": n.micEnabled.Load(), "deaf": n.muted, "screen": n.sharing, "monitor": n.stopMonitor != nil, "watch": n.watching, "sound": n.sysSound != nil})
+}
+func (n *nativeCall) stopPreview() {
+	if n.stopMonitor != nil {
+		n.stopMonitor()
+		n.stopMonitor = nil
+	}
+}
+func (n *nativeCall) micOff() {
+	if n.stopMic != nil {
+		n.stopMic()
+		n.stopMic = nil
+	}
+	n.micEnabled.Store(false)
+}
+func (n *nativeCall) stopVideo() {
+	if n.stopCast != nil {
+		n.stopCast()
+		n.stopCast = nil
+	}
+}
+func (n *nativeCall) shareOff() {
+	n.stopVideo()
+	n.sharing = false
+	n.viewerCount = 0
+	n.stopSystemSound()
+}
+func (n *nativeCall) detach() {
+	n.stopPreview()
+	n.micOff()
+	n.shareOff()
+	n.sound = false
+	n.soundWarned = false
+	n.capture = "screen"
+	n.watching = ""
+	if n.media != nil {
+		n.media.close()
+		n.media = nil
+	}
+}
+func (n *nativeCall) bye() {
+	n.detach()
+	n.joined = false
+	if n.c != nil {
+		n.c.Close()
+		n.c = nil
+	}
+	n.state()
+	emit(M{"t": "offline"})
+}
+func (n *nativeCall) connect(f op) {
+	n.stopPreview()
+	n.state()
+	p, ok := servers.selected(f.ID)
+	if !ok || p.Host == "" {
+		n.bye()
+		note("请先导入小队配置")
+		return
+	}
+	c, e := cloudDial(p)
+	if e != nil {
+		n.bye()
+		note("连接失败，请核对服务器与配对文件")
+		return
+	}
+	n.c = c
+	c.SetReadLimit(1024 * 1024)
+	n.ch = f.Ch
+	c.SetPingHandler(func(v string) error {
+		c.SetReadDeadline(time.Now().Add(48 * time.Second))
+		return c.WriteControl(websocket.PongMessage, []byte(v), time.Now().Add(4*time.Second))
+	})
+	go func() {
+		for {
+			c.SetReadDeadline(time.Now().Add(48 * time.Second))
+			var m M
+			if e := c.ReadJSON(&m); e != nil {
+				n.post(func() {
+					if n.c == c {
+						n.bye()
+						note("连接中断，请重新加入")
+					}
+				})
+				return
+			}
+			n.post(func() {
+				if n.c == c {
+					n.receive(m, f)
+				}
+			})
+		}
+	}()
+}
+func (n *nativeCall) begin() {
+	n.gen++
+	l, e := newLink(n, n.gen, n.h264 && n.encoder != "vp8")
+	if e != nil {
+		n.bye()
+		note("创建媒体连接失败")
+		return
+	}
+	n.media = l
+	n.signal(M{"t": "start", "gen": n.gen, "ch": n.ch})
+	emit(M{"t": "transport", "codec": l.codec, "ch": n.ch})
+	go func() {
+		offer, e := l.up.CreateOffer(nil)
+		if e == nil {
+			e = localDesc(l.up, offer)
+		}
+		n.post(func() {
+			if l != n.media {
+				return
+			}
+			if e != nil {
+				n.bye()
+				note("无法创建音视频通道")
+				return
+			}
+			n.signal(M{"t": "offer", "gen": l.gen, "side": "up", "sdp": l.up.LocalDescription()})
+		})
+	}()
+}
+func localDesc(pc *webrtc.PeerConnection, d webrtc.SessionDescription) error {
+	ready := webrtc.GatheringCompletePromise(pc)
+	if e := pc.SetLocalDescription(d); e != nil {
+		return e
+	}
+	select {
+	case <-ready:
+	case <-time.After(2400 * time.Millisecond):
+	}
+	return nil
+}
+func (n *nativeCall) receive(m M, f op) {
+	t, _ := m["t"].(string)
+	switch t {
+	case "hello":
+		n.h264, _ = m["h264"].(bool)
+		emit(M{"t": "hello", "id": m["id"], "h264": n.h264})
+		n.signal(M{"t": "join", "name": clean(f.Name, 14), "ch": f.Ch})
+	case "joined":
+		n.joined = true
+		emit(M{"t": "joined", "title": m["title"], "owner": m["manager"] == "owner", "members": m["members"], "names": m["names"]})
+		n.begin()
+		n.state()
+	case "answer", "offer":
+		l := n.media
+		if l == nil || m["gen"] != float64(l.gen) {
+			return
+		}
+		var d webrtc.SessionDescription
+		b, _ := json.Marshal(m["sdp"])
+		if json.Unmarshal(b, &d) != nil {
+			return
+		}
+		var e error
+		if t == "answer" {
+			e = l.up.SetRemoteDescription(d)
+		} else {
+			e = l.down.SetRemoteDescription(d)
+			if e == nil {
+				var a webrtc.SessionDescription
+				a, e = l.down.CreateAnswer(nil)
+				if e == nil {
+					e = localDesc(l.down, a)
+				}
+				if e == nil {
+					n.signal(M{"t": "answer", "gen": l.gen, "side": "down", "sdp": l.down.LocalDescription()})
+				}
+			}
+		}
+		if e != nil {
+			n.bye()
+			note("媒体协商失败，请改用 VP8 重新进入")
+		}
+	case "usage":
+		if !n.sharing || n.media == nil {
+			return
+		}
+		count, _ := m["viewers"].(float64)
+		n.viewerCount = int(count)
+		if count < 1 {
+			n.stopVideo()
+			n.stopSystemSound()
+		} else {
+			if n.stopCast == nil {
+				n.startVideo()
+			}
+			n.startSystemSound()
+		}
+		emit(m)
+	case "error":
+		note(fmt.Sprint(m["msg"]))
+		if !n.joined {
+			n.bye()
+		}
+	case "left", "state", "peer", "squads", "chat":
+		if n.watching != "" {
+			if t == "left" && m["id"] == n.watching {
+				n.watch("")
+			}
+			if v, ok := m["info"].(map[string]any); ok && v["id"] == n.watching && (v["ch"] != float64(n.ch) || v["screen"] != true) {
+				n.watch("")
+			}
+		}
+		emit(m)
+	case "fail":
+		n.bye()
+		note("服务器无法建立媒体通道，请重试")
+	}
+}
+func (n *nativeCall) watch(id string) {
+	if n.media == nil {
+		return
+	}
+	n.watching = id
+	n.media.setWatch(id)
+	n.signal(M{"t": "watch", "text": id})
+	n.state()
+}
+func (n *nativeCall) handle(f op) {
+	switch f.T {
+	case "list", "select", "add", "remove", "renameServer":
+		if n.joined || n.c != nil {
+			note("请先退出通话再管理服务器")
+			return
+		}
+		if f.T != "list" {
+			r := modification{Op: f.T, Name: f.Name, ID: f.ID}
+			if f.T == "renameServer" {
+				r.Op = "rename"
+			}
+			if f.T == "add" {
+				p, e := readPair(f.File)
+				if e != nil {
+					note("配置文件无效，请选择有效的 .team 文件")
+					return
+				}
+				r.Profile = p
+			}
+			if e := servers.modify(r); e != nil {
+				note(e.Error())
+				return
+			}
+		}
+		v := servers.view()
+		v["t"] = "servers"
+		emit(v)
+	case "settings":
+		n.gain.Store(int32(max(0, min(200, f.Volume))))
+		n.threshold.Store(int32(max(-65, min(0, f.Gate))))
+		n.input.Store(int32(f.Input))
+		n.output.Store(int32(f.Output))
+		n.hold = f.Value
+	case "join":
+		if n.c != nil || f.Ch < 0 || f.Ch >= 5 {
+			return
+		}
+		n.encoder = normalizeEncoderRequest(f.Encoder)
+		n.quality = f.Quality
+		n.connect(f)
+	case "leave":
+		n.bye()
+	case "volume":
+		if f.ID == "" {
+			return
+		}
+		v := max(0, min(200, f.Volume))
+		n.volumeMu.Lock()
+		if n.peerVolume == nil {
+			n.peerVolume = map[string]int{}
+		}
+		n.peerVolume[f.ID] = v
+		n.volumeMu.Unlock()
+		emit(M{"t": "volume", "id": f.ID, "value": v})
+	case "deaf":
+		n.muted = !n.muted
+		n.mutedSink.Store(n.muted)
+		n.state()
+	case "monitor":
+		if n.stopMonitor != nil {
+			n.stopPreview()
+		} else if n.stopMic == nil {
+			n.startInput(true)
+		}
+		n.state()
+	case "mic":
+		if n.media == nil {
+			return
+		}
+		n.stopPreview()
+		if n.stopMic != nil {
+			n.micOff()
+		} else {
+			n.startInput(false)
+		}
+		n.state()
+	case "move":
+		if n.joined && f.Ch != n.ch && f.Ch >= 0 && f.Ch < 5 {
+			back := n.stopMic != nil
+			n.detach()
+			n.ch = f.Ch
+			n.begin()
+			if back && n.media != nil {
+				n.startInput(false)
+			}
+			n.state()
+		}
+	case "rename", "chat":
+		if n.joined {
+			n.signal(M{"t": f.T, "ch": f.Ch, "text": f.Text})
+		}
+	case "watch":
+		n.watch(f.ID)
+	case "share":
+		if n.media == nil {
+			return
+		}
+		if n.sharing {
+			n.shareOff()
+		} else {
+			n.quality = f.Quality
+			n.capture = captureSource(f.Source)
+			n.sound = f.Sound && n.systemSoundOK
+			n.soundWarned = false
+			if f.Sound && !n.systemSoundOK {
+				note("当前系统不支持无回声系统声音，画面共享继续。")
+			}
+			n.sharing = true
+		}
+		n.state()
+	case "quality":
+		n.quality = f.Quality
+		if n.sharing {
+			n.stopVideo()
+			if n.viewerCount > 0 {
+				n.startVideo()
+			}
+		}
+	}
+}
+func readPair(path string) (Pair, error) {
+	var p Pair
+	if !strings.EqualFold(filepath.Ext(path), ".team") {
+		return p, errors.New("extension")
+	}
+	stat, e := os.Stat(path)
+	if e != nil || stat.Size() > 16384 {
+		return p, errors.New("profile")
+	}
+	b, e := os.ReadFile(path)
+	if e != nil || json.Unmarshal(b, &p) != nil {
+		return p, errors.New("profile")
+	}
+	return p, validateProfile(p)
+}
+func runNative() {
+	// Kernel closes the job handle when the core exits, including on crashes.
+	job, err := windows.CreateJobObject(nil, nil)
+	if err == nil {
+		var info windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+		info.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+		_, err = windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)))
+		if err == nil {
+			err = windows.AssignProcessToJobObject(job, windows.CurrentProcess())
+		}
+	}
+	if err != nil {
+		note("无法管理采集进程，请直接从解压目录运行")
+		return
+	}
+
+	exe, _ := os.Executable()
+	homeDir = filepath.Dir(exe)
+	if len(os.Args) > 1 && os.Args[1] == "--codec-test" {
+		if !localCodecTest() {
+			os.Exit(1)
+		}
+		return
+	}
+	root, _ := os.UserCacheDir()
+	p, _ := readPair(filepath.Join(homeDir, "SoundIsle.team"))
+	servers.init(p, filepath.Join(root, "SoundIsle", "servers", serverID(p)+".bin"))
+	n := &nativeCall{inbox: make(chan internal, 128)}
+	n.gain.Store(100)
+	n.input.Store(-1)
+	n.output.Store(-1)
+	n.threshold.Store(-48)
+	n.test = len(os.Args) > 1 && os.Args[1] == "--simulate"
+	n.peerVolume = map[string]int{}
+	n.mix = newAudioMix(n)
+	defer n.bye()
+	n.systemSoundOK = systemAudioSupport()
+	emit(M{"t": "capabilities", "systemSound": n.systemSoundOK})
+	emit(M{"t": "devices", "inputs": waveNames(true), "outputs": waveNames(false)})
+	commands := make(chan op, 12)
+	go func() {
+		defer close(commands)
+		s := bufio.NewScanner(os.Stdin)
+		for s.Scan() {
+			var f op
+			if json.Unmarshal(s.Bytes(), &f) == nil {
+				commands <- f
+			}
+		}
+	}()
+	tick := time.NewTicker(35 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		select {
+		case cmd, ok := <-commands:
+			if !ok {
+				return
+			}
+			n.handle(cmd)
+		case evt := <-n.inbox:
+			evt.fn()
+		case <-tick.C:
+			if n.stopMic != nil {
+				on := !n.hold || rightCtrl()
+				if on != n.micEnabled.Swap(on) {
+					n.state()
+				}
+			}
+		}
+	}
+}
+
+type link struct {
+	ctx               context.Context
+	cancel            context.CancelFunc
+	n                 *nativeCall
+	gen               int
+	up, down          *webrtc.PeerConnection
+	mic, sound, video *webrtc.TrackLocalStaticSample
+	codec             string
+	lock              sync.Mutex
+	watchID           string
+	watchCtx          context.Context
+	watchCancel       context.CancelFunc
+}
+
+func (l *link) close() { l.cancel(); l.setWatch(""); l.up.Close(); l.down.Close() }
+func (l *link) setWatch(id string) {
+	l.lock.Lock()
+	defer l.lock.Unlock()
+	if l.watchCancel != nil {
+		l.watchCancel()
+	}
+	l.watchID = id
+	l.watchCtx, l.watchCancel = context.WithCancel(l.ctx)
+}
+func newLink(n *nativeCall, g int, h bool) (*link, error) {
+	l := &link{n: n, gen: g, codec: webrtc.MimeTypeVP8}
+	if h {
+		l.codec = webrtc.MimeTypeH264
+	}
+	l.ctx, l.cancel = context.WithCancel(context.Background())
+	var e error
+	var se webrtc.SettingEngine
+	if n.test {
+		se.SetIncludeLoopbackCandidate(true)
+	}
+	engine := webrtc.NewAPI(webrtc.WithSettingEngine(se))
+	l.up, e = engine.NewPeerConnection(webrtc.Configuration{})
+	if e != nil {
+		l.cancel()
+		return nil, e
+	}
+	l.down, e = engine.NewPeerConnection(webrtc.Configuration{})
+	if e != nil {
+		l.cancel()
+		l.up.Close()
+		return nil, e
+	}
+	l.up.OnConnectionStateChange(func(s webrtc.PeerConnectionState) {
+		n.post(func() {
+			if n.media != l {
+				return
+			}
+			emit(M{"t": "connection", "status": s.String()})
+			if s == webrtc.PeerConnectionStateFailed {
+				n.bye()
+				note("媒体连接失败，请检查 UDP 17838")
+			}
+		})
+	})
+	l.down.OnTrack(func(t *webrtc.TrackRemote, r *webrtc.RTPReceiver) { go l.onTrack(t) })
+	for _, k := range []string{"mic", "screen", "sound"} {
+		codec := webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeOpus, ClockRate: 48000, Channels: 2}
+		if k == "screen" {
+			codec = webrtc.RTPCodecCapability{MimeType: l.codec, ClockRate: 90000}
+			if h {
+				codec.SDPFmtpLine = "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+			}
+		}
+		track, err := webrtc.NewTrackLocalStaticSample(codec, k, "voice")
+		if err != nil {
+			l.close()
+			return nil, err
+		}
+		if k == "screen" {
+			l.video = track
+		} else if k == "mic" {
+			l.mic = track
+		} else if k == "sound" {
+			l.sound = track
+		}
+		tr, err := l.up.AddTransceiverFromTrack(track, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionSendonly})
+		if err != nil {
+			l.close()
+			return nil, err
+		}
+		if k == "screen" {
+			pt := webrtc.PayloadType(96)
+			if h {
+				pt = 106
+			}
+			codec.RTCPFeedback = []webrtc.RTCPFeedback{{Type: "nack"}, {Type: "nack", Parameter: "pli"}}
+			if err := tr.SetCodecPreferences([]webrtc.RTPCodecParameters{{RTPCodecCapability: codec, PayloadType: pt}}); err != nil {
+				l.close()
+				return nil, err
+			}
+		}
+		go func(s *webrtc.RTPSender) {
+			for {
+				if _, _, e := s.ReadRTCP(); e != nil {
+					return
+				}
+			}
+		}(tr.Sender())
+	}
+	return l, nil
+}
+func (l *link) onTrack(t *webrtc.TrackRemote) {
+	id, kind, _ := strings.Cut(t.StreamID(), "-")
+	if kind == "mic" || kind == "sound" {
+		l.audioIn(t, id, kind)
+		return
+	}
+	if kind != "screen" {
+		return
+	}
+	l.lock.Lock()
+	ctx, ok := l.watchCtx, id == l.watchID
+	l.lock.Unlock()
+	if !ok || ctx == nil {
+		return
+	}
+	l.down.WriteRTCP([]rtcp.Packet{&rtcp.PictureLossIndication{MediaSSRC: uint32(t.SSRC())}})
+	l.receiveVideo(ctx, t, id)
+}
+func sample(tr *webrtc.TrackLocalStaticSample, b []byte, d time.Duration) error {
+	return tr.WriteSample(media.Sample{Data: b, Duration: d})
+}

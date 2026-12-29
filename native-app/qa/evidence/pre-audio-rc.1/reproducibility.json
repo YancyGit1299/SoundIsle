@@ -1,0 +1,18 @@
+﻿{
+    "source_tree_sha256":  "7870e732e10cb0fb0ffdb0c8293f3e063d746bcdde5c4b3fd67846097c377a2e",
+    "a":  {
+              "SoundCore":  "1894676efaa76e6d966e57148e6015e5efd2a4f8a6067dd6396aec13514aec98",
+              "SoundIsle":  "70640450f3e1c98351ab7bb582782be4db358d60d41716ea05aaad03b91a2445",
+              "BUILD_INFO":  "55c666bd4b0b8256564818bbcffe6c6ada3be76e0d99848b0a916d8a89eb6327"
+          },
+    "b":  {
+              "SoundCore":  "1894676efaa76e6d966e57148e6015e5efd2a4f8a6067dd6396aec13514aec98",
+              "SoundIsle":  "78fdf87d4183825ac51de0f41d787ee33bc6750e065842010469f3193bf50f74",
+              "BUILD_INFO":  "caf4fcd9e7f161bff526f221e9c473cf910e41ab0b9711ed79e23a06e426cffb"
+          },
+    "identical":  {
+                      "SoundCore":  true,
+                      "SoundIsle":  false,
+                      "BUILD_INFO":  false
+                  }
+}

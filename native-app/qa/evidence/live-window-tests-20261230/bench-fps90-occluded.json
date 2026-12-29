@@ -1,0 +1,53 @@
+{
+  "tag": "fps90-occluded",
+  "fps": 90,
+  "scenario": "occluded",
+  "title": "SoundIsle QA Synthetic 90fps",
+  "capture_seconds": 4.0,
+  "warmup_seconds": 0.7,
+  "kbps": 4000,
+  "errors": [
+    "RuntimeError: occluder is not on top at target center (top=0x130410, occluder=0x4114A); refusing to measure occlusion"
+  ],
+  "window": {
+    "hwnd": "0x3711AE",
+    "pid": 49700,
+    "ready_source": "C:\\Users\\Administrator\\Documents\\deepseek-harness\\default-workspace\\native-app\\qa\\capture\\results\\gdigrab-20261230-053309\\fps90-occluded-target-ready.json",
+    "rect": {
+      "left": 1896,
+      "top": 1056,
+      "right": 2536,
+      "bottom": 1416,
+      "width": 640,
+      "height": 360
+    },
+    "target_reported": {
+      "width": 640,
+      "height": 360,
+      "x": 1896,
+      "y": 1056,
+      "target_fps": 90
+    }
+  },
+  "foreground": {
+    "before_hwnd": "0x130410",
+    "after_launch_hwnd": "0x130410",
+    "target_became_foreground": false,
+    "unchanged_after_launch": true
+  },
+  "occluder": {
+    "hwnd": "0x4114A",
+    "ready_source": "C:\\Users\\Administrator\\Documents\\deepseek-harness\\default-workspace\\native-app\\qa\\capture\\results\\gdigrab-20261230-053309\\fps90-occluded-occluder-ready.json",
+    "rect": {
+      "left": 1896,
+      "top": 1056,
+      "right": 2536,
+      "bottom": 1416,
+      "width": 640,
+      "height": 360
+    },
+    "top_window_at_target_center": "0x130410",
+    "is_top_at_target_center": false
+  },
+  "ok": false
+}

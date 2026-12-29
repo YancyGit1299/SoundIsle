@@ -1,0 +1,16 @@
+{
+  "mode": "animation",
+  "title": "SoundIsle QA Synthetic 60fps",
+  "target_fps": 60,
+  "width": 640,
+  "height": 360,
+  "hwnd": "0x240BF6",
+  "pid": 49652,
+  "painted_frames": 463,
+  "elapsed_s": 7.71,
+  "painted_fps": 60.051,
+  "frame_interval_ms": {"mean": 16.616, "p50": 16.569, "p95": 18.253, "max": 64},
+  "became_foreground": false,
+  "last_error": "",
+  "ended_utc": "2026-12-29T21:33:17.6736432Z"
+}

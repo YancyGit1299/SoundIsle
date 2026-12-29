@@ -1,5 +1,11 @@
 # 音岛 SoundIsle 原生采集模块执行说明
 
+> **2026-12-30 实际路线修正（优先阅读）**
+>
+> 本文件写于原生方案最初评估阶段。后续源码核对已确认：真正可运行的原生路径是 C# WinForms `SoundIsle.exe` + Go `SoundCore.exe`（`-tags soundnative`），不是由 `ui_windows.go` 通过 Chrome/Edge `--app` 打开本地网页；`app/web` 只是旧的浏览器包装资源，不能当作当前原生应用界面。实际采集由 WinForms 选择窗口/整屏后交给 `SoundCore`，再由 FFmpeg 编解码并经 Pion WebRTC 发布。窗口选择接线、gdigrab/AMF 路径、档位/统计、Win11 系统声音和便携包已在 `native-app` 中实现并有本机测试记录；原生端自动降采集分辨率/恢复仍未迁移，真实游戏和真实双人通话回声验收仍待完成。
+>
+> 当前实现进度、源码位置、构建方式和已确认的硬件限制以 [native-app/README.md](../native-app/README.md) 为准。本文件以下内容保留为历史目标、协议约束和验收背景；其中与上述修正冲突的界面同步步骤不再执行。
+
 ## 目标
 
 为音岛网页语音房间增加 Windows 原生屏幕采集模块。房间、成员、聊天、语音控制和观看界面继续使用现有网页。需要共享屏幕的 Windows 用户安装一次采集模块，其他 Windows 用户、手机用户和观众继续使用浏览器。

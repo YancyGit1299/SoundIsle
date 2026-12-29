@@ -1,0 +1,79 @@
+# native-app/qa — 构建、打包与采集验证工具
+
+本目录是 Windows 原生端（`SoundCore.exe` + `SoundIsle.exe` + `LoopbackCapture.exe`）的 QA/打包工具与证据区。
+**不修改应用源码、`audio-spike`、`native/runtime` 或线上后端。** 大型产物均在 `qa/.gitignore` 中忽略。
+
+完整说明见 [`../docs/build-and-package.md`](../docs/build-and-package.md)。这里只是速查。
+
+## 目录
+
+| 路径 | 用途 |
+| --- | --- |
+| `../native/build_native.py` | 一条命令离线构建 + 审计 + 打便携 ZIP（Go / C# UI / Go 系统声音已集成的 `LoopbackCapture.exe` / 运行时 / 许可） |
+| `VERSION` | 候选包版本（当前 `0.2.0-rc.3`，QA 候选，不代表线上发布版本） |
+| `licenses/THIRD_PARTY.txt` | 逐字节许可证快照（`native/` 原目录没有该文件）；来源见 `licenses/README.md` |
+| `package/使用说明.txt` | 打包进便携包的用户说明（含系统声音、720p90、采集/编码/发送统计、回退提示） |
+| `package/安装与卸载.txt` | 打包进便携包的安装/卸载/升级/回退说明 |
+| `installer/Install-SoundIsle.ps1` | 可选按用户安装（HKCU，无管理员；校验 SHA256SUMS；默认 `%LOCALAPPDATA%\Programs\SoundIsle`） |
+| `installer/Uninstall-SoundIsle.ps1` | 卸载（保留用户数据与 `*.team` 备份；`-RemoveUserData` 才清数据；无标记目录默认拒绝） |
+| `capture/SyntheticWindow.cs` | QA 合成窗口（60/90fps、固定标题、无激活、自动退出、异常不弹窗） |
+| `capture/build_synthetic.py` | 用 .NET Framework 4.x csc 编译合成窗口到 `capture/bin/SyntheticWindow.exe` |
+| `capture/bench_gdigrab.py` | ffmpeg `gdigrab` 按标题抓取合成窗口的 60/90fps 基线（编码 fps/CPU/遮挡/焦点） |
+| `harness/run_window_capture_live.py` | 启动合成窗口并运行应用自带的 `TestWindowCaptureLive`（生产 gdigrab 路径） |
+| `audio_sfu_smoke.py` | 两路 headless `SoundCore --simulate` + 本地 SFU 系统声音冒烟（静音 20ms 帧，验证 helper→Opus→sound 轨道→观众；不连接生产） |
+| `verify_package.py` | 独立包审计（目录 + ZIP；17 文件白名单、SHA256SUMS、BUILD-INFO、helper、敏感文件、ZIP 路径安全） |
+| `dist/` | 当前 `0.2.0-rc.3` 便携目录、ZIP、build report、verify report；`previous-0.2.0-rc.1/` 历史快照（已 gitignore） |
+| `evidence/final-rc.3/` | 最终构建/审计/codec/helper `--check-support`/沙箱安装卸载/可复现性日志 |
+| `evidence/pre-audio-rc.1/` | 系统声音集成前的历史证据（含 `-DryRun`/无标记拒绝/`-RemoveUserData` 完整分支、可选 helper 试验） |
+| `evidence/*.log` | 离线归档回退/缺失报错、gdigrab 与真实窗口测试 dry-run |
+| `capture/results/` | 2026-12-30 05:33–05:36 放行短测产物：`gdigrab-20261230-053309/`（60/90fps 基准；60fps 可见/遮挡有效，90fps 受限见文档）、`window-live-20261230-053542/`（x264 PASS）、`...-053551/`（AMF PASS）；mp4/png 在 results，摘要副本在 `evidence/live-window-tests-20261230/` |
+| `evidence/live-window-tests-20261230/` | 放行短测证据：bench summary/JSON/PNG、x264 与 AMF 的 go-test 日志与窗口 stats（无 mp4；mp4 在 results） |
+| `evidence/audio-sfu-smoke/` | 本机本地 SFU 系统声音冒烟 `result.json` 与 `run.log`（5 项检查通过，观众解码到 30 帧 sound 音频） |
+| `evidence/system-audio/` | 系统声音进程回环矩阵的精简证据 `summary.json`/`probe.json`（原型完整 WAV/帧日志在 `audio-spike/out/`，未提交） |
+
+## 常用命令（在 `native-app/` 下运行）
+
+```powershell
+# 1. 最终候选构建（含 LoopbackCapture.exe，来自 audio-spike/src）+ Go 测试 + 便携 ZIP
+python -X utf8 native/build_native.py --tests
+
+# 2. 独立审计目录 + ZIP
+python -X utf8 qa/verify_package.py --json-out qa/dist/verify-report.json
+
+# 3. 包内自检（均无可见窗口）
+.\qa\dist\SoundIsle-Windows-x64\SoundCore.exe --codec-test
+.\qa\dist\SoundIsle-Windows-x64\LoopbackCapture.exe --check-support   # 期望退出码 0
+.\qa\dist\SoundIsle-Windows-x64\LoopbackCapture.exe --probe
+
+# 3b. 本地 SFU 系统声音冒烟（不连接生产；先构建无 soundnative 标签的本地服务器）
+#    cd app; go build -trimpath -o %TEMP%/SoundIsle-local-server.exe .
+python -X utf8 qa/audio_sfu_smoke.py --server %TEMP%/SoundIsle-local-server.exe --out qa/evidence/audio-sfu-smoke/result.json
+
+# 4. 沙箱安装/卸载（绝不写注册表、不安装到真实用户目录）
+$sb = "qa\sandbox"; $inst = "$sb\LocalAppData\Programs\SoundIsle"; $menu = "$sb\Programs"; $data = "$sb\LocalAppData\SoundIsle"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\qa\dist\SoundIsle-Windows-x64\Install-SoundIsle.ps1 -InstallDir $inst -StartMenuDir $menu -UserDataDir $data -NoUninstallEntry -DryRun
+# 去掉 -DryRun 即真实复制到 qa/sandbox；卸载用安装目录内 Uninstall-SoundIsle.ps1 并传同样的覆盖路径与 -NoUninstallEntry
+
+# 5. 合成窗口：编译 + 无窗口自检
+python -X utf8 qa/capture/build_synthetic.py
+.\qa\capture\bin\SyntheticWindow.exe --selftest-write qa\capture\results\selftest.json
+
+# 6. 基准（会显示 640x360 无激活小窗；2026-12-30 05:33 已获放行跑过一轮；再次运行前仍需 lead 确认用户空闲）
+python -X utf8 qa/capture/bench_gdigrab.py --dry-run
+python -X utf8 qa/capture/bench_gdigrab.py --fps 60 90 --seconds 5 --warmup 1.0 --scenarios visible occluded
+
+# 7. 生产窗口采集路径（需合成窗口已可见；同样需 lead 放行；05:35 x264/AMF 均已 PASS）
+python -X utf8 qa/harness/run_window_capture_live.py --dry-run
+python -X utf8 qa/harness/run_window_capture_live.py --fps 60 --encoder x264
+```
+
+## 重要操作约束
+
+- **可见窗口测试只在 lead 确认用户空闲后进行**；任何 `SyntheticWindow.exe` 启动都属于可见窗口测试。05:33–05:36 已按 lead“用户已确认现在放行”完成一轮有界短测；之后未再启动。再次运行前仍需确认。
+- 合成窗口的 `--ready/--stats` 以及基准产物**只写工作区**（`qa/capture/results/...`）。不要写到 `%TEMP%` 子目录：
+  本会话对子进程有写入范围限制，位于工作区的 exe 写 `%TEMP%` 会被拒绝（2026-12-30 事故根因；
+  已在工具里用 SafeIO 回退与全局异常处理修复，不会再弹 .NET 对话框）。
+- 不抓取用户 Chrome、音岛窗口或整屏；只按固定标题 `SoundIsle QA Synthetic 60fps` / `90fps` 抓取自己启动的合成窗口。
+- 不向 Git 提交 `qa/dist/`、`*.zip`、`capture/results/`、`capture/bin/` 等大产物；是否保留由 lead 决定。
+- 不实际安装到系统、不写注册表：安装/卸载仅用 `-NoUninstallEntry` + 沙箱路径验证。
+- `LoopbackCapture.exe` 现在是必需包组件（`SoundCore.exe` 在共享且有人观看时用它采集系统声音）；helper 缺失或 `--check-support` 非 0 时系统声音不可用（画面共享继续）。

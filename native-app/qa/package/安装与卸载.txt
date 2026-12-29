@@ -1,0 +1,41 @@
+音岛 SoundIsle · Windows x64 便携版 / 按用户安装说明
+版本：见同目录 VERSION 与 BUILD-INFO.json
+
+一、直接使用（便携版，推荐）
+1. 将整个 ZIP 解压到一个新文件夹（例如 D:\SoundIsle），不要只复制 SoundIsle.exe。
+2. 双击 SoundIsle.exe。SoundCore.exe、LoopbackCapture.exe、ffmpeg.exe、ffplay.exe、libopus.dll 必须与它同目录；缺少 LoopbackCapture.exe 时画面共享仍可用，但系统共享声音不可用。
+3. 本包不包含任何 SoundIsle.team。请向房主索取服务器安装器生成的 SoundIsle.team，放到本目录后再启动。
+4. 包未做商业代码签名。首次启动若出现 Windows SmartScreen 提示，请确认来源后选择“更多信息 → 仍要运行”；不要为此关闭杀毒软件。
+5. 便携版不写注册表、不安装服务、不开机自启；直接删除文件夹即可移除（用户数据见第四节）。
+
+二、按用户安装（可选，不需要管理员权限）
+1. 在本包目录打开 PowerShell，运行：
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-SoundIsle.ps1
+2. 安装脚本先逐文件校验 SHA256SUMS，再复制到 %LOCALAPPDATA%\Programs\SoundIsle，在当前用户开始菜单创建快捷方式，并在 HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SoundIsle 写入当前用户卸载项。不写 HKLM、不请求管理员权限、不开机自启、不修改服务器或网络设置。
+3. 可加 -DryRun 只校验并预览，不写任何文件；-NoStartMenu / -NoUninstallEntry 可跳过对应步骤。
+4. 安装后把 SoundIsle.team 放入 %LOCALAPPDATA%\Programs\SoundIsle（不是桌面，也不是开始菜单快捷方式所在目录）。
+
+三、卸载
+1. 已安装：设置 → 应用 → 安装的应用 → 音岛 SoundIsle → 卸载；或运行 %LOCALAPPDATA%\Programs\SoundIsle\Uninstall-SoundIsle.ps1。
+2. 卸载会删除开始菜单快捷方式、HKCU 卸载项和安装目录。默认保留用户数据 %LOCALAPPDATA%\SoundIsle 与安装目录里的 *.team（*.team 会先移动到 %LOCALAPPDATA%\SoundIsle\team-backup-<时间>）。卸载脚本支持 -DryRun 预览，不删除任何内容。
+3. 如需连同用户数据一起清理：Uninstall-SoundIsle.ps1 -RemoveUserData（会删除 %LOCALAPPDATA%\SoundIsle）。
+4. 便携版未运行过安装脚本，直接删除解压文件夹即可；卸载脚本对没有安装标记的目录默认拒绝删除。
+5. 卸载不会影响服务器、房间或其他成员。
+
+四、用户数据与隐私
+- 本包不包含 .team、邀请令牌、私钥、日志或任何用户数据；只包含 BUILD-INFO.json 列出的应用、运行时、许可证和说明文件。
+- 运行时用户数据位于 %LOCALAPPDATA%\SoundIsle（服务器记录/历史等）；SoundIsle.team 由用户自行放置，不随本包分发。
+- 请勿把含邀请权限的 SoundIsle.team 发给不受信任的人。
+
+五、升级与回退
+- 升级：退出音岛；把新版本便携包解压到新目录，或运行新包的 Install-SoundIsle.ps1 覆盖安装（保留用户数据与 .team）。
+- 回退：退出音岛；用旧版本便携包替换安装目录，或运行旧包 Install-SoundIsle.ps1；用户数据仍保留在 %LOCALAPPDATA%\SoundIsle。跨版本回退前建议备份该目录与 SoundIsle.team。
+- 本包不含自动更新，也不会连接更新服务器。
+
+六、组件与许可
+- SoundCore.exe：本应用 Go 核心；SoundIsle.exe：本应用 Windows 界面。
+- LoopbackCapture.exe：系统共享声音采集辅助程序（Windows 11 进程回环；仅共享且有人观看时由 SoundCore.exe 启动，排除 SoundCore 自身播放的队友语音；无驱动、无第三方依赖、不联网）。详细行为与限制见《使用说明.txt》。
+- ffmpeg.exe / ffplay.exe：FFmpeg 9.1 essentials（GPLv3，许可证见 LICENSE，构建与源码信息见 README.txt）。
+- libopus.dll：libopus 1.6.1.4（见 OPUS-LICENSE.txt）。
+- Go 运行时与模块许可见 THIRD_PARTY.txt。
+- BUILD-INFO.json 的 `audio_helper` 记录 LoopbackCapture.exe 的来源与源码哈希；它属于必需组件，会随 SHA256SUMS 一起校验和安装。

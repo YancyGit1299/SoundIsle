@@ -1,0 +1,55 @@
+# QA 证据索引
+
+所有日志/JSON 均为小文本，随仓库保留；大的便携 ZIP 与视频产物在 `qa/dist/`、`qa/capture/results/`（已 gitignore）。
+
+## `final-rc.3/` — 当前最终候选包 `0.2.0-rc.3`（含 AMF lowlatency 修复 + 系统声音集成 + LoopbackCapture.exe）
+
+| 文件 | 说明 |
+| --- | --- |
+| `build.log` | `python -X utf8 native/build_native.py --tests` 完整输出（Go 测试 PASS、LoopbackCapture.exe、ZIP 哈希、源码树 `1cb74175…`、`SoundCore.exe` `59cee3e2…`） |
+| `verify.log` | `verify_package.py` 对目录+ZIP 的审计输出（17 文件，`ok:true`；ZIP sha `187e2d2e…`） |
+| `extracted-verify.log` | 用 PowerShell `Expand-Archive` 解压 rc.3 ZIP 后，对解压目录的审计（`ok:true`） |
+| `amf-test.log` | `go test -tags soundnative -run '^TestAMFRateControlArgs$' -v .` → PASS（锁定 `h264_amf -usage lowlatency ... -rc cbr`） |
+| `codec-test.log` | 包内 `SoundCore.exe --codec-test`：Opus/AMF/x264/VP8 通过；NVENC/QSV 本机无硬件 |
+| `helper-check-support.txt` | 包内 `LoopbackCapture.exe --check-support`（退出 0：`supported build=26300 min=20348`）与 `--probe`（Win11、进程回环受支持） |
+| `install.log` / `uninstall.log` | rc.3 沙箱安装/卸载（`-NoUninstallEntry`；未写注册表；保留用户数据、备份 `.team`） |
+| `reproducibility.json` | 固定 `SOURCE_DATE_EPOCH` 的两次干净构建：SoundCore 两次一致 `59cee3e2…`；SoundIsle 与 LoopbackCapture（csc）不一致 |
+
+## `live-window-tests-20261230/` — 2026-12-30 05:33–05:36 放行短测（lead/用户确认“可以，现在跑”）
+
+完整 mp4/PNG/日志在 `qa/capture/results/gdigrab-20261230-053309/`、`window-live-20261230-053542/`（x264）、`window-live-20261230-053551/`（AMF）；本目录是摘要与关键文件副本。
+
+| 文件 | 说明 |
+| --- | --- |
+| `bench-summary.md` / `bench-summary.json` / `bench-run.log` | gdigrab 基准 60/90fps × 可见/遮挡（`--seconds 4 --warmup 0.7`）；60fps 可见/遮挡有效，90fps 仅部分数据且不可用（详见 docs §6.3） |
+| `bench-fps60-visible.json` / `bench-fps60-occluded.json` | 60fps 可见/遮挡单场景数据（win painted 60.05/60.11；out 239/234；唯一帧 239/240 与 234/240；遮挡窗经 WindowFromPoint 确认置顶） |
+| `bench-fps60-visible-frame.png` / `bench-fps60-occluded-frame.png` | 抓取中间帧证据（合成窗内容，非用户窗口） |
+| `bench-fps90-visible.json` | 90fps 可见：合成窗 90.11fps，但 ffmpeg 输出 289 帧/4s≈71fps、x264 近静态、动作分析超时（错误记录在 `motion.error`） |
+| `bench-fps90-occluded.json` | 90fps 遮挡未测：外部窗口 0x130410 在目标中心置顶，脚本拒绝测量并失败 |
+| `live-x264.log` / `live-x264-go-test.log` / `live-x264-summary.json` / `live-x264-target-*.json` | `TestWindowCaptureLive` x264：PASS（3.51s），207 编码帧，capture 65/60/59 fps，未抢焦点 |
+| `live-amf.log` / `live-amf-go-test.log` / `live-amf-summary.json` / `live-amf-target-*.json` | `TestWindowCaptureLive` AMF：PASS（3.53s），203 编码帧，capture 65/60/60 fps，未抢焦点 |
+
+## `final-rc.2/` — AMF 修复前的 rc.2 历史证据
+
+`0.2.0-rc.2`（source tree `70e0543f…`，ZIP sha `c01abb76…`）：build/verify/extracted-verify/codec-test/helper-check-support/install/uninstall/reproducibility。其在 `qa/dist/previous-0.2.0-rc.2/` 有对应旧包与报告。
+
+## `pre-audio-rc.1/` — 系统声音集成前的 rc.1 历史证据
+
+- `verify.log` / `codec-test.log` / `verify-extracted.log`：rc.1 审计与 codec 自检（ZIP sha `464ce6a0…`）。
+- `reproducibility.json`：rc.1 两次干净构建（SoundCore 一致；SoundIsle 不一致）。
+- `install-uninstall/*.log`：完整的安装/卸载分支证据——`-DryRun`、安装、`-DryRun` 卸载、真实卸载、无标记目录拒绝、重新安装 + `-RemoveUserData`、无注册表键。rc.2/rc.3 只重测了安装+卸载；其余分支逻辑未变，证据来自此目录。
+- `helper-optional-tests/`：旧“可选 helper”阶段的自检脚本与日志（当时编译为 `LoopbackCapture.exe` 或 `SystemAudioCapture.exe` 的命名试验）。**当前构建已改为必需的 `LoopbackCapture.exe`，旧脚本仅作历史记录，不再对应当前 CLI。**
+
+## 根目录其他日志
+
+| 文件 | 说明 |
+| --- | --- |
+| `offline-archive-fallback.log` | 隔离测试：从本地 ffmpeg.zip + opus.zip 抽取 5 个运行时文件，哈希全部匹配固定值 |
+| `offline-missing-runtime.log` | 缺少运行时且未给本地归档时的清晰报错（不联网） |
+| `bench-gdigrab-dryrun.log` | gdigrab 基线 `--dry-run` 输出（未启动窗口） |
+| `window-live-dryrun.log` | 生产窗口采集 harness `--dry-run` 输出（未启动窗口） |
+
+## 说明
+
+- 05:33 放行前，所有这些工具仅做无窗口自检与 dry-run；05:33–05:36 的放行短测只抓取固定标题的合成窗口（`SoundIsle QA Synthetic 60fps/90fps` 与遮挡窗），未抓取 Chrome、音岛窗口或桌面；两轮 live 测试结束后均确认无 SyntheticWindow/ffmpeg/SoundCore 残留进程。
+- 90fps gdigrab 结果受限且受外部窗口干扰（见 docs §6.3/§8），不要作为 90fps 可用性的依据。
