@@ -64,6 +64,12 @@ test('content hint and degradation preference follow the scene, not the frame ra
   );
 });
 
+test('manual H.264 preference is not silently replaced by VP8', () => {
+  assert.ok(perf.includes("if(mode==='h264')return 'h264';"));
+  assert.doesNotMatch(perf, /h264CapabilityKnown/);
+  assert.doesNotMatch(perf, /mode==='h264'\).*!efficientH264/);
+});
+
 test('the UI exposes recommended game, HD game and text presets plus an independent scene select', () => {
   assert.ok(html.includes('data-q="fast" data-scene="motion">游戏'));
   assert.ok(html.includes('data-q="full" data-scene="motion">高清游戏'));
