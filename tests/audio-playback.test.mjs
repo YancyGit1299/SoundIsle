@@ -68,7 +68,7 @@ test('receiver can amplify above unity while midpoint remains on the direct path
 });
 
 test('cache-busted assets and prominent unlock styling are shipped', () => {
-  assert.match(html, /app\.js\?v=20261230-share-quality7/);
+  assert.match(html, /app\.js\?v=20261230-share-quality8/);
   assert.match(html, /style\.css\?v=20261229-audio-fix1/);
   assert.match(css, /#unlock\{background:var\(--lime\)/);
   assert.match(css, /@keyframes unlock-pulse/);

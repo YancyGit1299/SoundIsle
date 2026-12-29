@@ -492,10 +492,54 @@ function checkViewer(p,s,prev,fps){
   if(ticket===watchEpoch&&room&&generation===gen&&peers.get(p.id)===p&&p.screen&&p.ch===self.ch)watch(p.id)
  },650)
 }
-const CAPTURE_RECOVERY_SAMPLES=50,CAPTURE_SWITCH_COOLDOWN_MS=25000,BALANCE_CLEAR_SAMPLES=10;
-function checkSender(track,s,captured,sent,encodedBitrate){
+const CAPTURE_RECOVERY_SAMPLES=20,CAPTURE_RECOVERY_BACKOFF_MS=60000,CAPTURE_SWITCH_COOLDOWN_MS=25000,BALANCE_CLEAR_SAMPLES=10,RESOLUTION_STUCK_MS=6000,RESOLUTION_KICK_BACKOFF_MS=60000,RESOLUTION_KICK_HOLD_MS=15000;
+function stableCaptureAtFloor(captured,sent,reason){
+ const c=Number(captured),n=Number(sent);
+ return Number.isFinite(c)&&c>=40&&Number.isFinite(n)&&n>=Math.min(40,c*.85)&&reason==='none'
+}
+// Chrome can wedge the capture at a low resolution after local CPU or bandwidth pressure.
+// Switching the sender out of maintain-framerate and back clears its adaptation restrictions.
+function watchResolutionRecovery(track,s,encodedBitrate,target,availableBitrate){
+ const now=Date.now(),height=Number(s.frameHeight),planned=track.captureFallbackH||track.scaled||target.h,targetBitrate=Number(s.targetBitrate);
+ const low=height>0&&planned>0&&height<=planned*.8;
+ const budgeted=Number.isFinite(encodedBitrate)&&Number.isFinite(targetBitrate)&&targetBitrate>0;
+ const belowBudget=budgeted&&encodedBitrate<targetBitrate*.8;
+ const headroom=budgeted&&Number.isFinite(availableBitrate)&&availableBitrate>=Math.max(targetBitrate*1.5,1000000)&&encodedBitrate>=targetBitrate*.8;
+ const stuck=low&&s.qualityLimitationReason==='bandwidth'&&(belowBudget||headroom);
+ if(!stuck){track.resolutionStuckSince=0;track.resolutionStuckHeight=0;return}
+ if(track.resolutionStuckSince&&height>track.resolutionStuckHeight){track.resolutionStuckSince=now;track.resolutionStuckHeight=height;return}
+ if(!track.resolutionStuckSince){track.resolutionStuckSince=now;track.resolutionStuckHeight=height;return}
+ if(now-track.resolutionStuckSince<RESOLUTION_STUCK_MS||now-(track.resolutionKickAt||0)<RESOLUTION_KICK_BACKOFF_MS)return;
+ if(track.resolutionKickTuning||track.tuning||track.captureTuning)return;
+ kickResolutionRecovery(track)
+}
+async function kickResolutionRecovery(track){
+ const s=senders.screen,keep=track.scene==='text'?'maintain-resolution':'maintain-framerate';
+ if(!s||track!==tracks.screen)return;
+ track.resolutionKickTuning=true;
+ try{
+  const params=s.getParameters();
+  if(!params.encodings?.length){track.resolutionKickAt=Date.now();return}
+  params.degradationPreference='balanced';
+  await s.setParameters(params);
+  const back=s.getParameters();
+  back.degradationPreference=keep;
+  await s.setParameters(back);
+  if(track!==tracks.screen||senders.screen!==s)return;
+  const now=Date.now();
+  track.resolutionKickAt=now;track.resolutionStuckSince=0;track.resolutionStuckHeight=0;track.resolutionKickHoldUntil=now+RESOLUTION_KICK_HOLD_MS;
+  track.balance=false;track.balanceGood=0;
+  await limit('screen');
+  toast('画面分辨率长时间卡在低档，已尝试恢复发送画质。')
+ }catch{
+  track.resolutionKickAt=Date.now();
+  try{const params=s.getParameters();params.degradationPreference=keep;await s.setParameters(params)}catch{try{await limit('screen')}catch{}}
+ }finally{track.resolutionKickTuning=false}
+}
+function checkSender(track,s,captured,sent,encodedBitrate,availableBitrate){
  const target=profiles[track.profile];
  if(!target||target.f<60||track.scene==='text'||track.tuning||track.captureTuning||track!==tracks.screen||track.waiting)return;
+ watchResolutionRecovery(track,s,encodedBitrate,target,availableBitrate);
  const numericCaptured=Number(captured);
  const active=Number.isFinite(encodedBitrate)&&encodedBitrate>=Math.max(120000,target.b*.10);
  const currentH=track.getSettings().height||target.h;
@@ -515,20 +559,20 @@ function checkSender(track,s,captured,sent,encodedBitrate){
   track.balanceGood=clear?(track.balanceGood||0)+1:0;
   if(track.balanceGood>=BALANCE_CLEAR_SAMPLES){track.balance=false;track.balanceGood=0;limit('screen')}
  }
- if(!track.balance&&s.frameHeight&&s.frameHeight<Math.min(target.h*.65,600)&&s.qualityLimitationReason==='bandwidth'){
+ if(!track.balance&&!track.resolutionKickTuning&&Date.now()>=(track.resolutionKickHoldUntil||0)&&s.frameHeight&&s.frameHeight<Math.min(target.h*.65,600)&&s.qualityLimitationReason==='bandwidth'){
   track.balance=true;track.balanceGood=0;track.scaled=0;track.slow=0;limit('screen');return
  }
  if(track.captureFallbackH){
-  const stable=sent>=target.f*.88&&captured>=target.f*.9&&s.qualityLimitationReason==='none';
+  const stable=stableCaptureAtFloor(captured,sent,s.qualityLimitationReason);
   track.captureGood=stable?(track.captureGood||0)+1:0;
-  if(track.captureGood>=CAPTURE_RECOVERY_SAMPLES&&sinceSwitch>=CAPTURE_SWITCH_COOLDOWN_MS){track.captureGood=0;if(!track.captureNoRecovery)restoreCaptureForFrameRate(track,target)}
+  if(track.captureGood>=CAPTURE_RECOVERY_SAMPLES&&sinceSwitch>=CAPTURE_SWITCH_COOLDOWN_MS&&Date.now()>=(track.captureRecoveryRetryAt||0)){track.captureGood=0;restoreCaptureForFrameRate(track,target)}
   return
  }
  if(track.scaled){
   const doubleReduced=s.frameHeight&&s.frameHeight<track.scaled*.8;
-  const stable=sent>=target.f*.88&&captured>=target.f*.9&&s.qualityLimitationReason==='none';
+  const stable=stableCaptureAtFloor(captured,sent,s.qualityLimitationReason);
   track.good=stable?(track.good||0)+1:0;
-  if(doubleReduced||track.good>=25){
+  if(doubleReduced||track.good>=CAPTURE_RECOVERY_SAMPLES){
    track.scaled=0;track.good=0;track.slow=0;track.retryScaleAfter=Date.now()+30000;
    limit('screen')
   }
@@ -554,14 +598,15 @@ async function lowerCaptureForFrameRate(track,target){
   try{await apply(true)}catch{await apply(false)}
   if(track!==tracks.screen)return;
   track.frameFallback=true;track.captureFallbackH=h;track.scaled=h;track.captureSlow=0;track.captureFloorNotMet=false;track.captureGood=0;track.captureChangedAt=Date.now();
-  if(track.captureRecoveryAttempted)track.captureNoRecovery=true;
+  track.resolutionStuckSince=0;track.resolutionStuckHeight=0;
+  if(track.captureRecoveryAttempted)track.captureRecoveryRetryAt=Date.now()+CAPTURE_RECOVERY_BACKOFF_MS;
   await limit('screen');
   toast('采集帧率偏低，已降低采集分辨率并保持目标帧率。')
  }catch{toast('采集源无法通过降分辨率提高帧率，请改用无边框窗口共享。')}
  finally{track.captureTuning=false}
 }
 async function restoreCaptureForFrameRate(track,target){
- if(track.captureTuning||track.tuning||track.captureNoRecovery||track!==tracks.screen)return;
+ if(track.captureTuning||track.tuning||track!==tracks.screen||Date.now()<(track.captureRecoveryRetryAt||0))return;
  track.captureTuning=true;
  try{
   const currentH=track.getSettings().height||target.h;
@@ -573,13 +618,13 @@ async function restoreCaptureForFrameRate(track,target){
   const apply=withFloor=>track.applyConstraints({height:{ideal:h,max:h},width:{ideal:w,max:w},frameRate:target.f>=60?(withFloor?{ideal:target.f,min:40,max:target.f}:{ideal:target.f,max:target.f}):{ideal:target.f,max:target.f}});
   try{
    try{await apply(true)}catch{await apply(false)}
-  }catch{track.captureNoRecovery=true;return}
+  }catch{track.captureRecoveryRetryAt=Date.now()+CAPTURE_RECOVERY_BACKOFF_MS;return}
   if(track!==tracks.screen)return;
   track.captureRecoveryAttempted=true;
   track.captureFallbackH=h<target.h?h:0;
   track.scaled=h<target.h?h:0;
   track.frameFallback=h<target.h;
-  track.captureChangedAt=Date.now();track.good=0;track.captureGood=0;track.captureSlow=0;track.captureFloorNotMet=false;
+  track.captureChangedAt=Date.now();track.good=0;track.captureGood=0;track.captureSlow=0;track.captureFloorNotMet=false;track.resolutionStuckSince=0;track.resolutionStuckHeight=0;
   await limit('screen');
   if(h===target.h)toast('采集已稳定，已恢复采集分辨率。')
  }finally{track.captureTuning=false}
@@ -615,7 +660,9 @@ async function frameInfo(){
   const cap=track.getSettings().frameRate;
   const issue={cpu:'本机编码受限，可降低帧率/分辨率',bandwidth:'带宽受限，已自动取舍',other:'其他编码限制'}[s.qualityLimitationReason];
   const captured=rate(src,'frames'),sent=rate(s,'framesEncoded'),encodedBitrate=streamBitrate(s);
-  checkSender(track,s,captured,sent,encodedBitrate);
+  const pairs=[...stats.values()].filter(v=>v.type==='candidate-pair'&&v.state==='succeeded'&&Number.isFinite(v.availableOutgoingBitrate));
+  const availableBitrate=pairs.length?Math.max(...pairs.map(v=>v.availableOutgoingBitrate)):null;
+  checkSender(track,s,captured,sent,encodedBitrate,availableBitrate);
   const fanoutCapped=!!track.viewers&&Math.floor(SHARE_EGRESS_BUDGET/Math.max(1,track.viewers))<profiles[track.profile].b;
   const note=[cap&&cap+1<target?'采集设置 '+Math.round(cap):'',issue,fanoutCapped?'多人观看限码率':'',track.frameFallback?'优先保帧':'',track.balance?'清晰度保护':'',track.scaled?'自动降分辨率':''].filter(Boolean).join(' · ');
   label.textContent=size+'目标 '+target+' · 采集 '+captured+' · 发送 '+sent+' fps'+(note?' · '+note:'');
@@ -623,7 +670,7 @@ async function frameInfo(){
   const codec=stats.get(s.codecId)?.mimeType?.split('/')[1]||'协商中';
   const efficient=s.powerEfficientEncoder===true?' · 低功耗编码':'';
   $('shareStats').textContent=codec+efficient+' · '+label.textContent;
-  $('shareStats').title=[s.encoderImplementation||'浏览器未报告编码器型号','当前场景：'+sceneName(track.scene),'实际帧率和清晰度还受采集源、网络与观看人数影响'].join('；');
+  $('shareStats').title=[s.encoderImplementation||'浏览器未报告编码器型号','当前场景：'+sceneName(track.scene),'实际帧率和清晰度还受采集源、本机资源、网络与观看人数影响；本机资源释放后会自动尝试恢复'].join('；');
  }else{
   const fps=rate(s,'framesDecoded');
   checkViewer(p,s,prev,fps);
@@ -742,7 +789,7 @@ function screenBitrate(profile,scaled,viewers=1){
  return Math.min(bitrate,Math.floor(SHARE_EGRESS_BUDGET/Math.max(1,viewers)));
 }
 async function tuneCapture(track,quality){
- track.tuning=true;track.balance=false;track.balanceGood=0;track.scaled=0;track.slow=0;track.good=0;track.captureSlow=0;track.captureFloorNotMet=false;track.captureFallbackH=0;track.captureGood=0;track.captureChangedAt=0;track.captureRecoveryAttempted=false;track.captureNoRecovery=false;track.frameFallback=false;
+ track.tuning=true;track.balance=false;track.balanceGood=0;track.scaled=0;track.slow=0;track.good=0;track.captureSlow=0;track.captureFloorNotMet=false;track.captureFallbackH=0;track.captureGood=0;track.captureChangedAt=0;track.captureRecoveryAttempted=false;track.captureRecoveryRetryAt=0;track.resolutionStuckSince=0;track.resolutionStuckHeight=0;track.resolutionKickAt=0;track.resolutionKickHoldUntil=0;track.resolutionKickTuning=false;track.frameFallback=false;
  const {h,f}=profiles[quality],w=Math.round(h*16/9),scene=shareSceneKey($('shareScene').value);
  const constraints={height:{ideal:h,max:h},width:{ideal:w,max:w},frameRate:f>=60?{ideal:f,min:40,max:f}:{ideal:f,max:f}};
  track.contentHint=scene==='text'?'detail':'motion';
@@ -819,7 +866,7 @@ function updateShareGuide(){
  const profile=profiles[$('quality').value],scene=$('shareScene').value;
  let text=scene==='text'?'文字 / 文档优先清晰度：网络紧张时先降帧率、保分辨率。':'游戏 / 视频优先流畅度：网络紧张时优先保帧率。';
  if(profile.f>=90)text+=' 90 帧为实验档，需要 90Hz 以上显示器、硬件编码和稳定上行。';
- if(profile.f>=60)text+=' 采集长期低于 40 帧时会先降低采集分辨率（切换有冷却），不自动修改目标帧率。';
+ if(profile.f>=60)text+=' 采集长期低于 40 帧时会先降低采集分辨率（切换有冷却），资源恢复后会逐级恢复，不自动修改目标帧率。';
  $('shareHint').textContent=text+' 多人观看时会按人数限制单路码率。共享声音需在浏览器的分享窗口中勾选。';
 }
 async function applyShareSettings({persist=true}={}){

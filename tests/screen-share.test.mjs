@@ -72,7 +72,7 @@ test('manual H.264 preference is not silently replaced by VP8', () => {
 
 test('high-frame-rate capture keeps the target fps and lowers capture resolution first', () => {
   assert.ok(app.includes('const numericCaptured=Number(captured);'));
-  assert.ok(app.includes("const CAPTURE_RECOVERY_SAMPLES=50,CAPTURE_SWITCH_COOLDOWN_MS=25000,BALANCE_CLEAR_SAMPLES=10;"));
+  assert.ok(app.includes('const CAPTURE_RECOVERY_SAMPLES=20,CAPTURE_RECOVERY_BACKOFF_MS=60000,CAPTURE_SWITCH_COOLDOWN_MS=25000,BALANCE_CLEAR_SAMPLES=10,RESOLUTION_STUCK_MS=6000,RESOLUTION_KICK_BACKOFF_MS=60000,RESOLUTION_KICK_HOLD_MS=15000;'));
   assert.ok(app.includes('const deepStep=!!track.captureFallbackH&&currentH>560&&target.h>720;'));
   assert.ok(app.includes('const need=deepStep?12:8;'));
   assert.ok(app.includes('track.captureSlow>=need&&sinceSwitch>=CAPTURE_SWITCH_COOLDOWN_MS'));
@@ -94,22 +94,42 @@ test('capture fallback uses a 40 fps floor, requires real motion, and skips band
   assert.ok(app.includes("const active=Number.isFinite(encodedBitrate)&&encodedBitrate>=Math.max(120000,target.b*.10);"));
   assert.ok(app.includes("const lowCapture=Number.isFinite(numericCaptured)&&numericCaptured>0&&numericCaptured<40&&active&&s.qualityLimitationReason!=='bandwidth'&&!track.balance;"));
   assert.ok(app.includes("const captured=rate(src,'frames'),sent=rate(s,'framesEncoded'),encodedBitrate=streamBitrate(s);"));
-  assert.ok(app.includes('checkSender(track,s,captured,sent,encodedBitrate);'));
+  assert.ok(app.includes('checkSender(track,s,captured,sent,encodedBitrate,availableBitrate);'));
 });
 
-test('capture resolution changes are rate-limited, recover slowly, and unlock stale balance mode', () => {
+test('capture resolution changes are rate-limited, recover at the 40 fps floor, and unlock stale balance mode', () => {
   assert.ok(app.includes('async function restoreCaptureForFrameRate(track,target){'));
   assert.ok(app.includes('if(track.captureFallbackH){'));
+  assert.ok(app.includes('function stableCaptureAtFloor(captured,sent,reason){'));
+  assert.ok(app.includes("return Number.isFinite(c)&&c>=40&&Number.isFinite(n)&&n>=Math.min(40,c*.85)&&reason==='none'"));
   assert.ok(app.includes('track.captureGood=stable?(track.captureGood||0)+1:0;'));
-  assert.ok(app.includes('if(track.captureGood>=CAPTURE_RECOVERY_SAMPLES&&sinceSwitch>=CAPTURE_SWITCH_COOLDOWN_MS){track.captureGood=0;if(!track.captureNoRecovery)restoreCaptureForFrameRate(track,target)}'));
+  assert.ok(app.includes('if(track.captureGood>=CAPTURE_RECOVERY_SAMPLES&&sinceSwitch>=CAPTURE_SWITCH_COOLDOWN_MS&&Date.now()>=(track.captureRecoveryRetryAt||0)){track.captureGood=0;restoreCaptureForFrameRate(track,target)}'));
   assert.ok(app.includes('if(track.balance){'));
   assert.ok(app.includes("const clear=s.qualityLimitationReason!=='bandwidth'&&Number.isFinite(numericCaptured)&&numericCaptured>0;"));
   assert.ok(app.includes('if(track.balanceGood>=BALANCE_CLEAR_SAMPLES){track.balance=false;track.balanceGood=0;limit(\'screen\')}'));
-  assert.ok(app.includes('captureChangedAt=Date.now();track.good=0;track.captureGood=0;track.captureSlow=0;track.captureFloorNotMet=false;'));
+  assert.ok(app.includes('if(track.captureRecoveryAttempted)track.captureRecoveryRetryAt=Date.now()+CAPTURE_RECOVERY_BACKOFF_MS;'));
+  assert.ok(app.includes('}catch{track.captureRecoveryRetryAt=Date.now()+CAPTURE_RECOVERY_BACKOFF_MS;return}'));
+  assert.doesNotMatch(app, /captureNoRecovery/);
+  assert.ok(app.includes('captureChangedAt=Date.now();track.good=0;track.captureGood=0;track.captureSlow=0;track.captureFloorNotMet=false;track.resolutionStuckSince=0;track.resolutionStuckHeight=0;'));
   assert.ok(app.includes('track.captureRecoveryAttempted=true;'));
-  assert.ok(app.includes('if(track.captureRecoveryAttempted)track.captureNoRecovery=true;'));
-  assert.ok(app.includes('track.captureFallbackH=0;track.captureGood=0;track.captureChangedAt=0;track.captureRecoveryAttempted=false;track.captureNoRecovery=false;track.frameFallback=false;'));
-  assert.ok(app.includes('采集长期低于 40 帧时会先降低采集分辨率（切换有冷却），不自动修改目标帧率。'));
+  assert.ok(app.includes('track.captureFallbackH=0;track.captureGood=0;track.captureChangedAt=0;track.captureRecoveryAttempted=false;track.captureRecoveryRetryAt=0;'));
+  assert.ok(app.includes('采集长期低于 40 帧时会先降低采集分辨率（切换有冷却），资源恢复后会逐级恢复，不自动修改目标帧率。'));
+});
+
+test('a bandwidth-limited low-resolution wedge is un-stuck through a degradation preference toggle', () => {
+  assert.ok(app.includes('function watchResolutionRecovery(track,s,encodedBitrate,target,availableBitrate){'));
+  assert.ok(app.includes("const belowBudget=budgeted&&encodedBitrate<targetBitrate*.8;"));
+  assert.ok(app.includes('const headroom=budgeted&&Number.isFinite(availableBitrate)&&availableBitrate>=Math.max(targetBitrate*1.5,1000000)&&encodedBitrate>=targetBitrate*.8;'));
+  assert.ok(app.includes("const stuck=low&&s.qualityLimitationReason==='bandwidth'&&(belowBudget||headroom);"));
+  assert.ok(app.includes('checkSender(track,s,captured,sent,encodedBitrate,availableBitrate);'));
+  assert.ok(app.includes("v.type==='candidate-pair'&&v.state==='succeeded'"));
+  assert.ok(app.includes('async function kickResolutionRecovery(track){'));
+  assert.ok(app.includes("params.degradationPreference='balanced';"));
+  assert.ok(app.includes("back.degradationPreference=keep;"));
+  assert.ok(app.includes('track.resolutionKickHoldUntil=now+RESOLUTION_KICK_HOLD_MS;'));
+  assert.ok(app.includes('Date.now()>=(track.resolutionKickHoldUntil||0)'));
+  assert.ok(app.includes('if(track.resolutionStuckSince&&height>track.resolutionStuckHeight)'));
+  assert.ok(app.includes('本机资源释放后会自动尝试恢复'));
 });
 
 test('the UI exposes recommended game, HD game and text presets plus an independent scene select', () => {
@@ -175,6 +195,6 @@ test('viewer-count changes refresh the sender limit and diagnostics explain rest
 });
 
 test('the updated share logic is cache-busted for existing browsers', () => {
-  assert.ok(html.includes('app.js?v=20261230-share-quality7'));
-  assert.ok(html.includes('<script defer src="performance.js?v=20261230-share-quality7"></script>'));
+  assert.ok(html.includes('app.js?v=20261230-share-quality8'));
+  assert.ok(html.includes('<script defer src="performance.js?v=20261230-share-quality8"></script>'));
 });
