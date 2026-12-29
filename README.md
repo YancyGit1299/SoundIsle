@@ -198,12 +198,13 @@ v14 的处理：
 - `tests/audio-playback.test.mjs`：远端语音直连、开关移除、自动播放恢复、输出设备回退、开麦时共享音频保活和缓存版本的回归检查。
 - `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、40fps 底线、低频切换、自动恢复和 Chrome 解卡的回归检查。
 - `tests/capture-switch-logic.test.mjs`：用 Node `vm` 和虚拟时间验证采集降档、切换冷却、40fps 底线恢复、退避重试、清晰度保护解除和 Chrome 分辨率卡死解卡的状态机。
-- `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `native-app/qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.3.zip`（未纳入 Git）；使用方式与已实现/未实现范围见 [native-app/README.md](native-app/README.md)。
+- `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.6`（含 rc.4 远端语音抖动缓冲/预缓冲修复与 rc.6 原生观看端大关键帧修复）；源码已纳入 Git，87MB ZIP 单独放在 `release/`；使用方式、已实现/未实现范围见 [native-app/README.md](native-app/README.md) 和 [原生语音/视频修复记录](native-app/docs/native-audio-video-fixes-20261230.md)。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
 - `release/SoundIsle-Web-v14-auto-recovery.tgz`：当前线上自动恢复版（`share-quality8`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
 - `release/SoundIsle-Web-v13-low-churn.tgz`：上一版 v13 低频切换版（`share-quality7`）发布包，保留作历史回退参考，不应作为当前最新版部署。
 - `release/SoundIsle-Web-v12-keep-target-fps.tgz`：更早的 v12 保帧版（`share-quality6`）发布包，保留作历史回退参考。
 - `release/SoundIsle-Web-v5-monitor-linux.tgz`：此前修复的 Linux 服务端构建产物；线上后端后续已由维护者升级，当前以后端实际部署为准。
+- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.6.zip`：Windows 原生应用端当前候选包（87,496,221 字节，SHA-256 `5ef004794dc5626a07b6548f8f2b6a0b8996086595a3e125c647be9b27e94449`，未纳入 Git）。
 - `docs/server-sfu-observability-20261230.md`：本轮服务器端 SFU 诊断端点、原生观看端修复、UDP 缓冲核对、验证记录、备份与回退命令。
 - `docs/native-capture-agent-brief.md`：Windows 原生采集模块的执行说明与接口约束（并行任务文档）。
 - `docs/wwryuyin.online.fullchain.pem`：主域名公开证书链，不含私钥。
@@ -232,5 +233,6 @@ v14 的处理：
 18. 本机资源压力后自动恢复提交（v14）：`fix: recover capture after local resource pressure`。
 19. 本地发布包归档提交：`chore: archive v14 auto-recovery web package`。
 20. 原生应用端 MVP 提交：`feat: add native Windows app capture and system audio MVP`。
+21. 原生端语音与观看修复提交：`fix: stabilize native voice and large video frames`。
 
 远端仓库为 `origin`：<https://github.com/YancyGit1299/SoundIsle>，`main` 跟踪 `origin/main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。

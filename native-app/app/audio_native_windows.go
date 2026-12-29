@@ -71,12 +71,23 @@ type header struct {
 	flags, loops   uint32
 	next, reserved uintptr
 }
+
+const (
+	audioOutFrameSamples = 960
+	waveBufferCount      = 8
+	waveMaxQueued        = 4
+	wavePrebufferSamples = audioOutFrameSamples * 2 // about 40 ms of mixed audio
+	playoutUnderrunTicks = 3
+	primeTimeoutTicks    = 10 // ~80 ms at the 8 ms mixer tick
+	audioDeviceIdle      = 5 * time.Second
+)
+
 type device struct {
 	h                              uintptr
 	api                            string
 	pin                            runtime.Pinner
-	buffers                        [6][960]int16
-	heads                          [6]header
+	buffers                        [waveBufferCount][audioOutFrameSamples]int16
+	heads                          [waveBufferCount]header
 	ready                          int
 	write, unprepare, reset, close *windows.LazyProc
 }
@@ -123,6 +134,25 @@ func (d *device) submit(i int) bool {
 	r, _, _ := d.write.Call(d.h, uintptr(unsafe.Pointer(h)), unsafe.Sizeof(*h))
 	return r == 0
 }
+
+// nextWaveBuffer advances the shared input/output ring. Keeping this in one
+// place avoids an input loop hard-coded to a different buffer count than the
+// device was opened with (which would skip slots and punch holes in capture).
+func nextWaveBuffer(i int) int { return (i + 1) % waveBufferCount }
+
+// queued reports how many output blocks the driver still owns. A block's flag
+// is updated by Windows when playback completes, so polling gives us a cheap
+// view of the live waveOut backlog without a callback.
+func (d *device) queued() int {
+	n := 0
+	for i := range d.heads {
+		if d.heads[i].flags&16 != 0 {
+			n++
+		}
+	}
+	return n
+}
+
 func (d *device) release() {
 	d.reset.Call(d.h)
 	for i := 0; i < d.ready; i++ {
@@ -207,6 +237,122 @@ func (m *audioMix) enqueue(s *audioSource, b []int16) {
 	s.pcm = append(s.pcm, b...)
 }
 func (m *audioMix) drop(s *audioSource) { m.Lock(); delete(m.sources, s); m.Unlock() }
+
+// takeFrame consumes exactly one 20 ms output frame from every source that has
+// a complete frame available. Keeping partial frames in place is important:
+// WebRTC peers can send 10 ms Opus frames, and splitting one of those into a
+// zero-filled output block would insert an audible hole every 20 ms.
+func (m *audioMix) takeFrame(sum *[audioOutFrameSamples]int) bool {
+	m.Lock()
+	defer m.Unlock()
+	used := false
+	muted := m.n.mutedSink.Load()
+	for s := range m.sources {
+		if muted && !s.monitor {
+			s.pcm = nil
+			continue
+		}
+		if len(s.pcm) < audioOutFrameSamples {
+			continue
+		}
+		gain := 100
+		if !s.monitor && s.id != "" {
+			m.n.volumeMu.RLock()
+			if v, ok := m.n.peerVolume[s.id]; ok {
+				gain = v
+			}
+			m.n.volumeMu.RUnlock()
+		}
+		for i, v := range s.pcm[:audioOutFrameSamples] {
+			sum[i] += int(v) * gain / 100
+		}
+		s.pcm = s.pcm[audioOutFrameSamples:]
+		used = true
+	}
+	return used
+}
+
+// bufferState reports whether any source has one playable 20 ms frame (ready)
+// and whether there is enough surplus to start or resume with a small output
+// lookahead (primed). Priming matters after an underrun or a pause: starting
+// with a single frame gives waveOut only one block of margin against Go or OS
+// scheduling delays.
+func (m *audioMix) bufferState() (ready, primed bool) {
+	m.Lock()
+	defer m.Unlock()
+	muted := m.n.mutedSink.Load()
+	for s := range m.sources {
+		if muted && !s.monitor {
+			s.pcm = nil
+			continue
+		}
+		if len(s.pcm) >= audioOutFrameSamples {
+			ready = true
+			if len(s.pcm) >= wavePrebufferSamples {
+				primed = true
+			}
+		}
+	}
+	return ready, primed
+}
+
+// playoutGovernor decides when the mixer should wait to rebuild a small
+// waveOut backlog. It is deliberately tiny and pure so its transitions can be
+// tested without opening an audio device.
+type playoutGovernor struct {
+	waitingPrime bool
+	emptyTicks   int
+	primeTicks   int
+}
+
+func newPlayoutGovernor() *playoutGovernor {
+	return &playoutGovernor{waitingPrime: true}
+}
+
+func (g *playoutGovernor) reset() {
+	g.waitingPrime = true
+	g.emptyTicks = 0
+	g.primeTicks = 0
+}
+
+// update observes the current buffer and device state and reports whether
+// playback should keep waiting for prebuffer. ready means at least one frame is
+// available; primed means a prebuffer target is buffered; queued is the number
+// of blocks still owned by waveOut.
+func (g *playoutGovernor) update(ready, primed bool, queued int) bool {
+	if !ready && queued == 0 {
+		if g.emptyTicks < playoutUnderrunTicks {
+			g.emptyTicks++
+		}
+		if g.emptyTicks >= playoutUnderrunTicks {
+			g.waitingPrime = true
+		}
+	} else {
+		g.emptyTicks = 0
+	}
+	if g.waitingPrime {
+		switch {
+		case primed:
+			g.waitingPrime = false
+			g.primeTicks = 0
+		case ready:
+			// Short isolated sounds (for example a single 20 ms system cue)
+			// may never accumulate two frames. Do not hold them forever; after
+			// a bounded wait, start with whatever is available.
+			g.primeTicks++
+			if g.primeTicks >= primeTimeoutTicks {
+				g.waitingPrime = false
+				g.primeTicks = 0
+			}
+		default:
+			g.primeTicks = 0
+		}
+	} else {
+		g.primeTicks = 0
+	}
+	return g.waitingPrime
+}
+
 func (m *audioMix) run() {
 	if m.n.test {
 		return
@@ -215,23 +361,20 @@ func (m *audioMix) run() {
 	var dev int32
 	var pos int
 	var retry, last time.Time
+	gov := newPlayoutGovernor()
 	for now := range time.Tick(time.Millisecond * 8) {
-		m.Lock()
-		waiting := false
-		for s := range m.sources {
-			if m.n.mutedSink.Load() && !s.monitor {
-				s.pcm = nil
-			}
-			if len(s.pcm) > 0 {
-				waiting = true
-			}
+		ready, primed := m.bufferState()
+		queued := 0
+		if d != nil {
+			queued = d.queued()
 		}
-		m.Unlock()
-		if d != nil && (dev != m.n.output.Load() || !waiting && now.Sub(last) > time.Second) {
+		if d != nil && (dev != m.n.output.Load() || (!ready && queued == 0 && now.Sub(last) > audioDeviceIdle)) {
 			d.release()
 			d = nil
+			queued = 0
+			gov.reset()
 		}
-		if !waiting || now.Before(retry) {
+		if gov.update(ready, primed, queued) || !ready || now.Before(retry) {
 			continue
 		}
 		last = now
@@ -242,41 +385,32 @@ func (m *audioMix) run() {
 			if err != nil {
 				note("请检查扬声器，或在设置中切换输出设备")
 				retry = now.Add(time.Second * 8)
+				gov.reset()
 				continue
 			}
 			pos = 0
+			queued = 0
 		}
-		// Only two queued blocks, 40 ms maximum driver buffering.
-		if d.heads[pos].flags&16 != 0 || d.heads[(pos+4)%6].flags&16 != 0 {
+		// Keep at most waveMaxQueued blocks in flight. Startup and recovery
+		// prebuffering gives the driver a couple of extra blocks, while this
+		// cap bounds latency and keeps the ring from lapping itself.
+		if queued >= waveMaxQueued || d.heads[pos].flags&16 != 0 {
 			continue
 		}
-		var sum [960]int
-		m.Lock()
-		for s := range m.sources {
-			n := min(len(s.pcm), 960)
-			gain := 100
-			if !s.monitor && s.id != "" {
-				m.n.volumeMu.RLock()
-				if v, ok := m.n.peerVolume[s.id]; ok {
-					gain = v
-				}
-				m.n.volumeMu.RUnlock()
-			}
-			for i, v := range s.pcm[:n] {
-				sum[i] += int(v) * gain / 100
-			}
-			s.pcm = s.pcm[n:]
+		var sum [audioOutFrameSamples]int
+		if !m.takeFrame(&sum) {
+			continue
 		}
-		m.Unlock()
 		for i, v := range sum {
 			d.buffers[pos][i] = clamp16(v)
 		}
 		if !d.submit(pos) {
 			d.release()
 			d = nil
+			gov.reset()
 			continue
 		}
-		pos = (pos + 1) % 6
+		pos = nextWaveBuffer(pos)
 	}
 }
 func (n *nativeCall) startInput(monitor bool) {
@@ -353,7 +487,7 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 				if !dev.submit(index) {
 					return errors.New("输入设备已断开")
 				}
-				index = (index + 1) % 6
+				index = nextWaveBuffer(index)
 			}
 			frames++
 			peak := 0
@@ -400,47 +534,93 @@ func (l *link) audioIn(t *webrtc.TrackRemote, id, kind string) {
 		return
 	}
 	defer oDecodeFree.Call(dec)
-	var b [5760]int16
+	var pcmBuf [5760]int16
 	s := audioSource{id: id}
 	defer l.n.mix.drop(&s)
-	seq := uint16(0)
-	seen := false
+
+	// Keep reading independently of the playout clock: a packet that arrives
+	// while libopus or the mixer is busy must still make it into the reorder
+	// buffer before its playout slot is due.
+	type incomingPacket struct {
+		seq     uint16
+		payload []byte
+		at      time.Time
+	}
+	incoming := make(chan incomingPacket, 64)
+	go func() {
+		defer close(incoming)
+		for {
+			pkt, _, err := t.ReadRTP()
+			if err != nil {
+				return
+			}
+			// TrackRemote can reuse or release RTP storage after the next read.
+			payload := append([]byte(nil), pkt.Payload...)
+			select {
+			case incoming <- incomingPacket{seq: pkt.SequenceNumber, payload: payload, at: time.Now()}:
+			case <-l.ctx.Done():
+				return
+			}
+		}
+	}()
+
+	watched := func() bool {
+		if kind != "sound" {
+			return true
+		}
+		l.lock.Lock()
+		defer l.lock.Unlock()
+		return id == l.watchID
+	}
+
+	jitter := newAudioJitter(audioJitterDelay)
+	tick := time.NewTicker(audioJitterTick)
+	defer tick.Stop()
 	count := 0
 	for {
-		pkt, _, err := t.ReadRTP()
-		if err != nil || l.ctx.Err() != nil {
+		select {
+		case <-l.ctx.Done():
 			return
-		}
-		if kind == "sound" {
-			l.lock.Lock()
-			ok := id == l.watchID
-			l.lock.Unlock()
+		case pkt, ok := <-incoming:
 			if !ok {
+				return
+			}
+			if watched() {
+				jitter.push(pkt.seq, pkt.payload, pkt.at)
+			}
+		case now := <-tick.C:
+			if !watched() {
+				jitter.reset()
 				continue
 			}
-		}
-		if seen {
-			gap := int(int16(pkt.SequenceNumber - seq))
-			if gap <= 0 {
-				continue
+			d := jitter.next(now)
+			switch d.action {
+			case audioJitterPlay:
+				pcm := unpack(dec, d.payload, pcmBuf[:])
+				samples := len(pcm)
+				if samples == 0 {
+					jitter.commit(0, true)
+					continue
+				}
+				jitter.commit(samples, false)
+				if l.n.test {
+					count++
+					if count == 30 {
+						emit(M{"t": "gotAudio", "frames": count, "kind": kind})
+					}
+					continue
+				}
+				l.n.mix.enqueue(&s, pcm)
+			case audioJitterPLC:
+				// opus_decode with data=nil generates PLC for frame_size samples.
+				// Request exactly the duration that nextAt will advance by.
+				pcm := unpack(dec, nil, pcmBuf[:d.samples])
+				jitter.commit(len(pcm), true)
+				if len(pcm) == 0 || l.n.test {
+					continue
+				}
+				l.n.mix.enqueue(&s, pcm)
 			}
-			if gap > 1 && gap <= 3 {
-				l.n.mix.enqueue(&s, unpack(dec, nil, b[:960]))
-			}
-		}
-		seq = pkt.SequenceNumber
-		seen = true
-		pcm := unpack(dec, pkt.Payload, b[:])
-		if len(pcm) == 0 {
-			continue
-		}
-		if l.n.test {
-			count++
-			if count == 30 {
-				emit(M{"t": "gotAudio", "frames": count})
-			}
-		} else {
-			l.n.mix.enqueue(&s, pcm)
 		}
 	}
 }

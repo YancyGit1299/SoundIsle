@@ -1,6 +1,8 @@
-# 原生应用端 MVP 验证记录（0.2.0-rc.3）
+# 原生应用端 MVP 验证记录（0.2.0-rc.3 基线，后续修复至 rc.6）
 
 日期：2026-12-30（北京时间）。本文记录当前交付候选包实际验证过的内容、证据位置和未验证边界，不把单项测试外推为真实游戏或真实通话验收。
+
+> **后续修复：** 本文主体记录 0.2.0-rc.3 初始 MVP 的验证。之后在 rc.4 修复了原生端远端语音播放（抖动/乱序/丢包补偿、帧对齐、waveOut 预缓冲），在 rc.6 修复了原生观看端大关键帧（>96 个 RTP 包）被截断造成的发黑/花屏，并加入默认关闭的本机观看诊断。当前候选包为 `0.2.0-rc.6`（87,496,221 字节，SHA-256 `5ef004794dc5626a07b6548f8f2b6a0b8996086595a3e125c647be9b27e94449`），详情见 [native-audio-video-fixes-20261230.md](native-audio-video-fixes-20261230.md)。下文的 rc.3 哈希、构建记录和限制保留作历史基线。
 
 ## 环境
 
@@ -10,7 +12,7 @@
 - 没有 Windows 10、NVIDIA、Intel 测试机。
 - Go 1.27.5、.NET Framework 4.x `csc.exe`、随包 FFmpeg 9.1、libopus 1.6.1.4。
 
-## 最终产物
+## rc.3 最终产物（历史基线）
 
 - 便携 ZIP：`native-app/qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.3.zip`，87,477,662 字节，SHA-256 `187e2d2e3a8fc7f072756757897d7a9ed0445d3a02709a01011bc5ea04e4a443`。
 - 17 个文件：`SoundCore.exe`、`SoundIsle.exe`、`LoopbackCapture.exe`、`ffmpeg.exe`、`ffplay.exe`、`libopus.dll`、许可证/说明、安装/卸载脚本、`VERSION`、`BUILD-INFO.json`、`SHA256SUMS`。
@@ -108,6 +110,7 @@
 ## 相关证据
 
 - 构建、包、安装/卸载：`qa/evidence/final-rc.3/`、`docs/build-and-package.md`
+- 后续音频/视频修复与 rc.6 观察：`docs/native-audio-video-fixes-20261230.md`、`qa/evidence/audio-fix-20261230/`、本机（未提交）`qa/evidence/video-latency-20261230/`
 - 窗口采集：`qa/capture/results/window-live-20261230-053542/`、`...-053551/`、`qa/capture/results/gdigrab-20261230-053309/`、`qa/evidence/live-window-tests-20261230/`
 - 系统声音：`qa/evidence/system-audio/summary.json`、`docs/system-audio-spike.md`、`qa/evidence/audio-sfu-smoke/result.json`
 - AMF 码率对比：`docs/build-and-package.md` 与 capture 任务报告（实验原始数据在临时目录，未提交）

@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "name": "two headless clients joined local SFU",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "source enabled simulated microphone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "viewer decoded audio frames from the mic track",
+      "ok": true,
+      "detail": "{'frames': 30, 'kind': 'mic', 't': 'gotAudio'}"
+    },
+    {
+      "name": "source started sharing with system sound requested",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "LoopbackCapture helper became active on source",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "viewer decoded audio frames from the sound track",
+      "ok": true,
+      "detail": "{'frames': 30, 'kind': 'sound', 't': 'gotAudio'}"
+    },
+    {
+      "name": "source sound stayed active",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

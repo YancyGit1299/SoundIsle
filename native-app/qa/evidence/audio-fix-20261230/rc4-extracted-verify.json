@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "checks": [],
+  "directory": {
+    "kind": "directory",
+    "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-rc4-extract\\SoundIsle",
+    "files": 17,
+    "optional_components": [],
+    "version": "0.2.0-rc.4",
+    "sha256sums": {
+      "BUILD-INFO.json": "be690ce74d9bcd2a186bfc6a46bb0726ef99171645fddafba8b487d797148126",
+      "Install-SoundIsle.ps1": "178a3f356a1bb9e71518df4ecc23488950150c639def721d5caea9c039fd5c2a",
+      "LICENSE": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "LoopbackCapture.exe": "e98f5ffb92f581d5354ee81a08e07bd2f983de9bc02b44a4a732c56fd385faca",
+      "OPUS-LICENSE.txt": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551",
+      "README.txt": "693a04eb542211fceb84169b073578311c0fed751d716ff90806e0818c71e780",
+      "SoundCore.exe": "85b203621567231c951991f999a69816d6cbd461863982f3cb152096278b76bd",
+      "SoundIsle.exe": "92847122a2427de41f624e03d950cc5a1ac0f5a369a002be33701fede3603a08",
+      "THIRD_PARTY.txt": "06d408012b2a8c7db174e9c43627abb5b24cbbae54e81fc9fdf4a1cc8ec4a8ce",
+      "Uninstall-SoundIsle.ps1": "e8317ea436dc19c131e496510a11303584ce4414719b15b7866b443fc3dd28f6",
+      "VERSION": "7bf2def3ff49052bf6a038385a7068ba3e1238afaf4509402a8a2a24e1c0f1ed",
+      "ffmpeg.exe": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+      "ffplay.exe": "b548206c6ecfef75675816c04eda3ca7414dea31ce02ddfc016fd804e0c6a897",
+      "libopus.dll": "1b7eb801a17e37bfc4023369e0be10a5fcec51358302dab5754b0487807e96c2",
+      "使用说明.txt": "704cdc2b7f38364edcb7e2ecd298d5fc3756c201ac452a5eb004254e2036fabd",
+      "安装与卸载.txt": "3ff32e65f3793f7001939d97e1601fe30e7d866697aa3a063c49899b72e116aa"
+    },
+    "build_info": {
+      "schema": 1,
+      "product": "SoundIsle 音岛 Windows x64 原生端",
+      "package": "SoundIsle-Windows-x64-portable",
+      "version": "0.2.0-rc.4",
+      "built_at_utc": "2026-12-29T22:13:43Z",
+      "build_epoch": 1798582423,
+      "generator": "native/build_native.py",
+      "source": {
+        "tree_sha256": "33fca6cbe7bdd3f19764f123de96626b03d17380c5d20fca50b50cf058938319",
+        "scope": "Go non-test sources (soundnative build inputs), C# UI, packaged docs/scripts and license snapshot",
+        "git": {
+          "commit": "dfff171e673fd0bb5aeb665d0156dc78602fff65",
+          "native_app_tracked_dirty": true,
+          "note": "native-app may be untracked in this workspace; the authoritative source identity is source_tree_sha256 over the files listed under source.files"
+        },
+        "files": {
+          "app/audio_jitter.go": "7a86d775deea8053d5789c9d807e6e3ec61871a93ac320a3873826cfb80467fa",
+          "app/audio_native_windows.go": "3220066e0adf52ec0fe9e60a07915c984c1062b68bd98b13aa10d8a9308983e0",
+          "app/audio_system_windows.go": "854f4770d3a6aa729dc2a40b6d63532dc3a94105488e1c890ac49abe3be31ddb",
+          "app/check.go": "b670a1607d7d938efd827ad9ba65250c6d45d2c249610e473e3b23d317a9895f",
+          "app/client_native_windows.go": "c8797216e01f16efa82e65675788dafd522aa3dac5715a63b9f1f049a6400552",
+          "app/directory.go": "8915e17b042ff67cab46ca01a45df3d2bbc71a64e665f2f3449cc296b49f6633",
+          "app/go.mod": "88febc140e676bf5f18a0b5f68e7d3dcb471890c4906a648c806a6f2f76cdf2b",
+          "app/go.sum": "de4081fd7776fc76d12e9ad3af28c3ab9e779eb8e7b3ae89d07a1b65b99ce774",
+          "app/history_linux.go": "62ae9e1869006882abbc4a10c9fed035bb2e993140f9fdec610e3ffce7b1054f",
+          "app/history_windows.go": "f7eec79a927a856de3cffac1c3e8214aeb723e4c59e1b2e267c65ed9a2e7c344",
+          "app/icon_windows_amd64.syso": "d6c44ecd9e671e1810f677b67e2bcdc267f7bce0190c6496c27bdec7d726bd9d",
+          "app/isle.ico": "6e169e0f3b6210edc06ec2e738c3e84a66bf7e84d0391b7f560abd196d349e5e",
+          "app/main.go": "b5819e1c1d714c5568f3405987704a4770174a3d30bc421f0807a724f87946ca",
+          "app/pc.go": "4795f2d5a4280a93a37586aa9cd1661b9354cf19278f992262174348e2adce98",
+          "app/sfu.go": "67a477f49795672858cc7a5db72bd293d33dc76705c6772f3d14b9d44138e1aa",
+          "app/sfu_stats.go": "69af891709aa77693b1796d529a09f55e36cf75106bd650eb8543db46e149db5",
+          "app/site.go": "1b8a19c7ad3b3938fcf7a1b97a3185666a0b533c0227dc95357f0848107f7768",
+          "app/site_native_windows.go": "f6bcc5be73b6a4208bebc6446cd87c2992a7ed4fd31e5ffa91751feef643af75",
+          "app/transport_native_windows.go": "4289122ba68fe92e81a90730c28eb2bb3e22fbd0ccf875aa24b717f3bcce58f8",
+          "app/ui_linux.go": "df19c5920e06acee56b77137f40bbb4c7d13344a20e8ba8bb0d74c45922db9c6",
+          "app/ui_windows.go": "a71417069778d3183eb3a75afdf4ad6c70e8f8743934041994452f7967c3db0d",
+          "app/video_native_windows.go": "6e653910396fc2f8724396aa0067af1fea82310b2987402da7693f0a712c04d2",
+          "audio-spike/src/AudioInterop.cs": "76ee889d4bf5e0259f99d372c56b69d5f000e86e2fe429e50e98e4ef304d07ef",
+          "audio-spike/src/LoopbackCapture.cs": "ce50825987c8938a515b161f6a1320023d1ec7fb6325e6e7cfc20f0cc3a3d23e",
+          "native/build_native.py": "5532542681149fa3969f8946369ed168028690a66cb6d51296ec7a3631fb032e",
+          "native/OPUS-LICENSE.txt": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551",
+          "native/SoundIsle.cs": "74d919f0b10480b9a7653b4662794100340113ee69f18efeb344ea26b4dd2f42",
+          "qa/installer/Install-SoundIsle.ps1": "178a3f356a1bb9e71518df4ecc23488950150c639def721d5caea9c039fd5c2a",
+          "qa/installer/Uninstall-SoundIsle.ps1": "e8317ea436dc19c131e496510a11303584ce4414719b15b7866b443fc3dd28f6",
+          "qa/licenses/THIRD_PARTY.txt": "06d408012b2a8c7db174e9c43627abb5b24cbbae54e81fc9fdf4a1cc8ec4a8ce",
+          "qa/package/使用说明.txt": "704cdc2b7f38364edcb7e2ecd298d5fc3756c201ac452a5eb004254e2036fabd",
+          "qa/package/安装与卸载.txt": "3ff32e65f3793f7001939d97e1601fe30e7d866697aa3a063c49899b72e116aa",
+          "qa/VERSION": "7bf2def3ff49052bf6a038385a7068ba3e1238afaf4509402a8a2a24e1c0f1ed"
+        }
+      },
+      "toolchain": {
+        "go": "go version go1.27.5 windows/amd64",
+        "go_build_env": "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 GOWORK=off GOPROXY=off GOTOOLCHAIN=local",
+        "go_build_flags": "-tags soundnative -trimpath -buildvcs=false -ldflags '-s -w'",
+        "csc": "Microsoft (R) Visual C# Compiler version 14.8.10001.0",
+        "python": "3.12.10",
+        "build_platform": "Windows-11-10.0.26300-SP0"
+      },
+      "runtime": {
+        "ffmpeg.exe": {
+          "sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+          "bytes": 110590976,
+          "origin": "runtime"
+        },
+        "ffplay.exe": {
+          "sha256": "b548206c6ecfef75675816c04eda3ca7414dea31ce02ddfc016fd804e0c6a897",
+          "bytes": 112080896,
+          "origin": "runtime"
+        },
+        "LICENSE": {
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "bytes": 35147,
+          "origin": "runtime"
+        },
+        "README.txt": {
+          "sha256": "693a04eb542211fceb84169b073578311c0fed751d716ff90806e0818c71e780",
+          "bytes": 43002,
+          "origin": "runtime"
+        },
+        "libopus.dll": {
+          "sha256": "1b7eb801a17e37bfc4023369e0be10a5fcec51358302dab5754b0487807e96c2",
+          "bytes": 463872,
+          "origin": "runtime"
+        }
+      },
+      "runtime_archive_sources": {},
+      "licenses": {
+        "FFmpeg LICENSE (GPLv3)": {
+          "file": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+        },
+        "FFmpeg build README": {
+          "file": "README.txt",
+          "sha256": "693a04eb542211fceb84169b073578311c0fed751d716ff90806e0818c71e780"
+        },
+        "Opus license": {
+          "file": "OPUS-LICENSE.txt",
+          "sha256": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551"
+        },
+        "Go/module third-party notices": {
+          "file": "THIRD_PARTY.txt",
+          "sha256": "06d408012b2a8c7db174e9c43627abb5b24cbbae54e81fc9fdf4a1cc8ec4a8ce"
+        }
+      },
+      "artifacts": {
+        "SoundCore.exe": {
+          "sha256": "85b203621567231c951991f999a69816d6cbd461863982f3cb152096278b76bd",
+          "bytes": 14019072
+        },
+        "SoundIsle.exe": {
+          "sha256": "92847122a2427de41f624e03d950cc5a1ac0f5a369a002be33701fede3603a08",
+          "bytes": 62464
+        },
+        "LoopbackCapture.exe": {
+          "sha256": "e98f5ffb92f581d5354ee81a08e07bd2f983de9bc02b44a4a732c56fd385faca",
+          "bytes": 48128
+        },
+        "ffmpeg.exe": {
+          "sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+          "bytes": 110590976
+        },
+        "ffplay.exe": {
+          "sha256": "b548206c6ecfef75675816c04eda3ca7414dea31ce02ddfc016fd804e0c6a897",
+          "bytes": 112080896
+        },
+        "libopus.dll": {
+          "sha256": "1b7eb801a17e37bfc4023369e0be10a5fcec51358302dab5754b0487807e96c2",
+          "bytes": 463872
+        }
+      },
+      "optional_components": [],
+      "audio_helper": {
+        "exe": "LoopbackCapture.exe",
+        "origin": "audio-spike/src",
+        "sources": [
+          "audio-spike/src/AudioInterop.cs",
+          "audio-spike/src/LoopbackCapture.cs"
+        ],
+        "target": "exe",
+        "required": true
+      },
+      "offline": true,
+      "notes": [
+        "No SoundIsle.team, invite token, private key or user data is included; only the audited package allow-list is shipped.",
+        "The application reads SoundIsle.team from the folder containing SoundIsle.exe; that file is supplied separately by the room owner and is intentionally not in this package.",
+        "LoopbackCapture.exe is required for shared system audio on Windows 11 (process loopback excluding SoundCore's process tree); SoundCore.exe starts it with CREATE_NO_WINDOW.",
+        "FFmpeg/FFplay are unmodified GPLv3 builds from gyan.dev; source/build info in README.txt and LICENSE."
+      ]
+    }
+  },
+  "ok": true,
+  "errors": []
+}

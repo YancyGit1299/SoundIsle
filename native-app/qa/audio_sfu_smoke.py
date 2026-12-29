@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Local SFU end-to-end smoke test for the native system-sound path.
+"""Local SFU end-to-end smoke test for native incoming voice and system sound.
 
 What it verifies (no browser, no production server, no audible test tone):
   * two headless SoundCore clients join a throw-away local SFU room;
+  * client A enables its simulated microphone and B receives/decodes its
+    published ``mic`` track (the same audioIn jitter path used for teammate
+    voice), reporting ``gotAudio{kind: "mic"}``;
   * client A shares a simulated screen with ``sound=true``;
   * client B watches A, A's LoopbackCapture helper starts and reports
     ``controls.sound=true``;
-  * B receives and decodes audio frames on A's published ``sound`` track.
+  * B receives and decodes audio frames on A's published ``sound`` track,
+    reporting ``gotAudio{kind: "sound"}``.
 
 The loopback helper captures the default render endpoint and emits silent
 20 ms frames when nothing is playing. These silent Opus frames are enough to
@@ -175,6 +179,14 @@ def main() -> int:
 
         a.drain()
         b.drain()
+        a.send("mic")
+        mic = a.wait("controls", 6, lambda e: e.get("mic") is True)
+        got_mic = b.wait("gotAudio", 12, lambda e: e.get("kind") == "mic")
+        check("source enabled simulated microphone", mic.get("mic") is True)
+        check("viewer decoded audio frames from the mic track", True, got_mic)
+
+        a.drain()
+        b.drain()
         a.send("share", quality="720", source="screen", sound=True)
         cap = a.wait("controls", 6, lambda e: e.get("screen") is True)
         check("source started sharing with system sound requested", cap.get("screen") is True)
@@ -182,7 +194,7 @@ def main() -> int:
         a.wait("encoder", 10)
         snd = a.wait("controls", 12, lambda e: e.get("sound") is True)
         check("LoopbackCapture helper became active on source", snd.get("sound") is True)
-        got = b.wait("gotAudio", 12)
+        got = b.wait("gotAudio", 16, lambda e: e.get("kind") == "sound")
         check("viewer decoded audio frames from the sound track", True, got)
         time.sleep(0.6)
         with a.lock:

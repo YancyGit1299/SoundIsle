@@ -18,3 +18,5 @@ audio-spike/*.raw
 *.user
 *.suo
 *.log
+# Raw diagnostic captures contain local screen content/paths; keep them on the test machine.
+qa/evidence/video-latency-20261230/rc6-captures/

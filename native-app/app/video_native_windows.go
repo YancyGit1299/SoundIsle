@@ -27,6 +27,13 @@ import (
 
 type setting struct{ w, h, fps, kbps int }
 
+// videoSampleBufferPackets bounds Pion's samplebuilder reorder buffer. It must
+// fit a complete high-bitrate keyframe: at 1080p60 a keyframe can easily span
+// hundreds of RTP packets. The old value (96) silently cut large access units
+// apart, which showed up as missing blocks/black areas in the native player.
+// WithMaxTimeDelay still bounds how long missing packets may hold up playout.
+const videoSampleBufferPackets uint16 = 2048
+
 // qualityMode maps the stable capture-quality keys shared with the web client
 // and SoundIsle.cs to encoder settings. Unknown keys fall back to 720p60.
 func qualityMode(name string) setting {
@@ -656,16 +663,31 @@ func containsNAL(data []byte, kind byte) bool {
 }
 func (l *link) receiveVideo(ctx context.Context, t *webrtc.TrackRemote, id string) {
 	h := strings.EqualFold(t.Codec().MimeType, webrtc.MimeTypeH264)
+	codecName := "vp8"
+	if h {
+		codecName = "h264"
+	}
+	var diag *videoDiag
+	if !l.n.test {
+		diag = newVideoDiag()
+		if diag != nil {
+			defer diag.close()
+		}
+	}
 	var dep rtp.Depacketizer = &codecs.VP8Packet{}
 	format := "ivf"
 	if h {
 		dep = &codecs.H264Packet{}
 		format = "mpegts"
 	}
-	builder := samplebuilder.New(96, dep, 90000, samplebuilder.WithMaxTimeDelay(130*time.Millisecond))
+	builder := samplebuilder.New(videoSampleBufferPackets, dep, 90000, samplebuilder.WithMaxTimeDelay(130*time.Millisecond))
 	procCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd := process(procCtx, "ffplay", "-hide_banner", "-loglevel", "error", "-window_title", "声岛 · 共享画面（双击全屏）", "-x", "1100", "-y", "619", "-autoexit", "-flags", "low_delay", "-threads", "3", "-framedrop", "-sync", "ext", "-an", "-analyzeduration", "1", "-probesize", "32768", "-f", format, "-i", "pipe:0")
+	ffLevel := "error"
+	if diag != nil {
+		ffLevel = "info"
+	}
+	cmd := process(procCtx, "ffplay", "-hide_banner", "-loglevel", ffLevel, "-window_title", "声岛 · 共享画面（双击全屏）", "-x", "1100", "-y", "619", "-autoexit", "-flags", "low_delay", "-threads", "3", "-framedrop", "-sync", "ext", "-an", "-analyzeduration", "1", "-probesize", "32768", "-f", format, "-i", "pipe:0")
 	if l.n.test {
 		cmd = process(procCtx, "ffmpeg", "-v", "error", "-analyzeduration", "1", "-probesize", "32768", "-f", format, "-i", "pipe:0", "-threads", "2", "-stats_period", "0.5", "-progress", "pipe:1", "-f", "null", "-")
 
@@ -679,16 +701,41 @@ func (l *link) receiveVideo(ctx context.Context, t *webrtc.TrackRemote, id strin
 			}
 		}()
 	}
+	var ffStderr io.ReadCloser
+	if diag != nil {
+		var se error
+		ffStderr, se = cmd.StderrPipe()
+		if se != nil {
+			diag.log("diag-error", map[string]any{"where": "stderr-pipe", "error": se.Error()})
+			ffStderr = nil
+		}
+	}
 	in, e := cmd.StdinPipe()
 	if e != nil {
+		if ffStderr != nil {
+			_ = ffStderr.Close()
+		}
 		return
 	}
 	if e = cmd.Start(); e != nil {
+		if ffStderr != nil {
+			_ = ffStderr.Close()
+		}
 		note("播放器启动失败，请完整解压")
 		return
 	}
 	defer in.Close()
+	statusDone := make(chan struct{})
+	if diag != nil && ffStderr != nil {
+		go func() {
+			defer close(statusDone)
+			diag.readFFplayStatus(procCtx, ffStderr)
+		}()
+	} else {
+		close(statusDone)
+	}
 	go func() {
+		<-statusDone
 		cmd.Wait()
 		l.n.post(func() {
 			if ctx.Err() == nil && l.n.media == l && l.n.watching == id {
@@ -696,10 +743,33 @@ func (l *link) receiveVideo(ctx context.Context, t *webrtc.TrackRemote, id strin
 			}
 		})
 	}()
+	if diag != nil {
+		diag.log("video-start", map[string]any{"codec": codecName, "format": format, "ffplay_loglevel": ffLevel, "samplebuffer_packets": videoSampleBufferPackets})
+		go diag.logPionStats(procCtx, l.down, 2*time.Second)
+	}
 	var mux videoMux
 	var seq uint64
 	var offset uint32
 	var previous uint32
+	var (
+		diagFirstAt          time.Time
+		diagFirstStamp       uint32
+		diagLastSummary      time.Time
+		diagFrames           uint64
+		diagBytes            int64
+		diagWriteTotal       time.Duration
+		diagSlow20           uint64
+		diagSlow100          uint64
+		diagIntervalFrames   uint64
+		diagIntervalBytes    int64
+		diagIntervalWrite    time.Duration
+		diagIntervalWriteMax time.Duration
+		diagIntervalSlow20   uint64
+		diagIntervalSlow100  uint64
+		diagIntervalMaxFrame int
+		diagMaxFrame         int
+		diagLargeFrames      uint64
+	)
 	count := 0
 	last := time.Now()
 	for {
@@ -739,11 +809,101 @@ func (l *link) receiveVideo(ctx context.Context, t *webrtc.TrackRemote, id strin
 				}
 			}
 			data := s.Data
+			var frameAt time.Time
+			if diag != nil {
+				frameAt = time.Now()
+				if diagFirstAt.IsZero() {
+					diagFirstAt = frameAt
+					diagFirstStamp = s.PacketTimestamp
+					diagLastSummary = frameAt
+					diag.log("video-first-frame", map[string]any{"codec": codecName, "rtp_timestamp": s.PacketTimestamp})
+				}
+			}
 			if h {
 				data = mux.wrap(data, s.PacketTimestamp)
 			}
+			var writeStart time.Time
+			if diag != nil {
+				writeStart = time.Now()
+			}
 			if _, err = in.Write(data); err != nil {
 				return
+			}
+			if diag != nil {
+				writeDur := time.Since(writeStart)
+				now := time.Now()
+				diagFrames++
+				diagIntervalFrames++
+				diagBytes += int64(len(data))
+				diagIntervalBytes += int64(len(data))
+				if n := len(s.Data); n > diagIntervalMaxFrame {
+					diagIntervalMaxFrame = n
+				}
+				if len(s.Data) > diagMaxFrame {
+					diagMaxFrame = len(s.Data)
+				}
+				if len(s.Data) >= 100<<10 {
+					diagLargeFrames++
+					// The old samplebuilder limit was 96 RTP packets; logging
+					// large access units lets a real capture confirm how often
+					// a frame needs more than that.
+					if diagLargeFrames <= 100 {
+						diag.log("video-large-frame", map[string]any{
+							"bytes":                 len(s.Data),
+							"estimated_rtp_packets": (len(s.Data) + 1199) / 1200,
+							"total_frames":          diagFrames,
+						})
+					}
+				}
+				diagWriteTotal += writeDur
+				diagIntervalWrite += writeDur
+				if writeDur > diagIntervalWriteMax {
+					diagIntervalWriteMax = writeDur
+				}
+				if writeDur >= 20*time.Millisecond {
+					diagSlow20++
+					diagIntervalSlow20++
+				}
+				if writeDur >= 100*time.Millisecond {
+					diagSlow100++
+					diagIntervalSlow100++
+				}
+				if elapsed := now.Sub(diagLastSummary); elapsed >= time.Second {
+					wallMS := float64(now.Sub(diagFirstAt).Microseconds()) / 1000.0
+					rtpMS := rtpDeltaMillis(diagFirstStamp, s.PacketTimestamp)
+					seconds := elapsed.Seconds()
+					fps := float64(diagIntervalFrames) / seconds
+					avgWriteMS := float64(diagIntervalWrite.Microseconds()) / float64(max(1, int64(diagIntervalFrames))) / 1000.0
+					diag.log("video-summary", map[string]any{
+						"codec":                    codecName,
+						"total_frames":             diagFrames,
+						"interval_frames":          diagIntervalFrames,
+						"interval_fps":             math.Round(fps*10) / 10,
+						"wall_since_first_ms":      math.Round(wallMS),
+						"rtp_since_first_ms":       math.Round(rtpMS),
+						"rtp_lead_ms":              math.Round(rtpMS - wallMS),
+						"interval_bytes":           diagIntervalBytes,
+						"interval_max_frame_bytes": diagIntervalMaxFrame,
+						"interval_avg_write_ms":    math.Round(avgWriteMS*10) / 10,
+						"interval_max_write_ms":    diagIntervalWriteMax.Milliseconds(),
+						"interval_slow20":          diagIntervalSlow20,
+						"interval_slow100":         diagIntervalSlow100,
+						"total_bytes":              diagBytes,
+						"total_max_frame_bytes":    diagMaxFrame,
+						"large_frames":             diagLargeFrames,
+						"total_avg_write_ms":       math.Round(float64(diagWriteTotal.Microseconds())/float64(max(1, int64(diagFrames)))/1000.0*10) / 10,
+						"total_slow20":             diagSlow20,
+						"total_slow100":            diagSlow100,
+					})
+					diagLastSummary = now
+					diagIntervalFrames = 0
+					diagIntervalBytes = 0
+					diagIntervalWrite = 0
+					diagIntervalWriteMax = 0
+					diagIntervalSlow20 = 0
+					diagIntervalSlow100 = 0
+					diagIntervalMaxFrame = 0
+				}
 			}
 			seq++
 			count++

@@ -10,7 +10,7 @@
 | 路径 | 用途 |
 | --- | --- |
 | `../native/build_native.py` | 一条命令离线构建 + 审计 + 打便携 ZIP（Go / C# UI / Go 系统声音已集成的 `LoopbackCapture.exe` / 运行时 / 许可） |
-| `VERSION` | 候选包版本（当前 `0.2.0-rc.3`，QA 候选，不代表线上发布版本） |
+| `VERSION` | 候选包版本（当前 `0.2.0-rc.6`，QA 候选，不代表线上发布版本） |
 | `licenses/THIRD_PARTY.txt` | 逐字节许可证快照（`native/` 原目录没有该文件）；来源见 `licenses/README.md` |
 | `package/使用说明.txt` | 打包进便携包的用户说明（含系统声音、720p90、采集/编码/发送统计、回退提示） |
 | `package/安装与卸载.txt` | 打包进便携包的安装/卸载/升级/回退说明 |
@@ -20,10 +20,12 @@
 | `capture/build_synthetic.py` | 用 .NET Framework 4.x csc 编译合成窗口到 `capture/bin/SyntheticWindow.exe` |
 | `capture/bench_gdigrab.py` | ffmpeg `gdigrab` 按标题抓取合成窗口的 60/90fps 基线（编码 fps/CPU/遮挡/焦点） |
 | `harness/run_window_capture_live.py` | 启动合成窗口并运行应用自带的 `TestWindowCaptureLive`（生产 gdigrab 路径） |
-| `audio_sfu_smoke.py` | 两路 headless `SoundCore --simulate` + 本地 SFU 系统声音冒烟（静音 20ms 帧，验证 helper→Opus→sound 轨道→观众；不连接生产） |
+| `audio_sfu_smoke.py` | 两路 headless `SoundCore --simulate` + 本地 SFU 双链路冒烟：模拟麦克风（mic 轨道）与系统声音（sound 轨道）分别解码 30 帧；不连接生产 |
 | `verify_package.py` | 独立包审计（目录 + ZIP；17 文件白名单、SHA256SUMS、BUILD-INFO、helper、敏感文件、ZIP 路径安全） |
-| `dist/` | 当前 `0.2.0-rc.3` 便携目录、ZIP、build report、verify report；`previous-0.2.0-rc.1/` 历史快照（已 gitignore） |
+| `dist/` | 当前 `0.2.0-rc.6` 便携目录、ZIP、build report、verify report；`previous-0.2.0-rc.1/`…`previous-0.2.0-rc.5-diag/` 历史快照（已 gitignore） |
 | `evidence/final-rc.3/` | 最终构建/审计/codec/helper `--check-support`/沙箱安装卸载/可复现性日志 |
+| `evidence/audio-fix-20261230/` | rc.4/rc.6 语音接收修复的本地 SFU 冒烟 JSON、构建/审计日志（修复说明见 `../docs/native-audio-video-fixes-20261230.md`） |
+| `evidence/video-latency-20261230/` | 原生观看端大关键帧/延迟诊断记录；原始截图和运行日志仅保留在本机、未提交 Git（含本机画面/路径信息） |
 | `evidence/pre-audio-rc.1/` | 系统声音集成前的历史证据（含 `-DryRun`/无标记拒绝/`-RemoveUserData` 完整分支、可选 helper 试验） |
 | `evidence/*.log` | 离线归档回退/缺失报错、gdigrab 与真实窗口测试 dry-run |
 | `capture/results/` | 2026-12-30 05:33–05:36 放行短测产物：`gdigrab-20261230-053309/`（60/90fps 基准；60fps 可见/遮挡有效，90fps 受限见文档）、`window-live-20261230-053542/`（x264 PASS）、`...-053551/`（AMF PASS）；mp4/png 在 results，摘要副本在 `evidence/live-window-tests-20261230/` |

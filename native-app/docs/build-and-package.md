@@ -1,6 +1,7 @@
 # 音岛 SoundIsle · Windows 应用端构建、打包与采集验证
 
 > 适用范围：`native-app/`（`SoundCore.exe` + `SoundIsle.exe` + `LoopbackCapture.exe` + 随包 FFmpeg/FFplay/libopus）。
+> **后续状态（2026-12-30 06:45）：** 当前候选包已更新为 `0.2.0-rc.6`（新增 rc.4 远端语音缓冲与 rc.6 大关键帧修复，见 [native-audio-video-fixes-20261230.md](native-audio-video-fixes-20261230.md)）。本文主体仍是 rc.3 构建/打包/采集验证的历史快照；其中的 rc.3 包哈希、`qa/VERSION` 当前值和部分“当前状态”不再代表最新候选包。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
 > 本文档与 `native-app/qa/**`、`native/build_native.py` 为本轮交付物；**不修改 Go/C# 应用源码、`audio-spike`、`native/runtime` 或线上后端**。
 > 状态时间：2026-12-30 05:43（Asia/Shanghai）。可见窗口短测已获 lead/用户确认（“可以，现在跑”）并于 05:33–05:36 执行；之后未再启动可见窗口。完整 SoundIsle 端到端/游戏/系统声音双端通话仍未验证。
 
