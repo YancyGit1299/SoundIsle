@@ -1,0 +1,25 @@
+﻿SoundIsle 0.2.0-rc.7 license & packaging verification (2026-12-30T07:56:32.2296895+08:00)
+
+Package dir: qa/dist/SoundIsle-Windows-x64 (18 files)
+Package ZIP: qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.7.zip  87630950 bytes
+
+1535acc6d388f4afae371742c5793c8ca2f352ea5ca840db6e6aabecd8f6d5d1  43980  THIRD_PARTY.txt
+46157a785ab28382abde2e73d61a4a7c0502f4ea33cfabda8961e0a2fcdf241c  7725  SPEEXDSP-LICENSE.txt
+4c24d3686e751b52cbb084738bafc660d545e0a8581b0fff3a69d1cb58460311  187365  BUILD-INFO.json
+ec0149ec27975dbc8c1b2dbe747dab494221abda69c216aaef8e558cd50f8e80  1384  SHA256SUMS
+3d08cb4884c8f5b712a82758113cac51637b2ece18436653841a7ad1932e9efd  11  VERSION
+67521405aa896b60df0c949bb54e19d26730121efa51311cb13ec4770beea604  14201344  SoundCore.exe
+779df17e2278dc2d3c2181a18b73110f92947632d0e733cb5723a0dc78287ade  62464  SoundIsle.exe
+575c6db71253d0f2433ec3b7eb1475ec976d430dd9a35a224da68b514f6d38bf  48128  LoopbackCapture.exe
+69627fbd0cf4f34d3e077cf7b4705a358b8b0e613ce913288da7bb1fefe6250d  6393  使用说明.txt
+
+THIRD_PARTY.txt composition: legacy Go runtime/modules prefix 34,325 B sha256 06d408012b2a8c7db174e9c43627abb5b24cbbae54e81fc9fdf4a1cc8ec4a8ce + go-speexdsp v0.2.0 addendum (LICENSE 1,817 B a428c929...; NOTICE 1,155 B 23347349...; THIRD_PARTY.md 2,166 B 75095753...; speexdsp-COPYING.txt 1,773 B 2654a426...)
+SPEEXDSP-LICENSE.txt: 7,725 B sha256 46157a785ab28382abde2e73d61a4a7c0502f4ea33cfabda8961e0a2fcdf241c (from native/SPEEXDSP-LICENSE.txt; packaged as separate file as well as inside THIRD_PARTY.txt)
+Embedded license sections byte-identical to native-app/licenses/go-speexdsp/: LICENSE=True NOTICE=True THIRD_PARTY.md=True speexdsp-COPYING.txt=True
+SPEEXDSP-LICENSE.txt embedded content check: LICENSE=True NOTICE=True THIRD_PARTY.md=True speexdsp-COPYING.txt=True
+
+verify_package.py: ok=true, 18 files (dir+zip), zip sha256 cdf26b79799890d6407db53f08c1b8d92c1b69e1dfb4ad461a604a29d9fdcfbf, version 0.2.0-rc.7
+SoundCore.exe --codec-test: exit 0; LoopbackCapture.exe --check-support: exit 0 (supported build=26300 min=20348)
+Go offline vendor test (pre-build): go test -mod=vendor -tags soundnative -count=1 ./... -> ok soundisle 2.594s
+
+2026-12-30 follow-up: native-aec corrected native-app/licenses/README.md §1 hash typo (THIRD_PARTY.md=2166B 75095753...; speexdsp-COPYING.txt=1773B 2654a426...); 4 license + 10 vendor hashes rechecked OK. Documentation-only change; rc.7 package contents/hash unchanged, no rebuild needed.

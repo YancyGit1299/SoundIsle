@@ -2,7 +2,16 @@
 
 所有日志/JSON 均为小文本，随仓库保留；大的便携 ZIP 与视频产物在 `qa/dist/`、`qa/capture/results/`（已 gitignore）。
 
-## `final-rc.3/` — 当前最终候选包 `0.2.0-rc.3`（含 AMF lowlatency 修复 + 系统声音集成 + LoopbackCapture.exe）
+## `final-rc.7-licenses/` — 当前候选包 `0.2.0-rc.7` 的许可与打包核对
+
+- rc.7（2026-12-30 07:56 构建，18 文件，ZIP 87,630,950 B，sha256 `cdf26b79…`，源码树 `393c5d3b…`）首次包含 `SPEEXDSP-LICENSE.txt`（7,725 B，`46157a78…`）和更新后的 `THIRD_PARTY.txt`（43,980 B，`1535acc6…`，原 34,325 B 前缀不变 + go-speexdsp v0.2.0 附录）。
+- `verify.log` / `verify-report.json`：`verify_package.py` 对目录+ZIP 均 `ok:true`（18 文件，含 `SPEEXDSP-LICENSE.txt`）。
+- `license-packaging-checks.txt`：rc.7 关键哈希；`THIRD_PARTY.txt` 组成；4 个 go-speexdsp 许可/声明文本与 `licenses/go-speexdsp/` 逐字节一致、同时包含于 `THIRD_PARTY.txt` 与 `SPEEXDSP-LICENSE.txt`；旧 34,325 B 前缀哈希保持 `06d40801…`；codec/`--check-support` 结果。
+- `codec-test.log`：包内 `SoundCore.exe --codec-test` 退出 0。
+- rc.7 的音频实测/构建记录见 `audio-native-rc7-20261230/`（由 lead/native-core 生成）；rc.4–rc.6 的语音/视频修复见 `audio-fix-20261230/`、`video-latency-20261230/` 及 `../../docs/native-audio-video-fixes-20261230.md`。
+- 历史包（rc.1–rc.6）**不含** go-speexdsp 许可文件；rc.7 起包含。`native-app/licenses/README.md` §1 曾把 `THIRD_PARTY.md`/`speexdsp-COPYING.txt` 两行哈希列写反，native-aec 已修正（现 2,166 B `75095753…` / 1,773 B `2654a426…`）；仅文档改动，rc.7 包内容与哈希不受影响、无需重建。
+
+## `final-rc.3/` — rc.3 历史证据（含 AMF lowlatency 修复 + 系统声音集成 + LoopbackCapture.exe）
 
 | 文件 | 说明 |
 | --- | --- |

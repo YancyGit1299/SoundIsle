@@ -1,7 +1,7 @@
 # 音岛 SoundIsle · Windows 应用端构建、打包与采集验证
 
 > 适用范围：`native-app/`（`SoundCore.exe` + `SoundIsle.exe` + `LoopbackCapture.exe` + 随包 FFmpeg/FFplay/libopus）。
-> **后续状态（2026-12-30 06:45）：** 当前候选包已更新为 `0.2.0-rc.6`（新增 rc.4 远端语音缓冲与 rc.6 大关键帧修复，见 [native-audio-video-fixes-20261230.md](native-audio-video-fixes-20261230.md)）。本文主体仍是 rc.3 构建/打包/采集验证的历史快照；其中的 rc.3 包哈希、`qa/VERSION` 当前值和部分“当前状态”不再代表最新候选包。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
+> **后续状态（2026-12-30 07:56）：** 当前候选包为 `0.2.0-rc.7`（在 rc.6 基础上纳入原生 AEC/降噪 go-speexdsp、自适应抖动缓冲、麦克风处理链、系统声音 96 kbps/重试等 rc.7 改动；新增 `SPEEXDSP-LICENSE.txt`，并把 go-speexdsp 的 BSD-3 全文/NOTICE/THIRD_PARTY.md/SpeexDSP COPYING 追加进 `THIRD_PARTY.txt`，详见 §12 与 `qa/evidence/final-rc.7-licenses/`）。rc.4/rc.6 修复见 [native-audio-video-fixes-20261230.md](native-audio-video-fixes-20261230.md)。本文主体仍是 rc.3 构建/打包/采集验证的历史快照；其中的 rc.3 包哈希、`qa/VERSION` 旧值和部分“当前状态”不再代表最新候选包，**最新打包/许可状态以 §12 为准**。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
 > 本文档与 `native-app/qa/**`、`native/build_native.py` 为本轮交付物；**不修改 Go/C# 应用源码、`audio-spike`、`native/runtime` 或线上后端**。
 > 状态时间：2026-12-30 05:43（Asia/Shanghai）。可见窗口短测已获 lead/用户确认（“可以，现在跑”）并于 05:33–05:36 执行；之后未再启动可见窗口。完整 SoundIsle 端到端/游戏/系统声音双端通话仍未验证。
 
@@ -511,3 +511,41 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$inst\Uninstall-SoundIsle.p
 - 采集工具：`qa/capture/{SyntheticWindow.cs,build_synthetic.py,bench_gdigrab.py}`、`qa/harness/run_window_capture_live.py`
 - 产物：`qa/dist/SoundIsle-Windows-x64/`、`qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.3.zip`、`qa/dist/SoundIsle-Windows-x64.build.json`、`qa/dist/verify-report.json`（均未提交 Git；`qa/.gitignore`）；`qa/dist/previous-0.2.0-rc.1/` 与 `previous-0.2.0-rc.2/` 历史快照
 - 证据：`qa/evidence/final-rc.3/**`（最终构建/审计/自检/helper/沙箱/可复现性）、`qa/evidence/pre-audio-rc.1/**`（rc.1 历史）、`qa/evidence/*.log`（离线回退/基准与真实窗口 dry-run）
+﻿
+---
+
+## 12. 2026-12-30 07:56 更新：rc.7 与 go-speexdsp 许可/vendor
+
+> 本节由 packaging 在 rc.7 构建完成后追加；rc.3 主体（§1–§11）保留为历史快照。rc.4/rc.5/rc.6 的语音/视频修复见 `docs/native-audio-video-fixes-20261230.md`，rc.7 的 AEC/抖动/麦克风/系统声音改动见 `qa/evidence/audio-native-rc7-20261230/`、`licenses/README.md` 与 `docs/system-audio-spike.md`。
+
+### 12.1 当前 rc.7 产物与哈希（2026-12-30 07:56 构建）
+
+- 版本：`0.2.0-rc.7`；构建：`python -X utf8 native/build_native.py --tests`，退出 0（14.17s，离线，Go 测试通过；由 lead 执行）。
+- 包目录：`qa/dist/SoundIsle-Windows-x64/`（18 文件）；ZIP：`qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.7.zip`，**87,630,950 B**，sha256 `cdf26b79799890d6407db53f08c1b8d92c1b69e1dfb4ad461a604a29d9fdcfbf`。
+- 源码身份：`source.tree_sha256 = 393c5d3bbaf222207354734ebee8841527f81116d3e923703229c68f56a9182c`；`BUILD-INFO.source.files` 共 1,385 个文件，其中 1,348 个为 `app/vendor/**` 下的 `.go` 文件（vendor 的 `.go` 源码已计入源码树哈希；vendor 的 LICENSE/NOTICE/modules.txt 不逐个入哈希，由 `SPEEXDSP-LICENSE.txt`、`THIRD_PARTY.txt` 与 `app/vendor/modules.txt` 覆盖）。
+- 关键产物：
+
+| 文件 | 大小（B） | SHA-256 |
+| --- | ---: | --- |
+| `SoundCore.exe` | 14,201,344 | `67521405aa896b60df0c949bb54e19d26730121efa51311cb13ec4770beea604` |
+| `SoundIsle.exe` | 62,464 | `779df17e2278dc2d3c2181a18b73110f92947632d0e733cb5723a0dc78287ade` |
+| `LoopbackCapture.exe` | 48,128 | `575c6db71253d0f2433ec3b7eb1475ec976d430dd9a35a224da68b514f6d38bf` |
+| `THIRD_PARTY.txt` | 43,980 | `1535acc6d388f4afae371742c5793c8ca2f352ea5ca840db6e6aabecd8f6d5d1` |
+| `SPEEXDSP-LICENSE.txt` | 7,725 | `46157a785ab28382abde2e73d61a4a7c0502f4ea33cfabda8961e0a2fcdf241c` |
+| `BUILD-INFO.json` | 187,365 | `4c24d3686e751b52cbb084738bafc660d545e0a8581b0fff3a69d1cb58460311` |
+| `SHA256SUMS` | 1,384 | `ec0149ec27975dbc8c1b2dbe747dab494221abda69c216aaef8e558cd50f8e80` |
+| `VERSION` | 11 | `3d08cb4884c8f5b712a82758113cac51637b2ece18436653841a7ad1932e9efd` |
+| `使用说明.txt` | 6,393 | `69627fbd0cf4f34d3e077cf7b4705a358b8b0e613ce913288da7bb1fefe6250d` |
+
+- 历史快照：`qa/dist/previous-0.2.0-rc.1/` … `previous-0.2.0-rc.6/`（含 rc.6 的 ZIP/报告/NOTE；rc.1–rc.6 均**不含** go-speexdsp 许可文件，rc.7 起包含）。
+- 包审计（`qa/evidence/final-rc.7-licenses/verify.log`、`verify-report.json`）：`verify_package.py` 对目录 + ZIP 均 `ok:true`；18 文件白名单（新增 `SPEEXDSP-LICENSE.txt`）、SHA256SUMS 全覆盖匹配、ZIP 与目录逐字节一致、`VERSION == 0.2.0-rc.7`、无敏感文件。`SoundCore.exe --codec-test` 退出 0；`LoopbackCapture.exe --check-support` 退出 0（`supported build=26300 min=20348`）。
+
+### 12.2 go-speexdsp 许可如何进入发行包
+
+- **依赖**：`github.com/androiddrew/go-speexdsp v0.2.0`（BSD-3-Clause，纯 Go 移植 SpeexDSP 1.2.1；非 WebRTC AEC3/AGC2），用于原生 AEC/NS（`app/audio_echo.go`）；`app/vendor/**` 共 1,562 文件 / 16,214,681 B，`go test -mod=vendor -tags soundnative -count=1 ./...` 离线通过（`ok soundisle 2.594s`）。
+- **`SPEEXDSP-LICENSE.txt`**（新独立文件，7,725 B，`native/SPEEXDSP-LICENSE.txt`）：中文声明 + go-speexdsp LICENSE + NOTICE + THIRD_PARTY.md + speexdsp-COPYING；4 个源文本经校验均逐字包含于该文件；列入 `BASE_PACKAGE_FILES`、`SHA256SUMS`、`BUILD-INFO.licenses` 与 `verify_package.py` 必需项。
+- **`THIRD_PARTY.txt`**（43,980 B）：原 34,325 B（Go 运行时 + 原有 Go 模块；sha256 `06d40801…`）**逐字节保留**为前缀；第 561 行起追加 `ADDENDUM (2026-12-30): github.com/androiddrew/go-speexdsp v0.2.0`（LICENSE 1,817 B、NOTICE 1,155 B、THIRD_PARTY.md 2,166 B、speexdsp-COPYING.txt 1,773 B，每段带 SHA-256 与 `END OF ADDENDUM`）。追加后新 sha256 `1535acc6…`；4 段文本与 `native-app/licenses/go-speexdsp/` 源文件逐字节一致（校验记录 `qa/evidence/final-rc.7-licenses/license-packaging-checks.txt`）。
+- **测试夹具**：`vendor/github.com/androiddrew/go-speexdsp/` 只含 `echo`、`internal`、`preprocess` 与 LICENSE/NOTICE，不含 `testdata/`；THIRD_PARTY.md 中的夹具条款仅作完整归属声明保留。
+- **来源审计**：详见 `native-app/licenses/README.md` 与 `qa/licenses/README.md`。native-aec 已修正该 README §1 中 `THIRD_PARTY.md`/`speexdsp-COPYING.txt` 两行 SHA-256 列写反的笔误（现：THIRD_PARTY.md 2,166 B `75095753…`；speexdsp-COPYING.txt 1,773 B `2654a426…`；4 个许可文件与 10 个 vendor 文件哈希已逐一复核一致）；该 README 属文档，不进入发行包，rc.7 包内容与哈希不受影响、无需重建。
+- **构建/审计防漏**：rc.7 由 lead 使用 `native/build_native.py` 构建；`SPEEXDSP-LICENSE.txt` 与 `THIRD_PARTY.txt` 均进入源码身份（`source.files`）与 `BUILD-INFO.licenses`；`verify_package.py` 已把 `SPEEXDSP-LICENSE.txt` 列为必需文件并核对 `THIRD_PARTY.txt` 与 `SHA256SUMS`。
+- **未验证/边界**：go-speexdsp 的 AEC/NS 效果只在合成回声/单测层面验证（真实房间/真实通话未验证；上游真实房间 ERLE 约 3.5–3.9 dB 的风险见 `licenses/README.md`）；它不是 WebRTC AEC3/AGC2。rc.7 的真实双端通话、游戏、90fps、系统声音端到端仍未验证。

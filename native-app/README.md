@@ -17,7 +17,7 @@
 
 房间、成员、聊天和音频继续复用现有 SFU 协议；不修改服务端转发、Nginx 或端口，不增加服务器转码。
 
-## 当前状态（MVP 候选包 0.2.0-rc.6）
+## 当前状态（候选包 0.2.0-rc.7）
 
 已实现并有本机证据：
 
@@ -25,11 +25,14 @@
 - **档位对齐**：720p60 2.8Mbps、1080p60 4.5Mbps、720p90 4Mbps、1080p90 7Mbps、720p30 1.5Mbps；目标帧率固定。
 - **编码器回退可见**：显式选择硬件/软件编码器发生回退时发送中文 `notice`，共享状态标“（回退）”；服务器不支持 H.264 时提示已用 VP8。自动模式按既有硬件优先级回退。
 - **采集统计**：独立事件区分采集（FFmpeg `showinfo`）、编码（`-progress`）和发送到 Pion 的帧率；界面显示实际编码器、整屏/窗口来源、采集/编码/发送 fps。
-- **系统共享声音**：Win11 上用 `LoopbackCapture.exe` 进程回环，`--exclude <SoundCore PID>` 排除音岛自身播放的队友语音；48kHz 单声道 20ms 帧 → 64kbps Opus → 现有 `sound` 轨道。共享且有观众时才启动。Win10 不支持进程回环时禁用并明确提示，绝不回退默认设备回环。
-- **远端语音播放（rc.4）**：每路远端音频独立 100ms 抖动/重排缓冲；opus PLC 按上一帧样本数精确请求；混音只消费完整 20ms 帧；waveOut 增至 8 缓冲并加入约 40ms 预缓冲/欠载恢复。修复乱序/丢包/10ms 帧/半帧导致的一卡一卡。本地 SFU 的双链路冒烟（模拟麦克风 + 系统声音）通过。
+- **系统共享声音**：Win11 上用 `LoopbackCapture.exe` 进程回环，`--exclude <SoundCore PID>` 排除音岛自身播放的队友语音；48kHz 单声道 20ms 帧 → **96kbps Opus** → 现有 `sound` 轨道。共享且有观众时才启动；失败时按 3s/10s/30s 自动重启 helper（保持画面），超过 3 次才提示最终不可用；取消/停止立即终止重试。Win10 不支持进程回环时禁用并明确提示，绝不回退默认设备回环。
+- **远端语音播放（rc.4/rc.7）**：每路远端音频独立自适应抖动/重排缓冲（初始 60ms，乱序/迟到/PLC 时升至最高 140ms，稳定后回落）；opus PLC 按上一帧样本数精确请求；混音只消费完整 20ms 帧；waveOut 增至 8 缓冲并加入约 40ms 预缓冲/欠载恢复。修复乱序/丢包/10ms 帧/半帧导致的一卡一卡。本地 SFU 的双链路冒烟（模拟麦克风 + 系统声音）通过。
 - **AMF 码率控制**：`-usage lowlatency` 替代 `ultralowlatency` 后，合成测试由超标约 12%–14% 收敛到目标 -1.1%～-0.7%；见验证文档。
-- **构建与打包**：一条命令离线构建 `SoundCore.exe`、`SoundIsle.exe`、`LoopbackCapture.exe` 并生成 17 文件便携包、安装/卸载脚本、校验和与构建报告。
+- **构建与打包**：一条命令离线构建 `SoundCore.exe`、`SoundIsle.exe`、`LoopbackCapture.exe` 并生成 18 文件便携包、安装/卸载脚本、校验和与构建报告。Go 依赖已 vendor，`GOPROXY=off` 可重复离线构建。
 - **原生观看端大关键帧修复（rc.6）**：Pion `samplebuilder` 的包上限从 96 提高到 2048，修复 1080p 关键帧超过 96 个 RTP 包时被截断造成的发黑/花屏；回归测试用 151 包大帧验证。新增默认关闭的本机观看诊断（`VIDEO-DIAG` 标记或 `SOUNDISLE_VIDEO_LOG=1`），记录延迟、队列、丢帧和解码错误，不录屏、不上传。
+- **混音软限幅（rc.7）**：多路远端语音改为浮点混音 + −6dBFS 阈值软限幅（C1 tanh，上限 0.98），替换 `clamp16` 硬削波；`audioMix.busStats()` 输出 Peak/RMS/LimitedSamples/HardClip。8 路×200% 实测最终 Peak=0.98001、HardClip=0。
+- **麦克风发射链（rc.7）**：AEC/NS → 70Hz 高通 → 预增益 0–400%（默认 100%）→ −18dBFS/3:1 软膝压缩 → 0.9 上限软限幅 → 原静音门 → Opus；耳返仍 raw/3 旁路；统计 Peak/受限/削波/压缩量。
+- **回声消除/降噪（rc.7）**：接入纯 Go `go-speexdsp v0.2.0`（SpeexDSP 1.2.1 AEC + NS + 残余回声抑制，AGC 默认关；**不是 WebRTC AEC3/AGC2**）；输出参考缓冲补偿 80ms，300ms 自适应滤波；合成测试 ERLE 约 38dB、无回声近端相关度 0.974；AEC+NS 约 1.3–1.5% 单核。真实房间效果未验收。
 - **本地链路验证**：Go 单测、真实 loopback helper 集成测试、真实 gdigrab 窗口测试、两路 headless SoundCore + 本地 SFU 的麦克风/系统声音冒烟，以及真实 1080p60 共享下的原生观看观察均完成；详细数据见 [原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)。
 
 尚未完成、下一轮优先：
@@ -40,14 +43,14 @@
 - **原生观看端 1080p60**：大关键帧截断已修复并通过本机实看；但“2 秒以上延迟”在本机诊断中未复现，仍需在高动态真实游戏、不同网络和不同发送端下继续验证。网页端语音卡顿属于独立的网页/发送端问题，不受原生端修复影响。
 - NVENC、Intel QSV、Windows 10、真实安装器的 HKCU 卸载项/设置应用、代码签名：本机无对应硬件或按约束未执行。
 
-完整结果与证据见 [MVP 验证记录](docs/mvp-verification-20261230.md) 和 [原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)。
+完整结果与证据见 [MVP 验证记录](docs/mvp-verification-20261230.md)、[原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md) 与 [原生音频质量 rc.7 记录](docs/native-audio-quality-rc7-20261230.md)。
 
 ## 交付包与构建
 
 当前候选包：
 
-- `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.6.zip`（87,496,221 字节，SHA-256 `5ef004794dc5626a07b6548f8f2b6a0b8996086595a3e125c647be9b27e94449`）
-- 构建报告记录源码树 SHA-256 `3e3dc9967f35024b12b99be228672e2f46ceeaf915418112d09c98d34b60e7e2`；`SoundCore.exe` 为 14,054,912 字节、SHA-256 `b353bed03242ae38fcbfe52d16e0680319441125fa9c6968abb55df3b6393b54`。
+- `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.7.zip`（87,630,950 字节，SHA-256 `cdf26b79799890d6407db53f08c1b8d92c1b69e1dfb4ad461a604a29d9fdcfbf`）
+- 构建报告记录源码树 SHA-256 `393c5d3bbaf222207354734ebee8841527f81116d3e923703229c68f56a9182c`；`SoundCore.exe` 为 14,201,344 字节、SHA-256 `67521405aa896b60df0c949bb54e19d26730121efa51311cb13ec4770beea604`。
 - 解压后顶层 `SoundIsle/`，包含三个可执行文件、FFmpeg/FFplay、libopus、许可证、使用说明、安装与卸载脚本。**不包含任何 `.team`**；把房主提供的 `SoundIsle.team` 放到解压目录后再启动。
 
 在 `native-app` 下离线构建（约 15 秒，要求 Go 1.27.5、.NET Framework 4.x csc；FFmpeg/libopus 放在 `native/runtime`）：
@@ -62,14 +65,16 @@ python -X utf8 native/build_native.py --tests
 
 - 当前只有 Windows 11、AMD RX 7900 XT；无 NVIDIA/Intel 硬件、无 Windows 10、无完整游戏。
 - 60fps 窗口采集在合成 640×360 窗口上接近 60fps；真实 1080p 高动态游戏窗口未验证。
-- 系统声音当前仅 Win11（Build 20348+）；Win10 禁用且提示。真实通话回声排除、音频设备切换、蓝牙、30 分钟长稳未验证。
+- 系统声音当前仅 Win11（Build 20348+）；Win10 禁用且提示。真实通话回声/真实扬声器外放、音频设备切换、蓝牙、30 分钟长稳未验证。
 - 原生自动降采集分辨率/恢复尚未实现；40fps 底线与切换频率策略仍只存在于网页端。
-- 远端语音缓冲增加了约 100ms 抖动预算和约 40ms 预缓冲；真实双人通话的可懂度、回声排除与长稳仍需现场验收。
+- 远端语音缓冲为自适应 60–140ms，另有约 40ms 预缓冲；麦克风新增 AEC preprocess 约 20ms 固有延迟。真实双人通话的可懂度、回声消除、设备延迟对齐与长稳仍需现场验收。
+- 系统声音仍为 48kHz 单声道平均降混 + 单声道输出；立体声端到端受现有 SFU/SDP 限制；FEC/DTX、WASAPI 事件驱动与蓝牙/USB 自动恢复尚未实现。
 
 ## 相关文档
 
 - [MVP 验证记录](docs/mvp-verification-20261230.md)
 - [原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)
+- [原生音频质量 rc.7 记录](docs/native-audio-quality-rc7-20261230.md)
 - [系统共享声音原型记录](docs/system-audio-spike.md)
 - [构建与打包说明](docs/build-and-package.md)
 - [QA 与窗口采集工具](qa/README.md)
