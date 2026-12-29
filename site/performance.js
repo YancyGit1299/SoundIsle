@@ -96,14 +96,10 @@ function performanceSettings(){
 function preferredCodec(){
  const mode=$('codecMode').value;
  if(!hello.h264||mode==='vp8')return 'vp8';
- const profile=profiles[$('quality').value];
- // Keep H.264 as the visible preference. When the browser explicitly reports
- // software-only H.264 for a high-frame-rate profile, VP8 avoids a 30 fps
- // encoder bottleneck and keeps the share responsive.
- if(mode==='h264')return h264CapabilityKnown&&profile?.f>=60&&!efficientH264?'vp8':'h264';
+ if(mode==='h264')return 'h264';
  return efficientH264?'h264':'vp8'
 }
-let efficientH264=false,h264CapabilityKnown=false;
+let efficientH264=false;
 async function checkAcceleration(){
  if(!navigator.mediaCapabilities?.encodingInfo)return;
  try{
@@ -114,11 +110,6 @@ async function checkAcceleration(){
   }});
   efficientH264=result.supported&&result.powerEfficient
  }catch{efficientH264=false}
- h264CapabilityKnown=true;
- const note=$('codecNote');
- if(note&&hello.h264&&$('codecMode').value==='h264'&&profiles[$('quality').value]?.f>=60&&!efficientH264){
-  note.textContent='当前浏览器的 H.264 未报告硬件高帧率能力，60/90 帧共享会自动改用 VP8 保持流畅。'
- }
 }
 function setShareCodec(tr){
  if(!tr.setCodecPreferences||!RTCRtpSender.getCapabilities)return;
