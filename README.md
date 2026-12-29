@@ -148,6 +148,7 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 - `tests/audio-playback.test.mjs`：远端语音直连、开关移除、自动播放恢复、输出设备回退、开麦时共享音频保活和缓存版本的回归检查。
 - `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、分辨率恢复和防抖的回归检查。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
+- `release/SoundIsle-Web-v12-keep-target-fps.tgz`：当前线上保帧版（`share-quality6`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
 - `release/SoundIsle-Web-v5-monitor-linux.tgz`：此前修复的 Linux 服务端构建产物；线上后端后续已由维护者升级，当前以后端实际部署为准。
 - `docs/wwryuyin.online.fullchain.pem`：主域名公开证书链，不含私钥。
 
@@ -166,5 +167,6 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 9. 优先保采集帧率提交（v10）：`fix: prioritize capture frame rate over resolution`。
 10. 采集轨重设分辨率提交（v11）：`fix: rescale capture track when fps is constrained`。
 11. 本轮保帧、运动门控与恢复提交（v12）：`fix: keep target fps and only lower capture resolution`。
+12. 本地发布包归档提交：`chore: archive v12 keep-target-fps web package`。
 
 当前工作区未配置任何远端仓库，因此提交保存在本地 Git；配置远端后可直接推送 `main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。
