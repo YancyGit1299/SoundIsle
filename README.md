@@ -2,6 +2,10 @@
 
 当前线上网页版的源代码镜像，包含音频修复、音量调整与屏幕共享质量优化记录；当前线上脚本为 `share-quality8` 自动恢复版（目标帧率保持 60/90，采集 ≥40fps 不自动降低采集分辨率，资源压力解除后自动尝试恢复）。线上地址：<https://wwryuyin.online>。
 
+> **测试版（尚未上线）：`web-v15-audio-beta1` — 网页音频质量整合测试版。** 分支 `test/web-audio-v15`，标签 `web-v15-audio-beta1`；将网页端 P0/P1 全部放在同一个测试版验收，不覆盖 `main` 与线上 v14。它把远端语音/共享声音统一到 `MediaStreamAudioSourceNode → 每路 Gain → 总线 → DynamicsCompressor → WaveShaper 安全限幅 → 单个输出 AudioContext → 统一 setSinkId`（常驻 muted `<audio>` 仅作 Chrome 解码锚点），并加入节点/设备释放、可复制远端诊断、重做的说话门限、默认输入 100%、降噪高通 65Hz、共享声音 96 kbps。Node 59/59、真实无头 Chrome 11 组 427/427 + 安全 14/14 通过。完整分析、处理链、证据与限制见 [网页音频测试版分析与验收报告](docs/web-audio-quality-beta1-report-20261230.md)。**下面“修复一/二/三”等章节描述的是线上 v14 的历史行为，测试版行为以该报告为准。**
+>
+> 好版本基线标签：`web-v14-good-20261230`（网页 v14）、`native-rc6-good-20261230`（原生 rc.6）、`good-20261230`（整体）。
+
 ## 修复一：部分用户听不到其他用户
 
 线上的“人声增强”会先把远端 WebRTC 音频轨道接到 `AudioContext`，再通过 `MediaStreamAudioDestinationNode` 生成新流交给 `<audio>` 播放。部分浏览器或设备在这种二次转流下会出现连接正常、音量指示有变化，但实际没有声音；旧代码只对 `NotSupportedError` 回退，覆盖不到静音或上下文挂起。
@@ -179,6 +183,14 @@ v14 的处理：
 - 隔离无头 Chrome 实验验证了 `degradationPreference` 的 balanced → maintain-framerate 切换、`targetBitrate` 与 `availableOutgoingBitrate` 统计字段，以及 320×180 → 1280×720 的实际解卡效果；测试页面与 Chrome 配置均为临时隔离实例，未连接生产房间。
 - **尚未完成真实房间长时间 A/B**，因此不能据此声称所有观看端 0fps 过渡或带宽锁死都已消除。
 
+### 网页音频测试版 v15 验收（2026-12-30，未上线）
+
+- Node 回归 **59/59**：新增 `tests/gate.test.mjs`、`tests/audio-diagnostics.test.mjs`，重写 `tests/audio-playback.test.mjs`；原 `tests/screen-share.test.mjs` 与 `tests/capture-switch-logic.test.mjs` 继续通过，屏幕采集状态机未改。
+- 真实无头 Chrome 159：**11 组 427/427 断言 + 安全 14/14**。证据与限制见 [测试版报告](docs/web-audio-quality-beta1-report-20261230.md) 和脱敏结果 `tests/browser/results/summary.json` / `summary.md`。
+- 关键实测：真实 Chrome 159 中 `createMediaElementSource` 对 MediaStream 输出恒静音，改为 `createMediaStreamSource` + 常驻 muted 锚点；默认 100% 路由真实 RMS≈0.0353，成员 200%≈2×、独立静音 RMS=0；30 个合成成员/5 轮 150 路由后 Source/Gain/AudioContext 在 GC 后存活均为 0；8 路远端语音×200% 最终输出峰值 **0.9216**（主 limiter 后仍 1.17，新增 WaveShaper 安全限幅后 <0.99）；离房重进后开麦先暴露 `moduleReady` 跨 AudioContext 复用问题，已按上下文重载并回归。
+- **不是真机/真人验收**：真实蓝牙/USB/耳机切换、真人 30 人、真实 SFU 转发、真实系统声音采集与立体声端到端、真实声学回声未验证。共享声音 96 kbps 已写入真实 sender；立体声因现有 SFU/SDP 不含 `stereo=1` 且 Chrome 拒绝修改 fmtp，仅保留多声道路径并记录限制，未修改服务器。
+- 测试版包：`release/web-v15-audio-beta1/`、`release/SoundIsle-Web-v15-audio-beta1.tgz`（68,326 字节，SHA-256 `c201c0806f39acd9e039d0aad8a0930053dadd77c00bc13d75787ec159d029f2`）。独立部署脚本为 `install-beta.sh`（只写 `/beta/audio-v15/`，不重载 Nginx、不重启后端）；`update-web.sh` 未执行。
+
 当前线上核对（2026-12-30 04:39 之后，北京时间）：
 
 - 公网抓取 `https://wwryuyin.online/index.html`、带查询串的 `app.js` 和 `performance.js` 均返回 HTTP 200，正文哈希与本地逐字节一致。
@@ -195,17 +207,22 @@ v14 的处理：
 ## 目录
 
 - `site/`：线上静态网页版。当前基线导入自 2026-12-29 01:32:51（北京时间）的线上版本，再应用音频修复、音量调整、屏幕共享优化、码率回退、保目标帧率、40fps 采集底线、低频采集切换与资源压力后的自动恢复。
-- `tests/audio-playback.test.mjs`：远端语音直连、开关移除、自动播放恢复、输出设备回退、开麦时共享音频保活和缓存版本的回归检查。
+- `tests/audio-playback.test.mjs`：线上 v14 的远端语音直连/恢复检查，以及测试版 v15 的统一 StreamSource+锚点路由、静音增益、自动播放恢复、输出设备回退、开麦保活、AudioWorklet 上下文缓存与缓存版本回归。
+- `tests/audio-diagnostics.test.mjs`：远端诊断分类、诊断面板、输出设备/上下文恢复、WaveShaper 安全限幅曲线与节点清理的 Node 回归。
+- `tests/gate.test.mjs`：`site/gate.js` 在 Node vm 中的门限/噪声底/保持释放/压缩/限幅量化测试（14 项）。
+- `tests/browser/` 与 `scripts/browser/`：真实无头 Chrome 159 验收套件（11 组）、CDP/静态服务/本地信令桩与报告生成；原始本机结果被 `.gitignore` 排除，`tests/browser/results/summary.json|md` 为脱敏可提交摘要。
 - `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、40fps 底线、低频切换、自动恢复和 Chrome 解卡的回归检查。
 - `tests/capture-switch-logic.test.mjs`：用 Node `vm` 和虚拟时间验证采集降档、切换冷却、40fps 底线恢复、退避重试、清晰度保护解除和 Chrome 分辨率卡死解卡的状态机。
 - `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.6`（含 rc.4 远端语音抖动缓冲/预缓冲修复与 rc.6 原生观看端大关键帧修复）；源码已纳入 Git，87MB ZIP 单独放在 `release/`；使用方式、已实现/未实现范围见 [native-app/README.md](native-app/README.md) 和 [原生语音/视频修复记录](native-app/docs/native-audio-video-fixes-20261230.md)。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
 - `release/SoundIsle-Web-v14-auto-recovery.tgz`：当前线上自动恢复版（`share-quality8`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
+- `release/web-v15-audio-beta1/` 与 `release/SoundIsle-Web-v15-audio-beta1.tgz`：网页音频测试版发布包（未上线）；包含完整网页文件、`SHA256SUMS`、`install-beta.sh`（独立子路径）与 `update-web.sh`（正式替换，未执行）。`scripts/build_web_release.py` 可复现构建。
 - `release/SoundIsle-Web-v13-low-churn.tgz`：上一版 v13 低频切换版（`share-quality7`）发布包，保留作历史回退参考，不应作为当前最新版部署。
 - `release/SoundIsle-Web-v12-keep-target-fps.tgz`：更早的 v12 保帧版（`share-quality6`）发布包，保留作历史回退参考。
 - `release/SoundIsle-Web-v5-monitor-linux.tgz`：此前修复的 Linux 服务端构建产物；线上后端后续已由维护者升级，当前以后端实际部署为准。
 - `release/SoundIsle-Windows-x64-portable-0.2.0-rc.6.zip`：Windows 原生应用端当前候选包（87,496,221 字节，SHA-256 `5ef004794dc5626a07b6548f8f2b6a0b8996086595a3e125c647be9b27e94449`，未纳入 Git）。
 - `docs/server-sfu-observability-20261230.md`：本轮服务器端 SFU 诊断端点、原生观看端修复、UDP 缓冲核对、验证记录、备份与回退命令。
+- `docs/web-audio-quality-beta1-report-20261230.md`：网页音频测试版的分析、处理链、关键发现、Node/真实 Chrome 验收结果、未验证边界与部署/回退。
 - `docs/native-capture-agent-brief.md`：Windows 原生采集模块的执行说明与接口约束（并行任务文档）。
 - `docs/wwryuyin.online.fullchain.pem`：主域名公开证书链，不含私钥。
 
@@ -234,5 +251,11 @@ v14 的处理：
 19. 本地发布包归档提交：`chore: archive v14 auto-recovery web package`。
 20. 原生应用端 MVP 提交：`feat: add native Windows app capture and system audio MVP`。
 21. 原生端语音与观看修复提交：`fix: stabilize native voice and large video frames`。
+22. 网页音频测试版 gate 提交：`feat(web): rebuild speech gate with hysteresis and limiting`。
+23. 网页音频测试版路由/诊断提交：`feat(web): unify remote audio routing and diagnostics`。
+24. 网页真实 Chrome 验收套件提交：`test(web): add headless Chrome audio acceptance harness`。
+25. 网页音频测试版文档/发布包提交：`docs(web): record audio beta acceptance`、`chore(web): archive v15 audio beta package`。
+
+好版本基线标签为 `web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`；网页音频测试版在分支 `test/web-audio-v15` 上，标签 `web-v15-audio-beta1`，`main` 暂不合入，直到真机/真人验收确认。
 
 远端仓库为 `origin`：<https://github.com/YancyGit1299/SoundIsle>，`main` 跟踪 `origin/main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。
