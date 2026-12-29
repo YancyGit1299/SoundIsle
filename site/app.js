@@ -496,16 +496,12 @@ function checkSender(track,s,captured,sent){
  const target=profiles[track.profile];
  if(!target||target.f<60||track.scene==='text'||track.tuning||track!==tracks.screen||track.waiting)return;
  const numericCaptured=Number(captured);
- const lowCapture=Number.isFinite(numericCaptured)&&numericCaptured>0&&numericCaptured<Math.max(20,target.f*.62);
+ const lowCapture=Number.isFinite(numericCaptured)&&numericCaptured>0&&numericCaptured<Math.max(40,target.f*.8);
  track.captureSlow=lowCapture?(track.captureSlow||0)+1:0;
- if(track.captureSlow>=4){
-  const next=target.h>=1080?(target.f>=90&&numericCaptured>=40?'full':'1080'):(target.f>=90&&numericCaptured>=40?'fast':'720');
-  if(next!==track.profile){
-   track.captureSlow=0;track.frameFallback=true;$('quality').value=next;
-   applyShareSettings({persist:false});
-   toast('采集帧率持续偏低，已自动降到 '+profiles[next].f+' 帧保持稳定。');
-   return
-  }
+ if(track.captureSlow>=4&&!track.scaled){
+  track.captureSlow=0;track.frameFallback=true;
+  if(target.h>540){track.scaled=target.h>800?720:540;limit('screen');toast('采集帧率偏低，优先保持帧率，已降低共享分辨率。');return}
+  toast('采集源低于 40 帧，当前设备或游戏捕获方式限制了帧率。');
  }
  if(!track.balance&&s.frameHeight&&s.frameHeight<Math.min(target.h*.65,600)&&s.qualityLimitationReason==='bandwidth'){
   track.balance=true;track.scaled=0;track.slow=0;limit('screen');return
@@ -556,7 +552,7 @@ async function frameInfo(){
   const captured=rate(src,'frames'),sent=rate(s,'framesEncoded');
   checkSender(track,s,captured,sent);
   const fanoutCapped=!!track.viewers&&Math.floor(SHARE_EGRESS_BUDGET/Math.max(1,track.viewers))<profiles[track.profile].b;
-  const note=[cap&&cap+1<target?'采集设置 '+Math.round(cap):'',issue,fanoutCapped?'多人观看限码率':'',track.frameFallback?'自动降帧':'',track.balance?'清晰度保护':'',track.scaled?'自动降分辨率':''].filter(Boolean).join(' · ');
+  const note=[cap&&cap+1<target?'采集设置 '+Math.round(cap):'',issue,fanoutCapped?'多人观看限码率':'',track.frameFallback?'优先保帧':'',track.balance?'清晰度保护':'',track.scaled?'自动降分辨率':''].filter(Boolean).join(' · ');
   label.textContent=size+'目标 '+target+' · 采集 '+captured+' · 发送 '+sent+' fps'+(note?' · '+note:'');
   label.title='采集和发送为浏览器统计值。画面静止时帧率可能下降。';
   const codec=stats.get(s.codecId)?.mimeType?.split('/')[1]||'协商中';
@@ -683,10 +679,15 @@ function screenBitrate(profile,scaled,viewers=1){
 async function tuneCapture(track,quality){
  track.tuning=true;track.balance=false;track.scaled=0;track.slow=0;track.good=0;track.captureSlow=0;
  const {h,f}=profiles[quality],w=Math.round(h*16/9),scene=shareSceneKey($('shareScene').value);
- const constraints={height:{ideal:h,max:h},width:{ideal:w,max:w},frameRate:{ideal:f,max:f}};
+ const constraints={height:{ideal:h,max:h},width:{ideal:w,max:w},frameRate:f>=60?{ideal:f,min:40,max:f}:{ideal:f,max:f}};
  track.contentHint=scene==='text'?'detail':'motion';
  try{await track.applyConstraints(constraints)}
- catch{toast('当前采集源未接受画质设置，请停止后重新共享。')}
+ catch{
+  if(f>=60){
+   try{await track.applyConstraints({...constraints,frameRate:{ideal:f,max:f}})}
+   catch{toast('当前采集源无法达到 40 帧，请改用窗口共享或无边框窗口。')}
+  }else toast('当前采集源未接受画质设置，请停止后重新共享。')
+ }
  track.profile=quality;track.scene=scene;track.tuning=false;
 }
 async function limit(k){

@@ -70,12 +70,14 @@ test('manual H.264 preference is not silently replaced by VP8', () => {
   assert.doesNotMatch(perf, /mode==='h264'\).*!efficientH264/);
 });
 
-test('persistent low capture fps falls back to a same-resolution 30 or 60 fps profile', () => {
+test('high-frame-rate capture requests a 40 fps floor and lowers resolution before lowering the target', () => {
   assert.ok(app.includes('const numericCaptured=Number(captured);'));
-  assert.ok(app.includes('track.captureSlow>=4'));
-  assert.ok(app.includes("applyShareSettings({persist:false});"));
-  assert.ok(app.includes("track.frameFallback?'自动降帧':''"));
-  assert.ok(app.includes('track.captureSlow=0;track.frameFallback=true;'));
+  assert.ok(app.includes('numericCaptured<Math.max(40,target.f*.8)'));
+  assert.ok(app.includes('track.captureSlow>=4&&!track.scaled'));
+  assert.ok(app.includes('frameRate:f>=60?{ideal:f,min:40,max:f}:{ideal:f,max:f}'));
+  assert.ok(app.includes("track.frameFallback?'优先保帧':''"));
+  assert.ok(app.includes("if(target.h>540){track.scaled=target.h>800?720:540;limit('screen');"));
+  assert.doesNotMatch(app, /applyShareSettings\(\{persist:false\}\)/);
 });
 
 test('the UI exposes recommended game, HD game and text presets plus an independent scene select', () => {
