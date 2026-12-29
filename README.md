@@ -93,6 +93,20 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 
 线上部署于 2026-12-29 22:28:45（北京时间），部署前备份位于 `/root/wwryuyin.online.before-keepfps-20261229-222845`。本次只替换 `app.js` 和 `index.html`，`performance.js`、`style.css` 内容未变；没有重启 Nginx 或音岛后端。
 
+## 优化五：服务器端 SFU 诊断与原生观看端兼容修复
+
+2026-12-30 凌晨对线上 Go SFU 做了一轮服务端更新。后端源码与二进制不在这个网页镜像仓库内，本轮改的是后端 `app/sfu.go`、`app/sfu_stats.go`、`app/pc.go`、`app/sfu_stats_test.go`；详细接口和验证记录见 [server-sfu-observability-20261230.md](docs/server-sfu-observability-20261230.md)。
+
+- **只有本机可访问的诊断端点**：由 `/etc/soundisle-pc.conf` 的 `VOICE_STATS_ADDR=127.0.0.1:17840` 启用，`GET http://127.0.0.1:17840/stats` 返回逐用户、逐共享源、逐观众链路统计；代码拒绝非回环绑定，不经 Nginx 暴露。
+- **可观测指标**：源端入站包数/字节、Pion 入站丢包与抖动、SFU 发给发布者的 NACK/PLI、ICE RTT；每个观众的队列深度/丢弃、已发送包数/字节、NACK 包数与重传序号数、PLI/FIR、RTCP RR 丢包/抖动、观众侧 RTT。Pion 自带的入站统计看不到 NACK generator 发出的 NACK，因此额外在拦截器链最内层加了计数。
+- **原生观看端修复**：此前 SFU 给观众下发的轨道 ID 多了 `-viewer` 后缀，网页端按所有连字符切分时不受影响，但原生端只切一次，导致把 `screen-viewer` 当成未知槽位而丢弃音视频轨道。现在保持 `<用户ID>-<槽位>`，原生观看端可以正常收到麦克风、屏幕和共享声音。
+- **载荷复用优化**：当前后端源码中此前未上线的 `fanout` 载荷复用随本轮编译生效；每个观众仍有独立 RTP 头和独立队列，但共享不可变载荷，减少多人观看时的分配和 GC 压力。
+- **UDP 缓冲核对**：`rmem_max`/`wmem_max` 为 4MiB，Go 请求 8MiB 后 socket 实际 `rb=tb=8MiB`，`UdpRcvbufErrors`/`UdpSndbufErrors` 为 0，`softnet` 无丢包；因此没有修改 sysctl 或 Nginx。
+- **线上部署**：最终二进制 SHA-256 为 `7d6c215650bfe6823f2e9634251080f686ea3e38543b15af9c09eb13b47a593f`。完整回退到改动前的备份在 `/root/soundisle-backup-before-sfu-stats-20261230-034436`（旧二进制 `7fc35db4…`）。部署在 03:47:44 完成，重启前活跃 SFU 连接为 0；Nginx、网页文件和 systemd 单元未改动。
+- **验证**：新增 7 项单测、`go vet`、`soundnative` 原生构建通过；本地测试房间与公网生产 SFU 均完成 H.264/VP8 双端模拟测试（音频 `gotAudio`，视频约 60fps 收发/解码）。03:46 的一轮公网测试捕捉到一次瞬时源端丢包（`packetsLost=54`、观众 NACK 15 包/370 序号、队列丢弃 0、RTT 约 16ms）；最终构建 03:48 复测未出现丢包，RTT 约 20ms。测试客户端已离房，最终活跃连接为 0。
+
+真实玩家房间的 v12 A/B 仍待参与者强制刷新后确认；届时可直接用诊断端点判断是采集不足、源端上行丢包、服务器队列丢弃还是观众侧丢包。
+
 ## 品牌统一
 
 页面标题与页头中文品牌由“声岛”统一为“音岛”，英文 `SoundIsle` 保留。仅更新 `index.html`，部署前备份位于 `/root/wwryuyin.online.before-brand-rename-20261229-023418`；Nginx、音岛后端和监控保持 active，没有重启。
@@ -150,6 +164,8 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
 - `release/SoundIsle-Web-v12-keep-target-fps.tgz`：当前线上保帧版（`share-quality6`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
 - `release/SoundIsle-Web-v5-monitor-linux.tgz`：此前修复的 Linux 服务端构建产物；线上后端后续已由维护者升级，当前以后端实际部署为准。
+- `docs/server-sfu-observability-20261230.md`：本轮服务器端 SFU 诊断端点、原生观看端修复、UDP 缓冲核对、验证记录、备份与回退命令。
+- `docs/native-capture-agent-brief.md`：Windows 原生采集模块的执行说明与接口约束（并行任务文档）。
 - `docs/wwryuyin.online.fullchain.pem`：主域名公开证书链，不含私钥。
 
 ## Git
@@ -168,5 +184,7 @@ v9（`ec01875`，`share-quality5`）会在采集帧率持续不足时，自动�
 10. 采集轨重设分辨率提交（v11）：`fix: rescale capture track when fps is constrained`。
 11. 本轮保帧、运动门控与恢复提交（v12）：`fix: keep target fps and only lower capture resolution`。
 12. 本地发布包归档提交：`chore: archive v12 keep-target-fps web package`。
+13. 原生采集模块说明提交：`docs: add native capture module agent brief`。
+14. 服务器端诊断记录提交：`docs: record SFU diagnostics and native viewer fix`。
 
-当前工作区未配置任何远端仓库，因此提交保存在本地 Git；配置远端后可直接推送 `main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。
+远端仓库为 `origin`：<https://github.com/YancyGit1299/SoundIsle>，`main` 跟踪 `origin/main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。

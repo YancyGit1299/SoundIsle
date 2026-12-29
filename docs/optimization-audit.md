@@ -71,3 +71,15 @@ v12 用实际编码码率是否达到 `max(120kbps, 档位码率 × 10%)` 判断
   - 恢复后再次不足：设置 `captureNoRecovery=true`，稳定后不再自动升降。
 - 线上部署后，Nginx HTTPS 返回的 `app.js`、`index.html`、`performance.js` 哈希与本地一致，HTML 引用 `share-quality6`；三项服务保持 active。
 - 截至 2026-12-29 22:30，真实客户端尚未刷新加载 `share-quality6`，因此真实房间 A/B 仍待所有参与者强制刷新并重新共享后确认。
+
+## 2026-12-30 服务器端复核与更新
+
+服务端原始实现并不是只有“纯转发”：Pion 默认拦截器已包含 NACK 生成/响应、RTCP SR/RR 和 TWCC；SFU 也会把观众的 PLI/FIR 转给共享者并按 250ms 节流，每个观众有独立的 160 包队列。因此本轮没有重写转发协议。
+
+实际发现并处理了三件事：
+
+1. **原生观看端兼容 bug（功能问题，不是性能问题）**：观众输出轨道 ID 曾带 `-viewer` 后缀，网页端按所有连字符切分时能正常解析，原生端只 `Cut` 一次而把它当成未知槽位丢弃。已改回 `<用户ID>-<槽位>`，否则原生观看端无法接收麦克风、屏幕和共享声音。
+2. **缺少可验证的转发指标**：新增只监听 `127.0.0.1:17840` 的 `/stats` 端点（`VOICE_STATS_ADDR` 启用，拒绝非回环地址），提供逐源/逐观众队列丢弃、NACK、PLI、RTCP RR 丢包/抖动和 RTT。Pion 自带入站 NACKCount 看不到 NACK generator 的发送，已用最内层 RTCP 拦截器单独计数。
+3. **UDP 缓冲已核实**：`rmem_max`/`wmem_max` 为 4MiB，代码请求 8MiB 后 socket 实际 `rb=tb=8MiB`；UDP 缓冲错误和 softnet 丢包均为 0，不需要改 sysctl。此前源码里的 `fanout` 载荷复用优化随本轮编译上线。
+
+验证：新增 7 项后端单测与 `go vet` 通过，`soundnative` 原生构建通过；本地测试房间与线上生产 SFU 均完成 H.264/VP8 两端模拟互通（音频和约 60fps 视频）。公网测试的一轮瞬时丢包被端点记录为源端 `packetsLost=54`、观众 NACK 15 包/370 序号、队列丢弃 0、RTT 约 16ms；最终构建复测未复现丢包。真实玩家房间的 v12 A/B 仍需强刷后确认；关键帧门控和按观众分层暂未实施，等真实数据决定。详细记录见 [server-sfu-observability-20261230.md](server-sfu-observability-20261230.md)。
