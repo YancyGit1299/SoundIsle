@@ -127,6 +127,6 @@ test('viewer-count changes refresh the sender limit and diagnostics explain rest
 });
 
 test('the updated share logic is cache-busted for existing browsers', () => {
-  assert.ok(html.includes('app.js?v=20261229-share-quality2'));
-  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality2"></script>'));
+  assert.ok(html.includes('app.js?v=20261229-share-quality4'));
+  assert.ok(html.includes('<script defer src="performance.js?v=20261229-share-quality4"></script>'));
 });
