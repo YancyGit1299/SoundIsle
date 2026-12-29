@@ -1,0 +1,6 @@
+# Raw local run artifacts may contain local usernames / temp-profile paths.
+# Keep them on this machine only; commit the sanitized summary.json / summary.md.
+audio-acceptance-*.json
+report-*.md
+latest.json
+latest-report.md

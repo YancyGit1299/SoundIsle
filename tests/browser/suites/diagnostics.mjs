@@ -1,0 +1,243 @@
+// 5) Remote audio diagnostics: classification + UI for autoplay block (injected play
+// NotAllowedError), real track.stop() -> track-ended, track mute/unmute events,
+// outputCtx suspended, and element-muted non-misclassification for muted anchors.
+export default {
+  id: 'diagnostics',
+  title: '远端音频诊断：NotAllowedError 自动播放拦截、track ended（真实 track.stop）、track mute、输出 context suspended 分类与 UI 展示；常驻 muted 锚点不误报 element-muted',
+  tags: [
+    '真实 Chrome 中执行（真实 app.js 诊断分类/设置面板 UI、真实 MediaStreamTrack.stop()、真实 outputCtx.suspend()、真实 track mute/unmute 事件监听、真实 Analyser RMS）',
+    '合成音频（oscillator→MediaStreamDestination 远端音轨）；故障注入：play() 拒绝 NotAllowedError、track mute/unmute 合成事件、阻塞 outputCtx.resume 以观察 output-suspended',
+  ],
+  async run(ctx) {
+    const { recorder: r, callPageFn, delay } = ctx;
+    const page = await ctx.openAppPage({ join: true });
+    const attached = await callPageFn(page, async () => {
+      const voice = await __qa.attachTone('qa-diag', 'mic', { freq: 330, amp: 0.03, peer: { name: 'QA诊断' } });
+      return voice;
+    });
+    const trackId = attached.trackId;
+    await ctx.waitForPage(page, () => {
+      const d = audioDiagnostics();
+      return d.activeRoutes === 1 && d.output.state === 'running' && d.routes[0]?.anchorPaused === false && d.routes[0]?.currentTime > 0.2;
+    }, { timeoutMs: 12000, label: 'diagnostics route playing' });
+    const tap = await callPageFn(page, tid => __qa.tapTrack(tid), trackId);
+    r.ok('诊断测试路由探针就绪', tap.ok && tap.sourceKind === 'stream', JSON.stringify(tap));
+    await delay(300);
+
+    // ---------- Normal: muted anchor by design must NOT be classified as element-muted ----------
+    const normal = await callPageFn(page, async ([tid]) => {
+      await __qa.sleep(150);
+      const d = audioDiagnostics();
+      const rv = d.routes.find(x => x.peerId === 'qa-diag');
+      const ui = await __qa.readDiagUi();
+      const rms = await __qa.measureTracks([tid], 320);
+      return {
+        route: { reason: rv.reason, reasons: rv.reasons, conclusion: rv.conclusion, anchorMuted: rv.anchorMuted, anchorPaused: rv.anchorPaused, elementMuted: rv.elementMuted, muted: rv.muted, routeMuted: rv.routeMuted, volume: rv.volume, targetGain: rv.targetGain, gainNodeValue: rv.gainNodeValue, playError: rv.playError },
+        summary: d.summary, rms: rms[0].rms,
+        classifyPureElementMuted: classifyRemoteAudio({ elementMuted: true, elementPaused: false, readyState: 4 }),
+        classifyPureOk: classifyRemoteAudio({ elementMuted: false, elementPaused: false, readyState: 4 }),
+        uiText: ui.text, unlock: { required: d.unlockRequired, visible: d.unlockVisible, hidden: document.getElementById('unlock').hidden },
+      };
+    }, [trackId]);
+    r.evidence('normal', normal);
+    r.ok('正常状态：route reason=ok、reasons=[ok]、summary=ok，即使锚点设计上恒 muted', normal.route.reason === 'ok' && JSON.stringify(normal.route.reasons) === '["ok"]' && normal.summary.reason === 'ok' && normal.route.anchorMuted === true && normal.route.anchorPaused === false, JSON.stringify({ reason: normal.route.reason, reasons: normal.route.reasons, anchorMuted: normal.route.anchorMuted, elementMuted: normal.route.elementMuted }));
+    r.ok('常驻 muted 锚点不被误报：anchorMuted=true / elementMuted(原始元素)=true，但 routeMuted=false、无 element-muted 原因', normal.route.anchorMuted === true && normal.route.elementMuted === true && normal.route.routeMuted === false && !normal.route.reasons.includes('element-muted') && normal.route.reason === 'ok');
+    r.above('正常状态真实 RMS > 0.02（诊断 ok 有信号支撑）', normal.rms, 0.02, `rms=${normal.rms}`);
+    r.equal('纯分类函数：elementMuted=true → reason=element-muted（分支存在，浏览器锚点路径按设计排除）', normal.classifyPureElementMuted.reason, 'element-muted');
+    r.include('纯分类：element-muted 结论文案', normal.classifyPureElementMuted.conclusion, '音频元素处于静音状态');
+    r.include('UI：正常总体结论显示“远端音频正常播放 [ok]”', normal.uiText, '远端音频正常播放 [ok]');
+    r.ok('UI：正常状态不出现 element-muted / autoplay-blocked / track-muted', !normal.uiText.includes('element-muted') && !normal.uiText.includes('autoplay-blocked') && !normal.uiText.includes('track-muted'), '');
+    r.ok('正常状态无需解锁，#unlock 隐藏', normal.unlock.required === false && normal.unlock.visible === false && normal.unlock.hidden === true);
+
+    // ---------- Track mute / unmute events ----------
+    const trackMute = await callPageFn(page, async ([tid]) => {
+      const track = peers.get('qa-diag').tracks.mic;
+      const snap = async () => {
+        const d = audioDiagnostics();
+        const rv = d.routes.find(x => x.peerId === 'qa-diag');
+        const anchor = __qa.anchorState('qa-diag', 'mic');
+        return {
+          reason: rv.reason, reasons: rv.reasons, conclusion: rv.conclusion, trackMuted: rv.trackMuted,
+          trackEvents: rv.trackEvents, summary: d.summary.reason,
+          anchorPaused: anchor.paused, anchorMuted: anchor.muted, currentTime: anchor.currentTime,
+        };
+      };
+      const before = await snap();
+      track.dispatchEvent(new Event('mute')); // fault injection: synthetic track mute event (local WebAudio tracks do not natively mute)
+      await __qa.sleep(240);
+      const muted = await snap();
+      const rmsMuted = await __qa.measureTracks([tid], 300);
+      const uiMuted = await __qa.readDiagUi();
+      track.dispatchEvent(new Event('unmute'));
+      await __qa.sleep(240);
+      const unmuted = await snap();
+      const uiUnmuted = await __qa.readDiagUi();
+      return { before, muted, unmuted, rmsMuted: rmsMuted[0].rms, uiMuted: uiMuted.text, uiUnmuted: uiUnmuted.text };
+    }, [trackId]);
+    r.evidence('trackMute', { before: trackMute.before, muted: trackMute.muted, unmuted: trackMute.unmuted, rmsMuted: trackMute.rmsMuted });
+    r.ok('track mute（合成 mute 事件）：trackMuted=true、trackEvents.mute>=1、reason=track-muted、reasons=[track-muted]、结论=远端轨道暂时静默（track muted）',
+      trackMute.muted.trackMuted === true && trackMute.muted.trackEvents.mute >= 1 && trackMute.muted.reason === 'track-muted' && JSON.stringify(trackMute.muted.reasons) === '["track-muted"]' && trackMute.muted.conclusion.includes('远端轨道暂时静默'),
+      JSON.stringify({ trackMuted: trackMute.muted.trackMuted, events: trackMute.muted.trackEvents, reason: trackMute.muted.reason, reasons: trackMute.muted.reasons }));
+    r.equal('track mute 时总体结论=track-muted', trackMute.muted.summary, 'track-muted');
+    r.ok('track mute 只影响诊断，不暂停锚点/不丢信号：paused=false、RMS>0.02', trackMute.muted.anchorPaused === false && trackMute.muted.anchorMuted === true && trackMute.rmsMuted > 0.02, JSON.stringify({ paused: trackMute.muted.anchorPaused, rms: trackMute.rmsMuted }));
+    r.include('UI 展示 track-muted 结论文案', trackMute.uiMuted, 'track-muted');
+    r.include('UI 展示“远端轨道暂时静默（track muted）”', trackMute.uiMuted, '远端轨道暂时静默');
+    r.ok('track unmute 后：trackMuted=false、trackEvents.unmute>=1、reason=ok、summary=ok', trackMute.unmuted.trackMuted === false && trackMute.unmuted.trackEvents.unmute >= 1 && trackMute.unmuted.reason === 'ok' && trackMute.unmuted.summary === 'ok', JSON.stringify({ trackMuted: trackMute.unmuted.trackMuted, events: trackMute.unmuted.trackEvents, reason: trackMute.unmuted.reason }));
+    r.include('unmute 后 UI 恢复“远端音频正常播放 [ok]”', trackMute.uiUnmuted, '远端音频正常播放 [ok]');
+
+    // ---------- Track ended via REAL synthetic MediaStreamTrack.stop() ----------
+    const ended = await callPageFn(page, async () => {
+      const tone = await __qa.makeTone({ freq: 440, amp: 0.03, tag: 'qa-end-tone' });
+      receive({ t: 'peer', info: { id: 'qa-end', avatar: 2, name: 'QA轨道结束', ch: 0, mic: true, screen: false, sound: false, ptt: false, deaf: false } });
+      attach(peers.get('qa-end'), 'mic', __qa.trackOf(tone.id));
+      let start = performance.now();
+      while (performance.now() - start < 6000 && !(audioDiagnostics().activeRoutes === 2 && audioDiagnostics().routes.every(x => x.anchorPaused === false && x.currentTime > 0.1))) await __qa.sleep(60);
+      const before = { activeRoutes: audioDiagnostics().activeRoutes, activeElements: document.querySelectorAll('#audios audio').length, trackReadyState: peers.get('qa-end').tracks.mic?.readyState };
+      peers.get('qa-end').tracks.mic.stop(); // real MediaStreamTrack.stop()
+      const stopReadyState = peers.get('qa-end').tracks.mic?.readyState;
+      start = performance.now();
+      let released = false;
+      while (performance.now() - start < 5000) {
+        const d = audioDiagnostics();
+        if (d.routes.length === 1 && d.recentRoutes.some(x => x.endReason === 'track-ended' || x.reason === 'track-ended')) { released = true; break; }
+        await __qa.sleep(70);
+      }
+      await __qa.sleep(240);
+      const d = audioDiagnostics();
+      const latest = d.recentRoutes[d.recentRoutes.length - 1];
+      const rv = d.routes[0];
+      const ui = await __qa.readDiagUi();
+      return {
+        before, stopReadyState, released,
+        after: {
+          activeRoutes: d.activeRoutes, domAudios: document.querySelectorAll('#audios audio').length, summary: d.summary.reason,
+          remainingReason: rv?.reason, remainingPeer: rv?.peerId,
+          trackCleared: peers.get('qa-end').tracks.mic == null, routeRemoved: !peers.get('qa-end').audioRoutes?.mic, anchorRemoved: !peers.get('qa-end').audios?.mic,
+          recentCount: d.recentRoutes.length, recentEndReasons: d.recentRoutes.map(x => x.endReason),
+        },
+        latest: latest ? { peerId: latest.peerId, kind: latest.kind, endReason: latest.endReason, reason: latest.reason, reasons: latest.reasons, conclusion: latest.conclusion, releasedAt: latest.releasedAt, trackReadyState: latest.trackReadyState } : null,
+        uiText: ui.text,
+      };
+    });
+    r.evidence('trackEnded', ended);
+    r.ok('停止前 2 条路由播放中；真实 track.stop() 后 readyState=ended', ended.before.activeRoutes === 2 && ended.before.trackReadyState === 'live' && ended.stopReadyState === 'ended', JSON.stringify({ before: ended.before, stopReadyState: ended.stopReadyState }));
+    r.ok('track ended 被检测/释放（≤5s 轮询或 ended 事件）：路由数 2→1、锚点 2→1、p.tracks 清空、路由/锚点已移除', ended.released === true && ended.after.activeRoutes === 1 && ended.after.domAudios === 1 && ended.after.trackCleared === true && ended.after.routeRemoved === true && ended.after.anchorRemoved === true, JSON.stringify(ended.after));
+    r.ok('recentRoutes 保留 track-ended 快照：endReason=track-ended、reason=track-ended、reasons 含 track-ended、结论=远端音频轨道已结束、trackReadyState=ended', ended.latest && ended.latest.endReason === 'track-ended' && ended.latest.reason === 'track-ended' && ended.latest.reasons.includes('track-ended') && ended.latest.conclusion.includes('远端音频轨道已结束') && ended.latest.trackReadyState === 'ended', JSON.stringify(ended.latest));
+    r.ok('移除结束轨道后剩余主路由仍 ok、总体结论 ok', ended.after.remainingReason === 'ok' && ended.after.summary === 'ok', JSON.stringify({ remaining: ended.after.remainingReason, summary: ended.after.summary }));
+    r.include('UI 展示“最近释放的路由”与 track-ended', ended.uiText, '最近释放的路由');
+    r.include('UI 展示“结束原因=track-ended”', ended.uiText, '结束原因=track-ended');
+    r.include('UI 展示“远端音频轨道已结束”', ended.uiText, '远端音频轨道已结束');
+
+    // ---------- Autoplay blocked: injected play() NotAllowedError -> unlock UI -> unlockAudio recovery ----------
+    const autoplay = await callPageFn(page, async ([tid]) => {
+      const clearToast = () => { const t = document.getElementById('toast'); t.hidden = true; t.textContent = ''; };
+      const snap = async () => {
+        const d = audioDiagnostics(), a = __qa.snapshot();
+        const rv = d.routes.find(x => x.peerId === 'qa-diag');
+        const anchors = __qa.audioElements();
+        const rms = await __qa.measureTracks([tid], 320);
+        return {
+          unlockRequired: d.unlockRequired, unlockArmed: d.unlockArmed, unlockVisible: d.unlockVisible, unlockHidden: document.getElementById('unlock').hidden,
+          summary: d.summary.reason,
+          route: { reason: rv.reason, reasons: rv.reasons, conclusion: rv.conclusion, playBlocked: rv.playBlocked, playError: rv.playError ? { ...rv.playError } : null, playFailures: rv.playFailures, playSuccesses: rv.playSuccesses, anchorPaused: rv.anchorPaused, anchorMuted: rv.anchorMuted, autoplayBlocked: rv.autoplayBlocked },
+          rms: rms[0].rms, anchors: anchors.map(x => ({ paused: x.paused, muted: x.muted })),
+          toast: { text: document.getElementById('toast').textContent, visible: !document.getElementById('toast').hidden },
+          playCalls: a.playCalls.map(e => ({ injected: e.injected, result: e.result })), errors: a.errors,
+        };
+      };
+      const before = await snap();
+      clearToast();
+      const injected = __qa.rejectNextPlay(tid, { name: 'NotAllowedError', count: 1 });
+      restoreRemotePlayback('qa-autoplay');
+      await __qa.sleep(340);
+      const blocked = await snap();
+      const uiBlocked = await __qa.readDiagUi();
+      __qa.clearPlayBehavior();
+      document.getElementById('unlock').click();
+      const start = performance.now();
+      while (performance.now() - start < 3500 && !(audioDiagnostics().unlockRequired === false && audioDiagnostics().routes.find(x => x.peerId === 'qa-diag')?.reason === 'ok')) await __qa.sleep(60);
+      await __qa.sleep(380);
+      const unlocked = await snap();
+      const uiUnlocked = await __qa.readDiagUi();
+      return { injected, beforeReason: before.route.reason, blocked, unlocked, uiBlocked: uiBlocked.text, uiUnlocked: uiUnlocked.text };
+    }, [trackId]);
+    r.evidence('autoplay', { injected: autoplay.injected, blocked: autoplay.blocked, unlocked: autoplay.unlocked, beforeReason: autoplay.beforeReason, uiBlocked: autoplay.uiBlocked, uiUnlocked: autoplay.uiUnlocked });
+    r.ok('故障注入生效：play 调用记录出现 injected=true → NotAllowedError', autoplay.injected.ok === true && autoplay.blocked.playCalls.some(c => c.injected === true && c.result === 'NotAllowedError'), JSON.stringify(autoplay.blocked.playCalls.slice(-3)));
+    r.ok('自动播放被拦截：unlockRequired=true、unlockArmed=true、#unlock 可见（hidden=false）、总体结论=autoplay-blocked',
+      autoplay.blocked.unlockRequired === true && autoplay.blocked.unlockArmed === true && autoplay.blocked.unlockVisible === true && autoplay.blocked.unlockHidden === false && autoplay.blocked.summary === 'autoplay-blocked',
+      JSON.stringify({ required: autoplay.blocked.unlockRequired, armed: autoplay.blocked.unlockArmed, visible: autoplay.blocked.unlockVisible, hidden: autoplay.blocked.unlockHidden, summary: autoplay.blocked.summary }));
+    r.ok('路由分类：reason=autoplay-blocked、reasons 含 autoplay-blocked、playBlocked=true、playError.name=NotAllowedError、结论=自动播放被浏览器拦截，请点击“开启声音”',
+      autoplay.blocked.route.reason === 'autoplay-blocked' && autoplay.blocked.route.reasons.includes('autoplay-blocked') && autoplay.blocked.route.playBlocked === true && autoplay.blocked.route.playError?.name === 'NotAllowedError' && autoplay.blocked.route.conclusion.includes('自动播放被浏览器拦截'),
+      JSON.stringify({ reason: autoplay.blocked.route.reason, reasons: autoplay.blocked.route.reasons, playError: autoplay.blocked.route.playError }));
+    r.ok('自动播放拦截提示 toast 可见并含“浏览器限制了自动播放”“开启声音”', autoplay.blocked.toast.visible === true && autoplay.blocked.toast.text.includes('浏览器限制了自动播放') && autoplay.blocked.toast.text.includes('开启声音'), JSON.stringify(autoplay.blocked.toast));
+    r.ok('拦截时锚点本身仍 playing（仅 play 调用被注入拒绝），RMS>0.02', autoplay.blocked.anchors[0].paused === false && autoplay.blocked.anchors[0].muted === true && autoplay.blocked.rms > 0.02, JSON.stringify({ paused: autoplay.blocked.anchors[0].paused, rms: autoplay.blocked.rms }));
+    r.include('UI 展示 autoplay-blocked 与“自动播放被拦截，请点击“开启声音””', autoplay.uiBlocked, 'autoplay-blocked');
+    r.include('UI 展示自动播放拦截中文结论', autoplay.uiBlocked, '自动播放被浏览器拦截，请点击');
+    r.include('UI 展示解锁状态“需要“开启声音””', autoplay.uiBlocked, '需要“开启声音”');
+    r.ok('点击 #unlock 后恢复：unlockRequired=false、#unlock 隐藏、playBlocked=false、playError=null、reason=ok、summary=ok、RMS>0.02',
+      autoplay.unlocked.unlockRequired === false && autoplay.unlocked.unlockVisible === false && autoplay.unlocked.unlockHidden === true && autoplay.unlocked.route.playBlocked === false && autoplay.unlocked.route.playError === null && autoplay.unlocked.route.reason === 'ok' && autoplay.unlocked.summary === 'ok' && autoplay.unlocked.rms > 0.02,
+      JSON.stringify({ unlock: autoplay.unlocked.unlockRequired, hidden: autoplay.unlocked.unlockHidden, route: autoplay.unlocked.route.reason, summary: autoplay.unlocked.summary, rms: autoplay.unlocked.rms }));
+    r.include('解锁后 UI 恢复“远端音频正常播放 [ok]”', autoplay.uiUnlocked, '远端音频正常播放 [ok]');
+    r.exclude('解锁后 UI 不再显示“需要“开启声音””', autoplay.uiUnlocked, '解锁: 需要“开启声音”');
+
+    // ---------- Output context suspended: pure classification + UI, then recover; then real suspend self-heal ----------
+    const suspended = await callPageFn(page, async ([tid]) => {
+      const ac = window.soundIsleAudioDebug.outputCtx;
+      const realResume = ac.resume.bind(ac);
+      const hadArm = Object.prototype.hasOwnProperty.call(window, 'armAudioUnlock');
+      const realArm = window.armAudioUnlock;
+      let armCalls = 0;
+      try { window.armAudioUnlock = () => { armCalls++; }; } catch {}
+      ac.resume = () => new Promise(() => {}); // hold auto-recovery so the pure "suspended" classification is observable
+      let suspendError = null;
+      try { await ac.suspend(); } catch (e) { suspendError = e.name + ': ' + e.message; }
+      await __qa.sleep(90);
+      const d = audioDiagnostics();
+      const rv = d.routes.find(x => x.peerId === 'qa-diag');
+      const during = {
+        state: ac.state, diagState: d.output.state, summary: d.summary.reason,
+        route: { reason: rv.reason, reasons: rv.reasons, conclusion: rv.conclusion, contextState: rv.contextState },
+        unlockRequired: d.unlockRequired, unlockVisible: d.unlockVisible, armCalls,
+      };
+      const ui = await __qa.readDiagUi();
+      const d2 = audioDiagnostics();
+      const rv2 = d2.routes.find(x => x.peerId === 'qa-diag');
+      const duringUi = { state: ac.state, reason: rv2.reason, reasons: rv2.reasons, summary: d2.summary.reason, armCalls, unlockRequired: d2.unlockRequired, unlockVisible: d2.unlockVisible };
+      ac.resume = realResume;
+      try { if (hadArm) window.armAudioUnlock = realArm; else delete window.armAudioUnlock; } catch { try { window.armAudioUnlock = realArm; } catch {} }
+      await recoverOutputAudio('qa-suspend');
+      await __qa.sleep(500);
+      const rms = await __qa.measureTracks([tid], 320);
+      const d3 = audioDiagnostics();
+      const rv3 = d3.routes.find(x => x.peerId === 'qa-diag');
+      const recovered = { state: ac.state, diagState: d3.output.state, summary: d3.summary.reason, reason: rv3.reason, reasons: rv3.reasons, rms: rms[0].rms, unlockRequired: d3.unlockRequired, unlockVisible: d3.unlockVisible };
+      // real suspend with normal auto-recovery (no overrides)
+      const beforeReal = ac.state;
+      await ac.suspend();
+      await __qa.sleep(850);
+      const d4 = audioDiagnostics();
+      const rv4 = d4.routes.find(x => x.peerId === 'qa-diag');
+      const rms2 = await __qa.measureTracks([tid], 320);
+      const heal = { before: beforeReal, after: ac.state, diagState: d4.output.state, reason: rv4.reason, summary: d4.summary.reason, stateEvents: d4.output.stateEvents.map(e => e.state), rms: rms2[0].rms, unlockRequired: d4.unlockRequired, unlockVisible: d4.unlockVisible, hidden: document.getElementById('unlock').hidden };
+      return { during, duringUi, uiText: ui.text, recovered, heal, suspendError, errors: __qa.snapshot().errors };
+    }, [trackId]);
+    r.evidence('suspended', { during: suspended.during, duringUi: suspended.duringUi, recovered: suspended.recovered, heal: suspended.heal, suspendError: suspended.suspendError });
+    r.equal('真实 outputCtx.suspend() 成功，期间 state=suspended', suspended.during.state, 'suspended');
+    r.ok('挂起分类：reason=output-suspended、reasons=[output-suspended]、结论=输出音频上下文挂起，等待恢复或解锁、总体结论=output-suspended',
+      suspended.during.route.reason === 'output-suspended' && JSON.stringify(suspended.during.route.reasons) === '["output-suspended"]' && suspended.during.route.conclusion.includes('输出音频上下文挂起') && suspended.during.summary === 'output-suspended',
+      JSON.stringify({ reason: suspended.during.route.reason, reasons: suspended.during.route.reasons, summary: suspended.during.summary }));
+    r.ok('挂起期间未误报 autoplay-blocked（armAudioUnlock 被测试抑制，unlockRequired=false）', suspended.during.unlockRequired === false && suspended.during.unlockVisible === false && suspended.during.armCalls === 0 && !suspended.during.route.reasons.includes('autoplay-blocked'), JSON.stringify({ armCalls: suspended.during.armCalls, unlockRequired: suspended.during.unlockRequired }));
+    r.ok('UI 读取时（>220ms 解锁检查后）仍保持 output-suspended、unlockRequired=false（证明分类与解锁判定分离）', suspended.duringUi.reason === 'output-suspended' && suspended.duringUi.summary === 'output-suspended' && suspended.duringUi.unlockRequired === false && suspended.duringUi.state === 'suspended', JSON.stringify(suspended.duringUi));
+    r.include('UI 展示 output-suspended 结论文案', suspended.uiText, 'output-suspended');
+    r.include('UI 展示“输出音频上下文挂起，等待恢复或解锁”', suspended.uiText, '输出音频上下文挂起');
+    r.include('UI 展示输出上下文状态 suspended', suspended.uiText, '输出上下文: suspended');
+    r.ok('恢复（还原 resume + recoverOutputAudio）：context=running、reason=ok、summary=ok、RMS>0.02、unlockRequired=false', suspended.recovered.state === 'running' && suspended.recovered.reason === 'ok' && suspended.recovered.summary === 'ok' && suspended.recovered.rms > 0.02 && suspended.recovered.unlockRequired === false, JSON.stringify(suspended.recovered));
+    r.ok('真实 suspend 自愈：~850ms 内自动恢复 running、reason=ok、summary=ok、RMS>0.02、无需解锁', suspended.heal.after === 'running' && suspended.heal.reason === 'ok' && suspended.heal.summary === 'ok' && suspended.heal.rms > 0.02 && suspended.heal.unlockRequired === false && suspended.heal.unlockVisible === false && suspended.heal.hidden === true, JSON.stringify(suspended.heal));
+    r.ok('stateEvents 记录 suspended → running 自愈轨迹', suspended.heal.stateEvents.includes('suspended') && suspended.heal.stateEvents.lastIndexOf('running') > suspended.heal.stateEvents.lastIndexOf('suspended'), JSON.stringify(suspended.heal.stateEvents));
+    r.equal('诊断全流程无未捕获页面错误', (suspended.errors || []).length, 0);
+
+    r.note('play NotAllowedError、track mute/unmute 为注入/合成事件；track.stop() 与 outputCtx.suspend() 是真实浏览器 API；output-suspended 的纯分类通过临时阻塞 outputCtx.resume 并抑制 armAudioUnlock 观察，随后恢复并验证自愈。');
+    r.note('元素 muted：常驻 muted 锚点是新架构的设计状态，浏览器运行路径不会触发 element-muted；本组在真实 Chrome 中调用应用纯分类函数验证该分支存在，并验证正常锚点不被误报。');
+    r.note('未验证：真实自动播放策略（本验收 Chrome 启用 --autoplay-policy=no-user-gesture-required，NotAllowedError 由故障注入产生）、真实设备中断/蓝牙断开导致的 outputCtx interrupted。');
+  },
+};
