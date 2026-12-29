@@ -36,31 +36,349 @@ $('avatar').onclick=()=>{face=(face+1)%6;localStorage.face=face;showFace()};show
 $('nick').value=localStorage.nick||'玩家'+Math.floor(1000+9000*Math.random());
 $('nick').onchange=()=>localStorage.nick=$('nick').value;
 const audio=()=>{ctx??=new AudioContext({latencyHint:'interactive'});ctx.resume().catch(()=>{});return ctx};
-let outputCtx;
-const audioGains=new WeakMap();
-function ensureBoostedAudio(a){
- const known=audioGains.get(a);if(known)return known;
- try{
-  outputCtx??=new AudioContext({latencyHint:'playback'});
-  outputCtx.resume().catch(()=>{});
-  const sink=$('outDevice').value;
-  if(sink&&typeof outputCtx.setSinkId==='function')outputCtx.setSinkId(sink).catch(()=>{});
-  const src=outputCtx.createMediaElementSource(a),gain=outputCtx.createGain(),limiter=outputCtx.createDynamicsCompressor();
-  limiter.threshold.value=-8;limiter.knee.value=8;limiter.ratio.value=6;limiter.attack.value=.003;limiter.release.value=.25;
-  src.connect(gain).connect(limiter).connect(outputCtx.destination);
-  const state={src,gain,limiter};audioGains.set(a,state);a.volume=1;return state
- }catch(error){console.warn('远端音量增强不可用，已回退到直接播放',error);return null}
+function closeInputAudio(){
+ const ac=ctx;if(!ac)return;
+ ctx=null;
+ if(gateModuleCtx===ac){gateModuleCtx=null;moduleReady=null}
+ try{if(ac.state!=='closed')ac.close().catch(()=>{})}catch{}
 }
-function setAudioGain(a,value){
+// Web audio v15: every remote voice/shared-sound route uses the same chain:
+// MediaStreamAudioSourceNode(route.stream) -> per-route GainNode -> shared bus GainNode
+// -> DynamicsCompressor limiter -> the single outputCtx (latencyHint:'interactive') -> one setSinkId.
+// Real Chrome 159 outputs silence when a MediaStream <audio> element is routed through a
+// media-element source node, so the signal path uses createMediaStreamSource. A muted <audio>
+// anchor remains attached to the same stream only to drive Chrome's WebRTC decoder (volume 1,
+// always muted, never used for volume/mute); it never emits audio directly.
+// No MediaStream destination node and no second transcode/stream. Mute (deaf/shared mute/level 0)
+// is written to the route GainNode target (0); anchors stay muted and a.muted is diagnostic only.
+const AUDIO_TEST_TAG='web-v15-audio-beta1',AUDIO_BETA_LABEL='音频测试版 v15-beta1',AUDIO_CACHE_VERSION='20261230-audio-quality1';
+const AUDIO_BITRATES={mic:32000,sound:96000};
+const AUDIO_INPUT_DEFAULT=100,AUDIO_HIGHPASS={on:65,off:20};
+const OUTPUT_LATENCY_HINT='interactive';
+// Resolve gate.js next to app.js so the beta can be served from a sub-path (e.g. /beta/audio-v15/).
+const gateModuleURL=(()=>{try{return new URL('gate.js',document.currentScript?.src||location.href).href}catch{return 'gate.js'}})();
+// <audio-diagnostics-pure>
+// Pure helpers shared by the runtime routes and Node regression tests (no DOM/audio globals).
+const AUDIO_REASON_TEXT={
+ ok:'远端音频正常播放',
+ idle:'当前没有远端音频',
+ 'autoplay-blocked':'自动播放被浏览器拦截，请点击“开启声音”',
+ 'track-ended':'远端音频轨道已结束',
+ 'track-missing':'远端音频轨道缺失',
+ 'play-failed':'远端音频 play() 失败',
+ 'output-closed':'输出音频上下文已关闭',
+ 'output-suspended':'输出音频上下文挂起，等待恢复或解锁',
+ 'output-interrupted':'输出音频上下文被系统中断',
+ 'device-failed':'输出设备失效，已回退默认输出',
+ 'user-deafened':'用户已关闭声音（deaf）',
+ 'share-muted':'共享声音已静音',
+ 'element-muted':'音频元素处于静音状态',
+ 'member-muted':'成员已静音麦克风',
+ 'track-muted':'远端轨道暂时静默（track muted）',
+ paused:'远端音频锚点已暂停，WebRTC 解码已停止',
+ loading:'远端音频正在加载',
+ 'chain-failed':'WebAudio 统一输出链路创建失败，已降级'
+};
+function muteStateFor(route,userDeaf,peer){
+ const kind=route?.kind==='sound'?'sound':'mic';
+ const level=Math.max(0,Math.min(2,Number(route?.level)||0));
+ const deaf=!!userDeaf;
+ const shareMuted=kind==='sound'&&!!(peer?.share?.soundMuted??route?.shareMuted);
+ const memberMuted=kind==='mic'&&peer?.mic===false;
+ const reasons=[];
+ if(deaf)reasons.push('deaf');
+ if(shareMuted)reasons.push('share-muted');
+ if(memberMuted)reasons.push('member-muted');
+ const muted=deaf||shareMuted;
+ return {muted,targetGain:muted?0:level,level,deaf,userMuted:deaf,userDeafened:deaf,shareMuted,memberMuted,reasons,muteReason:reasons.join('+')}
+}
+function classifyRemoteAudio(state){
+ const s=state||{},reasons=[];
+ if(s.trackEnded)reasons.push('track-ended');
+ else if(s.trackMissing)reasons.push('track-missing');
+ if(!s.trackEnded&&(s.playErrorName==='NotAllowedError'||s.playBlocked||(s.unlockRequired&&s.contextState==='suspended')))reasons.push('autoplay-blocked');
+ else if(!s.trackEnded&&s.playErrorName)reasons.push('play-failed');
+ if(!s.trackEnded){
+  if(s.contextState==='closed')reasons.push('output-closed');
+  else if(s.contextState==='suspended')reasons.push('output-suspended');
+  else if(s.contextState==='interrupted')reasons.push('output-interrupted');
+ }
+ if(!s.trackEnded&&s.sinkError)reasons.push('device-failed');
+ if(s.userDeafened)reasons.push('user-deafened');
+ if(s.shareMuted)reasons.push('share-muted');
+ if(!s.userDeafened&&!s.shareMuted&&s.elementMuted)reasons.push('element-muted');
+ if(s.memberMuted)reasons.push('member-muted');
+ if(!s.trackEnded&&s.trackMuted)reasons.push('track-muted');
+ if(!s.trackEnded&&s.chainFailed)reasons.push('chain-failed');
+ if(!s.trackEnded&&s.elementPaused)reasons.push('paused');
+ if(!s.trackEnded&&s.readyState!=null&&s.readyState<2)reasons.push('loading');
+ if(!reasons.length)reasons.push('ok');
+ const reason=reasons[0];
+ return {reasons,reason,conclusion:AUDIO_REASON_TEXT[reason]||AUDIO_REASON_TEXT['play-failed']}
+}
+const AUDIO_REASON_PRIORITY=['track-ended','track-missing','autoplay-blocked','play-failed','output-closed','output-suspended','output-interrupted','device-failed','user-deafened','share-muted','element-muted','member-muted','track-muted','chain-failed','paused','loading','ok'];
+function summarizeRemoteAudio(routes){
+ const list=Array.isArray(routes)?routes:[];
+ if(!list.length)return {reason:'idle',reasons:['idle'],conclusion:AUDIO_REASON_TEXT.idle,counts:{},text:AUDIO_REASON_TEXT.idle};
+ const counts={},all=[];
+ for(const route of list)for(const reason of route.reasons||[route.reason||'ok'])if(!counts[reason]){counts[reason]=1;all.push(reason)}else counts[reason]++;
+ const reason=AUDIO_REASON_PRIORITY.find(r=>all.includes(r))||all[0]||'ok';
+ const text=AUDIO_REASON_TEXT[reason]||AUDIO_REASON_TEXT['play-failed'];
+ return {reason,reasons:all,counts,conclusion:text,text}
+}
+function sharedAudioLimitation(remoteStereo,attemptError){
+ if(remoteStereo)return '远端应答 SDP 已协商 stereo=1；远端路径不引入单声道节点，共享声音按立体声解码。';
+ const extra=attemptError?'；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（'+attemptError+'）':'；服务端应答 SDP 未包含 stereo=1（可能服务端未启用立体声）';
+ return '当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）'+extra+'。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。';
+}
+function parseOpusSdp(sdp){
+ const lines=String(sdp||'').split(/\r?\n/);let inAudio=false;const audioLines=[];
+ for(const line of lines){
+  if(line.startsWith('m='))inAudio=line.startsWith('m=audio');
+  if(inAudio)audioLines.push(line);
+ }
+ const map=audioLines.map(l=>/^a=rtpmap:(\d+)\s+opus\/48000\/(\d+)/i.exec(l)).find(Boolean);
+ const payloadType=map?map[1]:null;
+ const channels=map?Number(map[2]):null;
+ let fmtp='';
+ if(payloadType)for(const l of audioLines){const m=new RegExp('^a=fmtp:'+payloadType+'\\s+(.*)$','i').exec(l);if(m){fmtp=m[1].trim();break}}
+ return {audioLines,payloadType,channels:channels??null,fmtp,stereo:/(?:^|;)\s*stereo=1(?:\s*;|$)/i.test(fmtp),spropStereo:/(?:^|;)\s*sprop-stereo=1(?:\s*;|$)/i.test(fmtp),hasAudio:audioLines.length>0}
+}
+// Final master safety stage after the DynamicsCompressor: transparent (y=x) up to ±0.70,
+// then a C1-continuous tanh soft knee whose asymptote is ±0.98. WaveShaper clamps inputs
+// outside ±1 to the curve endpoints, whose value is ~0.9213 (< 0.98).
+const AUDIO_GUARD_KNEE=0.7,AUDIO_GUARD_CEILING=0.98,AUDIO_GUARD_OVERSAMPLE='2x',AUDIO_GUARD_CURVE_SIZE=8193;
+function audioGuardSample(x,knee=AUDIO_GUARD_KNEE,ceiling=AUDIO_GUARD_CEILING){
+ const a=Math.abs(x);
+ if(a<=knee)return x;
+ const span=ceiling-knee,y=knee+span*Math.tanh((a-knee)/span);
+ return x<0?-y:y
+}
+function createAudioGuardCurve(length=AUDIO_GUARD_CURVE_SIZE){
+ const curve=new Float32Array(length);
+ if(length===1){curve[0]=0;return curve}
+ for(let i=0;i<length;i++)curve[i]=audioGuardSample(-1+2*i/(length-1));
+ return curve
+}
+// </audio-diagnostics-pure>
+let outputCtx=null,audioBus=null,audioLimiter=null,audioOutputGuard=null,outputClosed=false,outputError=null;
+let outputCreateCount=0,outputCloseCount=0,outputResumeAttempts=0,outputResumeFailures=0,outputResumeError=null,outputLastState='',outputStateEvents=[];
+let outputSinkRequested='',outputSinkApplied='',outputSinkError=null,outputSinkErrors=[],outputSinkEvents=[],sinkEpoch=0,closingOutput=false;
+let unlockRequired=false,audioDeviceChanges=0,audioLastDeviceChangeAt=0,audioOutputs=[];
+let sourcesCreated=0,sourcesReleased=0,elementsCreated=0,elementsReleased=0,routesCreated=0,routesReleased=0,soundLimitCalls=0;
+const audioGains=new WeakMap(),audioRoutes=new Map(),audioRouteByElement=new WeakMap(),audioRouteHistory=[];
+const audioNegotiation={attempt:null,local:null,remote:null,stats:null,capabilities:[],trackChannels:null,updatedAt:0,limitation:''};
+function outputStateName(){return outputCtx?outputCtx.state:(outputClosed?'closed':'none')}
+function audioSinkSupported(){return !!((outputCtx&&typeof outputCtx.setSinkId==='function')||(typeof AudioContext!=='undefined'&&typeof AudioContext.prototype.setSinkId==='function'))}
+function audioMuteState(route){return muteStateFor(route,deaf,peers.get(route.peerId))}
+function noteResumeError(error,reason){
+ outputResumeFailures++;
+ outputResumeError={name:error?.name||'Error',message:error?.message||String(error),at:Date.now(),reason};
+}
+function checkOutputUnlockNeed(reason='context'){
+ const ac=outputCtx;
+ if(!ac||ac.state==='running'||ac.state==='closed')return false;
+ if(![...audioRoutes.values()].some(r=>audioMuteState(r).targetGain>0))return false;
+ armAudioUnlock();return true;
+}
+function resumeOutputContext(reason='resume'){
+ const ac=outputCtx;if(!ac||ac.state==='closed')return Promise.resolve(false);
+ outputResumeAttempts++;
+ let pending;try{pending=ac.resume()}catch(error){noteResumeError(error,reason);checkOutputUnlockNeed(reason);return Promise.resolve(false)}
+ return Promise.resolve(pending).then(()=>{
+  if(ac.state==='running'){outputResumeError=null;return true}
+  checkOutputUnlockNeed(reason);return false
+ },error=>{noteResumeError(error,reason);checkOutputUnlockNeed(reason);return false});
+}
+let unlockCheckTimer=null;
+function scheduleOutputUnlockCheck(reason='context',delay=360){
+ clearTimeout(unlockCheckTimer);
+ unlockCheckTimer=setTimeout(()=>{unlockCheckTimer=null;checkOutputUnlockNeed(reason)},delay);
+}
+function trimAudioList(list,max){while(list.length>max)list.shift()}
+function pushOutputSinkEvent(event){outputSinkEvents.push({at:Date.now(),...event});trimAudioList(outputSinkEvents,30)}
+function pushOutputSinkError(error){outputSinkErrors.push({...error});trimAudioList(outputSinkErrors,20)}
+function ensureOutputAudio(){
+ if(outputCtx&&outputCtx.state!=='closed'){
+  if(outputCtx.state!=='running')resumeOutputContext('existing-context');
+  return outputCtx
+ }
+ let ac=null;
+ try{ac=new AudioContext({latencyHint:OUTPUT_LATENCY_HINT})}
+ catch(error){outputError={name:error?.name||'Error',message:error?.message||String(error),at:Date.now()};console.warn('无法创建输出 AudioContext',error);return null}
+ outputCtx=ac;outputClosed=false;outputError=null;outputCreateCount++;
+ outputResumeError=null;
+ outputSinkRequested=$('outDevice')?.value||'';outputSinkApplied='';outputSinkError=null;
+ audioBus=ac.createGain();audioBus.gain.value=1;
+ audioLimiter=ac.createDynamicsCompressor();
+ audioLimiter.threshold.value=-6;audioLimiter.knee.value=6;audioLimiter.ratio.value=12;audioLimiter.attack.value=.002;audioLimiter.release.value=.18;
+ audioOutputGuard=ac.createWaveShaper();
+ audioOutputGuard.curve=createAudioGuardCurve();
+ audioOutputGuard.oversample=AUDIO_GUARD_OVERSAMPLE;
+ audioBus.connect(audioLimiter);audioLimiter.connect(audioOutputGuard);audioOutputGuard.connect(ac.destination);
+ ac.onstatechange=handleOutputContextState;
+ outputLastState=ac.state;outputStateEvents.push({state:ac.state,at:Date.now()});trimAudioList(outputStateEvents,30);
+ resumeOutputContext('context-create');
+ applyOutputSink({reason:'context-create',requested:outputSinkRequested}).catch(()=>{});
+ scheduleDiagnostics();
+ return ac
+}
+function handleOutputContextState(){
+ const ac=outputCtx;if(!ac)return;
+ const state=ac.state,now=Date.now();
+ if(state!==outputLastState){outputLastState=state;outputStateEvents.push({state,at:now});trimAudioList(outputStateEvents,30)}
+ if(state==='running'){outputResumeError=null;restoreRemotePlayback('context-running')}
+ else if(state==='suspended'||state==='interrupted'){
+  resumeOutputContext('state-'+state);
+  setTimeout(()=>{
+   const c=outputCtx;
+   if(c&&c===ac&&c.state!=='running'&&c.state!=='closed')checkOutputUnlockNeed('state-'+state);
+  },220);
+ }else if(state==='closed'){
+  outputCtx=null;audioBus=audioLimiter=audioOutputGuard=null;outputClosed=true;
+  if(!closingOutput&&room&&audioRoutes.size)setTimeout(()=>{
+   if(!outputCtx&&room)for(const r of [...audioRoutes.values()]){const p=peers.get(r.peerId);if(p&&p.tracks[r.kind])attach(p,r.kind,p.tracks[r.kind])}
+  },0);
+ }
+ scheduleDiagnostics();
+}
+async function applyOutputSink({reason='manual',requested}={}){
+ const ac=outputCtx;
+ if(!ac||ac.state==='closed'){scheduleDiagnostics();return false}
+ const wanted=typeof requested==='string'?requested:($('outDevice')?.value||'');
+ const epoch=++sinkEpoch;
+ if(typeof ac.setSinkId!=='function'){
+  if(wanted){
+   const error={name:'NotSupportedError',message:'此浏览器不支持选择输出设备',reason,sink:wanted,at:Date.now(),fallbackAttempted:false};
+   outputSinkError=error;pushOutputSinkError(error);pushOutputSinkEvent({reason,requested:wanted,ok:false,errorName:error.name});
+   outputSinkRequested='';outputSinkApplied='';$('outDevice').value='';if($('speakerSelect'))$('speakerSelect').value='';
+   toast('此浏览器仅支持默认输出，已切回默认输出');scheduleDiagnostics();return false
+  }
+  outputSinkRequested='';outputSinkApplied='';pushOutputSinkEvent({reason,requested:'',ok:true,errorName:''});scheduleDiagnostics();return true
+ }
+ if(wanted===''&&reason==='context-create'){outputSinkRequested='';outputSinkApplied='';pushOutputSinkEvent({reason,requested:'',ok:true,errorName:''});return true}
+ try{
+  await ac.setSinkId(wanted);
+  if(epoch!==sinkEpoch||outputCtx!==ac||ac.state==='closed')return false;
+  outputSinkRequested=wanted;outputSinkApplied=wanted;
+  if(reason==='select'||wanted)outputSinkError=null;
+  pushOutputSinkEvent({reason,requested:wanted,ok:true,errorName:''});
+  await resumeOutputContext('sink-'+reason);
+  restoreRemotePlayback('sink-'+reason);
+  scheduleDiagnostics();return true
+ }catch(error){
+  if(epoch!==sinkEpoch||outputCtx!==ac)return false;
+  const failure={name:error?.name||'Error',message:error?.message||String(error),reason,sink:wanted,at:Date.now(),fallbackAttempted:false,fallbackSucceeded:false,fallbackError:null};
+  pushOutputSinkEvent({reason,requested:wanted,ok:false,errorName:failure.name});
+  if(wanted){
+   try{await ac.setSinkId('');failure.fallbackAttempted=true;failure.fallbackSucceeded=true;pushOutputSinkEvent({reason:reason+'-fallback',requested:'',ok:true,errorName:''})}
+   catch(fallbackError){failure.fallbackAttempted=true;failure.fallbackError={name:fallbackError?.name||'Error',message:fallbackError?.message||String(fallbackError)};pushOutputSinkEvent({reason:reason+'-fallback',requested:'',ok:false,errorName:failure.fallbackError.name})}
+   outputSinkRequested='';outputSinkApplied=failure.fallbackSucceeded?'':outputSinkApplied;
+   $('outDevice').value='';if($('speakerSelect'))$('speakerSelect').value='';
+   if(outputCtx===ac&&epoch===sinkEpoch)outputSinkError=failure;
+   pushOutputSinkError(failure);
+   toast('所选扬声器不可用，已切回默认输出');
+  }else{
+   outputSinkRequested='';outputSinkError=failure;pushOutputSinkError(failure);
+   toast('切换输出设备失败，请检查默认输出设备');
+  }
+  await resumeOutputContext('sink-fallback');
+  restoreRemotePlayback('sink-fallback');
+  scheduleDiagnostics();return false
+ }
+}
+async function setOutputDevice(sink,{reason='select'}={}){
+ sink=typeof sink==='string'?sink:'';
+ if(sink&&!audioSinkSupported()){
+  const error={name:'NotSupportedError',message:'此浏览器不支持选择输出设备',reason,sink,at:Date.now(),fallbackAttempted:false};
+  outputSinkError=error;pushOutputSinkError(error);pushOutputSinkEvent({reason,requested:sink,ok:false,errorName:error.name});
+  $('outDevice').value='';if($('speakerSelect'))$('speakerSelect').value='';
+  toast('此浏览器仅支持默认输出，已切回默认输出');scheduleDiagnostics();return false
+ }
+ $('outDevice').value=sink;if($('speakerSelect'))$('speakerSelect').value=sink;
+ if(!outputCtx||outputCtx.state==='closed'){outputSinkRequested=sink;scheduleDiagnostics();return true}
+ return applyOutputSink({reason,requested:sink})
+}
+async function recoverOutputAudio(reason='manual'){
+ const sink=$('outDevice')?.value||'';
+ if(!outputCtx||outputCtx.state==='closed'){
+  if(room&&audioRoutes.size)for(const r of [...audioRoutes.values()]){const p=peers.get(r.peerId);if(p&&p.tracks[r.kind])attach(p,r.kind,p.tracks[r.kind])}
+  scheduleDiagnostics();return false
+ }
+ await resumeOutputContext('recover-'+reason);
+ const ac=outputCtx;if(!ac||ac.state==='closed'){scheduleDiagnostics();return false}
+ let ok=false;
+ if(typeof ac.setSinkId==='function')ok=await applyOutputSink({reason,requested:sink});
+ else if(sink)ok=await setOutputDevice('',{reason});
+ else{outputSinkRequested='';outputSinkApplied='';ok=true}
+ restoreRemotePlayback('recover-'+reason);
+ checkOutputUnlockNeed('recover-'+reason);
+ scheduleDiagnostics();return ok
+}
+async function handleDeviceChange(){
+ audioDeviceChanges++;audioLastDeviceChangeAt=Date.now();
+ const before=$('outDevice')?.value||'';
+ await devices().catch(()=>{});
+ const after=$('outDevice')?.value||'';
+ if(before&&after!==before){
+  const error={name:'NotFoundError',message:'所选扬声器已从系统断开',reason:'devicechange',sink:before,at:Date.now(),fallbackAttempted:false};
+  outputSinkError=error;pushOutputSinkError(error);pushOutputSinkEvent({reason:'devicechange',requested:before,ok:false,errorName:error.name});
+  outputSinkRequested='';outputSinkApplied='';
+  $('outDevice').value='';if($('speakerSelect'))$('speakerSelect').value='';
+  toast('所选扬声器已断开，已切回默认输出');
+ }
+ await recoverOutputAudio('devicechange');
+ scheduleDiagnostics();
+}
+async function closeOutputAudio(reason='leave'){
+ const ac=outputCtx;if(!ac){outputClosed=true;return}
+ closingOutput=true;outputCtx=null;outputClosed=true;outputCloseCount++;outputLastState='closed';
+ outputStateEvents.push({state:'closed',at:Date.now()});trimAudioList(outputStateEvents,30);
+ try{ac.onstatechange=null}catch{}
+ try{audioBus?.disconnect();audioLimiter?.disconnect();audioOutputGuard?.disconnect()}catch{}
+ audioBus=audioLimiter=audioOutputGuard=null;
+ try{if(ac.state!=='closed')await ac.close()}catch{}
+ closingOutput=false;
+ outputSinkRequested=$('outDevice')?.value||'';outputSinkApplied='';
+ scheduleDiagnostics();
+}
+function routeGainTarget(route){const st=audioMuteState(route);route.muted=st.muted;route.targetGain=st.targetGain;route.muteReason=st.muteReason;return st}
+function applyRouteGain(route,{immediate=false}={}){
+ if(!route)return;
+ const st=routeGainTarget(route),a=route.element,state=audioGains.get(a);
+ if(a){a.muted=true;a.volume=1}
+ if(state&&state.gain){
+  const g=state.gain.gain,now=state.ctx?.currentTime??outputCtx?.currentTime??0;
+  try{g.cancelScheduledValues(now);g.setTargetAtTime(st.targetGain,now,immediate?.005:.015)}catch{g.value=st.targetGain}
+ }
+ if(st.targetGain>0)scheduleOutputUnlockCheck('gain');
+ scheduleDiagnostics();
+}
+function ensureBoostedAudio(a,route=audioRouteByElement.get(a)){
+ const known=audioGains.get(a);if(known)return known;
+ if(!a||!route)return null;
+ let ac=null;try{ac=ensureOutputAudio()}catch(error){outputError={name:error?.name||'Error',message:error?.message||String(error),at:Date.now()};ac=null}
+ if(!ac)return null;
+ try{
+  if(!route.stream)throw Error('远端音频流不可用');
+  const src=ac.createMediaStreamSource(route.stream),gain=ac.createGain();
+  src.connect(gain).connect(audioBus);
+  const state={src,gain,route,ctx:ac};
+  audioGains.set(a,state);sourcesCreated++;
+  a.volume=1;route.src=src;route.gain=gain;route.gainConnected=true;
+  return state
+ }catch(error){
+  route.chainFailed=true;route.chainError={name:error?.name||'Error',message:error?.message||String(error),at:Date.now()};
+  console.warn('远端音频统一链路创建失败（锚点保持静音，不做二次转流）',error);
+  return null
+ }
+}
+function setAudioGain(a,value,{shareMuted}={}){
+ const route=audioRouteByElement.get(a);if(!route)return;
  const wanted=Math.max(0,Math.min(2,Number(value)||0));
- let state=audioGains.get(a);
- if(!state&&wanted<=1){a.volume=wanted;return}
- if(!state)state=ensureBoostedAudio(a);
- if(!state){a.volume=Math.min(1,wanted);return}
- a.volume=1;
- const now=outputCtx.currentTime;
- state.gain.gain.cancelScheduledValues(now);
- state.gain.gain.setTargetAtTime(wanted,now,.015);
+ route.level=wanted;
+ if(shareMuted!==undefined)route.shareMuted=!!shareMuted;
+ applyRouteGain(route);
 }
 function meter(track,on){
  const ac=audio(),src=ac.createMediaStreamSource(new MediaStream([track])),a=ac.createAnalyser();
@@ -70,6 +388,8 @@ function meter(track,on){
 }
 async function devices(){
  let ds=await navigator.mediaDevices?.enumerateDevices()||[];
+ audioOutputs=ds.filter(d=>d.kind==='audiooutput').map(d=>({deviceId:d.deviceId,label:d.label||''}));
+ scheduleDiagnostics();
  ['audioinput','audiooutput'].forEach((kind,i)=>{
  for(let key of [[media[0],'micSelect'],[media[1],'speakerSelect']][i]){
  let s=$(key),v=s.value;s.replaceChildren(new Option(['默认麦克风','默认扬声器'][i],''));
@@ -77,12 +397,29 @@ async function devices(){
  s.value=v;if(s.selectedIndex<0)s.selectedIndex=0;
  }})
 }
-devices().catch(()=>{});navigator.mediaDevices?.addEventListener('devicechange',devices);
+devices().catch(()=>{});navigator.mediaDevices?.addEventListener('devicechange',handleDeviceChange);
 for(let i=0;i<30;i++)$('meter').append(el('span'));
 const processors=new Map();
-let moduleReady,monitorPlayer,monitoring=0;
+let moduleReady=null,gateModuleCtx=null,monitorPlayer,monitoring=0;
+// AudioWorklet modules are registered per AudioContext. Bind the gate module promise to the
+// input context so leave -> rejoin (new input context) reloads gate.js instead of reusing a
+// stale addModule() Promise from a closed context. Concurrent callers on the same context share
+// one load; a rejected load clears the cache so the same context can retry.
+function ensureGateModule(ac){
+ if(!ac?.audioWorklet)return Promise.resolve(false);
+ if(gateModuleCtx===ac&&moduleReady)return moduleReady;
+ let pending;
+ try{pending=ac.audioWorklet.addModule(gateModuleURL)}catch(error){gateModuleCtx=null;moduleReady=null;return Promise.reject(error)}
+ gateModuleCtx=ac;
+ const task=Promise.resolve(pending).catch(error=>{
+  if(gateModuleCtx===ac&&moduleReady===task){gateModuleCtx=null;moduleReady=null}
+  throw error
+ });
+ moduleReady=task;
+ return task
+}
 const storedInputVolume=localStorage.getItem('siVolumeV2'),savedInputVolume=storedInputVolume===null?NaN:Number(storedInputVolume);
-const tuning={volume:Number.isFinite(savedInputVolume)?Math.max(0,Math.min(400,savedInputVolume)):200,threshold:Number(localStorage.getItem('siGate')??-48)};
+const tuning={volume:Number.isFinite(savedInputVolume)?Math.max(0,Math.min(400,savedInputVolume)):100,threshold:Number(localStorage.getItem('siGate')??-48)};
 $('noise').checked=$('homeNoise').checked=localStorage.siNoise!=='0';
 function readout({db=-90,open=false}={}){
  if(document.hidden||(room&&!$('modal').open))return;
@@ -110,7 +447,7 @@ $('sensitivity').value=tuning.threshold;
 $('volume').oninput=()=>{localStorage.siVolumeV2=tuning.volume=+$('volume').value;syncTuning()};
 $('sensitivity').oninput=()=>{localStorage.siGate=tuning.threshold=+$('sensitivity').value;syncTuning()};
 $('defaults').onclick=()=>{
- $('volume').value=200;$('volume').oninput();
+ $('volume').value=100;$('volume').oninput();
  $('sensitivity').value=-48;$('sensitivity').oninput()
 };
 syncTuning();
@@ -138,12 +475,12 @@ async function getTrack(){
  try{
   devices().catch(()=>{});
   const src=ac.createMediaStreamSource(stream),filter=ac.createBiquadFilter(),dst=ac.createMediaStreamDestination();
-  filter.type='highpass';filter.frequency.value=$('noise').checked?90:20;
+  filter.type='highpass';filter.frequency.value=$('noise').checked?65:20;
   dst.channelCount=1;src.connect(filter);
   const track=dst.stream.getAudioTracks()[0],p={raw,src,filter,nodes:[src,filter,dst]};
   if(ac.audioWorklet){
-    moduleReady??=ac.audioWorklet.addModule('/gate.js');
-    await moduleReady;
+    await ensureGateModule(ac);
+    if(ctx!==ac||ac.state==='closed')throw Error('输入音频上下文已关闭');
     p.gate=new AudioWorkletNode(ac,'speech-gate',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'});
     p.nodes.push(p.gate);
     p.gate.port.onmessage=e=>{if(processors.has(track))readout(e.data)};
@@ -163,7 +500,7 @@ async function getTrack(){
 async function setNoise(on){
  $('noise').checked=$('homeNoise').checked=on;localStorage.siNoise=on?'1':'0';
  for(const p of processors.values()){
-  p.filter.frequency.setTargetAtTime(on?90:20,ctx.currentTime,.02);
+  p.filter.frequency.setTargetAtTime(on?65:20,ctx.currentTime,.02);
   try{await p.raw.applyConstraints({noiseSuppression:on,echoCancellation:true,autoGainControl:false})}
   catch{toast('设备未支持实时切换降噪，请重新开麦。')}
  }
@@ -283,7 +620,7 @@ $('testMic').onclick=async()=>{
  $('testMic').textContent='结束测试';$('testMic').className='on';$('testHint').textContent='请对着麦克风说话';track.onended=stopTest;
  }catch(e){toast(errorText(e))}finally{$('testMic').disabled=false}
 };
-window.addEventListener('pagehide',()=>{stopTest();for(let t of [...processors.keys()])stopInput(t)});
+window.addEventListener('pagehide',()=>{stopTest();for(let t of [...processors.keys()])stopInput(t);for(const p of [...peers.values()])for(const k of [...Object.keys(p.audioRoutes||{})])releaseAudioRoute(p,k,'pagehide');closeOutputAudio('pagehide');closeInputAudio()});
 $('testAudio').onclick=async()=>{
  if(replay)stopReplay();
  try{
@@ -311,7 +648,8 @@ function modal(kind){
  $('squadName').value=room.names[editing];$('submit').textContent='保存队名'
  }
  if(inv)updateInvite();
- $('modal').showModal()
+ $('modal').showModal();
+ if(prefs)renderAudioDiagnostics()
 }
 $('tune').onclick=()=>modal('prefs');
 $('close').onclick=()=>$('modal').close();$('settings').onclick=()=>modal('prefs');$('create').onclick=()=>modal('createForm');$('join').onclick=()=>{
@@ -366,21 +704,101 @@ function showTile(p,k){
  const expand=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(box.requestFullscreen)box.requestFullscreen().catch(()=>toast('无法全屏'));else if(video.webkitEnterFullscreen)video.webkitEnterFullscreen();else toast('此浏览器不支持全屏')};
  video.ondblclick=expand;bar.append(chip,el('span','spacer'));
  if(isShare&&document.pictureInPictureEnabled)bar.append(button('pip','画中画',()=>video.requestPictureInPicture().catch(()=>toast('请等待画面加载'))));
- if(isShare){soundButton=button('volume','关闭共享声音',()=>{p.share.soundMuted=!p.share.soundMuted;updateShareAudio(p)});soundRange=el('input','shareVolume');soundRange.type='range';soundRange.min=0;soundRange.max=200;soundRange.step=1;soundRange.value=Math.round(initialSoundLevel*100);soundRange.title='共享声音音量';soundRange.oninput=()=>{p.share.soundLevel=+soundRange.value/100;localStorage.siScreenVolumeV2=soundRange.value;updateShareAudio(p)};bar.append(soundButton,soundRange)}
+ if(isShare){soundButton=button('volume','关闭共享声音',()=>{p.share.soundMuted=!p.share.soundMuted;updateShareAudio(p);if(!p.share.soundMuted&&!deaf){const a=p.audios?.sound;if(a){if(outputCtx&&outputCtx.state!=='running'&&outputCtx.state!=='closed'){outputResumeAttempts++;outputCtx.resume().catch(()=>{outputResumeFailures++})}playRemoteAudio(a)}}});soundRange=el('input','shareVolume');soundRange.type='range';soundRange.min=0;soundRange.max=200;soundRange.step=1;soundRange.value=Math.round(initialSoundLevel*100);soundRange.title='共享声音音量';soundRange.oninput=()=>{p.share.soundLevel=+soundRange.value/100;localStorage.siScreenVolumeV2=soundRange.value;updateShareAudio(p)};bar.append(soundButton,soundRange)}
  if(isShare)bar.append(button('full','全屏',expand));box.append(face,video,bar);
  let fps=el('span','fps');if(isShare)chip.after(fps);return {box,chip,video,face,fps,soundButton,soundRange,soundMuted:false,soundLevel:initialSoundLevel}
 }
 function addPerson(info){
  let p={...info,tracks:{},audios:{},audioRoutes:{},level:1};p.main=showTile(p,'voice');p.share=showTile(p,'screen');peers.set(p.id,p);return p
 }
-function clearAudioRoute(p,k){
- const r=p?.audioRoutes?.[k];if(!r)return;delete p.audioRoutes[k];
- for(const n of r.nodes||[])try{n.disconnect()}catch{}
- r.dest?.stream.getTracks().forEach(t=>t.stop());
+function routeEvent(route,group,type){try{const e=route.events[group];e[type]=(e[type]||0)+1;e.last=type;e.lastAt=Date.now()}catch{}}
+function releaseAudioRoute(p,k,reason='replace'){
+ const route=p?.audioRoutes?.[k];
+ if(!route){
+  const stray=p?.audios?.[k];
+  if(stray){try{stray.onpause=stray.onplaying=stray.onended=stray.onerror=null;stray.pause();stray.srcObject=null;stray.remove()}catch{};delete p.audios[k]}
+  return null
+ }
+ const a=route.element||p.audios?.[k]||null;
+ const state=a?audioGains.get(a):null;
+ const oldTrack=route.track||p.tracks?.[k]||null;
+ const ended=!!route.trackEnded||oldTrack?.readyState==='ended';
+ if(ended)route.trackEnded=true;
+ // Snapshot while listeners/nodes/peer info still exist; released routes keep a short diagnostic history.
+ const snapshot={...routeDiagnostics(route)};
+ snapshot.endReason=ended?'track-ended':reason;snapshot.releasedAt=Date.now();
+ if(ended){snapshot.reason='track-ended';snapshot.reasons=['track-ended',...snapshot.reasons.filter(r=>r!=='track-ended'&&r!=='ok')];snapshot.conclusion=AUDIO_REASON_TEXT['track-ended']}
+ audioRouteHistory.push(snapshot);trimAudioList(audioRouteHistory,12);
+ for(const [target,type,fn] of route.listeners||[]){try{target.removeEventListener(type,fn)}catch{}}
+ route.listeners=[];
+ if(a){
+  a.onpause=a.onplaying=a.onended=a.onerror=null;
+  try{a.pause()}catch{}
+  try{a.srcObject=null}catch{}
+  try{a.remove()}catch{}
+ }
+ if(state){
+  try{state.src.disconnect()}catch{}
+  try{state.gain.disconnect()}catch{}
+  try{state.gain.gain.cancelScheduledValues(0)}catch{}
+  if(a)audioGains.delete(a);
+  sourcesReleased++;
+ }
+ audioRoutes.delete(route.id);
+ if(a)audioRouteByElement.delete(a);
+ if(p.audioRoutes)delete p.audioRoutes[k];
+ if(p.audios)delete p.audios[k];
+ if(a)elementsReleased++;
+ routesReleased++;route.released=true;route.releasedAt=Date.now();route.endReason=reason;
+ // Drop node/stream/element references from the released route object.
+ route.element=null;route.src=null;route.gain=null;route.gainConnected=false;route.stream=null;route.track=null;route.ctx=null;route.trackEnded=false;
+ scheduleDiagnostics();
+ return snapshot
+}
+function createAudioRoute(p,k,t){
+ const route={
+  id:`${p.id}-${k}`,peerId:p.id,peerName:p.name||'',kind:k,track:t,element:null,stream:null,
+  level:k==='sound'?p.share.soundLevel:p.level,shareMuted:k==='sound'&&!!p.share.soundMuted,
+  trackMutedFlag:!!t.muted,trackEnded:t.readyState==='ended',muted:false,targetGain:0,muteReason:'',
+  events:{track:{mute:0,unmute:0,ended:0,last:'',lastAt:0},element:{play:0,playing:0,pause:0,ended:0,error:0,last:'',lastAt:0}},
+  playError:null,lastPlayError:null,playFailures:0,playSuccesses:0,playBlocked:false,
+  chainFailed:false,chainError:null,src:null,gain:null,gainConnected:false,ctx:null,listeners:[],createdAt:Date.now()
+ };
+ let a=el('audio');
+ // Decoder anchor only: always muted, volume 1, never used for user mute/volume. It must stay
+ // playing (even while deaf/shared-muted) or Chrome stops feeding the WebRTC decoder.
+ a.autoplay=true;a.playsInline=true;a.loop=false;a.muted=true;a.volume=1;a.srcObject=new MediaStream([t]);
+ route.element=a;route.stream=a.srcObject;
+ p.audios[k]=a;p.audioRoutes[k]=route;audioRoutes.set(route.id,route);audioRouteByElement.set(a,route);
+ elementsCreated++;routesCreated++;
+ const onTrackMute=()=>{if(!audioRoutes.has(route.id))return;route.events.track.mute++;route.trackMutedFlag=true;route.events.track.last='mute';route.events.track.lastAt=Date.now();scheduleDiagnostics()};
+ const onTrackUnmute=()=>{if(!audioRoutes.has(route.id))return;route.events.track.unmute++;route.trackMutedFlag=false;route.events.track.last='unmute';route.events.track.lastAt=Date.now();scheduleDiagnostics()};
+ const onTrackEnded=()=>{
+  if(!audioRoutes.has(route.id))return;
+  route.events.track.ended++;route.trackEnded=true;route.events.track.last='ended';route.events.track.lastAt=Date.now();
+  scheduleDiagnostics();
+  if(p.tracks?.[k]===t&&audioRoutes.get(route.id)===route)attach(p,k,null)
+ };
+ t.addEventListener('mute',onTrackMute);t.addEventListener('unmute',onTrackUnmute);t.addEventListener('ended',onTrackEnded);
+ route.listeners.push([t,'mute',onTrackMute],[t,'unmute',onTrackUnmute],[t,'ended',onTrackEnded]);
+ a.onplaying=()=>{route.events.element.playing++;route.events.element.last='playing';route.events.element.lastAt=Date.now();scheduleDiagnostics()};
+ a.onpause=()=>{route.events.element.pause++;route.events.element.last='pause';route.events.element.lastAt=Date.now();scheduleDiagnostics();if(!a.isConnected||!a.srcObject)return;setTimeout(()=>{if(a.isConnected&&a.srcObject&&a.paused)playRemoteAudio(a)},250)};
+ a.onended=()=>{route.events.element.ended++;route.events.element.last='ended';route.events.element.lastAt=Date.now();scheduleDiagnostics()};
+ a.onerror=()=>{route.events.element.error++;route.events.element.last='error';route.events.element.lastAt=Date.now();scheduleDiagnostics()};
+ $('audios').append(a);
+ ensureBoostedAudio(a,route);
+ setAudioGain(a,route.level,{shareMuted:route.shareMuted});
+ playRemoteAudio(a);
+ scheduleOutputUnlockCheck('route-created');
+ if(k==='sound')refreshSharedAudioEvidence();
+ if(t.readyState==='ended')queueMicrotask(()=>{if(p.tracks?.[k]===t&&audioRoutes.get(route.id)===route)attach(p,k,null)});
+ return route
 }
 function updateShareAudio(p){
  if(!p?.share)return;
- const a=p.audios?.sound;if(a){setAudioGain(a,p.share.soundLevel);a.muted=deaf||p.share.soundMuted}
+ const a=p.audios?.sound,route=p.audioRoutes?.sound;
+ if(a)setAudioGain(a,p.share.soundLevel,{shareMuted:p.share.soundMuted});
+ else if(route){route.shareMuted=!!p.share.soundMuted;applyRouteGain(route)}
  const b=p.share.soundButton,r=p.share.soundRange;
  if(b){b.hidden=p===self||!p.screen||!p.sound;b.replaceChildren(icon(p.share.soundMuted?'silent':'volume'),p.share.soundMuted?'开启共享声音':'关闭共享声音');b.title=p.share.soundMuted?'开启此共享画面的声音':'关闭此共享画面的声音'}
  if(r){r.hidden=p===self||!p.screen||!p.sound;r.value=Math.round(p.share.soundLevel*100)}
@@ -390,59 +808,288 @@ function attach(p,k,t){
  if(k==='mic'){p.stopMeter?.();p.stopMeter=null;
  if(t)p.stopMeter=speechMeter(p,t)}
  p.tracks[k]=t;
+ p.audios??={};p.audioRoutes??={};
  if(k==='screen'){
- p.share.fps.textContent='';p.share.sample=null;
- let v=p.share.video;v.srcObject=t&&(p!==self||showPreview())?new MediaStream([t]):null;
+  p.share.fps.textContent='';p.share.sample=null;
+  let v=p.share.video;v.srcObject=t&&(p!==self||showPreview())?new MediaStream([t]):null;
  }else if(p!==self){
- let a=p.audios[k];if(a){a.pause();a.srcObject=null;a.remove();delete p.audios[k]}clearAudioRoute(p,k);
- if(t){a=el('audio');const route={stream:new MediaStream([t]),nodes:[],dest:null};p.audioRoutes[k]=route;a.autoplay=true;a.playsInline=true;a.srcObject=route.stream;a.volume=1;a.muted=deaf||(k==='sound'&&p.share.soundMuted);a.onpause=()=>{if(!a.isConnected||!a.srcObject||a.muted)return;setTimeout(()=>{if(a.isConnected&&a.srcObject&&a.paused&&!a.muted)playRemoteAudio(a)},250)};$('audios').append(a);p.audios[k]=a;
-  setAudioGain(a,k==='sound'?p.share.soundLevel:p.level);applyAudioSink(a);playRemoteAudio(a)}
- }
+  if(p.audios[k]||p.audioRoutes[k])releaseAudioRoute(p,k,'replace');
+  if(t)createAudioRoute(p,k,t);
+ }else if(p.audios[k]||p.audioRoutes[k])releaseAudioRoute(p,k,'self-audio');
  updateShareAudio(p);paint(p)
 }
 let unlockArmed=false;
 function armAudioUnlock(){
- $('unlock').hidden=false;
+ unlockRequired=true;$('unlock').hidden=false;
  if(unlockArmed)return;
  unlockArmed=true;
  toast('浏览器限制了自动播放，请点击“开启声音”。');
  const retry=()=>{unlockAudio()};
  document.addEventListener('pointerdown',retry,{capture:true,once:true});
  document.addEventListener('keydown',retry,{capture:true,once:true});
+ scheduleDiagnostics()
 }
-function unlockAudio(){
+function maybeClearUnlock(){
+ if(!unlockRequired)return;
+ if(!outputCtx||outputCtx.state!=='running')return;
+ const routes=[...audioRoutes.values()];
+ if(routes.some(r=>!r.element||r.element.paused||r.playBlocked||r.playError))return;
+ $('unlock').hidden=true;unlockArmed=false;unlockRequired=false;scheduleDiagnostics();
+}
+async function unlockAudio(){
  audio();
- if(outputCtx)outputCtx.resume().catch(()=>{});
- const players=[...document.querySelectorAll('#audios audio')];
- return Promise.allSettled(players.map(a=>a.play())).then(results=>{
-  const ok=results.every(r=>r.status==='fulfilled');
-  if(ok){$('unlock').hidden=true;unlockArmed=false}
-  return ok
- });
+ if(!outputCtx||outputCtx.state==='closed')ensureOutputAudio();
+ let resumed=!!outputCtx;
+ if(outputCtx)resumed=await resumeOutputContext('unlock');
+ const routes=[...audioRoutes.values()];
+ const results=await Promise.allSettled(routes.map(r=>r.element?playRemoteAudio(r.element):Promise.resolve(false)));
+ const ok=resumed&&results.every(r=>r.status==='fulfilled'&&r.value!==false);
+ if(ok){outputResumeError=null;$('unlock').hidden=true;unlockArmed=false;unlockRequired=false}
+ scheduleDiagnostics();
+ return ok
 }
-function applyAudioSink(a){
- const sink=$('outDevice').value;
- if(!sink||typeof a.setSinkId!=='function')return;
- a.setSinkId(sink).catch(()=>{
-  if($('outDevice').value!==sink)return;
-  $('outDevice').value='';
-  for(const other of document.querySelectorAll('#audios audio'))if(other.setSinkId)other.setSinkId('').catch(()=>{});
-  toast('所选扬声器不可用，已切回默认输出');
- });
-}
+async function applyAudioSink(){return outputCtx?applyOutputSink({reason:'manual',requested:$('outDevice')?.value||''}):false}
 async function playRemoteAudio(a){
- try{await a.play();return true}
- catch(e){
-  if(e.name==='NotAllowedError'){armAudioUnlock();return false}
-  if(e.name!=='AbortError')console.warn('远端语音播放失败',e);
+ const route=audioRouteByElement.get(a);
+ try{
+  await a.play();
+  if(route){route.playError=null;route.playBlocked=false;route.playSuccesses=(route.playSuccesses||0)+1;route.lastPlayAt=Date.now()}
+  if(unlockRequired)setTimeout(maybeClearUnlock,0);
+  return true
+ }catch(e){
+  const name=e?.name||'Error',message=e?.message||String(e);
+  if(route){
+   route.playFailures=(route.playFailures||0)+1;
+   route.lastPlayError={name,message,at:Date.now()};
+   if(name!=='AbortError')route.playError=route.lastPlayError;
+   route.playBlocked=name==='NotAllowedError';
+  }
+  if(name==='NotAllowedError'){armAudioUnlock();return false}
+  if(name!=='AbortError')console.warn('远端语音播放失败',e);
+  scheduleDiagnostics();
   return false
  }
 }
-function resumeRemotePlayback(){
- for(const p of peers.values())if(p!==self)for(const a of Object.values(p.audios||{}))if(a.isConnected&&a.srcObject&&!a.muted)playRemoteAudio(a)
+function restoreRemotePlayback(reason='resume'){
+ if(outputCtx&&outputCtx.state!=='running'&&outputCtx.state!=='closed')resumeOutputContext(reason);
+ let attempted=0;
+ for(const route of audioRoutes.values()){
+  const a=route.element;
+  if(a&&a.isConnected&&a.srcObject){playRemoteAudio(a);attempted++}
+ }
+ scheduleOutputUnlockCheck(reason);
+ if(attempted)scheduleDiagnostics();
+ return attempted
 }
+function resumeRemotePlayback(){return restoreRemotePlayback('resume')}
 $('unlock').onclick=unlockAudio;
-function removePerson(p){if(!p)return;for(const tr of Object.values(p.tracks))if(tr)tr.onended=null;p.main.box.remove();p.share.box.remove();p.stopMeter?.();for(const k of Object.keys(p.audios)){clearAudioRoute(p,k);let a=p.audios[k];a.pause();a.srcObject=null;a.remove()}peers.delete(p.id)}
+function removePerson(p){
+ if(!p)return;
+ for(const tr of Object.values(p.tracks||{}))if(tr)tr.onended=null;
+ p.main?.box.remove();p.share?.box.remove();p.stopMeter?.();p.stopMeter=null;
+ for(const k of slots)releaseAudioRoute(p,k,'member-left');
+ for(const k of Object.keys(p.audios||{}))releaseAudioRoute(p,k,'member-left');
+ for(const k of Object.keys(p.audioRoutes||{}))releaseAudioRoute(p,k,'member-left');
+ for(const k of Object.keys(p.tracks||{}))p.tracks[k]=null;
+ p.audios={};p.audioRoutes={};
+ peers.delete(p.id);if(room&&self)list();scheduleDiagnostics();
+}
+function routeDiagnostics(route){
+ const p=peers.get(route.peerId)||null,a=route.element||null,t=route.track||null;
+ const st=audioMuteState(route),ctxState=outputStateName();
+ let trackSettings={};try{trackSettings=t?.getSettings?.()||{}}catch{}
+ const state=a?audioGains.get(a):null;
+ const trackEnded=!!route.trackEnded||t?.readyState==='ended';
+ const trackMuted=!!route.trackMutedFlag||!!t?.muted;
+ const elementMuted=!!a?.muted,elementPaused=a?.paused??true,readyState=a?.readyState??0;
+ const playError=route.playError?{...route.playError}:null;
+ // The anchor is intentionally always muted, so anchor.muted never means "user mute".
+ const cls=classifyRemoteAudio({trackEnded,trackMissing:!t,playErrorName:playError?.name||'',playBlocked:!!route.playBlocked,unlockRequired,contextState:ctxState,sinkError:outputSinkError,userDeafened:!!deaf,shareMuted:st.shareMuted,elementMuted:false,memberMuted:st.memberMuted,trackMuted,elementPaused,readyState,chainFailed:!!(route.chainFailed||route.chainError)});
+ const channels={
+  trackSettingsChannelCount:trackSettings.channelCount??null,
+  trackSettingsSampleRate:trackSettings.sampleRate??null,
+  sourceChannelCount:state?.src?.channelCount??null,
+  sourceChannelCountMode:state?.src?.channelCountMode??null,
+  sourceChannelInterpretation:state?.src?.channelInterpretation??null,
+  gainChannelCount:state?.gain?.channelCount??null,
+  gainChannelCountMode:state?.gain?.channelCountMode??null,
+  busChannelCount:audioBus?.channelCount??null,
+  limiterChannelCount:audioLimiter?.channelCount??null,
+  limiterChannelCountMode:audioLimiter?.channelCountMode??null
+ };
+ return {
+  id:route.id,routeId:route.id,peerId:route.peerId,peerName:p?.name||route.peerName||'',kind:route.kind,
+  sourceKind:'MediaStreamAudioSourceNode',
+  readyState,paused:elementPaused,muted:elementMuted,anchorMuted:elementMuted,anchorPaused:elementPaused,routeMuted:st.muted,effectiveMuted:st.muted,autoplayBlocked:unlockRequired,
+  volume:a?.volume??null,currentTime:a?.currentTime??null,
+  trackReadyState:t?.readyState||'none',trackState:t?.readyState||'none',trackMuted,trackEnded,
+  track:{id:t?.id||'',kind:t?.kind||'audio',readyState:t?.readyState||'none',muted:!!t?.muted,enabled:t?.enabled!==false,trackMutedFlag:!!route.trackMutedFlag,settings:{channelCount:trackSettings.channelCount??null,sampleRate:trackSettings.sampleRate??null}},
+  trackEvents:{...route.events.track},elementEvents:{...route.events.element},
+  contextState:ctxState,outputState:ctxState,
+  outputCtxState:ctxState,
+  sink:outputSinkRequested,requestedSink:outputSinkRequested,appliedSink:outputSinkApplied,
+  sinkError:outputSinkError?{...outputSinkError}:null,
+  resumeError:outputResumeError?{...outputResumeError}:null,
+  playError,lastPlayError:route.lastPlayError?{...route.lastPlayError}:null,playFailures:route.playFailures||0,playSuccesses:route.playSuccesses||0,playBlocked:!!route.playBlocked,
+  level:st.level,targetGain:st.targetGain,gainNodeValue:state?.gain?.gain?.value??null,
+  userMuted:!!deaf,userDeafened:!!deaf,shareMuted:st.shareMuted,memberMuted:st.memberMuted,elementMuted,
+  muteReason:st.muteReason,muteReasons:st.reasons,
+  anchor:{element:!!a,muted:elementMuted,volume:a?.volume??null,paused:elementPaused,readyState,srcObject:!!a?.srcObject,connected:a?.isConnected??false,loop:a?.loop??false},
+  chain:{sourceKind:'MediaStreamAudioSourceNode',sourceCreated:!!state,streamSource:!!state,mediaElementSource:false,gainNode:!!state,gainConnected:!!route.gainConnected,anchorElement:!!a,anchorMuted:elementMuted,fallback:!!(route.chainFailed||route.chainError),error:route.chainError?{...route.chainError}:null},
+  channels,reason:cls.reason,reasons:cls.reasons,conclusion:cls.conclusion,createdAt:route.createdAt
+ };
+}
+function sharedAudioDiagnostics(routes){
+ try{
+  if(up&&((up.localDescription?.sdp&&!audioNegotiation.local)||(up.remoteDescription?.sdp&&!audioNegotiation.remote)))inspectSoundNegotiation();
+ }catch{}
+ const sound=Array.isArray(routes)?routes.find(r=>r.kind==='sound'):null;
+ const n=audioNegotiation;
+ return {
+  soundMaxBitrate:AUDIO_BITRATES.sound,micMaxBitrate:AUDIO_BITRATES.mic,soundLimitCalls,
+  soundActiveRoutes:Array.isArray(routes)?routes.filter(r=>r.kind==='sound').length:0,
+  stereo:{
+   attempt:n.attempt?{...n.attempt}:null,
+   local:n.local?{...n.local}:null,remote:n.remote?{...n.remote}:null,
+   localOffered:!!n.local?.stereo,remoteNegotiated:!!n.remote?.stereo,
+   localFmtp:n.local?.fmtp||'',remoteFmtp:n.remote?.fmtp||'',
+   capabilities:(n.capabilities||[]).map(c=>({...c})),stats:n.stats?{...n.stats}:null,
+   trackChannels:sound?.channels?.trackSettingsChannelCount??n.trackChannels??null,updatedAt:n.updatedAt
+  },
+  limitation:n.limitation||'尚未开始共享声音协商（等待屏幕共享/音频协商）',
+  path:{sourceKind:'MediaStreamAudioSourceNode',mediaElementSourceUsed:false,monoNodesIntroduced:false,remoteUsesMediaStreamDestination:false,anchorMuted:true,elementVolume:1,routeGainChannelCountMode:'max',busChannelCount:audioBus?.channelCount??null,limiterChannelCount:audioLimiter?.channelCount??null}
+ };
+}
+function audioGuardInfo(){
+ const curve=audioOutputGuard?.curve;
+ const endpoint=curve&&curve.length?Math.max(Math.abs(curve[0]),Math.abs(curve[curve.length-1])):null;
+ return {exists:!!audioOutputGuard,knee:AUDIO_GUARD_KNEE,ceiling:AUDIO_GUARD_CEILING,transparentBelow:AUDIO_GUARD_KNEE,oversample:audioOutputGuard?.oversample??AUDIO_GUARD_OVERSAMPLE,curveSize:AUDIO_GUARD_CURVE_SIZE,curveLength:curve?.length??0,endpoint,channelCount:audioOutputGuard?.channelCount??null,channelCountMode:audioOutputGuard?.channelCountMode??null}
+}
+function audioDiagnostics(){
+ const routes=[...audioRoutes.values()].map(routeDiagnostics);
+ const summary=summarizeRemoteAudio(routes);
+ const ctx=outputCtx,ctxState=outputStateName();
+ const guard=audioGuardInfo();
+ const output={
+  exists:!!ctx,state:ctxState,contextState:ctxState,closed:ctxState==='closed',latencyHint:OUTPUT_LATENCY_HINT,autoplayBlocked:unlockRequired,
+  sampleRate:ctx?.sampleRate??null,baseLatency:ctx?.baseLatency??null,outputLatency:ctx?.outputLatency??null,
+  sinkSupported:audioSinkSupported(),sink:outputSinkRequested,requestedSink:outputSinkRequested,appliedSink:outputSinkApplied,sinkId:ctx?.sinkId??null,
+  sinkError:outputSinkError?{...outputSinkError}:null,sinkErrors:outputSinkErrors.map(e=>({...e})),sinkEvents:outputSinkEvents.map(e=>({...e})),
+  createCount:outputCreateCount,closeCount:outputCloseCount,resumeAttempts:outputResumeAttempts,resumeFailures:outputResumeFailures,resumeError:outputResumeError?{...outputResumeError}:null,
+  stateEvents:outputStateEvents.map(e=>({...e})),
+  lastStateChangeAt:outputStateEvents.length?outputStateEvents[outputStateEvents.length-1].at:null,
+  lastSuspendedAt:([...outputStateEvents].reverse().find(e=>e.state==='suspended')||{}).at??null,
+  guard,
+  bus:{exists:!!audioBus,limiter:audioLimiter?{threshold:audioLimiter.threshold.value,knee:audioLimiter.knee.value,ratio:audioLimiter.ratio.value,attack:audioLimiter.attack.value,release:audioLimiter.release.value}:null,guard,busGain:audioBus?.gain?.value??null,busChannelCount:audioBus?.channelCount??null,limiterChannelCount:audioLimiter?.channelCount??null,limiterChannelCountMode:audioLimiter?.channelCountMode??null},
+  error:outputError?{...outputError}:null
+ };
+ const activeElements=document.querySelectorAll('#audios audio').length;
+ return {
+  version:AUDIO_TEST_TAG,betaLabel:AUDIO_BETA_LABEL,appVersion:AUDIO_CACHE_VERSION,generatedAt:Date.now(),generatedAtIso:new Date().toISOString(),
+  output,outputGuard:guard,
+  outputContextState:ctxState,outputCtxState:ctxState,outputCtx:output,
+  sink:outputSinkRequested,requestedSink:outputSinkRequested,appliedSink:outputSinkApplied,sinkError:outputSinkError?{...outputSinkError}:null,
+  config:{inputVolumeDefault:AUDIO_INPUT_DEFAULT,inputHighpass:{noiseOn:AUDIO_HIGHPASS.on,noiseOff:AUDIO_HIGHPASS.off},soundMaxBitrate:AUDIO_BITRATES.sound,micMaxBitrate:AUDIO_BITRATES.mic,outputLatencyHint:OUTPUT_LATENCY_HINT},
+  activeRoutes:routes.length,sourcesCreated,sourcesReleased,elementsCreated,elementsReleased,routesCreated,routesReleased,
+  activeElements,anchorElements:activeElements,streamSources:sourcesCreated-sourcesReleased,mediaStreamSources:sourcesCreated-sourcesReleased,activeStreamSources:sourcesCreated-sourcesReleased,mediaElementSources:0,activeMediaElementSources:0,gains:routes.length,
+  unlockRequired,autoplayBlocked:unlockRequired,unlockArmed,unlockVisible:!$('unlock')?.hidden,deaf,userMuted:deaf,
+  deviceChanges:audioDeviceChanges,lastDeviceChangeAt:audioLastDeviceChangeAt,outputs:audioOutputs.map(d=>({...d})),
+  routes,recentRoutes:audioRouteHistory.map(r=>({...r})),sharedAudio:sharedAudioDiagnostics(routes),summary
+ };
+}
+function audioRouteStats(){
+ const diag=audioDiagnostics();
+ return {
+  version:diag.version,generatedAt:diag.generatedAt,
+  activeRoutes:diag.activeRoutes,streamSources:diag.streamSources,mediaStreamSources:diag.streamSources,mediaElementSources:0,activeMediaElementSources:0,gains:diag.gains,audioElements:diag.activeElements,anchors:diag.activeElements,
+  sourcesCreated:diag.sourcesCreated,sourcesReleased:diag.sourcesReleased,elementsCreated:diag.elementsCreated,elementsReleased:diag.elementsReleased,routesCreated:diag.routesCreated,routesReleased:diag.routesReleased,
+  outputContextState:diag.output.state,outputCtxState:diag.output.state,outputContext:{...diag.output},sink:diag.output.sink,requestedSink:diag.output.requestedSink,appliedSink:diag.output.appliedSink,sinkError:diag.output.sinkError,
+  routes:diag.routes.map(r=>({id:r.id,peerId:r.peerId,peerName:r.peerName,kind:r.kind,sourceKind:r.sourceKind,readyState:r.readyState,paused:r.paused,anchorPaused:r.anchorPaused,muted:r.muted,anchorMuted:r.anchorMuted,routeMuted:r.routeMuted,effectiveMuted:r.effectiveMuted,volume:r.volume,trackReadyState:r.trackReadyState,trackState:r.trackState,trackMuted:r.trackMuted,trackEnded:r.trackEnded,level:r.level,targetGain:r.targetGain,gainNodeValue:r.gainNodeValue,muteReason:r.muteReason,muteReasons:r.muteReasons,userMuted:r.userMuted,shareMuted:r.shareMuted,memberMuted:r.memberMuted,contextState:r.contextState,outputCtxState:r.outputCtxState,autoplayBlocked:r.autoplayBlocked,playError:r.playError,resumeError:r.resumeError,reason:r.reason,reasons:r.reasons,conclusion:r.conclusion,chain:r.chain,anchor:r.anchor})),
+  recentRoutes:diag.recentRoutes,summary:diag.summary
+ };
+}
+function audioDiagnosticsText(diag=audioDiagnostics()){
+ const o=diag.output,lines=[];
+ lines.push('SoundIsle 远端音频诊断 · '+AUDIO_BETA_LABEL+' ('+AUDIO_TEST_TAG+')');
+ lines.push('生成时间: '+diag.generatedAtIso+' · 缓存版本: '+diag.appVersion);
+ lines.push('输出上下文: '+o.state+(o.exists?'':'（不存在）')+' · latencyHint='+o.latencyHint+' · 采样率='+(o.sampleRate??'—')+' · 创建/关闭='+o.createCount+'/'+o.closeCount+' · resume 尝试/失败='+o.resumeAttempts+'/'+o.resumeFailures);
+ lines.push('输出设备: 选择='+(o.requestedSink||'默认输出')+' · 最近应用='+(o.appliedSink||'默认输出')+' · setSinkId='+(o.sinkSupported?'支持':'不支持'));
+ const g=o.guard||{};
+ lines.push('母带安全限幅: '+(g.exists?'WaveShaper':'—')+' · 透明≤'+(g.transparentBelow??'—')+' · 渐近上限='+(g.ceiling??'—')+' · 端点='+(g.endpoint==null?'—':Number(g.endpoint.toFixed(4)))+' · oversample='+(g.oversample??'—'));
+ if(o.sinkError)lines.push('sink 错误: '+o.sinkError.name+' · '+o.sinkError.message+' · 来源='+o.sinkError.reason+(o.sinkError.fallbackAttempted?' · 回退默认='+(o.sinkError.fallbackSucceeded?'成功':'失败'):''));
+ if(o.sinkEvents.length)lines.push('sink 事件: '+o.sinkEvents.slice(-4).map(e=>(e.ok?'✓':'✗')+(e.reason||'')+'('+(e.requested||'默认')+')'+(e.errorName?' '+e.errorName:'')).join(' → '));
+ lines.push('路由: 活跃 '+diag.activeRoutes+' · 解码锚点 '+diag.activeElements+' · MediaStreamSource 创建/释放 '+diag.sourcesCreated+'/'+diag.sourcesReleased+' · MediaElementSource='+diag.mediaElementSources+' · 活跃 Gain '+diag.gains);
+ lines.push('解锁: '+(diag.unlockRequired?'需要“开启声音”':'无需')+' · autoplayBlocked='+diag.autoplayBlocked+' · 用户静音(deaf)='+(diag.deaf?'是':'否')+' · devicechange='+diag.deviceChanges+' 次'+(o.resumeError?' · resume 错误='+o.resumeError.name+': '+o.resumeError.message:''));
+ lines.push('总体结论: '+diag.summary.conclusion+' ['+diag.summary.reason+']');
+ lines.push('');
+ if(!diag.routes.length)lines.push('（当前没有远端音频路由）');
+ for(const r of diag.routes){
+  lines.push('['+r.kind+'] '+(r.peerName||r.peerId)+' · 结论: '+r.conclusion+' ['+r.reason+']');
+  lines.push('  音量 level='+Math.round(r.level*100)+'% → targetGain='+Number(r.targetGain.toFixed(3))+' · GainNode='+(r.gainNodeValue==null?'—':Number(r.gainNodeValue.toFixed(3)))+' · routeMuted='+r.routeMuted+' · 锚点 anchorMuted='+r.anchorMuted+' anchorPaused='+r.anchorPaused+' volume='+r.volume+' readyState='+r.readyState);
+  lines.push('  track: readyState='+r.trackReadyState+' · muted='+r.trackMuted+' · ended='+r.trackEnded+' · mute/unmute/ended 事件='+r.trackEvents.mute+'/'+r.trackEvents.unmute+'/'+r.trackEvents.ended+(r.trackEvents.last?'（最近 '+r.trackEvents.last+'）':''));
+  lines.push('  mute 原因='+(r.muteReason||'无')+'（deaf='+r.userMuted+' share='+r.shareMuted+' member='+r.memberMuted+'；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error='+r.elementEvents.pause+'/'+r.elementEvents.playing+'/'+r.elementEvents.ended+'/'+r.elementEvents.error);
+  lines.push('  output='+r.contextState+' · autoplayBlocked='+r.autoplayBlocked+' · sink='+(r.sink||'默认')+' · sink错误='+(r.sinkError?r.sinkError.name+': '+r.sinkError.message:'无')+' · play 失败='+(r.playError?r.playError.name+': '+r.playError.message:'无')+'（失败/成功 '+r.playFailures+'/'+r.playSuccesses+'）');
+  lines.push('  chain: '+r.chain.sourceKind+' source='+r.chain.sourceCreated+' MediaElementSource='+r.chain.mediaElementSource+' gain='+r.chain.gainNode+' anchor='+r.chain.anchorElement+' fallback='+r.chain.fallback+' · channels: track='+(r.channels.trackSettingsChannelCount??'—')+' source='+(r.channels.sourceChannelCount??'—')+' gain='+(r.channels.gainChannelCount??'—')+' bus='+(r.channels.busChannelCount??'—')+' limiter='+(r.channels.limiterChannelCount??'—'));
+  lines.push('  reasons: '+r.reasons.join(', '));
+ }
+ if(diag.recentRoutes.length){
+  lines.push('');
+  lines.push('最近释放的路由（最多 12 条）:');
+  for(const r of diag.recentRoutes.slice(-5))lines.push('  ['+r.kind+'] '+(r.peerName||r.peerId)+' · 结束原因='+(r.endReason||'—')+' · 结论='+r.reason+(r.conclusion?'（'+r.conclusion+'）':'')+' · track='+r.trackReadyState+' · 释放于 '+new Date(r.releasedAt).toLocaleTimeString());
+ }
+ lines.push('');
+ const s=diag.sharedAudio;
+ lines.push('共享声音: sound maxBitrate='+s.soundMaxBitrate+'bps · mic maxBitrate='+s.micMaxBitrate+'bps · limit(sound) 调用='+s.soundLimitCalls+' 次');
+ lines.push('立体声协商: local stereo='+s.stereo.localOffered+' · remote stereo='+s.stereo.remoteNegotiated+' · 远端 fmtp='+(s.stereo.remoteFmtp||'—')+' · track 声道='+(s.stereo.trackChannels??'未知'));
+ lines.push('立体声限制: '+s.limitation);
+ lines.push('输入默认值: '+diag.config.inputVolumeDefault+'% · 高通: 降噪开 '+diag.config.inputHighpass.noiseOn+'Hz / 关 '+diag.config.inputHighpass.noiseOff+'Hz');
+ return lines.join('\n');
+}
+function renderAudioDiagnostics(){
+ const pre=$('audioDiagText');if(!pre)return;
+ try{pre.textContent=audioDiagnosticsText()}catch(e){pre.textContent='诊断生成失败：'+(e?.message||e)}
+ const stamp=$('audioDiagUpdated');if(stamp)stamp.textContent='更新于 '+new Date().toLocaleTimeString()+' · 可直接复制全文';
+}
+let diagRenderPending=false;
+function scheduleDiagnostics(){
+ if(diagRenderPending)return;
+ diagRenderPending=true;
+ setTimeout(()=>{diagRenderPending=false;if($('modal')?.open&&formKind==='prefs')renderAudioDiagnostics()},120);
+}
+setInterval(()=>{if($('modal')?.open&&formKind==='prefs')renderAudioDiagnostics()},1000);
+// Some synthetic/local tracks switch readyState to 'ended' without firing an event; release them too.
+setInterval(()=>{
+ if(!audioRoutes.size)return;
+ for(const route of [...audioRoutes.values()]){
+  const t=route.track;
+  if(t&&t.readyState==='ended'){
+   const p=peers.get(route.peerId);
+   if(p&&p.tracks?.[route.kind]===t)attach(p,route.kind,null);
+   else if(p)releaseAudioRoute(p,route.kind,'track-ended');
+  }
+ }
+},400);
+$('audioDiagRefresh').onclick=()=>renderAudioDiagnostics();
+$('audioDiagCopy').onclick=async()=>{
+ const text=$('audioDiagText')?.textContent||'';
+ try{
+  await navigator.clipboard.writeText(text);
+  $('audioDiagCopy').textContent='已复制';setTimeout(()=>{if($('audioDiagCopy'))$('audioDiagCopy').textContent='复制'},1600)
+ }catch{
+  try{const range=document.createRange();range.selectNodeContents($('audioDiagText'));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);toast('已选中诊断文本，请按 Ctrl+C 复制。')}
+  catch{toast('复制失败，请手动选择诊断文本。')}
+ }
+};
+window.soundIsleAudioDebug={
+ get outputCtx(){return outputCtx},
+ get audioBus(){return audioBus},
+ get audioLimiter(){return audioLimiter},
+ get outputGuard(){return audioOutputGuard},
+ get audioOutputGuard(){return audioOutputGuard},
+ get routes(){return [...audioRoutes.values()]},
+ get history(){return audioRouteHistory.slice()},
+ diagnostics:audioDiagnostics,stats:audioRouteStats
+};
 function paint(p){
  if(!room||!self||peers.get(p.id)!==p)return;
  let label=p.name+(p===self?' (我)':'');
@@ -748,25 +1395,32 @@ async function toggle(k,force=false){
  if(session!==room||t.readyState==='ended'){s.getTracks().forEach(t=>t.stop());return}
  await replace('screen',t);
  if(s.getAudioTracks().length&&session===room)await replace('sound',s.getAudioTracks()[0]);
- limit('screen')
+ limit('screen');limit('sound')
  }else{let t=await getTrack(k);if(session!==room){stopInput(t);return}await replace(k,t);limit(k)}
  }catch(e){if($('modal').open)formError(errorText(e));else toast(errorText(e))}finally{$(k).disabled=false}
 }
 for(let k of ['mic','screen'])$(k).onclick=()=>toggle(k);
 $('deaf').onclick=()=>{
  deaf=!deaf;
- $('audios').querySelectorAll('audio').forEach(a=>{
-  a.muted=deaf;
-  if(!deaf)playRemoteAudio(a)
- });
- if(deaf)$('unlock').hidden=true;
- state()
+ for(const route of audioRoutes.values()){
+  const a=route.element;if(!a)continue;
+  applyRouteGain(route);
+  playRemoteAudio(a)
+ }
+ if(deaf){$('unlock').hidden=true;unlockRequired=false;unlockArmed=false;clearTimeout(unlockCheckTimer)}
+ state();scheduleDiagnostics()
 };
 $('mode').onchange=()=>{held=false;state()};$('noise').onchange=()=>setNoise($('noise').checked);
-for(let [a,b] of [['micSelect','inDevice'],['speakerSelect','outDevice']])for(let [x,y] of [[a,b],[b,a]])$(x).onchange=()=>{
- $(y).value=$(x).value;if(a==='micSelect'){stopTest();if(tracks.mic)toggle('mic',true)}
- else {stopReplay();if(monitorPlayer){stopMonitor();toast('输出已更改，请戴好耳机后重新开启耳返。')}document.querySelectorAll('audio').forEach(el=>el.setSinkId?.($(x).value).catch(()=>toast('切换输出失败')))}
-};
+for(let [x,y] of [['micSelect','inDevice'],['inDevice','micSelect']])$(x).onchange=()=>{$(y).value=$(x).value;stopTest();if(tracks.mic)toggle('mic',true)};
+async function chooseOutputDevice(value,reason='select'){
+ $('outDevice').value=value;if($('speakerSelect'))$('speakerSelect').value=value;
+ stopReplay();
+ if(monitorPlayer){stopMonitor();toast('输出已更改，请戴好耳机后重新开启耳返。')}
+ await setOutputDevice(value,{reason});
+ scheduleDiagnostics();
+}
+$('speakerSelect').onchange=()=>chooseOutputDevice($('speakerSelect').value);
+$('outDevice').onchange=()=>chooseOutputDevice($('outDevice').value);
 $('homeNoise').onchange=()=>setNoise($('homeNoise').checked);
 function key(d){if($('mode').value==='hold'&&held!==d&&tracks.mic){held=d;state()}}
 window.onkeydown=e=>{if(e.code==='ControlRight'&&!hello.globalKey)key(true)};
@@ -802,13 +1456,70 @@ async function tuneCapture(track,quality){
  }
  track.profile=quality;track.scene=scene;track.tuning=false;
 }
+function configureSoundTransceiver(tr){
+ const caps=RTCRtpSender.getCapabilities?.('audio')?.codecs||[];
+ const opus=caps.find(c=>/^audio\/opus$/i.test(c.mimeType||''));
+ audioNegotiation.capabilities=caps.map(c=>({mimeType:c.mimeType||'',clockRate:c.clockRate??null,channels:c.channels??null,sdpFmtpLine:c.sdpFmtpLine||''}));
+ if(!opus||!tr.setCodecPreferences){
+  audioNegotiation.attempt={at:Date.now(),supported:!!opus,attempted:false,applied:false,error:!opus?'浏览器未报告 Opus 能力':'浏览器不支持 setCodecPreferences',requestedFmtp:''};
+  updateSharedLimitation();return false
+ }
+ const stereoOpus={...opus,sdpFmtpLine:((opus.sdpFmtpLine?opus.sdpFmtpLine+';':'')+'stereo=1')};
+ try{
+  tr.setCodecPreferences([stereoOpus,...caps.filter(c=>c!==opus)]);
+  audioNegotiation.attempt={at:Date.now(),supported:true,attempted:true,applied:true,error:'',requestedFmtp:stereoOpus.sdpFmtpLine};
+  updateSharedLimitation();scheduleDiagnostics();return true
+ }catch(error){
+  try{tr.setCodecPreferences(caps)}catch{}
+  audioNegotiation.attempt={at:Date.now(),supported:true,attempted:true,applied:false,error:(error?.name||'Error')+(error?.message?': '+error.message:''),requestedFmtp:stereoOpus.sdpFmtpLine};
+  updateSharedLimitation();scheduleDiagnostics();return false
+ }
+}
+function updateSharedLimitation(){
+ const remoteStereo=!!audioNegotiation.remote?.stereo;
+ const failed=audioNegotiation.attempt?.attempted&&!audioNegotiation.attempt?.applied;
+ audioNegotiation.limitation=sharedAudioLimitation(remoteStereo,failed?(audioNegotiation.attempt.error||'InvalidModificationError'):'');
+ audioNegotiation.updatedAt=Date.now();
+}
+function inspectSoundNegotiation(){
+ try{
+  const local=parseOpusSdp(up?.localDescription?.sdp||''),remote=parseOpusSdp(up?.remoteDescription?.sdp||'');
+  if(local.hasAudio)audioNegotiation.local={payloadType:local.payloadType,channels:local.channels,fmtp:local.fmtp,stereo:local.stereo,spropStereo:local.spropStereo};
+  if(remote.hasAudio)audioNegotiation.remote={payloadType:remote.payloadType,channels:remote.channels,fmtp:remote.fmtp,stereo:remote.stereo,spropStereo:remote.spropStereo};
+  updateSharedLimitation();scheduleDiagnostics();
+ }catch(error){console.warn('读取共享声音协商信息失败',error)}
+}
+async function refreshSharedAudioStats(){
+ try{
+  if(!up||typeof up.getStats!=='function')return;
+  const stats=await up.getStats(),codecs=[],outbound=[];
+  for(const s of stats.values()){
+   if(s.type==='codec'&&/audio\/opus/i.test(s.mimeType||''))codecs.push({mimeType:s.mimeType,payloadType:s.payloadType,channels:s.channels??null,clockRate:s.clockRate??null,sdpFmtpLine:s.sdpFmtpLine||''});
+   if(s.type==='outbound-rtp'&&s.kind==='audio')outbound.push({channels:s.channels??null,packetsSent:s.packetsSent??null,bytesSent:s.bytesSent??null});
+  }
+  const params=senders?.sound?.getParameters?.();
+  const stereo=audioNegotiation.remote?.stereo||codecs.some(c=>/(?:^|;)\s*stereo=1(?:\s*;|$)/i.test(c.sdpFmtpLine||''));
+  if(stereo&&audioNegotiation.remote)audioNegotiation.remote.stereo=true;
+  audioNegotiation.stats={codecs,outbound,soundMaxBitrate:params?.encodings?.[0]?.maxBitrate??null,at:Date.now()};
+  updateSharedLimitation();scheduleDiagnostics();
+ }catch{}
+}
+async function refreshSharedAudioEvidence(){
+ try{
+  const route=[...audioRoutes.values()].find(r=>r.kind==='sound');
+  const settings=route?.track?.getSettings?.()||{};
+  if(settings.channelCount!=null)audioNegotiation.trackChannels=settings.channelCount;
+ }catch{}
+ await refreshSharedAudioStats();
+}
 async function limit(k){
  let s=senders[k];if(!s)return;let p=s.getParameters();
  if(!p.encodings?.length)return;
  const track=tracks.screen,profile=profiles[track?.profile||$('quality').value];
  const scaled=track?.scaled,scene=track?.scene||shareSceneKey($('shareScene').value);
  const ratio=scaled?Math.max(1,(track.getSettings().height||profile.h)/scaled):1;
- p.encodings[0].maxBitrate=({mic:32000,sound:64000,screen:screenBitrate(profile,scaled,track?.viewers||1)})[k];
+ p.encodings[0].maxBitrate=Object.hasOwn(AUDIO_BITRATES,k)?AUDIO_BITRATES[k]:screenBitrate(profile,scaled,track?.viewers||1);
+ if(k==='sound'){soundLimitCalls++;refreshSharedAudioStats()}
  if(k==='screen'){
   p.encodings[0].maxFramerate=profile.f;
   p.encodings[0].scaleResolutionDownBy=ratio;
@@ -825,10 +1536,15 @@ async function limit(k){
   }catch{if(tracks.screen){tracks.screen.scaled=0;toast('浏览器未应用发送帧率，请重新共享。')}}
  }
 }
-function closeMedia(){
+function closeMedia(reason='connection-reset'){
  watching='';
  gen++;clearTimeout(watchdog);up?.close();down?.close();up=down=null;senders={};
- for(let p of peers.values())if(p!==self)for(let k of slots)if(p.tracks[k])attach(p,k,null);
+ for(let p of peers.values())if(p!==self)for(let k of slots){
+  if(p.audioRoutes?.[k])releaseAudioRoute(p,k,reason);
+  if(p.tracks[k])attach(p,k,null);
+ }
+ for(const route of [...audioRoutes.values()]){const p=peers.get(route.peerId);if(p)releaseAudioRoute(p,route.kind,reason)}
+ scheduleDiagnostics();
 }
 function recover(){
  if(!room)return;
@@ -848,14 +1564,15 @@ async function begin(){
  recv.ontrack=e=>{
  if(g!==gen)return;
  let [id,k]=(e.streams[0]?.id||e.track.id).split('-'),p=peers.get(id);
- if(p&&p.ch===self.ch&&slots.includes(k)&&(k==='mic'||watching===id)){attach(p,k,e.track);e.track.onended=()=>{if(g===gen&&peers.get(id)===p&&p.tracks[k]===e.track)attach(p,k,null)}}
+ if(p&&p.ch===self.ch&&slots.includes(k)&&(k==='mic'||watching===id))attach(p,k,e.track);
  };
  for(let k of slots){
  let tr=pc.addTransceiver(publishingTrack(k)||(['mic','sound'].includes(k)?'audio':'video'),{direction:'sendonly'});
  if(k==='screen')setShareCodec(tr);
+ if(k==='sound')configureSoundTransceiver(tr);
  senders[k]=tr.sender
  }
- try{await pc.setLocalDescription(await pc.createOffer());if(g===gen)send('offer',{gen,sdp:pc.localDescription})}catch{if(g===gen)recover()}
+ try{await pc.setLocalDescription(await pc.createOffer());if(g===gen){send('offer',{gen,sdp:pc.localDescription});inspectSoundNegotiation();refreshSharedAudioStats()}}catch{if(g===gen)recover()}
 }
 const initialQuality=Object.hasOwn(profiles,localStorage.quality)?localStorage.quality:'fast';
 $('quality').value=initialQuality;
@@ -921,9 +1638,11 @@ function joined(m){
 function leave(lost=false){
  if(!room)return;
  if(!lost)send('leave');else retry=room.code;
- closeMedia();for(let t of Object.values(tracks))if(t)stopInput(t);
- tracks={};deaf=held=false;clearInterval(timer);for(let p of peers.values())removePerson(p);
- room=self=null;$('room').hidden=true;$('home').hidden=false;$('modal').close();$('unlock').hidden=true;unlockArmed=false;
+ closeMedia('leave');for(let t of Object.values(tracks))if(t)stopInput(t);
+ closeInputAudio();
+ tracks={};deaf=held=false;clearInterval(timer);for(let p of [...peers.values()])removePerson(p);
+ room=self=null;$('room').hidden=true;$('home').hidden=false;$('modal').close();$('unlock').hidden=true;unlockArmed=false;unlockRequired=false;
+ closeOutputAudio('leave');
  $('network').textContent=hello.pc?(hello.club?'小队服务器在线':'云端测试已连接'):hello.desktop?'本机就绪':'服务器在线';if(!lost){$('channel').value='0';history.replaceState(null,'','/')}
 }
 $('leave').onclick=()=>leave();
@@ -968,11 +1687,11 @@ async function receive(m){
  let p=peers.get(m.info.id)||addPerson(m.info);
  if(watching===p.id&&(!m.info.screen||m.info.ch!==self.ch))watch('');
  if(p.ch!==m.info.ch)for(let k of slots)if(p.tracks[k])attach(p,k,null);
- Object.assign(p,m.info);paint(p);list();return
+ Object.assign(p,m.info);paint(p);list();scheduleDiagnostics();return
  }
  if(m.gen!==gen)return;
  try{
- if(m.t==='answer'){await up.setRemoteDescription(m.sdp);slots.forEach(limit)}
+ if(m.t==='answer'){await up.setRemoteDescription(m.sdp);slots.forEach(limit);inspectSoundNegotiation();refreshSharedAudioStats()}
  if(m.t==='offer'){let pc=down;await pc.setRemoteDescription(m.sdp);await pc.setLocalDescription(await pc.createAnswer());if(gen===m.gen)send('answer',{gen,sdp:pc.localDescription})}
  if(m.t==='fail')recover()
  }catch(e){if(m.gen===gen){console.warn(e);recover()}}
@@ -985,4 +1704,3 @@ function connect(){
 performanceSettings();checkAcceleration();
 let serverQuery='';
 setupServers().then(q=>{serverQuery=q;connect()}).catch(()=>{toast('读取服务器列表失败，请重新打开程序。');connect()});
-
