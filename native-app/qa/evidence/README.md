@@ -2,7 +2,15 @@
 
 所有日志/JSON 均为小文本，随仓库保留；大的便携 ZIP 与视频产物在 `qa/dist/`、`qa/capture/results/`（已 gitignore）。
 
-## `audio-native-rc13-20261230/` — 当前候选包 `0.2.0-rc.13` 的设备意图/重试安全验证
+## `audio-native-rc14-20261230/` — 当前候选包 `0.2.0-rc.14` 的验证加强
+
+- rc.14 与 rc.13 音频/设备行为相同；新增 C# 设备路由纯逻辑/39 项无窗口单测、C# 小写 JSON（`agc`/`retryRoute`）解码测试、AGC 全发送链测量；`SoundIsle.exe` 现由 `SoundIsle.cs`+`DeviceRouting.cs` 编译。构建于 2026-12-30 09:03（18 文件，ZIP 87,658,430 B，sha256 `19e55c84…`，源码树 `e824c5d0…`）。
+- `go-test-rc14.log`、`go-vet-rc14.log`：离线测试/vet 通过（190 个顶层测试）；`verification-tests-rc14.log`：AGC 处理器/全发送链（语音 +8.54 dB、噪声 +10.79 dB）、JSON 协议解码、settings/retryRoute 输出；`verification-repeat5-rc14.log`：新增/重点测试 `-count=5` 通过。
+- `csharp-device-routing.log/.json`：`checks=39, failures=0`（纯逻辑，无窗口/无音频设备）；`qa/test_device_routing.py` 可复现。
+- `audio-sfu-smoke-rc14-mic-only.json/.log`：本地 SFU 仅麦克风 4/4（不启动 LoopbackCapture；当前源码构建的本地 server）；完整系统声音冒烟因本机活跃 Chrome 通话按隐私约束未运行（rc.7 完整 7/7；rc.14 未改系统声音路径）。
+- `build-rc14.log`（已脱敏）、`verify-rc14.log`：构建/包审计通过。实现、数值、单测范围与风险见 `../../docs/native-audio-rc14-verification-hardening-20261230.md`。
+
+## `audio-native-rc13-20261230/` — rc.13 的设备意图/重试安全验证（历史）
 
 - rc.13 在 rc.12 基础上修正设备意图与重试安全：C# 保留上次显式 endpoint 意图跨列表重置；引擎保留 `selEndpoint` 并拒绝复用序号的错设备；`idx:` 键不跨刷新；fallback 默认就地采纳；空闲重试不延迟提示；QA 完整系统声音冒烟补隐私警告。构建于 2026-12-30 08:59（18 文件，ZIP 87,658,322 B，sha256 `b2831e75…`，源码树 `b2bae7a7…`）。
 - `go-test-rc13.log`、`go-vet-rc13.log`：离线测试/vet 通过（188 个顶层测试）；`retry-safety-tests-rc13.log`：重试、序号复用拒绝、列表重置恢复、默认就地采纳、空闲重试、设备列表/只读 WinMM 专项输出；`retry-safety-repeat5-rc13.log`：重试/设备/录制专项 `-count=5` 通过。

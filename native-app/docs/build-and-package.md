@@ -1,7 +1,7 @@
 # 音岛 SoundIsle · Windows 应用端构建、打包与采集验证
 
 > 适用范围：`native-app/`（`SoundCore.exe` + `SoundIsle.exe` + `LoopbackCapture.exe` + 随包 FFmpeg/FFplay/libopus）。
-> **后续状态（2026-12-30 08:59 构建）：** 当前候选包为 `0.2.0-rc.13`（在 rc.7–rc.12 的 AEC/降噪、自适应抖动、麦克风处理链、96 kbps 系统声音、FEC/DTX、设备路由自动恢复、AEC 参考清理、可选 AGC、设备列表刷新/H6、重试设备、许可/vendor 基础上，新增设备意图保留、重试身份校验与列表刷新收尾；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备评估见 §13；rc.9 设备恢复见 §14；rc.10 AGC 见 §15；rc.11 列表刷新见 §16；rc.12 重试设备见 §17；rc.13 设备意图/重试安全见 §18、`qa/evidence/audio-native-rc13-20261230/` 与 [native-audio-rc13-device-intent-safety-20261230.md](native-audio-rc13-device-intent-safety-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§18 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
+> **后续状态（2026-12-30 09:03 构建）：** 当前候选包为 `0.2.0-rc.14`（音频/设备行为与 rc.13 相同；验证加强：C# 设备路由纯逻辑/39 项单测、JSON 协议解码、AGC 全发送链测量；`SoundIsle.exe` 现由 `SoundIsle.cs`+`DeviceRouting.cs` 编译；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备评估见 §13；rc.9 设备恢复见 §14；rc.10 AGC 见 §15；rc.11 列表刷新见 §16；rc.12 重试设备见 §17；rc.13 设备意图/重试安全见 §18；rc.14 验证加强见 §19、`qa/evidence/audio-native-rc14-20261230/` 与 [native-audio-rc14-verification-hardening-20261230.md](native-audio-rc14-verification-hardening-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§19 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
 > 本文档与 `native-app/qa/**`、`native/build_native.py` 为本轮交付物；**不修改 Go/C# 应用源码、`audio-spike`、`native/runtime` 或线上后端**。
 > 状态时间：2026-12-30 05:43（Asia/Shanghai）。可见窗口短测已获 lead/用户确认（“可以，现在跑”）并于 05:33–05:36 执行；之后未再启动可见窗口。完整 SoundIsle 端到端/游戏/系统声音双端通话仍未验证。
 
@@ -622,3 +622,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$inst\Uninstall-SoundIsle.p
 - **修正**：C# pending 显式 endpoint 意图（仅 `ep:` 键）跨列表重置保留，设备重现后“重试设备”先选回再重试；核心 fallback/forceRetry 保留 `selEndpoint`，重试要求当前序号 endpoint 仍匹配，否则回退默认；`idx:` 键不跨刷新匹配；`selectionChanged(-1)` 在 fallback 默认已运行时就地采纳；输出 `forceRetry(ready)` 空闲时不设置 announceSelection；`retryRoute` 立即提示“已请求重试所选设备”。QA `audio_sfu_smoke.py` 完整模式补隐私 WARNING/文档（会采到其他应用音频；`--mic-only` 合法用于通话活跃时）。
 - **冒烟**：当前源码本地 server + 新包 `--mic-only` **4/4**（30 帧）；完整系统声音冒烟因会采到活跃 Chrome 通话音频未运行。
 - **未验证/边界**：C# pending/按钮仅编译/静态检查；真实“拔出>2s→列表回默认→插回→重试恢复”、序号复用、退避中重试、耳返重试与按钮界面未真机验收；显式映射有效但 open/write/readd 失败时重试不会自动回退默认（可能退避静音）；`idx:` 键不跨列表恢复；旧 UI+新 core 仍需同包；真实列表/AGC/AEC/WASAPI/立体声/30 分钟长稳仍未验收。详见 [rc.13 记录](native-audio-rc13-device-intent-safety-20261230.md) §5。
+
+---
+
+## 19. 2026-12-30 09:03 更新：rc.14（验证加强）
+
+- **版本/产物**：`0.2.0-rc.14`；`python -X utf8 native/build_native.py --tests` 成功（**15.9s**，离线 Go 测试通过，18 文件）；ZIP `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.14.zip`，**87,658,430 B**，sha256 `19e55c84c395c7edf49d6d94c12db17ba963e7eebc95fe3c413d854223c6acb9`；源码树 `e824c5d0cbaf6c90f79d1e2aa5d73deaf8b3a0d7913ef7622ac05a002adce08d`。
+- **关键产物**：`SoundCore.exe` 14,253,056 B `f54cb5ad…`（与 rc.13 相同）；`SoundIsle.exe` 64,512 B `fdc1a1d294bf978c7646382f9972be28e13459187b2b7c7527ef1b437f522150`；`LoopbackCapture.exe` 48,128 B `e5c8d070…`；18 文件白名单与许可集不变。
+- **包审计**：`verify_package.py` 目录+ZIP `ok:true`（18 文件，`VERSION == 0.2.0-rc.14`）；`SoundCore --codec-test` 退出 0；`LoopbackCapture --check-support` `supported build=26300 min=20348`。
+- **测试**：Go 离线测试通过（约 4.2s，**190 个顶层测试**）；`go vet` 通过；新增/重点测试 `-count=5` 通过（约 1.9s）；C# 设备路由单测 `qa/test_device_routing.py` → **39/39 通过**；C# 独立编译（`DeviceRouting.cs+SoundIsle.cs`）退出 0。AGC 全发送链：语音开 vs 关 +8.54 dB，纯噪声 +10.79 dB（均无削波）；AGC 处理器测量保持 8.59 dB/8.54 dB。JSON 协议解码 `agc`/`retryRoute` 通过。
+- **实现**：新增 `native/DeviceRouting.cs`（纯函数：稳定键、选择解析、意图记忆、重试目标）；`SoundIsle.cs` 改调用它；`build_native.py` 源码列表/csc 输入加入该文件；新增 `qa/DeviceRoutingTests.cs` 与 `qa/test_device_routing.py`；新增 Go `TestNativeControlJSONDecoding`、`TestAGCFullTransmitChainSpeechAndNoise`。**无音频/设备行为变更**。
+- **冒烟**：当前源码本地 server + 新包 `--mic-only` **4/4**（30 帧）；完整系统声音冒烟因隐私未运行。
+- **未验证/边界**：C# 单测仅纯逻辑，不覆盖 WinForms 事件/控件/实际点击；真实设备/AGC 听感/WASAPI/立体声/30 分钟长稳仍未验收；其他残余同 rc.13 文档 §5。详见 [rc.14 记录](native-audio-rc14-verification-hardening-20261230.md) §6。
