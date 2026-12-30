@@ -2,7 +2,14 @@
 
 所有日志/JSON 均为小文本，随仓库保留；大的便携 ZIP 与视频产物在 `qa/dist/`、`qa/capture/results/`（已 gitignore）。
 
-## `audio-native-rc10-20261230/` — 当前候选包 `0.2.0-rc.10` 的可选 AGC 验证
+## `audio-native-rc11-20261230/` — 当前候选包 `0.2.0-rc.11` 的设备列表刷新验证
+
+- rc.11 在 rc.10 基础上新增约 2 秒只读设备列表刷新、稳定 endpoint 键 `inputKeys/outputKeys` 与 C# 清空重建/按旧键保留选择，修复 H6；构建于 2026-12-30 08:42（18 文件，ZIP 87,656,830 B，sha256 `10528b34…`，源码树 `31b17ed2…`）。
+- `go-test-rc11.log`、`go-vet-rc11.log`：离线测试/vet 通过（179 个顶层测试）；`device-list-tests-rc11.log`：快照事件/变化检测与只读设备列表/首选查询输出；`device-list-repeat5-rc11.log`：列表/设备/录制专项 `-count=5` 通过。
+- `audio-sfu-smoke-rc11-mic-only.json/.log`：本地 SFU 仅麦克风 4/4（不启动 LoopbackCapture；当前源码构建的本地 server）；完整系统声音冒烟因本机活跃 Chrome 通话按隐私约束未运行（rc.7 完整 7/7；rc.11 未改系统声音路径）。
+- `build-rc11.log`（已脱敏）、`verify-rc11.log`：构建/包审计通过。实现、真实热插拔验收清单与残余风险见 `../../docs/native-audio-rc11-device-list-refresh-20261230.md`。
+
+## `audio-native-rc10-20261230/` — rc.10 的可选 AGC 验证（历史）
 
 - rc.10 在 rc.9 基础上新增默认关闭的实验选项“自动增益 AGC（SpeexDSP）”，支持开麦中实时切换、设备自动重开后保持；构建于 2026-12-30 08:38（18 文件，ZIP 87,654,801 B，sha256 `039d724e…`，源码树 `a16491a6…`）。
 - `go-test-rc10.log`、`go-vet-rc10.log`：离线测试/vet 通过（177 个顶层测试）；`agc-tests-rc10.log`：AGC 关/开合成对比（关：增益 0.000 dB、漂移 0.24 dB；开：增益 8.59 dB、相对关闭 +8.54 dB）、实时切换、重开保持、settings 路径输出；`agc-repeat5-rc10.log`：AGC/录制专项 `-count=5` 通过。

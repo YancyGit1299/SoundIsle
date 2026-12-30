@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "name": "two headless clients joined local SFU",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "source enabled simulated microphone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "viewer decoded audio frames from the mic track",
+      "ok": true,
+      "detail": "{'frames': 30, 'kind': 'mic', 't': 'gotAudio'}"
+    },
+    {
+      "name": "mic-only mode: system-sound capture/helper intentionally skipped",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

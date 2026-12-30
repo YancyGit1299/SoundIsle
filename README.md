@@ -2,7 +2,7 @@
 
 当前线上网页版的源代码镜像，包含音频修复、音量调整与屏幕共享质量优化记录；当前线上脚本为 `share-quality8` 自动恢复版（目标帧率保持 60/90，采集 ≥40fps 不自动降低采集分辨率，资源压力解除后自动尝试恢复）。线上地址：<https://wwryuyin.online>。
 
-> **原生端测试包（未合并）：`0.2.0-rc.10`**。独立分支 `test/native-audio-rc10`（基于 rc.9）：在 rc.7–rc.9 的混音软限幅、SpeexDSP AEC/NS、自适应抖动、FEC/DTX、系统声音 96 kbps/重试、WinMM-only 设备路由自动恢复与 AEC 参考清理之上，新增可选 **SpeexDSP AGC（实验，默认关闭）**：设置面板可开关，开麦中实时生效，设备重开后保持；合成安静语音 AGC 增益约 +8.6 dB，默认关闭时路径与 rc.9 一致。见 [rc.10 AGC 记录](native-app/docs/native-audio-rc10-agc-20261230.md)、[rc.9 设备恢复记录](native-app/docs/native-audio-rc9-device-recovery-20261230.md)；rc.8 FEC/DTX 与设备评估见 [rc.8 记录](native-app/docs/native-audio-rc8-fec-dtx-20261230.md)、[设备路由与 WASAPI 评估](native-app/docs/native-device-routing-evaluation-20261230.md)。**AGC 真实听感、真机默认切换/拔插与真实房间 AEC 尚未验收，WASAPI/立体声/设备列表刷新未实现**。网页音频测试版 `web-v15-audio-beta1` 位于独立分支 `test/web-audio-v15`，未混入本原生分支；线上网页仍为 v14。好版本基线标签：`web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`。
+> **原生端测试包（未合并）：`0.2.0-rc.11`**。独立分支 `test/native-audio-rc11`（基于 rc.10）：在 rc.7–rc.10 的混音软限幅、SpeexDSP AEC/NS、自适应抖动、FEC/DTX、系统声音 96 kbps/重试、设备路由自动恢复、AEC 参考清理与可选实验 AGC 之上，新增 **设备列表热刷新与稳定 endpoint 选择保持**：主循环约每 2 秒只读枚举 WinMM 设备，名称/键变化才重发 `devices`（新增可选 `inputKeys/outputKeys`）；C# 清空重建下拉框、按 endpoint 键保留当前显式选择，设备消失时回到系统默认，修复 H6 的重复追加/强制归零。见 [rc.11 设备列表刷新记录](native-app/docs/native-audio-rc11-device-list-refresh-20261230.md)、[rc.10 AGC 记录](native-app/docs/native-audio-rc10-agc-20261230.md)、[rc.9 设备恢复记录](native-app/docs/native-audio-rc9-device-recovery-20261230.md)；rc.8 FEC/DTX 与设备评估见 [rc.8 记录](native-app/docs/native-audio-rc8-fec-dtx-20261230.md)、[设备路由与 WASAPI 评估](native-app/docs/native-device-routing-evaluation-20261230.md)。**真实热插拔界面、AGC 真实听感、真机默认切换/拔插与真实房间 AEC 尚未验收，WASAPI/立体声未实现**。网页音频测试版 `web-v15-audio-beta1` 位于独立分支 `test/web-audio-v15`，未混入本原生分支；线上网页仍为 v14。好版本基线标签：`web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`。
 
 ## 修复一：部分用户听不到其他用户
 
@@ -200,7 +200,7 @@ v14 的处理：
 - `tests/audio-playback.test.mjs`：远端语音直连、开关移除、自动播放恢复、输出设备回退、开麦时共享音频保活和缓存版本的回归检查。
 - `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、40fps 底线、低频切换、自动恢复和 Chrome 解卡的回归检查。
 - `tests/capture-switch-logic.test.mjs`：用 Node `vm` 和虚拟时间验证采集降档、切换冷却、40fps 底线恢复、退避重试、清晰度保护解除和 Chrome 分辨率卡死解卡的状态机。
-- `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.10`（rc.4 语音缓冲、rc.6 大关键帧、rc.7 混音软限幅/AEC/降噪/自适应抖动/系统声音 96 kbps/重试、rc.8 FEC/DTX、rc.9 设备路由自动恢复/AEC 参考清理、rc.10 可选实验 AGC）；源码与 Go vendor 已纳入 Git，87MB ZIP 单独放在 `release/`；见 [native-app/README.md](native-app/README.md)、[原生语音/视频修复记录](native-app/docs/native-audio-video-fixes-20261230.md)、[rc.7 记录](native-app/docs/native-audio-quality-rc7-20261230.md)、[rc.8 记录](native-app/docs/native-audio-rc8-fec-dtx-20261230.md)、[rc.9 记录](native-app/docs/native-audio-rc9-device-recovery-20261230.md) 和 [rc.10 记录](native-app/docs/native-audio-rc10-agc-20261230.md)。
+- `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.11`（rc.4 语音缓冲、rc.6 大关键帧、rc.7 混音软限幅/AEC/降噪/自适应抖动/系统声音 96 kbps/重试、rc.8 FEC/DTX、rc.9 设备路由自动恢复/AEC 参考清理、rc.10 可选实验 AGC、rc.11 设备列表热刷新/稳定选择保持）；源码与 Go vendor 已纳入 Git，87MB ZIP 单独放在 `release/`；见 [native-app/README.md](native-app/README.md)、[原生语音/视频修复记录](native-app/docs/native-audio-video-fixes-20261230.md)、[rc.7 记录](native-app/docs/native-audio-quality-rc7-20261230.md)、[rc.8 记录](native-app/docs/native-audio-rc8-fec-dtx-20261230.md)、[rc.9 记录](native-app/docs/native-audio-rc9-device-recovery-20261230.md)、[rc.10 记录](native-app/docs/native-audio-rc10-agc-20261230.md) 和 [rc.11 记录](native-app/docs/native-audio-rc11-device-list-refresh-20261230.md)。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
 - `release/SoundIsle-Web-v14-auto-recovery.tgz`：当前线上自动恢复版（`share-quality8`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
 - `release/SoundIsle-Web-v13-low-churn.tgz`：上一版 v13 低频切换版（`share-quality7`）发布包，保留作历史回退参考，不应作为当前最新版部署。
@@ -211,11 +211,13 @@ v14 的处理：
 - `release/SoundIsle-Windows-x64-portable-0.2.0-rc.8.zip`：Windows 原生应用端 rc.8 测试包（87,631,493 字节，SHA-256 `e8a5e2d7597a96ae41ff202756256a1379e6840a3aaee3b6289da4fe54a1655e`，未纳入 Git；新增 FEC/DTX）。
 - `release/SoundIsle-Windows-x64-portable-0.2.0-rc.9.zip`：Windows 原生应用端 rc.9 测试包（**87,653,270 字节**，SHA-256 `bd9a6a5ace5bad02ad8a415697c711b86111592fb1115888243d798967f03384`，未纳入 Git；新增 WinMM-only 设备自动恢复、看门狗、有界退避、AEC 参考清理与 UI 状态区分；真机动态验收仍待完成）。
 - `release/SoundIsle-Windows-x64-portable-0.2.0-rc.10.zip`：Windows 原生应用端 rc.10 测试包（**87,654,801 字节**，SHA-256 `039d724ef833990237319f672869404d04da37e64fbde485d41b3c018d06e51e`，未纳入 Git；新增可选实验 AGC，默认关闭；AGC 真实听感与真机设备验收仍待完成）。
+- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.11.zip`：Windows 原生应用端 rc.11 测试包（**87,656,830 字节**，SHA-256 `10528b347e0e0f91f119eb23f277eefdc4015c5b39af01c0b20cca6fef394b32`，未纳入 Git；新增设备列表约 2 s 热刷新、按 endpoint 键保持选择与 H6 修复；真实热插拔界面仍待验收）。
 - `docs/server-sfu-observability-20261230.md`：本轮服务器端 SFU 诊断端点、原生观看端修复、UDP 缓冲核对、验证记录、备份与回退命令。
 - `docs/native-capture-agent-brief.md`：Windows 原生采集模块的执行说明与接口约束（并行任务文档）。
 - `native-app/docs/native-audio-rc8-fec-dtx-20261230.md`、`native-app/docs/native-device-routing-evaluation-20261230.md`：rc.8 FEC/DTX 实测与设备路由/WASAPI 评估。
 - `native-app/docs/native-audio-rc9-device-recovery-20261230.md`：rc.9 设备恢复实现、测试、哈希、真机 D1–D8 验收清单与残余风险。
 - `native-app/docs/native-audio-rc10-agc-20261230.md`：rc.10 可选 AGC 的 DSP 位置、默认关闭取舍、合成实测、实时切换/重开保持与风险。
+- `native-app/docs/native-audio-rc11-device-list-refresh-20261230.md`：rc.11 设备列表热刷新/稳定键保持/H6 修复、测试、真机验收清单与残余风险。
 - `docs/wwryuyin.online.fullchain.pem`：主域名公开证书链，不含私钥。
 
 ## Git
@@ -248,7 +250,8 @@ v14 的处理：
 24. 原生 rc.8 FEC/DTX 与设备评估提交：`feat(native): recover lost voice packets with Opus FEC and DTX`、`docs(native): record rc.8 FEC/DTX and device evaluation`。
 25. 原生 rc.9 设备恢复提交：`feat(native): recover audio device routes and reset AEC on reopen`（`df033b0`）、`docs(native): record rc.9 device recovery and package`（`c2d6d60`）。
 26. 原生 rc.10 AGC 提交：`feat(native): add default-off experimental AGC toggle`（`87c00d5`）、`docs(native): record rc.10 AGC option and package`（`4d8868b`）。
+27. 原生 rc.11 设备列表刷新提交（待推送后更新哈希）：`feat(native): refresh device lists and preserve endpoint selections`、`docs(native): record rc.11 device list refresh and package`。
 
-原生测试标签为 `native-0.2.0-rc.10`（指向本分支最终提交）；`native-0.2.0-rc.9`、`native-0.2.0-rc.8`、`native-0.2.0-rc.7` 保留。`main` 暂不合入，待真实双人通话/声学回声/AGC 听感/设备切换与拔插测试确认。
+原生测试标签为 `native-0.2.0-rc.11`（指向本分支最终提交）；`native-0.2.0-rc.10`、`native-0.2.0-rc.9`、`native-0.2.0-rc.8`、`native-0.2.0-rc.7` 保留。`main` 暂不合入，待真实双人通话/声学回声/AGC 听感/设备切换与拔插/列表刷新测试确认。
 
 远端仓库为 `origin`：<https://github.com/YancyGit1299/SoundIsle>，`main` 跟踪 `origin/main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。

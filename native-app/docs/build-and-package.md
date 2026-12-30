@@ -1,7 +1,7 @@
 # 音岛 SoundIsle · Windows 应用端构建、打包与采集验证
 
 > 适用范围：`native-app/`（`SoundCore.exe` + `SoundIsle.exe` + `LoopbackCapture.exe` + 随包 FFmpeg/FFplay/libopus）。
-> **后续状态（2026-12-30 08:38 构建）：** 当前候选包为 `0.2.0-rc.10`（在 rc.7–rc.9 的 AEC/降噪、自适应抖动、麦克风处理链、96 kbps 系统声音、FEC/DTX、设备路由自动恢复、AEC 参考清理与许可/vendor 基础上，新增默认关闭的可选 SpeexDSP AGC 设置；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备评估见 §13；rc.9 设备恢复见 §14；rc.10 AGC 见 §15、`qa/evidence/audio-native-rc10-20261230/` 与 [native-audio-rc10-agc-20261230.md](native-audio-rc10-agc-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§15 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
+> **后续状态（2026-12-30 08:42 构建）：** 当前候选包为 `0.2.0-rc.11`（在 rc.7–rc.10 的 AEC/降噪、自适应抖动、麦克风处理链、96 kbps 系统声音、FEC/DTX、设备路由自动恢复、AEC 参考清理、可选 AGC 与许可/vendor 基础上，新增设备列表热刷新与稳定 endpoint 选择保持、H6 修复；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备评估见 §13；rc.9 设备恢复见 §14；rc.10 AGC 见 §15；rc.11 列表刷新见 §16、`qa/evidence/audio-native-rc11-20261230/` 与 [native-audio-rc11-device-list-refresh-20261230.md](native-audio-rc11-device-list-refresh-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§16 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
 > 本文档与 `native-app/qa/**`、`native/build_native.py` 为本轮交付物；**不修改 Go/C# 应用源码、`audio-spike`、`native/runtime` 或线上后端**。
 > 状态时间：2026-12-30 05:43（Asia/Shanghai）。可见窗口短测已获 lead/用户确认（“可以，现在跑”）并于 05:33–05:36 执行；之后未再启动可见窗口。完整 SoundIsle 端到端/游戏/系统声音双端通话仍未验证。
 
@@ -586,3 +586,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$inst\Uninstall-SoundIsle.p
 - **实现**：`newEchoProcessorWithAGC(bool)` + 既有 `SetAGC`；record 创建时读取 `n.agc`、实时变化调用 SetAGC（预处理器重建、canceller 保留）、设备重开重建时沿用当前设置；`op.AGC`/`nativeCall.agc`；C# 设置面板新增“自动增益 AGC（实验，默认关）”，`Apply()` 发送 `agc`，提示中说明可能抬高底噪；仅影响麦克风发送链，耳返/系统声音/`--simulate` 不使用 AGC。
 - **冒烟**：本地 SFU `--mic-only` **4/4**（模拟麦克风 30 帧，当前源码本地 server）；完整系统声音冒烟因本机 Chrome 通话活跃跳过（rc.10 未改系统声音路径）。
 - **未验证/边界**：AGC 真实麦克风/房间底噪、泵动、呼吸/键盘声放大与实时切换瞬态未验收；默认关闭，勾选不跨应用重启保存；真实设备恢复 D1–D8、真实房间 AEC、WASAPI、立体声、设备列表刷新与 30 分钟长稳仍未验收。详见 [rc.10 AGC 记录](native-audio-rc10-agc-20261230.md) §5 与 rc.9 文档 §5–§6。
+
+---
+
+## 16. 2026-12-30 08:42 更新：rc.11（设备列表热刷新与 H6 修复）
+
+- **版本/产物**：`0.2.0-rc.11`；`python -X utf8 native/build_native.py --tests` 成功（**16.3s**，离线 Go 测试通过，18 文件）；ZIP `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.11.zip`，**87,656,830 B**，sha256 `10528b347e0e0f91f119eb23f277eefdc4015c5b39af01c0b20cca6fef394b32`；源码树 `31b17ed21621eb4b7fd63edfa88d372670c041d76a0504c09021396ce2f804a4`。
+- **关键产物**：`SoundCore.exe` 14,249,984 B `7c19c97929afbbf0f81231933c7cfeb32716749603925f2d28072991f6281ec0`；`SoundIsle.exe` 64,000 B `cc825583…`；`LoopbackCapture.exe` 48,128 B `5fefbac3…`；18 文件白名单与许可集不变。
+- **包审计**：`verify_package.py` 目录+ZIP `ok:true`（18 文件，`VERSION == 0.2.0-rc.11`）；`SoundCore --codec-test` 退出 0；`LoopbackCapture --check-support` `supported build=26300 min=20348`。
+- **测试**：离线 `go test -tags soundnative -count=1 ./...` 通过（约 3.9s，**179 个顶层测试**）；`go vet` 通过；列表/设备/录制专项 `-count=5` 通过（约 5.9s）；新增 `TestDeviceSnapshotEventAndEquality`、`TestWinMMDeviceListReadOnly`（本机只读，未打开/切换设备）；C# `csc` 独立编译通过。
+- **实现**：`deviceSnapshot`（名称 + 稳定键）；`deviceKeys` 默认空键、具体设备 `ep:<endpoint>` 或 `idx:<WinMM index>`；主循环启动快照 + 约每 2 秒只读重枚举，名称/键变化才发 `devices`（新增可选 `inputKeys/outputKeys`）；C# 保存上一次键数组，`Items.Clear()` 后重建，按旧键在新列表定位选择；设备消失时选 0 并 Apply；旧 core 无键保留旧序号。修复 H6 重复追加/强制归零。
+- **冒烟**：当前源码本地 server + 新包 `--mic-only` **4/4**（30 帧）；完整系统声音冒烟因本机 Chrome 通话活跃跳过（rc.11 未改系统声音路径）。
+- **未验证/边界**：真实 USB/蓝牙热插拔时的界面刷新、序号移动选择保持、设置面板打开时刷新、2s 列表刷新与 500ms 路由轮询竞态均未真机验收；C# 选择逻辑只经编译/静态检查；旧 UI + 新 core 混装仍会重复追加（需同包）；endpoint 不可解析用 `idx:` 回退键；其余残余同 rc.9–rc.10。详见 [rc.11 设备列表刷新记录](native-audio-rc11-device-list-refresh-20261230.md) §5。
