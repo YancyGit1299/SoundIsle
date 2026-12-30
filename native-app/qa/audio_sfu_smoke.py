@@ -12,8 +12,13 @@ What it verifies (no browser, no production server, no audible test tone):
   * B receives and decodes audio frames on A's published ``sound`` track,
     reporting ``gotAudio{kind: "sound"}``.
 
-The loopback helper captures the default render endpoint and emits silent
-20 ms frames when nothing is playing. These silent Opus frames are enough to
+Privacy: the microphone path is synthetic and private. The system-sound path
+uses the same process-exclude loopback as the app: LoopbackCapture excludes
+SoundCore and therefore captures audio from OTHER applications on this machine
+(including an active call). It is NOT a private/silent capture. Use --mic-only
+whenever another call or private audio may be active; run the full mode only in
+a quiet window, ideally with a dedicated test tone/process. Silent 20 ms frames
+may be produced when nothing else is playing; those frames are still enough to
 prove the helper -> Go -> Opus -> sound track -> SFU -> viewer path. Real
 echo-exclusion during a two-account call is a separate manual acceptance test.
 
@@ -62,6 +67,13 @@ def main() -> int:
             raise SystemExit(f"missing package file: {pkg / name}")
     if not server_exe.is_file():
         raise SystemExit(f"missing local server binary: {server_exe}")
+    if not args.mic_only:
+        print(
+            "WARNING: full system-sound mode uses process-exclude loopback and can capture "
+            "other applications' audio (including active calls). Use --mic-only while a "
+            "call or private audio is active.",
+            flush=True,
+        )
 
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="soundisle-audio-sfu-"))
     processes: list[sp.Popen] = []
