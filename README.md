@@ -256,7 +256,7 @@ v14 的处理：
 26. 原生 rc.10 AGC 提交：`feat(native): add default-off experimental AGC toggle`（`87c00d5`）、`docs(native): record rc.10 AGC option and package`（`4d8868b`）。
 27. 原生 rc.11 设备列表刷新提交：`feat(native): refresh device lists and preserve endpoint selections`（`3fc4e41`）、`docs(native): record rc.11 device list refresh and package`（`e0309c6`）。
 28. 原生 rc.12 重试设备提交：`feat(native): add explicit device retry action`（`c10c4b9`）、`docs(native): record rc.12 device retry and package`（`dd1c14e`）。
-29. 原生 rc.13 设备意图/重试安全提交（待推送后更新哈希）：`fix(native): preserve device intent and validate retry targets`、`docs(native): record rc.13 device intent and retry safety`。
+29. 原生 rc.13 设备意图/重试安全提交：`fix(native): preserve device intent and validate retry targets`（`9e2dba9`）、`fix(qa): warn that full system-sound smoke captures other apps`（`1bb5520`）、`docs(native): record rc.13 device intent and retry safety`（`815a789`）。
 
 原生测试标签为 `native-0.2.0-rc.13`（指向本分支最终提交）；`native-0.2.0-rc.12`、`native-0.2.0-rc.11`、`native-0.2.0-rc.10`、`native-0.2.0-rc.9`、`native-0.2.0-rc.8`、`native-0.2.0-rc.7` 保留。`main` 暂不合入，待真实双人通话/声学回声/AGC 听感/设备切换与拔插/列表刷新/重试设备与序号复用测试确认。
 
