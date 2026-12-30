@@ -17,7 +17,7 @@
 
 房间、成员、聊天和音频继续复用现有 SFU 协议；不修改服务端转发、Nginx 或端口，不增加服务器转码。
 
-## 当前状态（候选包 0.2.0-rc.12）
+## 当前状态（候选包 0.2.0-rc.13）
 
 已实现并有本机证据：
 
@@ -37,7 +37,8 @@
 - **设备路由自动恢复（rc.9，WinMM-only）**：每 500ms 只读查询 `DRVM_MAPPER_PREFERRED_GET` 并把首选设备号映射到稳定 endpoint；默认输出/默认麦克风变化自动释放旧设备并重开；输出写入失败或队列 ≥1.5s 无进展回收，输入无 `WHDR_DONE` >1.2s 或 `waveInAddBuffer` 失败在保留开麦意图下重开；退避 250/500/1000/2000ms（首帧/首块成功才清零）；5s 空闲释放、8 缓冲/4 在途/40ms 预缓冲、AEC 80ms、抖动 60–140ms 不变。显式设备 endpoint 为空/变化时回退系统默认并提示，不自动切回；每次输出释放清空 AEC 参考环，输入重开重建 micChain/AEC/encoder 并保留设置与 PTT。UI 区分“正在开启…”与“暂不可用，等待设备…”，通话中可直接切换麦克风/扬声器。详见 [rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md)。
 - **可选 SpeexDSP AGC（rc.10，实验，默认关）**：设置面板新增“自动增益 AGC（实验，默认关）”；关闭时路径与 rc.9 一致（合成测试增益 0.000 dB、稳态漂移 0.24 dB）；开启后 3 s 合成安静语音 AGC 增益 8.59 dB、稳态电平相对关闭 +8.54 dB。AGC 位于 AEC/NS 之后、高通/预增益/压缩/限幅之前，仅作用于麦克风发送链；开麦中可实时切换（只重建预处理器、不重建编码器/AEC），设备自动重开后保持勾选；可能抬高底噪/泵动，真实麦克风效果未验收。详见 [rc.10 AGC 记录](docs/native-audio-rc10-agc-20261230.md)。
 - **设备列表热刷新与稳定选择（rc.11）**：主循环约每 2 秒只读枚举 WinMM 设备；名称或稳定 endpoint 键变化时重发 `devices`（新增可选 `inputKeys/outputKeys`，旧 `inputs/outputs` 不变）。C# 清空并重建下拉框，按上一次 endpoint 键保留当前显式选择；设备消失时回到“系统默认设备”并发送 -1 切到默认；旧 core 无键时保留旧序号。修复 H6 的 `Items.AddRange` 重复追加/强制归零，并与 rc.9 的 500 ms 路由恢复协作。真实热插拔界面尚未验收。详见 [rc.11 设备列表刷新记录](docs/native-audio-rc11-device-list-refresh-20261230.md)。
-- **显式“重试设备”动作（rc.12）**：设置面板标题行新增“重试设备”按钮；点击先 Apply 当前设置再发 `retryRoute`，核心令 `inputRetry/outputRetry` 代际各 +1。两个引擎仅在代际变化时 `forceRetry`：清除 fallback/失败/退避、忘记旧显式映射、释放当前句柄并在同一 tick 重新解析/打开当前选择；成功后首帧/首块提示“已切换到所选…/系统默认…”，仍不可用则走既有回退/等待。正常 500 ms 轮询仍不自动切回；同值重选问题由按钮解决。详见 [rc.12 重试设备记录](docs/native-audio-rc12-device-retry-20261230.md)。
+- **显式“重试设备”动作（rc.12）**：设置面板标题行新增“重试设备”按钮；点击先 Apply 当前设置再发 `retryRoute`，核心令 `inputRetry/outputRetry` 代际各 +1。两个引擎仅在代际变化时 `forceRetry`：清除 fallback/失败/退避、释放当前句柄，并在下一次可播放/采集时重新解析并打开当前选择；成功后首帧/首块提示“已切换到所选…/系统默认…”，仍不可用则走既有回退/等待。正常 500 ms 轮询仍不自动切回；同值重选本身仍不触发，可用按钮替代。详见 [rc.12 重试设备记录](docs/native-audio-rc12-device-retry-20261230.md)。
+- **设备意图保留与重试身份校验（rc.13）**：C# 记住上次明确选择的稳定 endpoint 键（pendingInKey/pendingOutKey，仅 `ep:`）；设备消失、列表刷新回默认时不丢意图；设备重现后点“重试设备”先选回该设备再重试（仍不自动切回；旧 core/idx: 键除外）。引擎在 fallback/forceRetry 期间保留 `selEndpoint`，重试仅接受当前序号仍映射到记忆 endpoint 的显式设备；若序号被其他设备复用则拒绝并再次回退默认（避免误开/误采）。列表只对 `ep:` 键跨刷新匹配；跟随 fallback 默认时就地采纳不重开；空闲输出重试不延迟提示；点击重试立即提示“已请求重试所选设备”。详见 [rc.13 记录](docs/native-audio-rc13-device-intent-safety-20261230.md)。
 - **本地链路验证**：Go 单测、真实 loopback helper 集成测试、真实 gdigrab 窗口测试、两路 headless SoundCore + 本地 SFU 的麦克风/系统声音冒烟，以及真实 1080p60 共享下的原生观看观察均完成；详细数据见 [原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)。
 
 尚未完成、下一轮优先：
@@ -48,18 +49,18 @@
 - **设备恢复尚未真机动态验收（rc.9）**：已实现并通过假后端状态机测试 + 本机只读 WinMM 查询，但默认输出/麦克风切换、USB/蓝牙拔插、真实 `WHDR_DONE/WHDR_INQUEUE` 异常与真实 AEC 切换瞬态仍需 D1–D8 真机清单；WASAPI、设备列表刷新/稳定 endpoint 选择（H6）与端到端立体声未做。
 - **AGC 真实听感未验收（rc.10）**：AGC 为默认关闭的实验选项；真实麦克风/房间中的底噪、泵动、呼吸/键盘声放大与实时切换瞬态未测；勾选不跨应用重启持久化。需真实耳机/麦克风对比后再决定是否默认开启。
 - **设备列表真机验收未做（rc.11）**：Go 快照/变化检测与只读设备列表测试、C# 编译已通过，但真实 USB/蓝牙插拔时的界面刷新、序号移动选择保持、设置面板打开时刷新及 2 s 列表与 500 ms 路由轮询的竞态未真机验收；C# 选择逻辑只经编译/静态检查。
-- **“重试设备”真机验收未做（rc.12）**：输出/输入 `forceRetry` 有假设备+合成时钟测试，C# 按钮仅编译/静态检查；真实回退后重试、退避中重试、仍不可用时提示、耳返重试与按钮界面观感未真机验收。
+- **“重试设备”真机验收未做（rc.12/rc.13）**：输出/输入 `forceRetry`、序号复用拒绝、列表重置后恢复、fallback 默认就地采纳有假设备+合成时钟测试；C# pending 意图/按钮仅编译/静态检查。真实“拔出>2s→列表回默认→插回→重试一键选回”、序号复用、退避中重试、仍不可用提示、耳返重试与按钮界面观感未真机验收。
 - **原生观看端 1080p60**：大关键帧截断已修复并通过本机实看；但“2 秒以上延迟”在本机诊断中未复现，仍需在高动态真实游戏、不同网络和不同发送端下继续验证。网页端语音卡顿属于独立的网页/发送端问题，不受原生端修复影响。
 - NVENC、Intel QSV、Windows 10、真实安装器的 HKCU 卸载项/设置应用、代码签名：本机无对应硬件或按约束未执行。
 
-完整结果与证据见 [MVP 验证记录](docs/mvp-verification-20261230.md)、[原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)、[原生音频质量 rc.7 记录](docs/native-audio-quality-rc7-20261230.md)、[rc.8 FEC/DTX 记录](docs/native-audio-rc8-fec-dtx-20261230.md)、[rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md)、[rc.10 AGC 记录](docs/native-audio-rc10-agc-20261230.md)、[rc.11 设备列表刷新记录](docs/native-audio-rc11-device-list-refresh-20261230.md) 与 [rc.12 重试设备记录](docs/native-audio-rc12-device-retry-20261230.md)。
+完整结果与证据见 [MVP 验证记录](docs/mvp-verification-20261230.md)、[原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)、[原生音频质量 rc.7 记录](docs/native-audio-quality-rc7-20261230.md)、[rc.8 FEC/DTX 记录](docs/native-audio-rc8-fec-dtx-20261230.md)、[rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md)、[rc.10 AGC 记录](docs/native-audio-rc10-agc-20261230.md)、[rc.11 设备列表刷新记录](docs/native-audio-rc11-device-list-refresh-20261230.md)、[rc.12 重试设备记录](docs/native-audio-rc12-device-retry-20261230.md) 与 [rc.13 设备意图/重试安全记录](docs/native-audio-rc13-device-intent-safety-20261230.md)。
 
 ## 交付包与构建
 
 当前候选包：
 
-- `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.12.zip`（87,657,496 字节，SHA-256 `095ae7105d2de7d741b67e78e0bdbaae7a2a66ae4e60a8d25ae6bd4e1abfb259`）
-- 构建报告记录源码树 SHA-256 `c014c2ce287a1fecbd5c4145a5b14440572fbe927913bf9cd4969f3c4d393c8f`；`SoundCore.exe` 为 14,252,544 字节、SHA-256 `cc041f4dd16c889e01b7ff99673dfe145411f07accbdc5111214cf3f9cfc30df`。
+- `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.13.zip`（87,658,322 字节，SHA-256 `b2831e7529e6bd2277f96f8126171c246947e1ee00f0086a80374990a82eea88`）
+- 构建报告记录源码树 SHA-256 `b2bae7a7813422e6a51c461323428836ec80a9f91c2c88e60495f26d06d7ca6a`；`SoundCore.exe` 为 14,253,056 字节、SHA-256 `f54cb5ad09d4be43acf69f3553f04108b7bdadb88c304272322a32cd8e0f083d`。
 - 解压后顶层 `SoundIsle/`，包含三个可执行文件、FFmpeg/FFplay、libopus、许可证、使用说明、安装与卸载脚本。**不包含任何 `.team`**；把房主提供的 `SoundIsle.team` 放到解压目录后再启动。
 
 在 `native-app` 下离线构建（约 15 秒，要求 Go 1.27.5、.NET Framework 4.x csc；FFmpeg/libopus 放在 `native/runtime`）：
@@ -78,9 +79,9 @@ python -X utf8 native/build_native.py --tests
 - 原生自动降采集分辨率/恢复尚未实现；40fps 底线与切换频率策略仍只存在于网页端。
 - 远端语音缓冲为自适应 60–140ms，另有约 40ms 预缓冲；麦克风新增 AEC preprocess 约 20ms 固有延迟。真实双人通话的可懂度、回声消除、设备延迟对齐与长稳仍需现场验收。
 - 系统声音仍为 48kHz 单声道平均降混 + 单声道输出；立体声端到端受现有 SFU/SDP 限制；WASAPI 事件驱动未实现；蓝牙/USB 自动恢复（WinMM 轮询）已在 rc.9 实现但尚待真机动态验收。
-- **设备路由残余风险（rc.9/rc.11/rc.12）**：默认切换为约 500ms 轮询而非即时事件，可能约 0.5–1s 延迟；设备列表约 2s 刷新（仍非即时），显式选择仍以 WinMM 序号发给核心，列表通过 endpoint 键尽量保持；endpoint 无法解析时回退 `idx:` 键；旧 UI + 新 core 混装仍会重复追加（需同包）；显式回退后不自动切回，可点“重试设备”或重新选择（同值重选本身仍不触发切换）；“重试设备”在输入未运行/输出空闲时只清状态不立即打开。真机 USB/蓝牙拔插、默认切换与 30 分钟长稳仍待验收。评估见 [设备路由与 WASAPI 评估](docs/native-device-routing-evaluation-20261230.md)，rc.9/rc.11/rc.12 验收清单见对应记录。
+- **设备路由残余风险（rc.9/rc.11/rc.12/rc.13）**：默认切换为约 500ms 轮询而非即时事件，可能约 0.5–1s 延迟；设备列表约 2s 刷新（仍非即时），显式选择仍以 WinMM 序号发给核心；列表只对 `ep:` 键跨刷新保持，`idx:` 回退键不跨列表保持（回默认）；旧 UI + 新 core 混装仍会重复追加（需同包）；显式回退后不自动切回，可点“重试设备”或重新选择（同值重选本身仍不触发）；设备消失后列表回默认时记住上次显式 endpoint，设备重现后按钮可一键选回；重试拒绝打开序号被复用的其他设备；若映射有效但 open/写入/采集仍失败，重试按显式设备退避、不会自动回退默认，期间可能无声；按钮在输入未运行时只发请求，输出空闲时不立即打开。真机 USB/蓝牙拔插、默认切换与 30 分钟长稳仍待验收。评估见 [设备路由与 WASAPI 评估](docs/native-device-routing-evaluation-20261230.md)，rc.9/rc.11–rc.13 验收清单见对应记录。
 - **AGC（rc.10）**：默认关，避免与手动增益/压缩/限幅叠加泵动；开启后可能抬高底噪；合成数值不代表真实麦克风/房间听感；勾选不跨重启保存；旧 core 会忽略 `agc`，需同包使用。
-- FEC/DTX 实测为确定性合成语音/模拟单丢包，真实网络丢包与真实通话听感未验收；完整系统声音 SFU 冒烟在 rc.8–rc.12 因活跃通话按隐私约束跳过（rc.7 完整 7/7；rc.12 未改系统声音路径），后续无通话时补跑。
+- FEC/DTX 实测为确定性合成语音/模拟单丢包，真实网络丢包与真实通话听感未验收；完整系统声音 SFU 冒烟在 rc.8–rc.13 因活跃通话按隐私约束跳过（rc.7 完整 7/7；rc.13 未改系统声音路径），后续无通话时补跑。QA 完整模式会采到其他应用音频，已补 WARNING/隐私说明（`--mic-only` 才适合通话活跃时）。
 
 ## 相关文档
 
@@ -92,6 +93,7 @@ python -X utf8 native/build_native.py --tests
 - [原生音频 rc.10 AGC 记录](docs/native-audio-rc10-agc-20261230.md)
 - [原生音频 rc.11 设备列表刷新记录](docs/native-audio-rc11-device-list-refresh-20261230.md)
 - [原生音频 rc.12 重试设备记录](docs/native-audio-rc12-device-retry-20261230.md)
+- [原生音频 rc.13 设备意图/重试安全记录](docs/native-audio-rc13-device-intent-safety-20261230.md)
 - [原生设备路由与 WASAPI 评估](docs/native-device-routing-evaluation-20261230.md)
 - [系统共享声音原型记录](docs/system-audio-spike.md)
 - [构建与打包说明](docs/build-and-package.md)
