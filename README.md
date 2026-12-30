@@ -2,7 +2,7 @@
 
 当前线上网页版的源代码镜像，包含音频修复、音量调整与屏幕共享质量优化记录；当前线上脚本为 `share-quality8` 自动恢复版（目标帧率保持 60/90，采集 ≥40fps 不自动降低采集分辨率，资源压力解除后自动尝试恢复）。线上地址：<https://wwryuyin.online>。
 
-> **原生端测试包（未合并）：`0.2.0-rc.7`**。本轮在独立分支 `test/native-audio-rc7`（基线 `a03a39e`）加入混音软限幅、麦克风处理链、SpeexDSP 回声消除/降噪、自适应抖动缓冲、系统声音 96 kbps 与失败重试；完整处理链、实测与风险见 [原生音频质量 rc.7 记录](native-app/docs/native-audio-quality-rc7-20261230.md)。网页音频测试版 `web-v15-audio-beta1` 位于独立分支 `test/web-audio-v15`，未混入本原生分支；线上网页仍为 v14。好版本基线标签：`web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`。
+> **原生端测试包（未合并）：`0.2.0-rc.8`**。独立分支 `test/native-audio-rc8`（基于 rc.7）：在 rc.7 的混音软限幅、麦克风处理链、SpeexDSP AEC/NS、自适应抖动、系统声音 96 kbps/重试之上，加入 **Opus 带内 FEC 丢包恢复** 与 **语音 DTX**；并完成设备路由/WASAPI 评估（麦克风断开不恢复、默认输出不跟随等高风险缺口已列为 rc.9 修复重点）。见 [rc.8 FEC/DTX 记录](native-app/docs/native-audio-rc8-fec-dtx-20261230.md)、[rc.7 记录](native-app/docs/native-audio-quality-rc7-20261230.md) 与 [设备路由与 WASAPI 评估](native-app/docs/native-device-routing-evaluation-20261230.md)。网页音频测试版 `web-v15-audio-beta1` 位于独立分支 `test/web-audio-v15`，未混入本原生分支；线上网页仍为 v14。好版本基线标签：`web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`。
 
 ## 修复一：部分用户听不到其他用户
 
@@ -200,7 +200,7 @@ v14 的处理：
 - `tests/audio-playback.test.mjs`：远端语音直连、开关移除、自动播放恢复、输出设备回退、开麦时共享音频保活和缓存版本的回归检查。
 - `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、40fps 底线、低频切换、自动恢复和 Chrome 解卡的回归检查。
 - `tests/capture-switch-logic.test.mjs`：用 Node `vm` 和虚拟时间验证采集降档、切换冷却、40fps 底线恢复、退避重试、清晰度保护解除和 Chrome 分辨率卡死解卡的状态机。
-- `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.7`（含 rc.4 语音缓冲、rc.6 大关键帧、rc.7 混音软限幅/AEC/降噪/自适应抖动/系统声音 96 kbps 与重试）；源码与 Go vendor 已纳入 Git，87MB ZIP 单独放在 `release/`；使用方式、已实现/未实现范围见 [native-app/README.md](native-app/README.md)、[原生语音/视频修复记录](native-app/docs/native-audio-video-fixes-20261230.md) 和 [原生音频质量 rc.7 记录](native-app/docs/native-audio-quality-rc7-20261230.md)。
+- `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.8`（rc.4 语音缓冲、rc.6 大关键帧、rc.7 混音软限幅/AEC/降噪/自适应抖动/系统声音 96 kbps/重试、rc.8 FEC/DTX）；源码与 Go vendor 已纳入 Git，87MB ZIP 单独放在 `release/`；见 [native-app/README.md](native-app/README.md)、[原生语音/视频修复记录](native-app/docs/native-audio-video-fixes-20261230.md)、[rc.7 记录](native-app/docs/native-audio-quality-rc7-20261230.md) 和 [rc.8 记录](native-app/docs/native-audio-rc8-fec-dtx-20261230.md)。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
 - `release/SoundIsle-Web-v14-auto-recovery.tgz`：当前线上自动恢复版（`share-quality8`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
 - `release/SoundIsle-Web-v13-low-churn.tgz`：上一版 v13 低频切换版（`share-quality7`）发布包，保留作历史回退参考，不应作为当前最新版部署。
@@ -208,8 +208,10 @@ v14 的处理：
 - `release/SoundIsle-Web-v5-monitor-linux.tgz`：此前修复的 Linux 服务端构建产物；线上后端后续已由维护者升级，当前以后端实际部署为准。
 - `release/SoundIsle-Windows-x64-portable-0.2.0-rc.6.zip`：Windows 原生应用端当前候选包（87,496,221 字节，SHA-256 `5ef004794dc5626a07b6548f8f2b6a0b8996086595a3e125c647be9b27e94449`，未纳入 Git）。
 - `release/SoundIsle-Windows-x64-portable-0.2.0-rc.7.zip`：Windows 原生应用端 rc.7 测试包（87,630,950 字节，SHA-256 `cdf26b79799890d6407db53f08c1b8d92c1b69e1dfb4ad461a604a29d9fdcfbf`，未纳入 Git；新增 `SPEEXDSP-LICENSE.txt` 与 96 kbps 系统声音）。
+- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.8.zip`：Windows 原生应用端 rc.8 测试包（87,631,493 字节，SHA-256 `e8a5e2d7597a96ae41ff202756256a1379e6840a3aaee3b6289da4fe54a1655e`，未纳入 Git；新增 FEC/DTX）。
 - `docs/server-sfu-observability-20261230.md`：本轮服务器端 SFU 诊断端点、原生观看端修复、UDP 缓冲核对、验证记录、备份与回退命令。
 - `docs/native-capture-agent-brief.md`：Windows 原生采集模块的执行说明与接口约束（并行任务文档）。
+- `native-app/docs/native-audio-rc8-fec-dtx-20261230.md`、`native-app/docs/native-device-routing-evaluation-20261230.md`：rc.8 FEC/DTX 实测与设备路由/WASAPI 评估。
 - `docs/wwryuyin.online.fullchain.pem`：主域名公开证书链，不含私钥。
 
 ## Git
@@ -239,7 +241,8 @@ v14 的处理：
 21. 原生端语音与观看修复提交：`fix: stabilize native voice and large video frames`。
 22. 原生 rc.7 音频实现提交：`feat(native): improve audio mixing, AEC and adaptive jitter`。
 23. 原生 rc.7 验证与文档提交：`docs(native): record rc.7 audio validation and package`。
+24. 原生 rc.8 FEC/DTX 与设备评估提交：`feat(native): recover lost voice frames with Opus FEC and DTX`、`docs(native): record rc.8 FEC/DTX and device review`。
 
-原生测试标签为 `native-0.2.0-rc.7`（指向本分支最终提交）；`main` 暂不合入，待真实双人通话/声学回声/设备测试确认。
+原生测试标签为 `native-0.2.0-rc.8`（指向本分支最终提交）；`native-0.2.0-rc.7` 保留。`main` 暂不合入，待真实双人通话/声学回声/设备测试确认。
 
 远端仓库为 `origin`：<https://github.com/YancyGit1299/SoundIsle>，`main` 跟踪 `origin/main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。

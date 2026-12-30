@@ -2,7 +2,14 @@
 
 所有日志/JSON 均为小文本，随仓库保留；大的便携 ZIP 与视频产物在 `qa/dist/`、`qa/capture/results/`（已 gitignore）。
 
-## `final-rc.7-licenses/` — 当前候选包 `0.2.0-rc.7` 的许可与打包核对
+## `audio-native-rc8-20261230/` — 当前候选包 `0.2.0-rc.8` 的 FEC/DTX 验证
+
+- rc.8 在 rc.7 基础上加入 Opus in-band FEC 接收恢复与语音 DTX；构建于 2026-12-30 08:0x（18 文件，ZIP 87,631,493 B，sha256 `e8a5e2d7…`，源码树 `85e9134b…`）。
+- `go-test-rc8.log`、`go-vet-rc8.log`：离线测试/vet 通过；`fec-dtx-tests-rc8.log`：真实 libopus FEC vs PLC、DTX 静音→语音、系统声音不解 DTX、jitter 回绕等关键输出。
+- `audio-sfu-smoke-rc8-mic-only.json/.log`：本地 SFU 仅麦克风 4/4（不启动 LoopbackCapture）；完整系统声音冒烟因本机活跃 Chrome 通话按隐私约束未运行（rc.7 完整 7/7；rc.8 该路径仅改注释）。
+- `build-rc8.log`（已脱敏）、`verify-rc8.log`：构建/包审计通过。FEC/DTX 细节与限制见 `../../docs/native-audio-rc8-fec-dtx-20261230.md`。
+
+## `final-rc.7-licenses/` — rc.7 的许可与打包核对（rc.8 沿用同一许可集）
 
 - rc.7（2026-12-30 07:56 构建，18 文件，ZIP 87,630,950 B，sha256 `cdf26b79…`，源码树 `393c5d3b…`）首次包含 `SPEEXDSP-LICENSE.txt`（7,725 B，`46157a78…`）和更新后的 `THIRD_PARTY.txt`（43,980 B，`1535acc6…`，原 34,325 B 前缀不变 + go-speexdsp v0.2.0 附录）。
 - `verify.log` / `verify-report.json`：`verify_package.py` 对目录+ZIP 均 `ok:true`（18 文件，含 `SPEEXDSP-LICENSE.txt`）。

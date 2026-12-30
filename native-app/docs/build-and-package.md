@@ -1,7 +1,7 @@
 # 音岛 SoundIsle · Windows 应用端构建、打包与采集验证
 
 > 适用范围：`native-app/`（`SoundCore.exe` + `SoundIsle.exe` + `LoopbackCapture.exe` + 随包 FFmpeg/FFplay/libopus）。
-> **后续状态（2026-12-30 07:56）：** 当前候选包为 `0.2.0-rc.7`（在 rc.6 基础上纳入原生 AEC/降噪 go-speexdsp、自适应抖动缓冲、麦克风处理链、系统声音 96 kbps/重试等 rc.7 改动；新增 `SPEEXDSP-LICENSE.txt`，并把 go-speexdsp 的 BSD-3 全文/NOTICE/THIRD_PARTY.md/SpeexDSP COPYING 追加进 `THIRD_PARTY.txt`，详见 §12 与 `qa/evidence/final-rc.7-licenses/`）。rc.4/rc.6 修复见 [native-audio-video-fixes-20261230.md](native-audio-video-fixes-20261230.md)。本文主体仍是 rc.3 构建/打包/采集验证的历史快照；其中的 rc.3 包哈希、`qa/VERSION` 旧值和部分“当前状态”不再代表最新候选包，**最新打包/许可状态以 §12 为准**。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
+> **后续状态（2026-12-30 08:10）：** 当前候选包为 `0.2.0-rc.8`（在 rc.7 的 AEC/降噪、自适应抖动、麦克风处理链、96 kbps 系统声音与许可/vendor 基础上，新增 Opus in-band FEC 与语音 DTX；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备路由评估见 §13、`qa/evidence/audio-native-rc8-20261230/`、[native-audio-rc8-fec-dtx-20261230.md](native-audio-rc8-fec-dtx-20261230.md) 与 [native-device-routing-evaluation-20261230.md](native-device-routing-evaluation-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§13 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
 > 本文档与 `native-app/qa/**`、`native/build_native.py` 为本轮交付物；**不修改 Go/C# 应用源码、`audio-spike`、`native/runtime` 或线上后端**。
 > 状态时间：2026-12-30 05:43（Asia/Shanghai）。可见窗口短测已获 lead/用户确认（“可以，现在跑”）并于 05:33–05:36 执行；之后未再启动可见窗口。完整 SoundIsle 端到端/游戏/系统声音双端通话仍未验证。
 
@@ -549,3 +549,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$inst\Uninstall-SoundIsle.p
 - **来源审计**：详见 `native-app/licenses/README.md` 与 `qa/licenses/README.md`。native-aec 已修正该 README §1 中 `THIRD_PARTY.md`/`speexdsp-COPYING.txt` 两行 SHA-256 列写反的笔误（现：THIRD_PARTY.md 2,166 B `75095753…`；speexdsp-COPYING.txt 1,773 B `2654a426…`；4 个许可文件与 10 个 vendor 文件哈希已逐一复核一致）；该 README 属文档，不进入发行包，rc.7 包内容与哈希不受影响、无需重建。
 - **构建/审计防漏**：rc.7 由 lead 使用 `native/build_native.py` 构建；`SPEEXDSP-LICENSE.txt` 与 `THIRD_PARTY.txt` 均进入源码身份（`source.files`）与 `BUILD-INFO.licenses`；`verify_package.py` 已把 `SPEEXDSP-LICENSE.txt` 列为必需文件并核对 `THIRD_PARTY.txt` 与 `SHA256SUMS`。
 - **未验证/边界**：go-speexdsp 的 AEC/NS 效果只在合成回声/单测层面验证（真实房间/真实通话未验证；上游真实房间 ERLE 约 3.5–3.9 dB 的风险见 `licenses/README.md`）；它不是 WebRTC AEC3/AGC2。rc.7 的真实双端通话、游戏、90fps、系统声音端到端仍未验证。
+
+---
+
+## 13. 2026-12-30 08:10 更新：rc.8（FEC/DTX）与设备路由评估
+
+- **版本/产物**：`0.2.0-rc.8`；构建 `python -X utf8 native/build_native.py --tests` 成功（14.7s，离线 Go 测试通过，18 文件）；ZIP `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.8.zip`，**87,631,493 B**，sha256 `e8a5e2d7597a96ae41ff202756256a1379e6840a3aaee3b6289da4fe54a1655e`；源码树 `85e9134be5aebf12a0de17e950107e9f05fbc197057da0c8c60ddc1cb31b3376`。
+- **关键产物**：`SoundCore.exe` 14,203,904 B `d13df40f…`；`SoundIsle.exe` 62,464 B `7d60051d…`；`LoopbackCapture.exe` 48,128 B `be157c67…`；许可集/白名单与 rc.7 相同（`SPEEXDSP-LICENSE.txt`、`THIRD_PARTY.txt` 未变，rc.7 许可校验继续适用）。
+- **包审计**：`verify_package.py` 目录+ZIP `ok:true`（18 文件，`VERSION == 0.2.0-rc.8`）；`SoundCore --codec-test` 退出 0；`LoopbackCapture --check-support` 支持本机 Win11。
+- **测试**：离线 `go test -tags soundnative -count=1 ./...` 通过（约 2.9s）；`go vet` 通过；真实 libopus FEC vs PLC、DTX 静音→语音、系统声音不解 DTX 等测试见 `qa/evidence/audio-native-rc8-20261230/fec-dtx-tests-rc8.log`；本地 SFU **mic-only** 冒烟 4/4（`--mic-only`，不启动 LoopbackCapture），完整系统声音冒烟因活跃通话按隐私约束跳过（rc.7 完整 7/7，rc.8 该路径只改注释）。
+- **设备路由**：新增 [native-device-routing-evaluation-20261230.md](native-device-routing-evaluation-20261230.md)，列出 H1 麦克风断开不恢复、H2 默认输出不跟随/可能静默、H3 默认麦克风切换继续采旧麦、H4 WinMM 索引热插拔、H5 系统声音重试文案纠正、H6 C# 设备列表重复项风险；推荐 rc.9 先做 WinMM-only 首选设备轮询/看门狗/有界退避，WASAPI 后置。**rc.8 未修复这些设备问题**，使用说明已标注临时处理方式。
+- **系统声音重试口径**：进程回环按进程树采集、不绑定物理/默认端点；重试重新启动 helper 而不是“重新检测默认输出设备”。已修正源码注释、使用说明与 rc.7 文档（H5）。
+- **未验证**：真实网络丢包下 FEC 收益、真实 DTX 听感/省流、完整系统声音冒烟（rc.8）、设备恢复（待 rc.9）、真实房间 AEC/设备切换、30 分钟长稳。
