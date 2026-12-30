@@ -59,7 +59,27 @@ type nativeCall struct {
 	volumeMu                                           sync.RWMutex
 	peerVolume                                         map[string]int
 	micEnabled                                         atomic.Bool
-	test                                               bool
+	// Capture health for the UI. micReady means the input session has actually
+	// delivered a block since its last open; micWaiting means a failure episode
+	// or a missing preferred device is keeping capture from running. Neither
+	// flag set while the mic intent is on means the device is opening normally
+	// (the UI shows "正在开启…", not the failure text). micEnabled is only ever
+	// set while micReady is true. outputWaiting mirrors the output failure
+	// episode. All three are optional controls fields for the UI.
+	micReady, micWaiting, outputWaiting atomic.Bool
+	// Last capture/output health actually published to the UI. Main-goroutine
+	// only: state() refreshes this snapshot on every controls emit, and
+	// runNative's tick compares the atomics against it. Keeping the snapshot
+	// here (rather than in tick-local variables) means direct state() calls
+	// from mic/monitor/move/cleanup cannot leave a stale edge cache that
+	// suppresses the next genuinely changed controls event.
+	publishedReady, publishedWaiting, publishedOutputWaiting bool
+	// inputGen numbers mic/monitor sessions so a cancelled goroutine can never
+	// clear the status of the session that replaced it. Main-goroutine only.
+	inputGen int
+	// inputHooks is set only by tests to substitute capture/DSP constructors.
+	inputHooks *recordHooks
+	test       bool
 }
 
 func (n *nativeCall) post(f func()) { n.inbox <- internal{f} }
@@ -71,17 +91,48 @@ func (n *nativeCall) signal(v M) {
 		}
 	}
 }
+
+// controlsEvent is the local UI state published after every control change.
+// micReady/micWaiting/outputWaiting are optional additions: mic/monitor/active
+// keep their original meaning so an older UI build ignores the new fields, and
+// an older core without them keeps the old text in SoundIsle.cs.
+func (n *nativeCall) controlsEvent() M {
+	return n.controlsEventValues(n.micReady.Load(), n.micWaiting.Load(), n.outputWaiting.Load())
+}
+
+// controlsEventValues builds the event from one captured health sample. state()
+// uses the same sample for the published snapshot, so the event and snapshot
+// can never disagree if an atomic flips while the event is being emitted.
+func (n *nativeCall) controlsEventValues(ready, waiting, outputWaiting bool) M {
+	return M{"t": "controls", "mic": n.stopMic != nil, "active": n.micEnabled.Load(), "deaf": n.muted, "screen": n.sharing, "monitor": n.stopMonitor != nil, "watch": n.watching, "sound": n.sysSound != nil,
+		"micReady": ready, "micWaiting": waiting, "outputWaiting": outputWaiting}
+}
 func (n *nativeCall) state() {
+	ready, waiting, outWaiting := n.micReady.Load(), n.micWaiting.Load(), n.outputWaiting.Load()
+	n.publishedReady = ready
+	n.publishedWaiting = waiting
+	n.publishedOutputWaiting = outWaiting
 	if n.joined {
 		n.signal(M{"t": "state", "screen": n.sharing, "sound": n.sysSound != nil, "mic": n.micEnabled.Load(), "deaf": n.muted})
 	}
-	emit(M{"t": "controls", "mic": n.stopMic != nil, "active": n.micEnabled.Load(), "deaf": n.muted, "screen": n.sharing, "monitor": n.stopMonitor != nil, "watch": n.watching, "sound": n.sysSound != nil})
+	emit(n.controlsEventValues(ready, waiting, outWaiting))
+}
+
+// healthChanged reports whether the capture/output health differs from the
+// last published controls event. The caller publishes via state(), which also
+// refreshes the snapshot.
+func (n *nativeCall) healthChanged() bool {
+	return n.micReady.Load() != n.publishedReady ||
+		n.micWaiting.Load() != n.publishedWaiting ||
+		n.outputWaiting.Load() != n.publishedOutputWaiting
 }
 func (n *nativeCall) stopPreview() {
 	if n.stopMonitor != nil {
 		n.stopMonitor()
 		n.stopMonitor = nil
 	}
+	n.micReady.Store(false)
+	n.micWaiting.Store(false)
 }
 func (n *nativeCall) micOff() {
 	if n.stopMic != nil {
@@ -89,6 +140,8 @@ func (n *nativeCall) micOff() {
 		n.stopMic = nil
 	}
 	n.micEnabled.Store(false)
+	n.micReady.Store(false)
+	n.micWaiting.Store(false)
 }
 func (n *nativeCall) stopVideo() {
 	if n.stopCast != nil {
@@ -485,6 +538,10 @@ func runNative() {
 	}()
 	tick := time.NewTicker(35 * time.Millisecond)
 	defer tick.Stop()
+	// Controls are emitted only on an actual transition so the 35 ms tick stays
+	// silent while steady. The last-published health snapshot lives on
+	// nativeCall and is refreshed by every state() call, including direct ones
+	// from mic/monitor/move handlers.
 	for {
 		select {
 		case cmd, ok := <-commands:
@@ -495,11 +552,20 @@ func runNative() {
 		case evt := <-n.inbox:
 			evt.fn()
 		case <-tick.C:
+			changed := false
 			if n.stopMic != nil {
-				on := !n.hold || rightCtrl()
+				// The user's PTT/hold intent is preserved, but the mic is only
+				// reported/sent as live while capture is actually ready.
+				on := micTransmitOn(n.hold, rightCtrl(), n.micReady.Load())
 				if on != n.micEnabled.Swap(on) {
-					n.state()
+					changed = true
 				}
+			}
+			if n.healthChanged() {
+				changed = true
+			}
+			if changed {
+				n.state()
 			}
 		}
 	}

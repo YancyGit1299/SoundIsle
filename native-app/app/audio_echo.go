@@ -229,6 +229,20 @@ func (r *echoReference) Push(frame []int16, at time.Time) {
 	}
 }
 
+// Reset drops every retained far-end frame. The output engine calls it when it
+// releases a waveOut handle (device switch, failure, explicit fallback or idle
+// release), so the capture side cannot align the echo canceller against audio
+// that belonged to an old endpoint. Push and FrameAt remain usable afterwards,
+// and a nil receiver is safe.
+func (r *echoReference) Reset() {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	r.frames = r.frames[:0]
+	r.mu.Unlock()
+}
+
 // FrameAt returns the 960-sample reference frame aligned with a microphone
 // frame captured at t. The internal 80 ms output-latency compensation is
 // already applied: t is the raw capture timestamp and the caller must not

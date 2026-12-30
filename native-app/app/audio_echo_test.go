@@ -428,7 +428,7 @@ func TestEchoReferenceInvalidPushAndNil(t *testing.T) {
 		"long 961":  make([]int16, echoTestFrame+1),
 	} {
 		ref.Push(bad, base.Add(10*time.Millisecond))
-		if got := ref.FrameAt(base.Add(80*time.Millisecond)); !slices.Equal(got, frame) {
+		if got := ref.FrameAt(base.Add(80 * time.Millisecond)); !slices.Equal(got, frame) {
 			t.Fatalf("%s Push corrupted the reference (first sample %d)", name, got[0])
 		}
 	}
@@ -458,6 +458,42 @@ func TestEchoReferenceInvalidPushAndNil(t *testing.T) {
 	if got := nilRef.FrameAt(base); len(got) != echoTestFrame || !echoTestAllZero(got) {
 		t.Fatalf("nil reference FrameAt: len=%d allZero=%v", len(got), echoTestAllZero(got))
 	}
+}
+
+func TestEchoReferenceReset(t *testing.T) {
+	ref := newEchoReference()
+	base := time.Now()
+	for k := 0; k < 4; k++ {
+		ref.Push(echoTestFrameID(k+1), base.Add(time.Duration(k)*20*time.Millisecond))
+	}
+	if got := ref.FrameAt(base.Add(120 * time.Millisecond)); !slices.Equal(got, echoTestFrameID(3)) {
+		t.Fatalf("setup: expected the third frame, got first sample %d", got[0])
+	}
+	ref.Reset()
+	// Every previously eligible frame is gone; the slice is still freshly
+	// allocated so a caller holding an earlier result cannot observe aliasing.
+	for _, at := range []time.Time{base.Add(80 * time.Millisecond), base.Add(120 * time.Millisecond), base.Add(140 * time.Millisecond)} {
+		if got := ref.FrameAt(at); len(got) != echoTestFrame || !echoTestAllZero(got) {
+			t.Fatalf("after Reset FrameAt(+%v): len=%d allZero=%v, want zeros", at.Sub(base), len(got), echoTestAllZero(got))
+		}
+	}
+	ref.mu.Lock()
+	held := len(ref.frames)
+	ref.mu.Unlock()
+	if held != 0 {
+		t.Fatalf("Reset left %d frames in the ring", held)
+	}
+	// The ring remains usable: a new endpoint's frames work normally and an
+	// old timestamp cannot resurface a pre-reset frame.
+	ref.Push(echoTestFrameID(77), base.Add(100*time.Millisecond))
+	if got := ref.FrameAt(base.Add(180 * time.Millisecond)); !slices.Equal(got, echoTestFrameID(77)) {
+		t.Fatalf("post-Reset push not usable: first sample %d", got[0])
+	}
+	if got := ref.FrameAt(base.Add(120 * time.Millisecond)); !echoTestAllZero(got) {
+		t.Fatalf("post-Reset lookup returned a pre-reset frame: first sample %d", got[0])
+	}
+	var nilRef *echoReference
+	nilRef.Reset() // must not panic
 }
 
 func TestEchoReferenceConcurrent(t *testing.T) {
@@ -576,8 +612,8 @@ func TestEchoProcessorInvalidInputsKeepState(t *testing.T) {
 	empty := []int16{}
 
 	badCases := []struct {
-		name         string
-		mic, played  []int16
+		name        string
+		mic, played []int16
 	}{
 		{"nil mic and played", nil, nil},
 		{"nil mic", nil, full},
@@ -658,9 +694,9 @@ func TestEchoProcessorInvalidInputsKeepState(t *testing.T) {
 	}
 	zero := make([]int16, echoTestFrame)
 	for name, tc := range map[string][2][]int16{
-		"dc min":  {neg, zero},
-		"dc max":  {pos, zero},
-		"full in": {pos, pos},
+		"dc min":   {neg, zero},
+		"dc max":   {pos, zero},
+		"full in":  {pos, pos},
 		"full neg": {neg, neg},
 	} {
 		t.Run(name, func(t *testing.T) {

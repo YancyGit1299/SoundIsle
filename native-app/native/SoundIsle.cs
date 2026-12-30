@@ -56,6 +56,7 @@ class Island : Form {
  string[] modes={"720","1080","72090","90","30"},engines={"auto","amf","nvenc","qsv","x264","vp8"};
  static string S(Obj o,string k){return o!=null&&o.ContainsKey(k)?Convert.ToString(o[k]):"";}
  static bool B(Obj o,string k){return S(o,k)=="True";}
+ static bool Has(Obj o,string k){return o!=null&&o.ContainsKey(k);}
  static int I(Obj o,string k){int a;int.TryParse(S(o,k),out a);return a;}
  static object[] A(Obj o,string k){return o.ContainsKey(k)?((System.Collections.IEnumerable)o[k]).Cast<object>().ToArray():new object[0];}
  static Font F(float size,bool bold=false){return new Font("Microsoft YaHei UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
@@ -224,7 +225,7 @@ class Island : Form {
   listen.Text=hearing?"关闭声音":"开启声音";share.Text=sharing?"停止共享":"共享屏幕";
   Accent(mic,live?mint:chip);Accent(listen,hearing?chip:rose);Accent(share,sharing?rose:purple);
   monitor.Enabled=!live;monitor.Text=testing?"结束耳返":"测试耳返";
-  input.Enabled=!testing&&!live;output.Enabled=!testing;
+  input.Enabled=!testing;output.Enabled=!testing;
   if(!testing&&!live)level.Value=0;
   RefreshShareStats();
  }
@@ -262,10 +263,14 @@ class Island : Form {
     bool ok=S(o,"status")=="connected";status.Text=ok?"●  已连接":"●  连接中";status.ForeColor=ok?mint:sub;break;
    case "controls":
     live=B(o,"mic");hearing=!B(o,"deaf");testing=B(o,"monitor");watched=S(o,"watch");
+    bool statusKnown=Has(o,"micReady")||Has(o,"micWaiting");
+    bool micWaiting=statusKnown&&B(o,"micWaiting");
+    bool micReady=statusKnown&&B(o,"micReady");
     bool wasSharing=sharing;sharing=B(o,"screen");shareSound=B(o,"sound");
     if(!sharing||!wasSharing){shareViewers=-1;encName="";encSource="";encFallback=false;shareSound=false;capFps=encFps=sentFps=-1;}
     if(watched=="")recvFps=-1;
-    volume.Text=testing?"本地耳返中":!live?"麦克风已关闭":B(o,"active")?"麦克风已开启":"按住右 Ctrl 说话";break;
+    volume.Text=testing?(micWaiting?"耳返暂不可用，等待设备…":statusKnown&&!micReady?"正在开启耳返…":"本地耳返中")
+      :!live?"麦克风已关闭":micWaiting?"麦克风暂不可用，等待设备…":statusKnown&&!micReady?"正在开启麦克风…":!B(o,"active")?"按住右 Ctrl 说话":"麦克风已开启";break;
    case "notice":Tell(S(o,"msg"));return;
    case "level":level.Value=I(o,"value");return;
    case "usage":
@@ -319,7 +324,7 @@ class Island : Form {
   input=Pick(p,26,109,288);output=Pick(p,332,109,298);
   L(p,"麦克风增益  %",26,157,180,25,sub);gain=Num(p,26,188,0,400,100);
   L(p,"静音门限  dB",182,157,146,25,sub);gate=Num(p,182,188,-65,0,-48);
-  L(p,"最高 400%；内置压缩/限幅，开启回声消除/降噪",26,218,604,18,sub,12);
+  L(p,"最高 400%；内置压缩/限幅、回声消除/降噪；通话中可直接切换麦克风/扬声器",26,218,604,18,sub,12);
   ptt=Place(p,new CheckBox{Text="按住右 Ctrl 说话",ForeColor=text,Font=F(15)},332,182,280,34);
   monitor=Btn(p,"测试耳返",26,236,124,36,delegate{Apply();Post(new{t="monitor"});});
   level=Place(p,new ProgressBar{Maximum=100},168,247,204,13);

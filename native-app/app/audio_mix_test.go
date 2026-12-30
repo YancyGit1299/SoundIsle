@@ -715,6 +715,17 @@ func TestAudioMixEchoReferenceRoundTrip(t *testing.T) {
 	if got := m.echoFrameAt(t0.Add(100 * time.Millisecond)); !pcmAllEqual(got, -2345) {
 		t.Fatalf("reference at t0+100ms = %v..., want second frame -2345", got[:4])
 	}
+
+	// Device release drops the old endpoint's reference; a later publish still
+	// works and pre-reset frames never reappear.
+	m.resetEchoRef()
+	if got := m.echoFrameAt(t0.Add(90 * time.Millisecond)); !pcmAllZero(got) {
+		t.Fatalf("reference survived resetEchoRef: %v...", got[:4])
+	}
+	m.publishEchoRef(makeFrameWith(3456), t0.Add(200*time.Millisecond))
+	if got := m.echoFrameAt(t0.Add(280 * time.Millisecond)); !pcmAllEqual(got, 3456) {
+		t.Fatalf("reference after reset = %v..., want 3456", got[:4])
+	}
 }
 
 func TestEchoReferenceHelpersAreNilSafe(t *testing.T) {
@@ -726,12 +737,14 @@ func TestEchoReferenceHelpersAreNilSafe(t *testing.T) {
 		t.Fatalf("nil mix echoFrameAt returned len=%d, want %d zeros", len(got), audioOutFrameSamples)
 	}
 	nilMix.publishEchoRef(frame, t0) // must not panic
+	nilMix.resetEchoRef()            // must not panic
 
 	plain := newTestMix() // echoRef nil, as in the pure mixer tests
 	if got := plain.echoFrameAt(t0); len(got) != audioOutFrameSamples || !pcmAllZero(got) {
 		t.Fatalf("mix without reference returned len=%d, want %d zeros", len(got), audioOutFrameSamples)
 	}
 	plain.publishEchoRef(frame, t0) // must not panic
+	plain.resetEchoRef()            // must not panic
 	if got := plain.echoFrameAt(t0.Add(90 * time.Millisecond)); !pcmAllZero(got) {
 		t.Fatalf("mix without reference produced echo reference data: %v", got[:4])
 	}

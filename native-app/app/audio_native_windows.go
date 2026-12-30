@@ -167,6 +167,24 @@ func (d *device) queued() int {
 	return n
 }
 
+// slotBusy reports whether the ring slot at pos is still owned by the driver.
+// It is the output half of the same WHDR_INQUEUE check queued() counts.
+func (d *device) slotBusy(pos int) bool { return d.heads[pos].flags&16 != 0 }
+
+// submitFrame copies one 20 ms frame into the ring and hands it to waveOut. A
+// false return means waveOutWrite failed; the caller owns the recovery policy.
+func (d *device) submitFrame(pos int, frame *[audioOutFrameSamples]int16) bool {
+	copy(d.buffers[pos][:], frame[:])
+	return d.submit(pos)
+}
+
+// done reports whether the capture buffer at pos has been filled by waveIn
+// (WHDR_DONE). frame exposes the completed block; readd re-arms it with
+// waveInAddBuffer and reports whether the driver accepted it.
+func (d *device) done(pos int) bool     { return d.heads[pos].flags&1 != 0 }
+func (d *device) frame(pos int) []int16 { return d.buffers[pos][:] }
+func (d *device) readd(pos int) bool    { return d.submit(pos) }
+
 func (d *device) release() {
 	d.reset.Call(d.h)
 	for i := 0; i < d.ready; i++ {
@@ -176,6 +194,55 @@ func (d *device) release() {
 	d.close.Call(d.h)
 	d.pin.Unpin()
 }
+
+// voiceEncoder wraps the bundled Opus encoder so record() can rebuild codec
+// state when the capture device is reopened. Tests inject a fake encoder to
+// observe the lifecycle without loading libopus.
+type voiceEncoder interface {
+	encode(pcm []int16, dst []byte) []byte
+	close()
+}
+
+type opusVoiceEncoder struct{ enc uintptr }
+
+func openVoiceEncoder() (voiceEncoder, error) {
+	enc := encodeVoice()
+	if enc == 0 {
+		return nil, errors.New("缺少 libopus.dll")
+	}
+	return &opusVoiceEncoder{enc: enc}, nil
+}
+
+func (e *opusVoiceEncoder) encode(pcm []int16, dst []byte) []byte {
+	return encodePCM(e.enc, pcm, dst)
+}
+
+func (e *opusVoiceEncoder) close() {
+	if e != nil && e.enc != 0 {
+		oFree.Call(e.enc)
+		e.enc = 0
+	}
+}
+
+// echoSession is the per-capture-session echo canceller. *echoProcessor
+// satisfies it; the interface lets record tests verify that every device
+// reopen closes the old canceller and constructs a new one.
+type echoSession interface {
+	micEchoer
+	Close()
+}
+
+// recordHooks lets tests substitute the capture backend and the stateful
+// per-session DSP/codec constructors. Nil fields use the production WinMM,
+// Opus and SpeexDSP implementations; production always leaves it nil.
+type recordHooks struct {
+	capture captureIO
+	encoder func() (voiceEncoder, error)
+	echo    func() (echoSession, error)
+	chain   func() *micChain
+	notice  func(string)
+}
+
 func encodeVoice() uintptr {
 	if !audioLibrary() {
 		return 0
@@ -511,6 +578,14 @@ func (m *audioMix) publishEchoRef(frame []int16, at time.Time) {
 	m.echoRef.Push(frame, at)
 }
 
+// resetEchoRef invalidates all retained far-end frames. It is hooked into the
+// output engine's device release, including route changes and failures.
+func (m *audioMix) resetEchoRef() {
+	if m != nil && m.echoRef != nil {
+		m.echoRef.Reset()
+	}
+}
+
 // echoFrameAt returns the echo-reference frame aligned with a microphone frame
 // captured at t. It always returns audioOutFrameSamples samples (zeros when no
 // reference/mix is available) so it can be passed straight to the AEC stage.
@@ -608,79 +683,74 @@ func (m *audioMix) run() {
 	if m.n.test {
 		return
 	}
-	var d *device
-	var dev int32
-	var pos int
-	var retry, last time.Time
-	gov := newPlayoutGovernor()
-	for now := range time.Tick(time.Millisecond * 8) {
+	// The mixer goroutine is the only owner of the waveOut handle. The engine
+	// keeps the existing 8 ms tick, 8-slot ring, 4 in-flight cap, 40 ms
+	// prebuffer and 5 s idle release, and adds WinMM-only default following,
+	// explicit-device fallback, a queue-progress watchdog and bounded backoff.
+	eng := newOutputEngine(winmmOutputIO{}, outputHooks{
+		takeFrame: m.takeFramePCM,
+		publish: func(frame *[audioOutFrameSamples]int16, at time.Time) {
+			// Keep the original reference timestamp: the submit instant, not
+			// the mixer tick's scheduled time (AEC aligns against 80 ms).
+			m.publishEchoRef(frame[:], time.Now())
+		},
+		// Frames kept for the echo canceller belong to the old endpoint. Drop
+		// them whenever the mixer releases its waveOut handle (default switch,
+		// explicit fallback, write failure, watchdog or idle release) so the
+		// AEC never subtracts a reference that the new endpoint is not playing.
+		resetReference: m.resetEchoRef,
+		notice:         note,
+		waiting:        m.n.outputWaiting.Store,
+	})
+	ticker := time.NewTicker(8 * time.Millisecond)
+	defer ticker.Stop()
+	for now := range ticker.C {
 		ready, primed := m.bufferState()
-		queued := 0
-		if d != nil {
-			queued = d.queued()
-		}
-		if d != nil && (dev != m.n.output.Load() || (!ready && queued == 0 && now.Sub(last) > audioDeviceIdle)) {
-			d.release()
-			d = nil
-			queued = 0
-			gov.reset()
-		}
-		if gov.update(ready, primed, queued) || !ready || now.Before(retry) {
-			continue
-		}
-		last = now
-		if d == nil {
-			dev = m.n.output.Load()
-			var err error
-			d, err = newDevice(false, dev)
-			if err != nil {
-				note("请检查扬声器，或在设置中切换输出设备")
-				retry = now.Add(time.Second * 8)
-				gov.reset()
-				continue
-			}
-			pos = 0
-			queued = 0
-		}
-		// Keep at most waveMaxQueued blocks in flight. Startup and recovery
-		// prebuffering gives the driver a couple of extra blocks, while this
-		// cap bounds latency and keeps the ring from lapping itself.
-		if queued >= waveMaxQueued || d.heads[pos].flags&16 != 0 {
-			continue
-		}
-		// Final frame: float mix -> master soft limiter -> PCM16. This is the
-		// only audio ever handed to waveOut, and the same limited PCM becomes
-		// the echo reference once the driver accepts it.
-		var frame [audioOutFrameSamples]int16
-		if !m.takeFramePCM(&frame) {
-			continue
-		}
-		copy(d.buffers[pos][:], frame[:])
-		if !d.submit(pos) {
-			d.release()
-			d = nil
-			gov.reset()
-			continue
-		}
-		m.publishEchoRef(frame[:], time.Now())
-		pos = nextWaveBuffer(pos)
+		eng.tick(now, ready, primed, m.n.output.Load())
 	}
 }
+
+// micTransmitOn reports whether captured audio should be published as a live
+// microphone: the user's intent must be on (not gated by push-to-talk/hold) and
+// the capture session must actually be ready. A device that is still opening,
+// waiting for its first block or retrying after a failure is never reported as
+// an open microphone.
+func micTransmitOn(hold, pttHeld, ready bool) bool {
+	return ready && (!hold || pttHeld)
+}
+
 func (n *nativeCall) startInput(monitor bool) {
 	ctx, stop := context.WithCancel(context.Background())
+	n.inputGen++
+	gen := n.inputGen
 	l := n.media
+	n.micReady.Store(false)
+	// Normal opening is not a failure: let the UI show "正在开启…" until the
+	// first captured block (micReady) or a device failure (micWaiting).
+	n.micWaiting.Store(false)
 	if monitor {
 		n.stopMonitor = stop
 	} else {
 		n.stopMic = stop
-		n.micEnabled.Store(!n.hold || rightCtrl())
+		n.micEnabled.Store(false)
 	}
 	go func() {
 		err := n.record(ctx, l, monitor)
 		n.post(func() {
-			if ctx.Err() != nil {
+			// A newer mic/monitor session may already have replaced this one;
+			// its state must not be clobbered by the old goroutine's cleanup.
+			if n.inputGen != gen {
 				return
 			}
+			if ctx.Err() != nil {
+				// Cancelled by micOff/stopPreview/detach, which already cleared
+				// the visible state. Never resurface a waiting flag here.
+				n.micReady.Store(false)
+				n.micWaiting.Store(false)
+				return
+			}
+			n.micReady.Store(false)
+			n.micWaiting.Store(false)
 			if monitor {
 				n.stopPreview()
 			} else {
@@ -697,39 +767,117 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 	var src audioSource
 	src.monitor = true
 	defer n.mix.drop(&src)
-	var enc uintptr
-	var echoProc *echoProcessor
-	var chain *micChain
-	if !monitor {
-		enc = encodeVoice()
-		if enc == 0 {
-			return errors.New("缺少 libopus.dll")
+
+	// Test hooks are nil in production; they let record tests substitute the
+	// capture backend and the per-session codec/DSP constructors.
+	hooks := n.inputHooks
+	noticeFn := note
+	makeEncoder := openVoiceEncoder
+	makeEcho := func() (echoSession, error) { return newEchoProcessor() }
+	makeChain := newMicChain
+	var capture captureIO = winmmInputIO{}
+	if hooks != nil {
+		if hooks.notice != nil {
+			noticeFn = hooks.notice
 		}
-		defer oFree.Call(enc)
-		chain = newMicChain()
-		// --simulate skips AEC/NS so the synthetic loop stays deterministic;
-		// high-pass, pre-gain, compressor, limiter and gate still run on it.
-		// Real capture gets the echo canceller, closed when this record loop
-		// exits (mic off, preview switch, leave or device failure).
-		if !n.test {
-			proc, err := newEchoProcessor()
+		if hooks.encoder != nil {
+			makeEncoder = hooks.encoder
+		}
+		if hooks.echo != nil {
+			makeEcho = hooks.echo
+		}
+		if hooks.chain != nil {
+			makeChain = hooks.chain
+		}
+		if hooks.capture != nil {
+			capture = hooks.capture
+		}
+	}
+	// Keep the old fail-fast behaviour when libopus is missing, unless a test
+	// injected its own encoder.
+	if !monitor && (hooks == nil || hooks.encoder == nil) && !audioLibrary() {
+		return errors.New("缺少 libopus.dll")
+	}
+
+	var (
+		enc                  voiceEncoder
+		echoProc             echoSession
+		chain                *micChain
+		echo                 micEchoer
+		reportedEchoFallback bool
+		echoInitWarned       bool
+	)
+	defer func() {
+		if echoProc != nil {
+			echoProc.Close()
+		}
+		if enc != nil {
+			enc.close()
+		}
+	}()
+	// setup builds a fresh per-session pipeline: a new mic chain, a new Opus
+	// encoder and (for real capture) a new echo canceller, closing the previous
+	// instances first so no Speex/Opus state leaks across device sessions.
+	// --simulate still skips AEC/NS so the synthetic loop stays deterministic;
+	// high-pass, pre-gain, compressor, limiter and gate still run on it.
+	setup := func() error {
+		if echoProc != nil {
+			echoProc.Close()
+			echoProc = nil
+			echo = nil
+		}
+		if !monitor {
+			chain = makeChain()
+			if enc != nil {
+				enc.close()
+				enc = nil
+			}
+			e, err := makeEncoder()
 			if err != nil {
-				note("回声消除/降噪初始化失败，已回退原始麦克风")
-			} else {
-				echoProc = proc
-				defer echoProc.Close()
+				return err
+			}
+			enc = e
+			if !n.test {
+				proc, err := makeEcho()
+				if err != nil {
+					if !echoInitWarned {
+						echoInitWarned = true
+						noticeFn("回声消除/降噪初始化失败，已回退原始麦克风")
+					}
+				} else if proc != nil {
+					echoProc = proc
+					echo = proc
+				}
 			}
 		}
+		reportedEchoFallback = false
+		return nil
 	}
-	var dev *device
-	var err error
-	if !n.test {
-		dev, err = newDevice(true, n.input.Load())
-		if err != nil {
+
+	var eng *inputEngine
+	if n.test {
+		if err := setup(); err != nil {
 			return err
 		}
-		defer dev.release()
+	} else {
+		// record is the only goroutine holding the waveIn handle. The engine
+		// keeps the "user wants the mic on" intent alive across device failures
+		// and reports every new session so the pipeline is rebuilt above.
+		eng = newInputEngine(ctx, capture, monitor, captureHooks{
+			notice: noticeFn,
+			status: func(ready, waiting bool) {
+				n.micReady.Store(ready)
+				n.micWaiting.Store(waiting)
+				if waiting {
+					// Do not leave a stale level meter on screen while capture
+					// is waiting for a device or for its first block.
+					emit(M{"t": "level", "value": 0})
+				}
+			},
+		})
+		defer eng.close()
 	}
+
 	dt := time.Millisecond * 4
 	if n.test {
 		dt = 20 * time.Millisecond
@@ -738,34 +886,42 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 	defer tick.Stop()
 	var packet [1500]byte
 	var monitorBuf [audioOutFrameSamples]int16
-	var index, frames int
-	reportedEchoFallback := false
-	// A nil *echoProcessor must stay a nil micEchoer: assigning the typed nil
-	// to the interface would make the chain call Process on it.
-	var echo micEchoer
-	if echoProc != nil {
-		echo = echoProc
-	}
+	var frameBuf [audioOutFrameSamples]int16
+	var frames int
+	simReady := false
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
 		case now := <-tick.C:
-			var b [960]int16
+			// Cancellation/mute/leave must win over a tick that was already
+			// queued: never open, read, enqueue or send after ctx is done.
+			if ctx.Err() != nil {
+				return nil
+			}
 			if n.test {
-				for i := range b {
-					b[i] = int16(math.Sin(float64(i)*2*math.Pi/96) * 2400)
+				for i := range frameBuf {
+					frameBuf[i] = int16(math.Sin(float64(i)*2*math.Pi/96) * 2400)
+				}
+				if !simReady {
+					simReady = true
+					n.micReady.Store(true)
+					n.micWaiting.Store(false)
 				}
 			} else {
-				if dev.heads[index].flags&1 == 0 {
+				if eng.supervise(now, n.input.Load()) {
+					if err := setup(); err != nil {
+						return err
+					}
+				}
+				if ctx.Err() != nil {
+					return nil
+				}
+				if _, ok := eng.read(now, frameBuf[:]); !ok {
 					continue
 				}
-				copy(b[:], dev.buffers[index][:])
-				if !dev.submit(index) {
-					return errors.New("输入设备已断开")
-				}
-				index = nextWaveBuffer(index)
 			}
+			b := frameBuf[:]
 			frames++
 			// The level meter keeps its original meaning: the raw capture peak
 			// before any processing, so the UI reads exactly as it did before.
@@ -783,7 +939,7 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 			if monitor {
 				// Ear monitor: untouched raw capture at the old /3 gain. No
 				// AEC/NS, high-pass, pre-gain, compressor, limiter or gate.
-				n.mix.enqueue(&src, monitorFrame(monitorBuf[:], b[:]))
+				n.mix.enqueue(&src, monitorFrame(monitorBuf[:], b))
 				continue
 			}
 			// Run the transmit chain on every captured frame, even while
@@ -791,15 +947,17 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 			// far-end history must stay aligned with live playback so echo is
 			// cancelled from the first syllable after unmute (the AEC+NS stage
 			// costs about 1% of one core). The result is simply not published
-			// while the mic is disabled.
+			// while the mic is disabled. Gain and gate are read live from the
+			// settings atomics on every frame, so a device reopen preserves
+			// the user's sliders; PTT/hold is re-evaluated by the main loop.
 			var played []int16
 			if echoProc != nil {
 				played = n.mix.echoFrameAt(now)
 			}
-			out := chain.process(b[:], played, echo, int(n.gain.Load()), float64(n.threshold.Load()))
+			out := chain.process(b, played, echo, int(n.gain.Load()), float64(n.threshold.Load()))
 			if echoProc != nil && !reportedEchoFallback && chain.echoFailed() {
 				reportedEchoFallback = true
-				note("回声消除处理异常，已回退原始麦克风")
+				noticeFn("回声消除处理异常，已回退原始麦克风")
 			}
 			if !n.micEnabled.Load() {
 				continue
@@ -808,7 +966,7 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 			// silence, which must still be sent so the RTP sequence number and
 			// timestamp stay continuous. Truly empty encodes are dropped by
 			// sendVoicePacket and never reach Pion.
-			data := encodePCM(enc, out, packet[:])
+			data := enc.encode(out, packet[:])
 			sendVoicePacket(data, func(payload []byte) error {
 				return sample(l.mic, payload, 20*time.Millisecond)
 			})
