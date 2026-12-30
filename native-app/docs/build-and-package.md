@@ -1,7 +1,7 @@
 # 音岛 SoundIsle · Windows 应用端构建、打包与采集验证
 
 > 适用范围：`native-app/`（`SoundCore.exe` + `SoundIsle.exe` + `LoopbackCapture.exe` + 随包 FFmpeg/FFplay/libopus）。
-> **后续状态（2026-12-30 08:10）：** 当前候选包为 `0.2.0-rc.8`（在 rc.7 的 AEC/降噪、自适应抖动、麦克风处理链、96 kbps 系统声音与许可/vendor 基础上，新增 Opus in-band FEC 与语音 DTX；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备路由评估见 §13、`qa/evidence/audio-native-rc8-20261230/`、[native-audio-rc8-fec-dtx-20261230.md](native-audio-rc8-fec-dtx-20261230.md) 与 [native-device-routing-evaluation-20261230.md](native-device-routing-evaluation-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§13 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
+> **后续状态（2026-12-30 08:34 构建）：** 当前候选包为 `0.2.0-rc.9`（在 rc.7/rc.8 的 AEC/降噪、自适应抖动、麦克风处理链、96 kbps 系统声音、FEC/DTX 与许可/vendor 基础上，新增 WinMM-only 设备路由自动恢复、看门狗、有界退避、AEC 参考清理与 UI 状态区分；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备评估见 §13；rc.9 产物/测试与真机验收清单见 §14、`qa/evidence/audio-native-rc9-20261230/` 与 [native-audio-rc9-device-recovery-20261230.md](native-audio-rc9-device-recovery-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§14 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
 > 本文档与 `native-app/qa/**`、`native/build_native.py` 为本轮交付物；**不修改 Go/C# 应用源码、`audio-spike`、`native/runtime` 或线上后端**。
 > 状态时间：2026-12-30 05:43（Asia/Shanghai）。可见窗口短测已获 lead/用户确认（“可以，现在跑”）并于 05:33–05:36 执行；之后未再启动可见窗口。完整 SoundIsle 端到端/游戏/系统声音双端通话仍未验证。
 
@@ -560,4 +560,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$inst\Uninstall-SoundIsle.p
 - **测试**：离线 `go test -tags soundnative -count=1 ./...` 通过（约 2.9s）；`go vet` 通过；真实 libopus FEC vs PLC、DTX 静音→语音、系统声音不解 DTX 等测试见 `qa/evidence/audio-native-rc8-20261230/fec-dtx-tests-rc8.log`；本地 SFU **mic-only** 冒烟 4/4（`--mic-only`，不启动 LoopbackCapture），完整系统声音冒烟因活跃通话按隐私约束跳过（rc.7 完整 7/7，rc.8 该路径只改注释）。
 - **设备路由**：新增 [native-device-routing-evaluation-20261230.md](native-device-routing-evaluation-20261230.md)，列出 H1 麦克风断开不恢复、H2 默认输出不跟随/可能静默、H3 默认麦克风切换继续采旧麦、H4 WinMM 索引热插拔、H5 系统声音重试文案纠正、H6 C# 设备列表重复项风险；推荐 rc.9 先做 WinMM-only 首选设备轮询/看门狗/有界退避，WASAPI 后置。**rc.8 未修复这些设备问题**，使用说明已标注临时处理方式。
 - **系统声音重试口径**：进程回环按进程树采集、不绑定物理/默认端点；重试重新启动 helper 而不是“重新检测默认输出设备”。已修正源码注释、使用说明与 rc.7 文档（H5）。
-- **未验证**：真实网络丢包下 FEC 收益、真实 DTX 听感/省流、完整系统声音冒烟（rc.8）、设备恢复（待 rc.9）、真实房间 AEC/设备切换、30 分钟长稳。
+- **未验证（截至 rc.8）**：真实网络丢包下 FEC 收益、真实 DTX 听感/省流、完整系统声音冒烟（rc.8）、设备恢复（rc.9 已实现，见 §14）、真实房间 AEC/设备切换、30 分钟长稳。
+
+---
+
+## 14. 2026-12-30 08:34 更新：rc.9（设备路由自动恢复）
+
+- **版本/产物**：`0.2.0-rc.9`；`python -X utf8 native/build_native.py --tests` 成功（**16.1s**，离线 Go 测试通过，18 文件）；ZIP `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.9.zip`，**87,653,270 B**，sha256 `bd9a6a5ace5bad02ad8a415697c711b86111592fb1115888243d798967f03384`；源码树 `a4f9f38bdd97003cef33c900ad8724cc7a4c30834adbd707af94f4cf8143b8e8`。
+- **关键产物**：`SoundCore.exe` 14,243,328 B `1bcaa579bfaddd5d459b663fac8cdafb0aa674accc9d9f324f0eea07cf081c19`；`SoundIsle.exe` 62,976 B `5f92346f…`；`LoopbackCapture.exe` 48,128 B `dbd6809b…`；18 文件白名单与许可集（`SPEEXDSP-LICENSE.txt`、`THIRD_PARTY.txt`）与 rc.7/rc.8 相同。
+- **包审计**：`verify_package.py` 目录+ZIP `ok:true`（18 文件，`VERSION == 0.2.0-rc.9`）；`SoundCore --codec-test` 退出 0（x264/VP8 成功；NVENC/QSV 本机无硬件/会话，符合预期）；`LoopbackCapture --check-support` `supported build=26300 min=20348`。
+- **测试**：离线 `go test -tags soundnative -count=1 ./...` 通过（约 3.9s，175 个顶层测试）；`go vet` 通过；`audio_devices_windows_test.go` 36 个顶层测试（含子测试）；设备/录制/控制专项 `-count=5` 通过（约 5.8s）；新增只读 WinMM 集成 `TestWinMMPreferredReadOnly` 本机 PASS（未跳过，未打开/切换真实设备）。测试日志见 `qa/evidence/audio-native-rc9-20261230/`。
+- **本轮实现**：WinMM 首选/endpoint 查询（`DRVM_MAPPER_PREFERRED_GET` + `DRV_QUERYFUNCTIONINSTANCEIDSIZE/ID`；`size_t` 按 `uintptr` 接收，修复 amd64 4 字节接收越界风险）；输出默认跟随、显式映射失效回退、写失败/队列 1.5s 看门狗、250/500/1000/2000ms 退避（仅首帧成功后清零）、5s 空闲与陈旧失败清理、AEC 参考 `Reset`；输入默认跟随、显式回退、无 `WHDR_DONE` 1.2s / AddBuffer 失败重开、退避（仅首块成功后清零）、重开重建 micChain/AEC/encoder 并保留设置/PTT；controls 增 `micReady/micWaiting/outputWaiting`；C# 区分“正在开启…”/“暂不可用，等待设备…”/恢复与回退文案，通话中可切换麦克风/扬声器。
+- **审查修复**：独立只读审查发现并已修复：amd64 长度字段栈越界写；打开成功却首写/首 AddBuffer 失败时退避被错误清零；`runNative` 35ms 健康边沿缓存可能被直接 `state()` 绕过而漏发；回退提示顺序/被覆盖/陈旧与空闲回退改选后 waiting 残留。相应回归测试均通过。
+- **冒烟**：本地 127.0.0.1 SFU `--mic-only` **4/4**（模拟麦克风 30 帧；不启动 LoopbackCapture）；完整系统声音冒烟因本机 Chrome 通话活跃按隐私约束跳过（rc.9 未改系统声音路径，rc.7 完整 7/7）。
+- **未验证/边界**：真实默认输出/麦克风切换、USB/蓝牙拔插、真实 `WHDR_DONE/WHDR_INQUEUE` 异常、真实房间 AEC 切换瞬态与 30 分钟长稳未真机验收；WASAPI、`IMMNotificationClient`、端到端立体声、设备列表刷新/稳定 endpoint 选择（H6）未做；显式回退不自动切回、同值重选不重试、约 0.5–1s 轮询延迟、提示区仅最新一条且停止麦克风后可能停留；详细 D1–D8 验收清单见 [rc.9 设备恢复记录](native-audio-rc9-device-recovery-20261230.md) §5–§6。
