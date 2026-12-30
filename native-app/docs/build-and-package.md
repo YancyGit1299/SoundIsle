@@ -1,7 +1,7 @@
 # 音岛 SoundIsle · Windows 应用端构建、打包与采集验证
 
 > 适用范围：`native-app/`（`SoundCore.exe` + `SoundIsle.exe` + `LoopbackCapture.exe` + 随包 FFmpeg/FFplay/libopus）。
-> **后续状态（2026-12-30 08:34 构建）：** 当前候选包为 `0.2.0-rc.9`（在 rc.7/rc.8 的 AEC/降噪、自适应抖动、麦克风处理链、96 kbps 系统声音、FEC/DTX 与许可/vendor 基础上，新增 WinMM-only 设备路由自动恢复、看门狗、有界退避、AEC 参考清理与 UI 状态区分；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备评估见 §13；rc.9 产物/测试与真机验收清单见 §14、`qa/evidence/audio-native-rc9-20261230/` 与 [native-audio-rc9-device-recovery-20261230.md](native-audio-rc9-device-recovery-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§14 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
+> **后续状态（2026-12-30 08:38 构建）：** 当前候选包为 `0.2.0-rc.10`（在 rc.7–rc.9 的 AEC/降噪、自适应抖动、麦克风处理链、96 kbps 系统声音、FEC/DTX、设备路由自动恢复、AEC 参考清理与许可/vendor 基础上，新增默认关闭的可选 SpeexDSP AGC 设置；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备评估见 §13；rc.9 设备恢复见 §14；rc.10 AGC 见 §15、`qa/evidence/audio-native-rc10-20261230/` 与 [native-audio-rc10-agc-20261230.md](native-audio-rc10-agc-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§15 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
 > 本文档与 `native-app/qa/**`、`native/build_native.py` 为本轮交付物；**不修改 Go/C# 应用源码、`audio-spike`、`native/runtime` 或线上后端**。
 > 状态时间：2026-12-30 05:43（Asia/Shanghai）。可见窗口短测已获 lead/用户确认（“可以，现在跑”）并于 05:33–05:36 执行；之后未再启动可见窗口。完整 SoundIsle 端到端/游戏/系统声音双端通话仍未验证。
 
@@ -574,3 +574,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$inst\Uninstall-SoundIsle.p
 - **审查修复**：独立只读审查发现并已修复：amd64 长度字段栈越界写；打开成功却首写/首 AddBuffer 失败时退避被错误清零；`runNative` 35ms 健康边沿缓存可能被直接 `state()` 绕过而漏发；回退提示顺序/被覆盖/陈旧与空闲回退改选后 waiting 残留。相应回归测试均通过。
 - **冒烟**：本地 127.0.0.1 SFU `--mic-only` **4/4**（模拟麦克风 30 帧；不启动 LoopbackCapture）；完整系统声音冒烟因本机 Chrome 通话活跃按隐私约束跳过（rc.9 未改系统声音路径，rc.7 完整 7/7）。
 - **未验证/边界**：真实默认输出/麦克风切换、USB/蓝牙拔插、真实 `WHDR_DONE/WHDR_INQUEUE` 异常、真实房间 AEC 切换瞬态与 30 分钟长稳未真机验收；WASAPI、`IMMNotificationClient`、端到端立体声、设备列表刷新/稳定 endpoint 选择（H6）未做；显式回退不自动切回、同值重选不重试、约 0.5–1s 轮询延迟、提示区仅最新一条且停止麦克风后可能停留；详细 D1–D8 验收清单见 [rc.9 设备恢复记录](native-audio-rc9-device-recovery-20261230.md) §5–§6。
+
+---
+
+## 15. 2026-12-30 08:38 更新：rc.10（可选 AGC，默认关闭）
+
+- **版本/产物**：`0.2.0-rc.10`；`python -X utf8 native/build_native.py --tests` 成功（**15.9s**，离线 Go 测试通过，18 文件）；ZIP `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.10.zip`，**87,654,801 B**，sha256 `039d724ef833990237319f672869404d04da37e64fbde485d41b3c018d06e51e`；源码树 `a16491a68199988e29e820a8e46ecc334481fc7742248135aee96fcdfb849127`。
+- **关键产物**：`SoundCore.exe` 14,246,400 B `69e5883e7fbe764ab609eb6d7cb78ab5827790fda7c74cf2c07a77c0db9f8f75`；`SoundIsle.exe` 63,488 B `ed375bf6…`；`LoopbackCapture.exe` 48,128 B `503c2df9…`；18 文件白名单与许可集不变。
+- **包审计**：`verify_package.py` 目录+ZIP `ok:true`（18 文件，`VERSION == 0.2.0-rc.10`）；`SoundCore --codec-test` 退出 0；`LoopbackCapture --check-support` `supported build=26300 min=20348`。
+- **测试**：离线 `go test -tags soundnative -count=1 ./...` 通过（约 3.9s，**177 个顶层测试**）；`go vet` 通过；AGC 专项 `-count=5` 通过（约 2.1s）。AGC 合成测试：关闭时增益 0.000 dB、稳态漂移 0.24 dB；开启后 3 s 合成安静语音增益 8.59 dB、相对关闭 +8.54 dB；默认关路径与 rc.9 一致。`TestRecordAppliesInitialAndLiveAGCToggle` 验证启动应用、实时切换不重建 encoder/AEC；重开测试验证 AGC 保持；`TestNativeSettingsAGC` 验证 settings 路径。
+- **实现**：`newEchoProcessorWithAGC(bool)` + 既有 `SetAGC`；record 创建时读取 `n.agc`、实时变化调用 SetAGC（预处理器重建、canceller 保留）、设备重开重建时沿用当前设置；`op.AGC`/`nativeCall.agc`；C# 设置面板新增“自动增益 AGC（实验，默认关）”，`Apply()` 发送 `agc`，提示中说明可能抬高底噪；仅影响麦克风发送链，耳返/系统声音/`--simulate` 不使用 AGC。
+- **冒烟**：本地 SFU `--mic-only` **4/4**（模拟麦克风 30 帧，当前源码本地 server）；完整系统声音冒烟因本机 Chrome 通话活跃跳过（rc.10 未改系统声音路径）。
+- **未验证/边界**：AGC 真实麦克风/房间底噪、泵动、呼吸/键盘声放大与实时切换瞬态未验收；默认关闭，勾选不跨应用重启保存；真实设备恢复 D1–D8、真实房间 AEC、WASAPI、立体声、设备列表刷新与 30 分钟长稳仍未验收。详见 [rc.10 AGC 记录](native-audio-rc10-agc-20261230.md) §5 与 rc.9 文档 §5–§6。

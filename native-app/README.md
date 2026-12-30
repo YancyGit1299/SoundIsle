@@ -17,7 +17,7 @@
 
 房间、成员、聊天和音频继续复用现有 SFU 协议；不修改服务端转发、Nginx 或端口，不增加服务器转码。
 
-## 当前状态（候选包 0.2.0-rc.9）
+## 当前状态（候选包 0.2.0-rc.10）
 
 已实现并有本机证据：
 
@@ -35,6 +35,7 @@
 - **回声消除/降噪（rc.7）**：接入纯 Go `go-speexdsp v0.2.0`（SpeexDSP 1.2.1 AEC + NS + 残余回声抑制，AGC 默认关；**不是 WebRTC AEC3/AGC2**）；输出参考缓冲补偿 80ms，300ms 自适应滤波；合成测试 ERLE 约 38dB、无回声近端相关度 0.974；AEC+NS 约 1.3–1.5% 单核。真实房间效果未验收。
 - **FEC/DTX（rc.8）**：真实 libopus 1.6.1 测试中，单包丢失时 FEC 恢复帧 MSE 为 PLC 的 17.0%（有 LBRR 的 84 个位置相关度 0.930 vs 0.691）；下一包只播一次、解码顺序正确；语音 DTX 静音平均 4.67 B/帧（语音 74.5 B/帧），100/100 帧经自适应抖动正常播放、0 PLC；系统声音仍 96kbps 非 DTX。详见 [rc.8 FEC/DTX 记录](docs/native-audio-rc8-fec-dtx-20261230.md)。
 - **设备路由自动恢复（rc.9，WinMM-only）**：每 500ms 只读查询 `DRVM_MAPPER_PREFERRED_GET` 并把首选设备号映射到稳定 endpoint；默认输出/默认麦克风变化自动释放旧设备并重开；输出写入失败或队列 ≥1.5s 无进展回收，输入无 `WHDR_DONE` >1.2s 或 `waveInAddBuffer` 失败在保留开麦意图下重开；退避 250/500/1000/2000ms（首帧/首块成功才清零）；5s 空闲释放、8 缓冲/4 在途/40ms 预缓冲、AEC 80ms、抖动 60–140ms 不变。显式设备 endpoint 为空/变化时回退系统默认并提示，不自动切回；每次输出释放清空 AEC 参考环，输入重开重建 micChain/AEC/encoder 并保留设置与 PTT。UI 区分“正在开启…”与“暂不可用，等待设备…”，通话中可直接切换麦克风/扬声器。详见 [rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md)。
+- **可选 SpeexDSP AGC（rc.10，实验，默认关）**：设置面板新增“自动增益 AGC（实验，默认关）”；关闭时路径与 rc.9 一致（合成测试增益 0.000 dB、稳态漂移 0.24 dB）；开启后 3 s 合成安静语音 AGC 增益 8.59 dB、稳态电平相对关闭 +8.54 dB。AGC 位于 AEC/NS 之后、高通/预增益/压缩/限幅之前，仅作用于麦克风发送链；开麦中可实时切换（只重建预处理器、不重建编码器/AEC），设备自动重开后保持勾选；可能抬高底噪/泵动，真实麦克风效果未验收。详见 [rc.10 AGC 记录](docs/native-audio-rc10-agc-20261230.md)。
 - **本地链路验证**：Go 单测、真实 loopback helper 集成测试、真实 gdigrab 窗口测试、两路 headless SoundCore + 本地 SFU 的麦克风/系统声音冒烟，以及真实 1080p60 共享下的原生观看观察均完成；详细数据见 [原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)。
 
 尚未完成、下一轮优先：
@@ -43,17 +44,18 @@
 - **90fps 档目前不可用**：合成窗口自身能画 90fps，但本机 gdigrab + x264 只到约 71–73fps；仍保留为实验档，待 WGC 或更优采集路径再验收。
 - **真实游戏/真实通话尚未验收**：本机三角洲和魔兽安装不完整；系统声音用 `SoundCore.exe` 替身进程验证了进程排除，尚未在真实双人通话中验证回声排除。
 - **设备恢复尚未真机动态验收（rc.9）**：已实现并通过假后端状态机测试 + 本机只读 WinMM 查询，但默认输出/麦克风切换、USB/蓝牙拔插、真实 `WHDR_DONE/WHDR_INQUEUE` 异常与真实 AEC 切换瞬态仍需 D1–D8 真机清单；WASAPI、设备列表刷新/稳定 endpoint 选择（H6）与端到端立体声未做。
+- **AGC 真实听感未验收（rc.10）**：AGC 为默认关闭的实验选项；真实麦克风/房间中的底噪、泵动、呼吸/键盘声放大与实时切换瞬态未测；勾选不跨应用重启持久化。需真实耳机/麦克风对比后再决定是否默认开启。
 - **原生观看端 1080p60**：大关键帧截断已修复并通过本机实看；但“2 秒以上延迟”在本机诊断中未复现，仍需在高动态真实游戏、不同网络和不同发送端下继续验证。网页端语音卡顿属于独立的网页/发送端问题，不受原生端修复影响。
 - NVENC、Intel QSV、Windows 10、真实安装器的 HKCU 卸载项/设置应用、代码签名：本机无对应硬件或按约束未执行。
 
-完整结果与证据见 [MVP 验证记录](docs/mvp-verification-20261230.md)、[原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)、[原生音频质量 rc.7 记录](docs/native-audio-quality-rc7-20261230.md)、[rc.8 FEC/DTX 记录](docs/native-audio-rc8-fec-dtx-20261230.md) 与 [rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md)。
+完整结果与证据见 [MVP 验证记录](docs/mvp-verification-20261230.md)、[原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)、[原生音频质量 rc.7 记录](docs/native-audio-quality-rc7-20261230.md)、[rc.8 FEC/DTX 记录](docs/native-audio-rc8-fec-dtx-20261230.md)、[rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md) 与 [rc.10 AGC 记录](docs/native-audio-rc10-agc-20261230.md)。
 
 ## 交付包与构建
 
 当前候选包：
 
-- `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.9.zip`（87,653,270 字节，SHA-256 `bd9a6a5ace5bad02ad8a415697c711b86111592fb1115888243d798967f03384`）
-- 构建报告记录源码树 SHA-256 `a4f9f38bdd97003cef33c900ad8724cc7a4c30834adbd707af94f4cf8143b8e8`；`SoundCore.exe` 为 14,243,328 字节、SHA-256 `1bcaa579bfaddd5d459b663fac8cdafb0aa674accc9d9f324f0eea07cf081c19`。
+- `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.10.zip`（87,654,801 字节，SHA-256 `039d724ef833990237319f672869404d04da37e64fbde485d41b3c018d06e51e`）
+- 构建报告记录源码树 SHA-256 `a16491a68199988e29e820a8e46ecc334481fc7742248135aee96fcdfb849127`；`SoundCore.exe` 为 14,246,400 字节、SHA-256 `69e5883e7fbe764ab609eb6d7cb78ab5827790fda7c74cf2c07a77c0db9f8f75`。
 - 解压后顶层 `SoundIsle/`，包含三个可执行文件、FFmpeg/FFplay、libopus、许可证、使用说明、安装与卸载脚本。**不包含任何 `.team`**；把房主提供的 `SoundIsle.team` 放到解压目录后再启动。
 
 在 `native-app` 下离线构建（约 15 秒，要求 Go 1.27.5、.NET Framework 4.x csc；FFmpeg/libopus 放在 `native/runtime`）：
@@ -73,7 +75,8 @@ python -X utf8 native/build_native.py --tests
 - 远端语音缓冲为自适应 60–140ms，另有约 40ms 预缓冲；麦克风新增 AEC preprocess 约 20ms 固有延迟。真实双人通话的可懂度、回声消除、设备延迟对齐与长稳仍需现场验收。
 - 系统声音仍为 48kHz 单声道平均降混 + 单声道输出；立体声端到端受现有 SFU/SDP 限制；WASAPI 事件驱动未实现；蓝牙/USB 自动恢复（WinMM 轮询）已在 rc.9 实现但尚待真机动态验收。
 - **设备路由残余风险（rc.9）**：默认切换为约 500ms 轮询而非即时事件，可能约 0.5–1s 延迟；显式设备仍按 WinMM 序号，映射变化会回退默认；设备列表不刷新、无稳定 endpoint 选择器；显式回退后不自动切回，同值重选不重试（需先选系统默认再选回）。真机 USB/蓝牙拔插、默认切换与 30 分钟长稳仍待验收。评估见 [设备路由与 WASAPI 评估](docs/native-device-routing-evaluation-20261230.md)，rc.9 实现与 D1–D8 验收清单见 [rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md)。
-- FEC/DTX 实测为确定性合成语音/模拟单丢包，真实网络丢包与真实通话听感未验收；完整系统声音 SFU 冒烟在 rc.8/rc.9 因活跃通话按隐私约束跳过（rc.7 完整 7/7；rc.9 未改系统声音路径），后续无通话时补跑。
+- **AGC（rc.10）**：默认关，避免与手动增益/压缩/限幅叠加泵动；开启后可能抬高底噪；合成数值不代表真实麦克风/房间听感；勾选不跨重启保存；旧 core 会忽略 `agc`，需同包使用。
+- FEC/DTX 实测为确定性合成语音/模拟单丢包，真实网络丢包与真实通话听感未验收；完整系统声音 SFU 冒烟在 rc.8/rc.9/rc.10 因活跃通话按隐私约束跳过（rc.7 完整 7/7；rc.10 未改系统声音路径），后续无通话时补跑。
 
 ## 相关文档
 
@@ -82,6 +85,7 @@ python -X utf8 native/build_native.py --tests
 - [原生音频质量 rc.7 记录](docs/native-audio-quality-rc7-20261230.md)
 - [原生音频 rc.8 FEC/DTX 记录](docs/native-audio-rc8-fec-dtx-20261230.md)
 - [原生音频 rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md)
+- [原生音频 rc.10 AGC 记录](docs/native-audio-rc10-agc-20261230.md)
 - [原生设备路由与 WASAPI 评估](docs/native-device-routing-evaluation-20261230.md)
 - [系统共享声音原型记录](docs/system-audio-spike.md)
 - [构建与打包说明](docs/build-and-package.md)

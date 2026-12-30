@@ -2,7 +2,14 @@
 
 所有日志/JSON 均为小文本，随仓库保留；大的便携 ZIP 与视频产物在 `qa/dist/`、`qa/capture/results/`（已 gitignore）。
 
-## `audio-native-rc9-20261230/` — 当前候选包 `0.2.0-rc.9` 的设备恢复验证
+## `audio-native-rc10-20261230/` — 当前候选包 `0.2.0-rc.10` 的可选 AGC 验证
+
+- rc.10 在 rc.9 基础上新增默认关闭的实验选项“自动增益 AGC（SpeexDSP）”，支持开麦中实时切换、设备自动重开后保持；构建于 2026-12-30 08:38（18 文件，ZIP 87,654,801 B，sha256 `039d724e…`，源码树 `a16491a6…`）。
+- `go-test-rc10.log`、`go-vet-rc10.log`：离线测试/vet 通过（177 个顶层测试）；`agc-tests-rc10.log`：AGC 关/开合成对比（关：增益 0.000 dB、漂移 0.24 dB；开：增益 8.59 dB、相对关闭 +8.54 dB）、实时切换、重开保持、settings 路径输出；`agc-repeat5-rc10.log`：AGC/录制专项 `-count=5` 通过。
+- `audio-sfu-smoke-rc10-mic-only.json/.log`：本地 SFU 仅麦克风 4/4（不启动 LoopbackCapture；当前源码构建的本地 server）；完整系统声音冒烟因本机活跃 Chrome 通话按隐私约束未运行（rc.7 完整 7/7；rc.10 未改系统声音路径）。
+- `build-rc10.log`（已脱敏）、`verify-rc10.log`：构建/包审计通过。实现、数值与风险见 `../../docs/native-audio-rc10-agc-20261230.md`。
+
+## `audio-native-rc9-20261230/` — rc.9 的设备恢复验证（历史）
 
 - rc.9 在 rc.8 基础上实现 WinMM-only 设备路由自动恢复（默认输出/麦克风跟随、队列/无 DONE 看门狗、250 ms–2 s 有界退避、显式设备失效回退默认、AEC 参考清理、UI 状态区分）；构建于 2026-12-30 08:34（18 文件，ZIP 87,653,270 B，sha256 `bd9a6a5a…`，源码树 `a4f9f38b…`）。
 - `go-test-rc9.log`、`go-vet-rc9.log`：离线测试/vet 通过；`device-recovery-tests-rc9.log`：输出/输入恢复、退避、看门狗、回退、重开重建、AEC 参考重置、UI 状态等专项输出；`device-recovery-repeat5-rc9.log`：设备专项 `-count=5` 通过。
