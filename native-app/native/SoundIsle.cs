@@ -106,22 +106,8 @@ class Island : Form {
   catch(IOException){Tell("连接组件已退出，请重启音岛");}
  }
   void Apply(){Post(new{t="settings",volume=(int)gain.Value,gate=(int)gate.Value,input=input.SelectedIndex-1,output=output.SelectedIndex-1,agc=agc.Checked,value=ptt.Checked});}
-  bool StableKey(string k){return k!=null&&k.StartsWith("ep:");}
-  int KeyIndex(object[] keys,string key){
-   if(!StableKey(key))return -1;
-   for(int i=0;i<keys.Length;i++)if(Convert.ToString(keys[i])==key)return i;
-   return -1;
-  }
-  void RememberInputIntent(){
-   int i=input.SelectedIndex;
-   string k=(i>=0&&i<inputKeys.Length)?Convert.ToString(inputKeys[i]):"";
-   pendingInKey=StableKey(k)?k:"";
-  }
-  void RememberOutputIntent(){
-   int o=output.SelectedIndex;
-   string k=(o>=0&&o<outputKeys.Length)?Convert.ToString(outputKeys[o]):"";
-   pendingOutKey=StableKey(k)?k:"";
-  }
+  void RememberInputIntent(){pendingInKey=DeviceRouting.IntentKey(inputKeys,input.SelectedIndex);}
+  void RememberOutputIntent(){pendingOutKey=DeviceRouting.IntentKey(outputKeys,output.SelectedIndex);}
  string Quality(){return modes[quality.SelectedIndex];}
  void ToggleJoin(){
   if(online||busy){Post(new{t="leave"});return;}
@@ -258,24 +244,13 @@ class Island : Form {
     // Old cores without keys keep the previous index instead.
     int oldIn=input.SelectedIndex,oldOut=output.SelectedIndex;
     bool hasKeys=Has(o,"inputKeys")&&Has(o,"outputKeys");
-    string inKey=null,outKey=null;
-    if(oldIn>=0&&oldIn<inputKeys.Length)inKey=Convert.ToString(inputKeys[oldIn]);
-    if(oldOut>=0&&oldOut<outputKeys.Length)outKey=Convert.ToString(outputKeys[oldOut]);
     input.Items.Clear();output.Items.Clear();
     input.Items.AddRange(A(o,"inputs"));output.Items.AddRange(A(o,"outputs"));
-    int ni=0,no=0;
-    if(hasKeys){
-     var newIK=A(o,"inputKeys");var newOK=A(o,"outputKeys");
-     inputKeys=newIK;outputKeys=newOK;
-     // idx: keys are index-based and not stable across reordering; only match
-     // endpoint keys so a reused index can never select another physical device.
-     if(StableKey(inKey))for(int i=0;i<newIK.Length;i++)if(Convert.ToString(newIK[i])==inKey){ni=i;break;}
-     if(StableKey(outKey))for(int i=0;i<newOK.Length;i++)if(Convert.ToString(newOK[i])==outKey){no=i;break;}
-    }else{
-     inputKeys=new object[0];outputKeys=new object[0];
-     if(oldIn>=0&&oldIn<input.Items.Count)ni=oldIn;
-     if(oldOut>=0&&oldOut<output.Items.Count)no=oldOut;
-    }
+    object[] newIK=hasKeys?A(o,"inputKeys"):null;
+    object[] newOK=hasKeys?A(o,"outputKeys"):null;
+    int ni=DeviceRouting.ResolveSelection(inputKeys,oldIn,newIK,input.Items.Count);
+    int no=DeviceRouting.ResolveSelection(outputKeys,oldOut,newOK,output.Items.Count);
+    inputKeys=newIK??new object[0];outputKeys=newOK??new object[0];
     input.SelectedIndex=ni;output.SelectedIndex=no;Apply();return;
    }
    case "servers":
@@ -364,8 +339,8 @@ class Island : Form {
   Btn(p,"重试设备",380,22,130,36,delegate{
    // If the previously selected explicit device is back in the refreshed list,
    // select it first so the retry targets it instead of the fallback default.
-   int pi=KeyIndex(inputKeys,pendingInKey);if(pi>0)input.SelectedIndex=pi;
-   int po=KeyIndex(outputKeys,pendingOutKey);if(po>0)output.SelectedIndex=po;
+   int pi=DeviceRouting.RetryTarget(inputKeys,pendingInKey);if(pi>0)input.SelectedIndex=pi;
+   int po=DeviceRouting.RetryTarget(outputKeys,pendingOutKey);if(po>0)output.SelectedIndex=po;
    Apply();Post(new{t="retryRoute"});
   });
   Btn(p,"完成",520,22,110,36,delegate{ShowSettings(false);});

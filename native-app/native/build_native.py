@@ -336,7 +336,7 @@ def collect_source_files(extra_sources: list[Path] | None = None) -> list[Path]:
         if p.suffix == ".go" or rel in ("go.mod", "go.sum", "icon_windows_amd64.syso", "isle.ico"):
             add(p)
     for rel in (
-        "native/SoundIsle.cs", "native/isle.ico", "native/OPUS-LICENSE.txt",
+        "native/SoundIsle.cs", "native/DeviceRouting.cs", "native/isle.ico", "native/OPUS-LICENSE.txt",
         "native/SPEEXDSP-LICENSE.txt",
         "native/build_native.py", "qa/VERSION", "qa/licenses/THIRD_PARTY.txt",
         "qa/package/使用说明.txt", "qa/package/安装与卸载.txt", "qa/installer/Install-SoundIsle.ps1",
@@ -696,7 +696,7 @@ def main(argv: list[str]) -> int:
         log("Building SoundCore.exe (Go, -tags soundnative, offline)...")
         build_go(go, stage, env)
         log("Building SoundIsle.exe (csc, x64, .NET Framework 4.x)...")
-        build_csharp(csc, stage, sources=[NATIVE_DIR / "SoundIsle.cs"], exe="SoundIsle.exe",
+        build_csharp(csc, stage, sources=[NATIVE_DIR / "SoundIsle.cs", NATIVE_DIR / "DeviceRouting.cs"], exe="SoundIsle.exe",
                      icon=APP_DIR / "isle.ico", target="winexe")
         log(f"Building {audio_helper['exe']} (csc /target:{audio_helper['target']}, x64, from {audio_helper['origin']})...")
         build_csharp(csc, stage, sources=audio_helper["sources"], exe=audio_helper["exe"], target=audio_helper["target"])

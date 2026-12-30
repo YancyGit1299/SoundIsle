@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -410,6 +411,41 @@ func TestNativeRetryRouteCommand(t *testing.T) {
 	if n.gain.Load() != 150 || n.threshold.Load() != -40 || !n.agc.Load() {
 		t.Fatalf("retry command changed settings: gain=%d gate=%d agc=%v",
 			n.gain.Load(), n.threshold.Load(), n.agc.Load())
+	}
+}
+
+// TestNativeControlJSONDecoding covers the exact lowercase JSON written by
+// SoundIsle.cs (settings with agc, and retryRoute) through encoding/json and the
+// real op/handle path. It closes the gap between Go struct tests and the C#
+// wire format without starting the UI.
+func TestNativeControlJSONDecoding(t *testing.T) {
+	var settings op
+	if err := json.Unmarshal([]byte(`{"t":"settings","volume":250,"gate":-35,"input":2,"output":-1,"agc":true,"value":true}`), &settings); err != nil {
+		t.Fatalf("decode settings JSON: %v", err)
+	}
+	if settings.T != "settings" || settings.Volume != 250 || settings.Gate != -35 ||
+		settings.Input != 2 || settings.Output != -1 || !settings.AGC || !settings.Value {
+		t.Fatalf("decoded settings = %+v", settings)
+	}
+	n := &nativeCall{}
+	n.handle(settings)
+	if n.gain.Load() != 250 || n.threshold.Load() != -35 || n.input.Load() != 2 ||
+		n.output.Load() != -1 || !n.hold || !n.agc.Load() {
+		t.Fatalf("settings after JSON decode: gain=%d gate=%d input=%d output=%d hold=%v agc=%v",
+			n.gain.Load(), n.threshold.Load(), n.input.Load(), n.output.Load(), n.hold, n.agc.Load())
+	}
+
+	var retry op
+	if err := json.Unmarshal([]byte(`{"t":"retryRoute"}`), &retry); err != nil {
+		t.Fatalf("decode retryRoute JSON: %v", err)
+	}
+	if retry.T != "retryRoute" {
+		t.Fatalf("decoded retry T = %q, want retryRoute", retry.T)
+	}
+	n.handle(retry)
+	if n.inputRetry.Load() != 1 || n.outputRetry.Load() != 1 {
+		t.Fatalf("retry generations after JSON retryRoute = %d/%d, want 1/1",
+			n.inputRetry.Load(), n.outputRetry.Load())
 	}
 }
 

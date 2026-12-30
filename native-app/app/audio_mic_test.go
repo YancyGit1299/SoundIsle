@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"math/rand"
 	"testing"
 	"time"
 )
@@ -860,4 +861,84 @@ func pcmSliceEqual(a, b []int16) bool {
 		}
 	}
 	return true
+}
+
+// TestAGCFullTransmitChainSpeechAndNoise feeds the same synthetic quiet speech
+// and noise-only signals through the real AEC/NS processor (AGC on/off) and the
+// full mic transmit chain (high-pass, pre-gain 100%, compressor, limiter, gate).
+// It complements TestEchoProcessorAGCDefaultOff with the user-facing level after
+// the whole chain and quantifies the noise-floor tradeoff that keeps AGC opt-in.
+func TestAGCFullTransmitChainSpeechAndNoise(t *testing.T) {
+	const frames = 150 // 3 s
+	total := frames * echoTestFrame
+	voice := echoTestVoice(31, 180, 80, 0.015, total) // quiet talker, about -37 dBFS
+	rng := rand.New(rand.NewSource(4321))
+	mixed := make([]float64, total)
+	noiseOnly := make([]float64, total)
+	for i := range mixed {
+		n := 0.002 * rng.NormFloat64()
+		mixed[i] = voice[i] + n
+		noiseOnly[i] = n
+	}
+
+	run := func(name string, agc bool, sig []float64, gateDB float64) (out []float64, agcGain float32, peak int) {
+		chain := newMicChain()
+		p, err := newEchoProcessorWithAGC(agc)
+		if err != nil {
+			t.Fatalf("%s: newEchoProcessorWithAGC(%v): %v", name, agc, err)
+		}
+		defer p.Close()
+		played := make([]int16, audioOutFrameSamples)
+		pcm := echoTestQuantize(sig)
+		out = make([]float64, 0, total)
+		for k := 0; k < frames; k++ {
+			frame := chain.process(pcm[k*echoTestFrame:(k+1)*echoTestFrame], played, p, 100, gateDB)
+			for _, v := range frame {
+				if v < 0 {
+					if int(-v) > peak {
+						peak = int(-v)
+					}
+				} else if int(v) > peak {
+					peak = int(v)
+				}
+				out = append(out, float64(v))
+			}
+		}
+		return out, p.pre.AGCGain(), peak
+	}
+
+	offSpeech, _, peakOffSpeech := run("speech-off", false, mixed, -48)
+	onSpeech, gainOn, peakOnSpeech := run("speech-on", true, mixed, -48)
+	offNoise, _, peakOffNoise := run("noise-off", false, noiseOnly, -65)
+	onNoise, gainNoise, peakOnNoise := run("noise-on", true, noiseOnly, -65)
+
+	offSpeechLate := echoTestRMS(offSpeech, 120*echoTestFrame, 140*echoTestFrame)
+	onSpeechEarly := echoTestRMS(onSpeech, 20*echoTestFrame, 40*echoTestFrame)
+	onSpeechLate := echoTestRMS(onSpeech, 120*echoTestFrame, 140*echoTestFrame)
+	offNoiseLate := echoTestRMS(offNoise, 120*echoTestFrame, 140*echoTestFrame)
+	onNoiseLate := echoTestRMS(onNoise, 120*echoTestFrame, 140*echoTestFrame)
+
+	speechVsOffDB := 20 * math.Log10(onSpeechLate/offSpeechLate)
+	speechOwnBoostDB := 20 * math.Log10(onSpeechLate/onSpeechEarly)
+	noiseVsOffDB := 20 * math.Log10(onNoiseLate/offNoiseLate)
+	t.Logf("full-chain AGC off: speech late RMS %.2f, peak %d; AGC on: speech late RMS %.2f, peak %d, gain %.2f dB",
+		offSpeechLate, peakOffSpeech, onSpeechLate, peakOnSpeech, gainOn)
+	t.Logf("full-chain AGC on vs off: speech late %+.2f dB (own early->late %+.2f dB); noise-only late %+.2f dB (gain %.2f dB, peaks off/on %d/%d)",
+		speechVsOffDB, speechOwnBoostDB, noiseVsOffDB, gainNoise, peakOffNoise, peakOnNoise)
+
+	if gainOn < 5 {
+		t.Fatalf("full-chain AGC on gain = %.2f dB after 3 s, want >= 5 dB", gainOn)
+	}
+	if speechVsOffDB < 2 {
+		t.Fatalf("full-chain AGC did not raise quiet speech enough: %+.2f dB vs off, want >= +2 dB", speechVsOffDB)
+	}
+	if speechOwnBoostDB < 1 {
+		t.Fatalf("full-chain AGC speech late level is only %+.2f dB above its early level, want >= +1 dB", speechOwnBoostDB)
+	}
+	if noiseVsOffDB < 0.5 {
+		t.Fatalf("full-chain AGC should expose its noise-floor cost: noise-only late %+.2f dB vs off, want >= +0.5 dB", noiseVsOffDB)
+	}
+	if peakOnSpeech >= 32767 || peakOnNoise >= 32767 {
+		t.Fatalf("AGC pushed the full chain to full-scale clipping: speech peak %d, noise peak %d", peakOnSpeech, peakOnNoise)
+	}
 }
