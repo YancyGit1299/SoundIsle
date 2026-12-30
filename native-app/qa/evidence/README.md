@@ -2,7 +2,14 @@
 
 所有日志/JSON 均为小文本，随仓库保留；大的便携 ZIP 与视频产物在 `qa/dist/`、`qa/capture/results/`（已 gitignore）。
 
-## `audio-native-rc11-20261230/` — 当前候选包 `0.2.0-rc.11` 的设备列表刷新验证
+## `audio-native-rc12-20261230/` — 当前候选包 `0.2.0-rc.12` 的“重试设备”验证
+
+- rc.12 在 rc.11 基础上新增设置面板“重试设备”：`retryRoute` 令输入/输出重试代际 +1，两个引擎仅代际变化时清除回退/失败/退避并立即重开当前选择；构建于 2026-12-30 08:46（18 文件，ZIP 87,657,496 B，sha256 `095ae710…`，源码树 `c014c2ce…`）。
+- `go-test-rc12.log`、`go-vet-rc12.log`：离线测试/vet 通过（182 个顶层测试）；`retry-tests-rc12.log`：输出/输入显式回退后重试、退避中重试、retryRoute 命令、设备列表/首选只读测试输出；`retry-repeat5-rc12.log`：重试/设备/录制专项 `-count=5` 通过。
+- `audio-sfu-smoke-rc12-mic-only.json/.log`：本地 SFU 仅麦克风 4/4（不启动 LoopbackCapture；当前源码构建的本地 server）；完整系统声音冒烟因本机活跃 Chrome 通话按隐私约束未运行（rc.7 完整 7/7；rc.12 未改系统声音路径）。
+- `build-rc12.log`（已脱敏）、`verify-rc12.log`：构建/包审计通过。实现、真机验收清单与风险见 `../../docs/native-audio-rc12-device-retry-20261230.md`。
+
+## `audio-native-rc11-20261230/` — rc.11 的设备列表刷新验证（历史）
 
 - rc.11 在 rc.10 基础上新增约 2 秒只读设备列表刷新、稳定 endpoint 键 `inputKeys/outputKeys` 与 C# 清空重建/按旧键保留选择，修复 H6；构建于 2026-12-30 08:42（18 文件，ZIP 87,656,830 B，sha256 `10528b34…`，源码树 `31b17ed2…`）。
 - `go-test-rc11.log`、`go-vet-rc11.log`：离线测试/vet 通过（179 个顶层测试）；`device-list-tests-rc11.log`：快照事件/变化检测与只读设备列表/首选查询输出；`device-list-repeat5-rc11.log`：列表/设备/录制专项 `-count=5` 通过。
