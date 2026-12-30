@@ -2340,6 +2340,106 @@ func TestDeviceRecoveryPolicyConstants(t *testing.T) {
 	}
 }
 
+// TestDeviceSnapshotEventAndEquality pins the rc.11 devices event contract and
+// the change detector used by the main-loop refresh: names or stable endpoint
+// keys changing in either direction must produce a new event, while identical
+// snapshots stay silent.
+func TestDeviceSnapshotEventAndEquality(t *testing.T) {
+	s := deviceSnapshot{
+		inputs:     []string{"系统默认设备", "麦克风 A"},
+		outputs:    []string{"系统默认设备", "扬声器 B"},
+		inputKeys:  []string{"", "ep:mic-a"},
+		outputKeys: []string{"", "ep:spk-b"},
+	}
+	clone := func() deviceSnapshot {
+		return deviceSnapshot{
+			inputs:     append([]string(nil), s.inputs...),
+			outputs:    append([]string(nil), s.outputs...),
+			inputKeys:  append([]string(nil), s.inputKeys...),
+			outputKeys: append([]string(nil), s.outputKeys...),
+		}
+	}
+	if !s.same(clone()) {
+		t.Fatalf("identical snapshot was reported as changed")
+	}
+	ev := s.event()
+	if ev["t"] != "devices" {
+		t.Fatalf("event type = %v, want devices", ev["t"])
+	}
+	for _, key := range []string{"inputs", "outputs", "inputKeys", "outputKeys"} {
+		if _, ok := ev[key]; !ok {
+			t.Fatalf("devices event is missing %q: %v", key, ev)
+		}
+	}
+
+	tests := []struct {
+		name   string
+		mutate func(*deviceSnapshot)
+	}{
+		{"input name", func(d *deviceSnapshot) { d.inputs[1] = "麦克风 A2" }},
+		{"output name", func(d *deviceSnapshot) { d.outputs[1] = "扬声器 B2" }},
+		{"input key", func(d *deviceSnapshot) { d.inputKeys[1] = "ep:mic-a2" }},
+		{"output key", func(d *deviceSnapshot) { d.outputKeys[1] = "ep:spk-b2" }},
+		{"input length", func(d *deviceSnapshot) {
+			d.inputs = append(d.inputs, "麦克风 C")
+			d.inputKeys = append(d.inputKeys, "ep:mic-c")
+		}},
+		{"output length", func(d *deviceSnapshot) {
+			d.outputs = append(d.outputs, "扬声器 C")
+			d.outputKeys = append(d.outputKeys, "ep:spk-c")
+		}},
+	}
+	for _, tc := range tests {
+		got := clone()
+		tc.mutate(&got)
+		if s.same(got) {
+			t.Errorf("%s change was not detected", tc.name)
+		}
+	}
+}
+
+// TestWinMMDeviceListReadOnly checks the real rc.11 refresh snapshot without
+// opening or changing any device: the historical names array is unchanged, the
+// key array is parallel, the default entry has the empty key, every concrete
+// device has a non-empty stable key, and endpoint keys match the read-only
+// endpoint query. It does not prove hotplug updates (that needs real devices).
+func TestWinMMDeviceListReadOnly(t *testing.T) {
+	numOut, _, _ := wm.NewProc("waveOutGetNumDevs").Call()
+	numIn, _, _ := wm.NewProc("waveInGetNumDevs").Call()
+	if numOut == 0 && numIn == 0 {
+		t.Skip("no WinMM audio devices on this machine")
+	}
+	snap := currentDeviceSnapshot()
+	check := func(label string, input bool, names, keys []string, num uintptr) {
+		t.Helper()
+		want := int(num)
+		if want > 64 {
+			want = 64
+		}
+		if len(names) != want+1 {
+			t.Fatalf("%s names = %v, want default + %d devices", label, names, want)
+		}
+		if len(keys) != len(names) {
+			t.Fatalf("%s keys len = %d, names len = %d", label, len(keys), len(names))
+		}
+		if names[0] != "系统默认设备" || keys[0] != "" {
+			t.Fatalf("%s default entry = (%q, %q), want (系统默认设备, empty key)", label, names[0], keys[0])
+		}
+		for i := 1; i < len(keys); i++ {
+			if keys[i] == "" {
+				t.Fatalf("%s device %d (%q) has an empty stable key", label, i-1, names[i])
+			}
+			if strings.HasPrefix(keys[i], "ep:") {
+				if ep := endpointForDevice(input, int32(i-1)); keys[i] != "ep:"+ep {
+					t.Fatalf("%s device %d key = %q, want endpoint %q", label, i-1, keys[i], ep)
+				}
+			}
+		}
+	}
+	check("render", false, snap.outputs, snap.outputKeys, numOut)
+	check("capture", true, snap.inputs, snap.inputKeys, numIn)
+}
+
 // TestWinMMPreferredReadOnly exercises the real WinMM preferred/endpoint
 // queries. It is strictly read-only: no device is opened, no audio is played or
 // captured and the system default is never changed. On machines without WinMM

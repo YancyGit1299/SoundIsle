@@ -528,7 +528,9 @@ func runNative() {
 	defer n.bye()
 	n.systemSoundOK = systemAudioSupport()
 	emit(M{"t": "capabilities", "systemSound": n.systemSoundOK})
-	emit(M{"t": "devices", "inputs": waveNames(true), "outputs": waveNames(false)})
+	devices := currentDeviceSnapshot()
+	emit(devices.event())
+	lastDeviceList := time.Now()
 	commands := make(chan op, 12)
 	go func() {
 		defer close(commands)
@@ -570,6 +572,17 @@ func runNative() {
 			}
 			if changed {
 				n.state()
+			}
+			// Refresh the settings-page device lists on hotplug. This is separate
+			// from route recovery (which polls every 500 ms): the list is only
+			// presentation, and a refresh is emitted only when names or stable
+			// endpoint keys actually change.
+			if time.Since(lastDeviceList) >= audioDeviceListRefreshInterval {
+				lastDeviceList = time.Now()
+				if current := currentDeviceSnapshot(); !devices.same(current) {
+					devices = current
+					emit(devices.event())
+				}
 			}
 		}
 	}

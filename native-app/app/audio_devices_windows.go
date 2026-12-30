@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 	"unsafe"
@@ -1050,4 +1051,94 @@ func (e *inputEngine) close() {
 	}
 	e.closed = true
 	e.releaseDevice()
+}
+
+// --- device list refresh (rc.11) -------------------------------------------
+
+// audioDeviceListRefreshInterval controls how often the main loop re-enumerates
+// WinMM devices for the settings-page lists. It is deliberately slower than the
+// 500 ms route-recovery poll: the list is for presentation/selection only and
+// must not add endpoint queries to every mixer tick. Device list changes are
+// therefore visible within about 2 s.
+const audioDeviceListRefreshInterval = 2 * time.Second
+
+// deviceSnapshot is the device list sent to the UI. inputs/outputs keep the
+// historical ["系统默认设备", concrete names...] shape. inputKeys/outputKeys
+// run in parallel: key 0 is "" for the system default, each concrete device is
+// "ep:<Core Audio endpoint>" when resolvable or "idx:<WinMM index>" otherwise.
+// Stable keys let the UI preserve an explicit selection across hotplug index
+// changes and detect that a selected device disappeared.
+type deviceSnapshot struct {
+	inputs, outputs       []string
+	inputKeys, outputKeys []string
+}
+
+// deviceKeys builds the stable identity list for a names slice returned by
+// waveNames. It is read-only: no device is opened and no default is changed.
+func deviceKeys(input bool, names []string) []string {
+	keys := make([]string, len(names))
+	for i := 1; i < len(names); i++ {
+		if ep := endpointForDevice(input, int32(i-1)); ep != "" {
+			keys[i] = "ep:" + ep
+		} else {
+			keys[i] = fmt.Sprintf("idx:%d", i-1)
+		}
+	}
+	return keys
+}
+
+// currentDeviceSnapshot enumerates both directions once. It must be called from
+// the main goroutine (or a test), never from the audio handle-owning goroutines.
+func currentDeviceSnapshot() deviceSnapshot {
+	inputs := waveNames(true)
+	outputs := waveNames(false)
+	return deviceSnapshot{
+		inputs:     inputs,
+		outputs:    outputs,
+		inputKeys:  deviceKeys(true, inputs),
+		outputKeys: deviceKeys(false, outputs),
+	}
+}
+
+// event is the wire representation. inputKeys/outputKeys are optional additions:
+// old UIs ignore them; new UIs use them to preserve selection and to fix the
+// duplicate-append/reset bug when a refresh arrives (H6).
+func (s deviceSnapshot) event() M {
+	return M{
+		"t":          "devices",
+		"inputs":     s.inputs,
+		"outputs":    s.outputs,
+		"inputKeys":  s.inputKeys,
+		"outputKeys": s.outputKeys,
+	}
+}
+
+// same reports whether a fresh snapshot carries exactly the same names and
+// stable keys, so the main loop emits a devices event only on a real change.
+func (s deviceSnapshot) same(o deviceSnapshot) bool {
+	if len(s.inputs) != len(o.inputs) || len(s.outputs) != len(o.outputs) ||
+		len(s.inputKeys) != len(o.inputKeys) || len(s.outputKeys) != len(o.outputKeys) {
+		return false
+	}
+	for i := range s.inputs {
+		if s.inputs[i] != o.inputs[i] {
+			return false
+		}
+	}
+	for i := range s.outputs {
+		if s.outputs[i] != o.outputs[i] {
+			return false
+		}
+	}
+	for i := range s.inputKeys {
+		if s.inputKeys[i] != o.inputKeys[i] {
+			return false
+		}
+	}
+	for i := range s.outputKeys {
+		if s.outputKeys[i] != o.outputKeys[i] {
+			return false
+		}
+	}
+	return true
 }

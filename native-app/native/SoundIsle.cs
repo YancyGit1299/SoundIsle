@@ -48,7 +48,8 @@ class Island : Form {
  string[] rooms={"第一小队","第二小队","第三小队","第四小队","第五小队"};
  Button[] squad=new Button[5];int ch;
  Button join,rename,mic,listen,share,watch,monitor,send,manage,import;
- ComboBox profiles,quality,encoder,input,output;
+  ComboBox profiles,quality,encoder,input,output;
+  object[] inputKeys=new object[0],outputKeys=new object[0];
   CheckBox ptt,agc;NumericUpDown gain,gate;
  Label emptyList,emptyChat,status,header,summary,hint,stat,rxstat,codec,tag,volume;
  TextBox name,line;RichTextBox history;ListBox roster;Panel main,settings,bar;
@@ -234,8 +235,30 @@ class Island : Form {
   string t=S(o,"t");
   switch(t){
    case "capabilities":soundSupported=B(o,"systemSound");return;
-   case "devices":
-    input.Items.AddRange(A(o,"inputs"));output.Items.AddRange(A(o,"outputs"));input.SelectedIndex=output.SelectedIndex=0;Apply();return;
+   case "devices": {
+    // Rebuild on hotplug refresh (H6). Preserve the selected device by its
+    // stable endpoint key; if that device vanished, fall back to system default.
+    // Old cores without keys keep the previous index instead.
+    int oldIn=input.SelectedIndex,oldOut=output.SelectedIndex;
+    bool hasKeys=Has(o,"inputKeys")&&Has(o,"outputKeys");
+    string inKey=null,outKey=null;
+    if(oldIn>=0&&oldIn<inputKeys.Length)inKey=Convert.ToString(inputKeys[oldIn]);
+    if(oldOut>=0&&oldOut<outputKeys.Length)outKey=Convert.ToString(outputKeys[oldOut]);
+    input.Items.Clear();output.Items.Clear();
+    input.Items.AddRange(A(o,"inputs"));output.Items.AddRange(A(o,"outputs"));
+    int ni=0,no=0;
+    if(hasKeys){
+     var newIK=A(o,"inputKeys");var newOK=A(o,"outputKeys");
+     inputKeys=newIK;outputKeys=newOK;
+     for(int i=0;i<newIK.Length;i++)if(Convert.ToString(newIK[i])==inKey){ni=i;break;}
+     for(int i=0;i<newOK.Length;i++)if(Convert.ToString(newOK[i])==outKey){no=i;break;}
+    }else{
+     inputKeys=new object[0];outputKeys=new object[0];
+     if(oldIn>=0&&oldIn<input.Items.Count)ni=oldIn;
+     if(oldOut>=0&&oldOut<output.Items.Count)no=oldOut;
+    }
+    input.SelectedIndex=ni;output.SelectedIndex=no;Apply();return;
+   }
    case "servers":
     profiles.Items.Clear();servers.Clear();current=S(o,"current");
     foreach(Obj s in A(o,"items")){
