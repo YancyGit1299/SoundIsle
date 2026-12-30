@@ -22,6 +22,20 @@ var loadAudio sync.Once
 var opus *syscall.DLL
 var oCreate, oFree, oPack, oDecodeNew, oDecode, oDecodeFree, oCtl *syscall.Proc
 
+// libopus request numbers from opus_defines.h. Get requests write the current
+// encoder configuration to an int32 through a pointer.
+const (
+	opusApplicationVoIP          = 2048
+	opusSetBitrateRequest        = 4002
+	opusSetComplexityRequest     = 4010
+	opusSetInbandFECRequest      = 4012
+	opusGetInbandFECRequest      = 4013
+	opusSetPacketLossPercRequest = 4014
+	opusGetPacketLossPercRequest = 4015
+	opusSetDTXRequest            = 4016
+	opusGetDTXRequest            = 4017
+)
+
 func audioLibrary() bool {
 	loadAudio.Do(func() {
 		d, e := syscall.LoadDLL(filepath.Join(homeDir, "libopus.dll"))
@@ -167,12 +181,19 @@ func encodeVoice() uintptr {
 		return 0
 	}
 	var e int32
-	enc, _, _ := oCreate.Call(48000, 1, 2048, uintptr(unsafe.Pointer(&e)))
+	enc, _, _ := oCreate.Call(48000, 1, opusApplicationVoIP, uintptr(unsafe.Pointer(&e)))
 	if enc != 0 {
-		oCtl.Call(enc, 4002, 32000)
-		oCtl.Call(enc, 4010, 5)
-		oCtl.Call(enc, 4012, 1)
-		oCtl.Call(enc, 4014, 6)
+		oCtl.Call(enc, opusSetBitrateRequest, 32000)
+		oCtl.Call(enc, opusSetComplexityRequest, 5)
+		oCtl.Call(enc, opusSetInbandFECRequest, 1)
+		// 10% expected loss (up from 6%) makes the bundled libopus spend more
+		// LBRR redundancy on 20 ms voice frames so a lost frame can usually be
+		// recovered from the next packet. The FEC live tests measure the gain.
+		oCtl.Call(enc, opusSetPacketLossPercRequest, 10)
+		// DTX is voice-only. During silence libopus 1.6.1 emits 1-byte TOC-only
+		// packets instead of ~20-90 byte frames; the receiver decodes them as
+		// normal Opus frames, so RTP sequence/timestamp stay continuous.
+		oCtl.Call(enc, opusSetDTXRequest, 1)
 	}
 	return enc
 }
@@ -202,6 +223,86 @@ func unpack(dec uintptr, b []byte, pcm []int16) []int16 {
 		return nil
 	}
 	return pcm[:r]
+}
+
+// unpackFEC asks libopus to reconstruct the previous lost frame from the
+// in-band FEC (LBRR) carried by b, the packet that follows the loss. pcm's
+// length is the exact missing-frame duration libopus requires for FEC decode.
+// The decoder state advances as if the lost frame had been decoded, so b can
+// afterwards be decoded normally (decode_fec=0) on its own playout slot.
+// libopus cannot report whether b actually carries LBRR: when it does not, a
+// successful return is libopus concealment rather than real redundancy.
+func unpackFEC(dec uintptr, b []byte, pcm []int16) []int16 {
+	if dec == 0 || len(b) == 0 || len(pcm) == 0 {
+		return nil
+	}
+	r, _, _ := oDecode.Call(dec, uintptr(unsafe.Pointer(&b[0])), uintptr(len(b)), uintptr(unsafe.Pointer(&pcm[0])), uintptr(len(pcm)), 1)
+	runtime.KeepAlive(b)
+	if r < 1 || r > uintptr(len(pcm)) {
+		return nil
+	}
+	return pcm[:r]
+}
+
+// sendVoicePacket hands one encoded Opus payload to Pion only when it carries
+// bytes. libopus 1.6.1 DTX emits a 1-byte TOC-only packet every 20 ms during
+// silence (not an empty payload); that packet must be sent so RTP sequence
+// numbers and timestamps stay continuous for the receiver. A truly empty
+// result (failed encode or an encoder that returns 0 bytes) must not be
+// written: Pion's packetizer skips empty payloads while advancing only the RTP
+// timestamp, which would desynchronise timing. Returning whether a payload was
+// handed to write keeps this guard directly testable.
+func sendVoicePacket(data []byte, write func([]byte) error) bool {
+	if len(data) == 0 || write == nil {
+		return false
+	}
+	return write(data) == nil
+}
+
+// decodeJitterFrame performs the libopus work and commit for one playout
+// decision. audioIn uses this exact path, and the FEC/DTX live tests drive it
+// with real packets, so the production decode order is exercised:
+//   - Play decodes the packet normally (decode_fec=0) into the full PCM buffer,
+//     which also preserves multi-frame packets (e.g. 60 ms).
+//   - FEC reconstructs the missing previous frame from the following packet
+//     (decode_fec=1, exactly the missing frame's duration). The following
+//     packet stays queued and is decoded normally on its own slot. If the FEC
+//     decode fails, the missing slot falls back to PLC and the reference
+//     packet is still left untouched.
+//   - PLC generates concealment for decision.samples with data=nil.
+func decodeJitterFrame(j *audioJitter, dec uintptr, d audioJitterDecision, pcmBuf []int16) []int16 {
+	frame := func(samples int) []int16 {
+		if samples > 0 && samples <= len(pcmBuf) {
+			return pcmBuf[:samples]
+		}
+		return pcmBuf
+	}
+	switch d.action {
+	case audioJitterPlay:
+		pcm := unpack(dec, d.payload, pcmBuf)
+		if len(pcm) == 0 {
+			j.commit(0, true)
+			return nil
+		}
+		j.commit(len(pcm), false)
+		return pcm
+	case audioJitterFEC:
+		if pcm := unpackFEC(dec, d.payload, frame(d.samples)); len(pcm) > 0 {
+			j.commitFEC(len(pcm), true)
+			return pcm
+		}
+		// No usable FEC in the reference packet: conceal this slot, count the
+		// failed attempt and leave the reference packet queued for its slot.
+		pcm := unpack(dec, nil, frame(d.samples))
+		j.commitFEC(len(pcm), false)
+		return pcm
+	case audioJitterPLC:
+		pcm := unpack(dec, nil, frame(d.samples))
+		j.commit(len(pcm), true)
+		return pcm
+	default:
+		return nil
+	}
 }
 
 // Master bus soft limiter. Each source is converted from PCM16 to a full-scale
@@ -703,9 +804,14 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 			if !n.micEnabled.Load() {
 				continue
 			}
-			if data := encodePCM(enc, out, packet[:]); len(data) > 0 {
-				sample(l.mic, data, 20*time.Millisecond)
-			}
+			// Voice DTX: libopus 1.6.1 emits a 1-byte TOC-only packet during
+			// silence, which must still be sent so the RTP sequence number and
+			// timestamp stay continuous. Truly empty encodes are dropped by
+			// sendVoicePacket and never reach Pion.
+			data := encodePCM(enc, out, packet[:])
+			sendVoicePacket(data, func(payload []byte) error {
+				return sample(l.mic, payload, 20*time.Millisecond)
+			})
 		}
 	}
 }
@@ -755,6 +861,10 @@ func (l *link) audioIn(t *webrtc.TrackRemote, id, kind string) {
 	}
 
 	jitter := newAdaptiveAudioJitter()
+	// Recover an isolated lost packet from the following packet's in-band FEC
+	// before falling back to PLC. Consecutive losses and tail loss keep the
+	// existing PLC/resync behaviour.
+	jitter.enableFEC()
 	tick := time.NewTicker(audioJitterTick)
 	defer tick.Stop()
 	count := 0
@@ -775,33 +885,29 @@ func (l *link) audioIn(t *webrtc.TrackRemote, id, kind string) {
 				continue
 			}
 			d := jitter.next(now)
-			switch d.action {
-			case audioJitterPlay:
-				pcm := unpack(dec, d.payload, pcmBuf[:])
-				samples := len(pcm)
-				if samples == 0 {
-					jitter.commit(0, true)
-					continue
-				}
-				jitter.commit(samples, false)
-				if l.n.test {
+			if d.action != audioJitterPlay && d.action != audioJitterFEC && d.action != audioJitterPLC {
+				continue
+			}
+			// decodeJitterFrame decodes Play, FEC (with PLC fallback) or PLC and
+			// commits the outcome. opus_decode with data=nil generates PLC for
+			// exactly d.samples, which is also the duration nextAt advances by.
+			pcm := decodeJitterFrame(jitter, dec, d, pcmBuf[:])
+			if len(pcm) == 0 {
+				continue
+			}
+			if l.n.test {
+				// Only audible frames count toward the smoke-test total;
+				// concealment does not. An FEC-recovered frame is audible and
+				// advances the same counter as a normally played packet.
+				if d.action != audioJitterPLC {
 					count++
 					if count == 30 {
 						emit(M{"t": "gotAudio", "frames": count, "kind": kind})
 					}
-					continue
 				}
-				l.n.mix.enqueue(&s, pcm)
-			case audioJitterPLC:
-				// opus_decode with data=nil generates PLC for frame_size samples.
-				// Request exactly the duration that nextAt will advance by.
-				pcm := unpack(dec, nil, pcmBuf[:d.samples])
-				jitter.commit(len(pcm), true)
-				if len(pcm) == 0 || l.n.test {
-					continue
-				}
-				l.n.mix.enqueue(&s, pcm)
+				continue
 			}
+			l.n.mix.enqueue(&s, pcm)
 		}
 	}
 }

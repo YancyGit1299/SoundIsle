@@ -41,25 +41,29 @@ const (
 	audioJitterWait audioJitterAction = iota
 	audioJitterPlay
 	audioJitterPLC
+	audioJitterFEC
 	audioJitterIdle
 )
 
 type audioJitterDecision struct {
 	action  audioJitterAction
 	seq     uint16
-	payload []byte
-	samples int // concealment frame size requested from libopus
+	payload []byte // Play: packet to decode; FEC: following packet used as FEC reference
+	samples int    // concealment/FEC frame size requested from libopus
 }
 
 type audioJitterStats struct {
-	accepted   uint64
-	reordered  uint64
-	late       uint64
-	duplicates uint64
-	plcFrames  uint64
-	resyncs    uint64
-	delayUps   uint64
-	delayDowns uint64
+	accepted     uint64
+	reordered    uint64
+	late         uint64
+	duplicates   uint64
+	plcFrames    uint64
+	fecAttempts  uint64
+	fecFrames    uint64
+	fecFallbacks uint64
+	resyncs      uint64
+	delayUps     uint64
+	delayDowns   uint64
 }
 
 // audioJitterSnapshot is an immutable, human-readable view of the current
@@ -82,6 +86,9 @@ type audioJitterSnapshot struct {
 	Late           uint64
 	Duplicates     uint64
 	PLCFrames      uint64
+	FECAttempts    uint64 // audioJitterFEC decisions committed (decode_fec=1 calls)
+	FECFrames      uint64 // FEC decode returned PCM; not proof that LBRR was present
+	FECFallbacks   uint64 // FEC decode failed/empty and the slot used PLC instead
 	Resyncs        uint64
 	DelayUps       uint64
 	DelayDowns     uint64
@@ -89,18 +96,21 @@ type audioJitterSnapshot struct {
 
 func (s audioJitterSnapshot) String() string {
 	return fmt.Sprintf(
-		"adaptive=%t current=%dms target=%dms range=%d..%dms observed=%d..%dms stable=%d accepted=%d reordered=%d late=%d duplicates=%d plc=%d resyncs=%d up=%d down=%d",
+		"adaptive=%t current=%dms target=%dms range=%d..%dms observed=%d..%dms stable=%d accepted=%d reordered=%d late=%d duplicates=%d plc=%d fec_attempts=%d fec_frames=%d fec_fallbacks=%d resyncs=%d up=%d down=%d",
 		s.Adaptive, s.CurrentDelayMs, s.TargetDelayMs, s.MinDelayMs, s.MaxDelayMs,
 		s.MinObservedMs, s.MaxObservedMs, s.StableFrames, s.Accepted, s.Reordered,
-		s.Late, s.Duplicates, s.PLCFrames, s.Resyncs, s.DelayUps, s.DelayDowns,
+		s.Late, s.Duplicates, s.PLCFrames, s.FECAttempts, s.FECFrames, s.FECFallbacks,
+		s.Resyncs, s.DelayUps, s.DelayDowns,
 	)
 }
 
 // audioJitter reorders incoming Opus packets, pauses playout by a configurable
-// delay, and fills short losses with libopus PLC. It is driven by a single
-// goroutine: push packets as they arrive, call next on a tick, decode what it
-// returns, then call commit. All comparisons use 16-bit sequence arithmetic so
-// RTP wrap around 65535 -> 0 is handled.
+// delay, and fills short losses with libopus PLC. After enableFEC an isolated
+// lost packet can instead be reconstructed from the following packet's
+// in-band FEC. It is driven by a single goroutine: push packets as they
+// arrive, call next on a tick, decode what it returns, then call commit (or
+// commitFEC for an audioJitterFEC decision). All comparisons use 16-bit
+// sequence arithmetic so RTP wrap around 65535 -> 0 is handled.
 //
 // A buffer created with newAudioJitter keeps its fixed delay forever. A buffer
 // created with newAdaptiveAudioJitter keeps the same packet/PLC/epoch semantics
@@ -119,6 +129,7 @@ type audioJitter struct {
 	lastDur  time.Duration
 	missing  int
 	onAir    bool
+	fec      bool
 
 	// Adaptive bookkeeping. stable counts consecutive clean playout frames
 	// since the last jitter/loss event. lastNow is the tick time of the pending
@@ -168,6 +179,20 @@ func newAdaptiveAudioJitter() *audioJitter {
 	j.maxSeen = audioJitterAdaptiveMin
 	return j
 }
+
+// enableFEC turns on in-band FEC recovery for isolated losses. When the next
+// playout slot is missing and the packet after it is already queued, next
+// returns an audioJitterFEC decision that hands that later packet to the
+// caller as the FEC reference for the missing frame. The reference packet is
+// left in the reorder buffer untouched: commitFEC advances only the missing
+// slot, so the following tick plays the reference packet normally, exactly
+// once. Callers must decode audioJitterFEC with opus_decode(..., decode_fec=1)
+// for exactly decision.samples samples and report the outcome with commitFEC.
+//
+// FEC is only attempted at the start of a gap (no PLC has been emitted yet), so
+// a burst of two or more consecutive losses keeps the original PLC and long
+// loss/resync behaviour. Buffers without enableFEC are entirely unchanged.
+func (j *audioJitter) enableFEC() { j.fec = true }
 
 func (j *audioJitter) observeDelay() {
 	if j.delay < j.minSeen {
@@ -353,6 +378,17 @@ func (j *audioJitter) next(now time.Time) audioJitterDecision {
 			j.onAir = true
 			return audioJitterDecision{action: audioJitterPlay, seq: j.nextSeq, payload: payload}
 		}
+		// A single lost packet can be reconstructed from the in-band FEC copy
+		// carried by the immediately following packet, provided that packet is
+		// already queued. Do not remove it: it still owns the next slot. PLC
+		// frames already emitted mean this is a consecutive loss, which keeps
+		// the original PLC path (and with it the long-loss/resync budget).
+		if j.fec && j.missing == 0 {
+			if ref, ok := j.pending[j.nextSeq+1]; ok {
+				j.onAir = true
+				return audioJitterDecision{action: audioJitterFEC, seq: j.nextSeq, payload: ref, samples: j.lastDurSamples()}
+			}
+		}
 		if j.missing < audioJitterMaxPLC {
 			j.onAir = true
 			return audioJitterDecision{action: audioJitterPLC, seq: j.nextSeq, samples: j.lastDurSamples()}
@@ -410,6 +446,45 @@ func (j *audioJitter) commit(samples int, plc bool) {
 	}
 }
 
+// commitFEC advances the playout clock after an audioJitterFEC decision.
+// recovered reports whether opus_decode with decode_fec=1 returned PCM for the
+// missing slot. When it did not, the caller has fallen back to PLC and the slot
+// is accounted exactly like commit(0, true): it consumes one PLC frame, one
+// missing-budget slot and one adaptive instability event. An FEC attempt is
+// counted in every case.
+//
+// libopus does not expose whether a packet actually carried LBRR: recovered
+// only means the FEC decode returned audio, which may still be libopus
+// concealment when the reference packet had no redundancy. The reference
+// packet itself is never consumed here; the next tick plays it normally.
+func (j *audioJitter) commitFEC(samples int, recovered bool) {
+	j.stats.fecAttempts++
+	if !recovered {
+		j.stats.fecFallbacks++
+		j.commit(0, true)
+		return
+	}
+	j.stats.fecFrames++
+	dur := j.lastDur
+	if samples > 0 {
+		dur = time.Duration(samples) * time.Second / 48000
+		if dur < 2*time.Millisecond {
+			dur = 2 * time.Millisecond
+		}
+		if dur > audioJitterMaxDur {
+			dur = audioJitterMaxDur
+		}
+	}
+	j.lastDur = dur
+	j.missing = 0
+	// Recovering the frame still proves the stream lost a packet. Treat it as
+	// an instability event (so an adaptive buffer may grow by one 20 ms step,
+	// subject to the usual cooldown) but never as a clean frame for decay.
+	j.noteInstability(j.lastNow)
+	j.nextSeq++
+	j.nextAt = j.nextAt.Add(dur)
+}
+
 // lastDurSamples is the number of PCM samples libopus must be asked to produce
 // for one PLC frame. With data=nil, opus_decode is driven by frame_size, not by
 // the previous packet; requesting the full decode buffer would inject 120 ms of
@@ -463,6 +538,9 @@ func (j *audioJitter) snapshot() audioJitterSnapshot {
 		Late:           j.stats.late,
 		Duplicates:     j.stats.duplicates,
 		PLCFrames:      j.stats.plcFrames,
+		FECAttempts:    j.stats.fecAttempts,
+		FECFrames:      j.stats.fecFrames,
+		FECFallbacks:   j.stats.fecFallbacks,
 		Resyncs:        j.stats.resyncs,
 		DelayUps:       j.stats.delayUps,
 		DelayDowns:     j.stats.delayDowns,

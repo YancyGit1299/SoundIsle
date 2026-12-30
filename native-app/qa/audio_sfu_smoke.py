@@ -52,6 +52,7 @@ def main() -> int:
     ap.add_argument("--package-dir", type=pathlib.Path, default=here / "dist" / "SoundIsle-Windows-x64")
     ap.add_argument("--server", type=pathlib.Path, required=True, help="local SoundIsle server binary (built without soundnative)")
     ap.add_argument("--out", type=pathlib.Path, default=None)
+    ap.add_argument("--mic-only", action="store_true", help="skip screen/system-sound capture (privacy-safe when a call is active); verify only the simulated microphone path")
     args = ap.parse_args()
 
     pkg = args.package_dir.resolve()
@@ -185,21 +186,24 @@ def main() -> int:
         check("source enabled simulated microphone", mic.get("mic") is True)
         check("viewer decoded audio frames from the mic track", True, got_mic)
 
-        a.drain()
-        b.drain()
-        a.send("share", quality="720", source="screen", sound=True)
-        cap = a.wait("controls", 6, lambda e: e.get("screen") is True)
-        check("source started sharing with system sound requested", cap.get("screen") is True)
-        b.send("watch", id=a.id)
-        a.wait("encoder", 10)
-        snd = a.wait("controls", 12, lambda e: e.get("sound") is True)
-        check("LoopbackCapture helper became active on source", snd.get("sound") is True)
-        got = b.wait("gotAudio", 16, lambda e: e.get("kind") == "sound")
-        check("viewer decoded audio frames from the sound track", True, got)
-        time.sleep(0.6)
-        with a.lock:
-            later_controls = [e for e in a.events if e.get("t") == "controls"]
-        check("source sound stayed active", not any(e.get("sound") is False for e in later_controls))
+        if args.mic_only:
+            check("mic-only mode: system-sound capture/helper intentionally skipped", True)
+        else:
+            a.drain()
+            b.drain()
+            a.send("share", quality="720", source="screen", sound=True)
+            cap = a.wait("controls", 6, lambda e: e.get("screen") is True)
+            check("source started sharing with system sound requested", cap.get("screen") is True)
+            b.send("watch", id=a.id)
+            a.wait("encoder", 10)
+            snd = a.wait("controls", 12, lambda e: e.get("sound") is True)
+            check("LoopbackCapture helper became active on source", snd.get("sound") is True)
+            got = b.wait("gotAudio", 16, lambda e: e.get("kind") == "sound")
+            check("viewer decoded audio frames from the sound track", True, got)
+            time.sleep(0.6)
+            with a.lock:
+                later_controls = [e for e in a.events if e.get("t") == "controls"]
+            check("source sound stayed active", not any(e.get("sound") is False for e in later_controls))
         result_ok = all(c["ok"] for c in checks) and bool(checks) and error is None
     except Exception as exc:
         error = str(exc)

@@ -797,3 +797,382 @@ func TestAudioJitterSnapshotString(t *testing.T) {
 		t.Fatalf("dumpStats = %q, want %q", got, text)
 	}
 }
+
+func TestAudioJitterFECRecoversIsolatedLossWithoutConsumingNext(t *testing.T) {
+	base := time.Unix(30000, 0)
+	j := newAudioJitter(100 * time.Millisecond)
+	j.enableFEC()
+	j.push(0, []byte("a"), base)
+	j.push(2, []byte("c"), base.Add(10*time.Millisecond))
+
+	if d := playAndCommit(j, base.Add(100*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("first slot: %+v, want play seq 0", d)
+	}
+	d := j.next(base.Add(120 * time.Millisecond))
+	if d.action != audioJitterFEC || d.seq != 1 || string(d.payload) != "c" || d.samples != 960 {
+		t.Fatalf("gap slot: %+v, want FEC seq 1 using the following payload c with 960 samples", d)
+	}
+	// The decision is not a commit: it must not consume the reference packet
+	// or record statistics before the caller has decoded it.
+	if _, ok := j.pending[2]; !ok || len(j.pending) != 1 {
+		t.Fatalf("FEC decision consumed the reference packet: pending=%d", len(j.pending))
+	}
+	if s := j.snapshot(); s.FECAttempts != 0 || s.FECFrames != 0 || s.PLCFrames != 0 {
+		t.Fatalf("next() changed FEC/PLC counters before commit: %+v", s)
+	}
+
+	// commitFEC advances only the missing slot; packet 2 is still owed its slot.
+	j.commitFEC(960, true)
+	s := j.snapshot()
+	if s.FECAttempts != 1 || s.FECFrames != 1 || s.FECFallbacks != 0 || s.PLCFrames != 0 {
+		t.Fatalf("after FEC commit: %+v, want 1 attempt, 1 recovered frame, 0 PLC", s)
+	}
+	if !j.nextAt.Equal(base.Add(140 * time.Millisecond)) {
+		t.Fatalf("after FEC commit: nextAt = %v, want 140 ms", j.nextAt)
+	}
+	if len(j.pending) != 1 {
+		t.Fatalf("FEC commit consumed the reference packet: pending=%d", len(j.pending))
+	}
+	if d := playAndCommit(j, base.Add(140*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 2 || string(d.payload) != "c" {
+		t.Fatalf("reference slot: %+v, want play seq 2 (c) exactly once", d)
+	}
+	if len(j.pending) != 0 {
+		t.Fatalf("reference packet was not consumed by its own play slot: pending=%d", len(j.pending))
+	}
+	// The slot after the reference is an ordinary tail loss, not a replay.
+	d = j.next(base.Add(160 * time.Millisecond))
+	if d.action != audioJitterPLC || d.seq != 3 || d.samples != 960 {
+		t.Fatalf("tail after FEC: %+v, want PLC seq 3 with 960 samples", d)
+	}
+	if s := j.snapshot(); s.FECAttempts != 1 || s.FECFrames != 1 || s.PLCFrames != 0 || s.Accepted != 2 || s.Late != 0 || s.Duplicates != 0 || s.Resyncs != 0 {
+		t.Fatalf("unexpected state before tail commit: %+v", s)
+	}
+	j.commit(0, true)
+	if s := j.snapshot(); s.PLCFrames != 1 || s.FECAttempts != 1 || s.FECFrames != 1 {
+		t.Fatalf("tail PLC must not be counted as FEC fallback: %+v", s)
+	}
+}
+
+func TestAudioJitterFECMixedStreamOrdering(t *testing.T) {
+	base := time.Unix(31000, 0)
+	j := newAudioJitter(100 * time.Millisecond)
+	j.enableFEC()
+	// Isolated losses at seq 2 and seq 5; every other packet is present.
+	for _, s := range []struct {
+		seq uint16
+		val byte
+	}{{0, 'a'}, {1, 'b'}, {3, 'd'}, {4, 'e'}, {6, 'g'}, {7, 'h'}} {
+		j.push(s.seq, []byte{s.val}, base.Add(time.Duration(s.seq)*20*time.Millisecond))
+	}
+	type want struct {
+		action audioJitterAction
+		seq    uint16
+		val    byte
+	}
+	expected := []want{
+		{audioJitterPlay, 0, 'a'}, {audioJitterPlay, 1, 'b'},
+		{audioJitterFEC, 2, 'd'}, {audioJitterPlay, 3, 'd'},
+		{audioJitterPlay, 4, 'e'},
+		{audioJitterFEC, 5, 'g'}, {audioJitterPlay, 6, 'g'},
+		{audioJitterPlay, 7, 'h'},
+	}
+	for i, w := range expected {
+		d := j.next(base.Add(time.Duration(100+20*i) * time.Millisecond))
+		if d.action != w.action || d.seq != w.seq || len(d.payload) != 1 || d.payload[0] != w.val {
+			t.Fatalf("slot %d: got %+v payload %q, want action %v seq %d payload %q", i, d, d.payload, w.action, w.seq, w.val)
+		}
+		switch d.action {
+		case audioJitterPlay:
+			j.commit(960, false)
+		case audioJitterFEC:
+			j.commitFEC(960, true)
+		default:
+			t.Fatalf("slot %d: unexpected action %v", i, d.action)
+		}
+	}
+	s := j.snapshot()
+	if s.FECAttempts != 2 || s.FECFrames != 2 || s.FECFallbacks != 0 || s.PLCFrames != 0 {
+		t.Fatalf("isolated losses: %+v, want 2 FEC frames and no PLC", s)
+	}
+	if s.Accepted != 6 || s.Resyncs != 0 || s.Late != 0 || s.Duplicates != 0 || len(j.pending) != 0 {
+		t.Fatalf("mixed stream state: %+v pending=%d", s, len(j.pending))
+	}
+}
+
+func TestAudioJitterFECConsecutiveLossFallsBackToPLC(t *testing.T) {
+	base := time.Unix(32000, 0)
+	j := newAudioJitter(100 * time.Millisecond)
+	j.enableFEC()
+	// Seq 2 and 3 are both lost. Although packet 4 is already queued when seq 3
+	// is missing, only an isolated loss may use FEC: the gap already emitted
+	// PLC for seq 2, so seq 3 must also conceal with PLC.
+	j.push(0, []byte("a"), base)
+	j.push(1, []byte("b"), base)
+	j.push(4, []byte("e"), base)
+	j.push(5, []byte("f"), base)
+
+	for i, at := range []time.Duration{100, 120} {
+		d := playAndCommit(j, base.Add(at*time.Millisecond), 960)
+		if d.action != audioJitterPlay || d.seq != uint16(i) {
+			t.Fatalf("leading slot %d: %+v, want play seq %d", i, d, i)
+		}
+	}
+	for i, at := range []time.Duration{140, 160} {
+		d := j.next(base.Add(at * time.Millisecond))
+		if d.action != audioJitterPLC || d.seq != uint16(2+i) || d.samples != 960 {
+			t.Fatalf("burst slot %d: %+v, want PLC seq %d with 960 samples", i, d, 2+i)
+		}
+		if d.action == audioJitterFEC {
+			t.Fatalf("consecutive loss slot %d used FEC", i)
+		}
+		j.commit(0, true)
+	}
+	for i, at := range []time.Duration{180, 200} {
+		d := playAndCommit(j, base.Add(at*time.Millisecond), 960)
+		if d.action != audioJitterPlay || d.seq != uint16(4+i) {
+			t.Fatalf("resume slot %d: %+v, want play seq %d", i, d, 4+i)
+		}
+	}
+	s := j.snapshot()
+	if s.FECAttempts != 0 || s.FECFrames != 0 || s.FECFallbacks != 0 || s.PLCFrames != 2 {
+		t.Fatalf("two-frame loss: %+v, want PLC only", s)
+	}
+	if s.Accepted != 4 || s.Resyncs != 0 || s.Late != 0 || s.Duplicates != 0 {
+		t.Fatalf("two-frame loss changed other counters: %+v", s)
+	}
+}
+
+func TestAudioJitterFECLongLossKeepsResync(t *testing.T) {
+	base := time.Unix(33000, 0)
+	j := newAudioJitter(100 * time.Millisecond)
+	j.enableFEC()
+	// Seq 1..4 are lost while packet 5 is queued. FEC must not eat the PLC
+	// budget: the original three-PLC-frame budget and resync path still apply.
+	j.push(0, []byte("a"), base)
+	j.push(5, []byte("f"), base)
+	if d := playAndCommit(j, base.Add(100*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("first slot: %+v, want play seq 0", d)
+	}
+	for i, at := range []time.Duration{120, 140, 160} {
+		d := playAndCommit(j, base.Add(at*time.Millisecond), 0)
+		if d.action != audioJitterPLC || d.seq != uint16(1+i) {
+			t.Fatalf("concealment %d: %+v, want PLC seq %d", i, d, 1+i)
+		}
+	}
+	d := playAndCommit(j, base.Add(180*time.Millisecond), 960)
+	if d.action != audioJitterPlay || d.seq != 5 {
+		t.Fatalf("after long loss: %+v, want play seq 5", d)
+	}
+	s := j.snapshot()
+	if s.PLCFrames != 3 || s.Resyncs != 1 || s.FECAttempts != 0 || s.FECFrames != 0 || s.FECFallbacks != 0 {
+		t.Fatalf("long loss state: %+v, want 3 PLC, 1 resync, no FEC", s)
+	}
+	if s.Accepted != 2 || s.Late != 0 || s.Duplicates != 0 {
+		t.Fatalf("long loss changed accept/late counters: %+v", s)
+	}
+}
+
+func TestAudioJitterFECDecodeFailureFallsBackToPLC(t *testing.T) {
+	base := time.Unix(34000, 0)
+	j := newAudioJitter(100 * time.Millisecond)
+	j.enableFEC()
+	j.push(0, []byte("a"), base)
+	j.push(2, []byte("c"), base)
+	if d := playAndCommit(j, base.Add(100*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("first slot: %+v, want play seq 0", d)
+	}
+	d := j.next(base.Add(120 * time.Millisecond))
+	if d.action != audioJitterFEC || d.seq != 1 || string(d.payload) != "c" {
+		t.Fatalf("gap slot: %+v, want FEC seq 1", d)
+	}
+	// The caller reports that decode_fec=1 failed/returned empty, so the slot
+	// is concealed with PLC and the reference packet stays queued.
+	j.commitFEC(0, false)
+	s := j.snapshot()
+	if s.FECAttempts != 1 || s.FECFrames != 0 || s.FECFallbacks != 1 || s.PLCFrames != 1 {
+		t.Fatalf("after FEC fallback: %+v, want 1 attempt, 0 recovered, 1 fallback/PLC", s)
+	}
+	if !j.nextAt.Equal(base.Add(140 * time.Millisecond)) {
+		t.Fatalf("after FEC fallback: nextAt = %v, want 140 ms", j.nextAt)
+	}
+	if d := playAndCommit(j, base.Add(140*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 2 || string(d.payload) != "c" {
+		t.Fatalf("reference slot after fallback: %+v, want play seq 2 (c)", d)
+	}
+	s = j.snapshot()
+	if s.FECAttempts != 1 || s.FECFrames != 0 || s.FECFallbacks != 1 || s.PLCFrames != 1 || s.Resyncs != 0 {
+		t.Fatalf("after reference play: %+v, fallback must stay one PLC frame without resync", s)
+	}
+}
+
+func TestAudioJitterAdaptiveFECRecoveryAndFallback(t *testing.T) {
+	base := time.Unix(35000, 0)
+	ms := func(n int) time.Time { return base.Add(time.Duration(n) * time.Millisecond) }
+
+	// Successful FEC: the loss still lifts the adaptive target 60 -> 80 ms and
+	// shifts the next slot by 20 ms, exactly like a PLC instability event, but
+	// the frame is recovered rather than concealed.
+	j := newAdaptiveAudioJitter()
+	j.enableFEC()
+	j.push(0, []byte("a"), ms(0))
+	j.push(2, []byte("c"), ms(10))
+	if d := playAndCommit(j, ms(60), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("first slot: %+v, want play seq 0", d)
+	}
+	d := j.next(ms(80))
+	if d.action != audioJitterFEC || d.seq != 1 || d.samples != 960 {
+		t.Fatalf("gap slot: %+v, want FEC seq 1", d)
+	}
+	j.commitFEC(960, true)
+	s := j.snapshot()
+	if s.FECAttempts != 1 || s.FECFrames != 1 || s.FECFallbacks != 0 || s.PLCFrames != 0 {
+		t.Fatalf("adaptive FEC stats: %+v", s)
+	}
+	if s.TargetDelayMs != 80 || s.CurrentDelayMs != 80 || s.DelayUps != 1 || s.StableFrames != 0 {
+		t.Fatalf("adaptive FEC delay state: %+v, want target 80 ms with one up step and no clean frame counted", s)
+	}
+	if !j.nextAt.Equal(ms(120)) {
+		t.Fatalf("adaptive FEC nextAt = %v, want 120 ms (80 + 20 up + 20 frame)", j.nextAt)
+	}
+	if d := j.next(ms(119)); d.action != audioJitterWait {
+		t.Fatalf("adaptive FEC played reference early: %+v", d)
+	}
+	if d := playAndCommit(j, ms(120), 960); d.action != audioJitterPlay || d.seq != 2 || string(d.payload) != "c" {
+		t.Fatalf("reference slot: %+v, want play seq 2 at 120 ms", d)
+	}
+	if s := j.snapshot(); s.PLCFrames != 0 || s.DelayUps != 1 || s.Accepted != 2 || s.Late != 0 || s.Duplicates != 0 || s.Resyncs != 0 {
+		t.Fatalf("after adaptive FEC reference: %+v", s)
+	}
+
+	// Failed FEC decode: fallback must consume the PLC budget and adapt once,
+	// not twice, and the reference packet must still play on the next slot.
+	f := newAdaptiveAudioJitter()
+	f.enableFEC()
+	f.push(0, []byte("a"), ms(0))
+	f.push(2, []byte("c"), ms(10))
+	if d := playAndCommit(f, ms(60), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("fallback first slot: %+v", d)
+	}
+	d = f.next(ms(80))
+	if d.action != audioJitterFEC || d.seq != 1 {
+		t.Fatalf("fallback FEC slot: %+v", d)
+	}
+	f.commitFEC(0, false)
+	s = f.snapshot()
+	if s.FECAttempts != 1 || s.FECFrames != 0 || s.FECFallbacks != 1 || s.PLCFrames != 1 || s.DelayUps != 1 || s.TargetDelayMs != 80 {
+		t.Fatalf("adaptive FEC fallback: %+v, want one PLC fallback and one 20 ms up step", s)
+	}
+	if d := playAndCommit(f, ms(120), 960); d.action != audioJitterPlay || d.seq != 2 || string(d.payload) != "c" {
+		t.Fatalf("adaptive fallback reference: %+v, want play seq 2 at 120 ms", d)
+	}
+}
+
+func TestAudioJitterFECVariableFrameLengths(t *testing.T) {
+	// A 20 ms frame followed by an isolated loss: the FEC request must be 960
+	// samples, then the 60 ms reference packet keeps its own 2880-sample slot.
+	base := time.Unix(36000, 0)
+	j := newAudioJitter(100 * time.Millisecond)
+	j.enableFEC()
+	j.push(0, []byte("20ms"), base)
+	j.push(2, []byte("60ms-ref"), base)
+	if d := playAndCommit(j, base.Add(100*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("20 ms frame: %+v", d)
+	}
+	d := j.next(base.Add(120 * time.Millisecond))
+	if d.action != audioJitterFEC || d.seq != 1 || d.samples != 960 {
+		t.Fatalf("20 ms loss: %+v, want FEC with 960 samples", d)
+	}
+	j.commitFEC(960, true)
+	if !j.nextAt.Equal(base.Add(140 * time.Millisecond)) {
+		t.Fatalf("after 20 ms FEC: nextAt = %v, want 140 ms", j.nextAt)
+	}
+	if d := playAndCommit(j, base.Add(140*time.Millisecond), 2880); d.action != audioJitterPlay || d.seq != 2 {
+		t.Fatalf("60 ms reference: %+v", d)
+	}
+	if !j.nextAt.Equal(base.Add(200 * time.Millisecond)) {
+		t.Fatalf("after 60 ms reference: nextAt = %v, want 200 ms", j.nextAt)
+	}
+	if d := j.next(base.Add(200 * time.Millisecond)); d.action != audioJitterPLC || d.samples != 2880 {
+		t.Fatalf("tail after 60 ms reference: %+v, want 2880-sample PLC", d)
+	}
+
+	// A 60 ms previous frame makes the missing slot 2880 samples; the FEC
+	// request must match it, and a 20 ms reference packet then sets 960 again.
+	k := newAudioJitter(100 * time.Millisecond)
+	k.enableFEC()
+	k.push(0, []byte("60ms"), base)
+	k.push(2, []byte("20ms-ref"), base)
+	if d := playAndCommit(k, base.Add(100*time.Millisecond), 2880); d.action != audioJitterPlay || d.seq != 0 {
+		t.Fatalf("60 ms frame: %+v", d)
+	}
+	if d := k.next(base.Add(160 * time.Millisecond)); d.action != audioJitterFEC || d.seq != 1 || d.samples != 2880 {
+		t.Fatalf("60 ms loss: %+v, want FEC with 2880 samples", d)
+	}
+	k.commitFEC(2880, true)
+	if !k.nextAt.Equal(base.Add(220 * time.Millisecond)) {
+		t.Fatalf("after 60 ms FEC: nextAt = %v, want 220 ms", k.nextAt)
+	}
+	if d := playAndCommit(k, base.Add(220*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 2 {
+		t.Fatalf("20 ms reference: %+v", d)
+	}
+	if d := k.next(base.Add(240 * time.Millisecond)); d.action != audioJitterPLC || d.samples != 960 {
+		t.Fatalf("tail after 20 ms reference: %+v, want 960-sample PLC", d)
+	}
+}
+
+func TestAudioJitterFECSequenceWrapLateAndDuplicate(t *testing.T) {
+	base := time.Unix(37000, 0)
+	j := newAudioJitter(100 * time.Millisecond)
+	j.enableFEC()
+	j.push(65534, []byte("a"), base)
+	j.push(0, []byte("c"), base.Add(10*time.Millisecond))
+	if d := playAndCommit(j, base.Add(100*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 65534 {
+		t.Fatalf("pre-wrap slot: %+v, want play seq 65534", d)
+	}
+	d := j.next(base.Add(120 * time.Millisecond))
+	if d.action != audioJitterFEC || d.seq != 65535 || string(d.payload) != "c" || d.samples != 960 {
+		t.Fatalf("wrap gap: %+v, want FEC seq 65535 from payload c", d)
+	}
+	// A duplicate of the queued reference packet is still ignored, and the FEC
+	// reference lookup must follow 16-bit wrap (65535+1 == 0).
+	j.push(0, []byte("duplicate"), base.Add(121*time.Millisecond))
+	if s := j.snapshot(); s.Duplicates != 1 || s.Accepted != 2 {
+		t.Fatalf("duplicate around FEC: %+v", s)
+	}
+	j.commitFEC(960, true)
+	// The recovered packet arriving after its FEC slot is late, never replayed.
+	j.push(65535, []byte("late-b"), base.Add(125*time.Millisecond))
+	s := j.snapshot()
+	if s.Late != 1 || s.FECAttempts != 1 || s.FECFrames != 1 || s.PLCFrames != 0 || s.Duplicates != 1 || s.Accepted != 2 {
+		t.Fatalf("late arrival after FEC: %+v", s)
+	}
+	if d := playAndCommit(j, base.Add(140*time.Millisecond), 960); d.action != audioJitterPlay || d.seq != 0 || string(d.payload) != "c" {
+		t.Fatalf("post-wrap reference: %+v, want play seq 0 (c) once", d)
+	}
+	if s := j.snapshot(); s.Resyncs != 0 || s.Reordered != 0 || len(j.pending) != 0 {
+		t.Fatalf("wrap FEC disturbed playout: %+v pending=%d", s, len(j.pending))
+	}
+}
+
+func TestAudioJitterSnapshotFECString(t *testing.T) {
+	base := time.Unix(38000, 0)
+	j := newAdaptiveAudioJitter()
+	j.enableFEC()
+	j.push(0, []byte("a"), base)
+	j.push(2, []byte("c"), base)
+	if d := playAndCommit(j, base.Add(60*time.Millisecond), 960); d.action != audioJitterPlay {
+		t.Fatalf("first slot: %+v", d)
+	}
+	if d := j.next(base.Add(80 * time.Millisecond)); d.action != audioJitterFEC {
+		t.Fatalf("gap slot: %+v, want FEC", d)
+	}
+	j.commitFEC(960, true)
+	text := j.snapshot().String()
+	for _, want := range []string{"fec_attempts=1", "fec_frames=1", "fec_fallbacks=0", "plc=0"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("snapshot String = %q, missing %q", text, want)
+		}
+	}
+	if got := j.dumpStats(); got != text {
+		t.Fatalf("dumpStats = %q, want %q", got, text)
+	}
+}

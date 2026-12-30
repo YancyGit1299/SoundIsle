@@ -26,8 +26,10 @@ const (
 
 // systemSoundRetryDelays is the backoff before each automatic restart of the
 // system-audio helper: up to three retries, waiting 3 s, 10 s and 30 s. Each
-// retry spawns a fresh LoopbackCapture.exe, so the helper re-detects the
-// current default output device; screen sharing keeps running throughout.
+// retry spawns a fresh LoopbackCapture.exe; process loopback is not tied to a
+// specific physical/default audio endpoint, so a restart re-initialises the
+// capture session rather than "re-detecting the default output device".
+// Screen sharing keeps running throughout.
 var systemSoundRetryDelays = [...]time.Duration{3 * time.Second, 10 * time.Second, 30 * time.Second}
 
 // systemSoundRun identifies one supervised system-sound session (a helper plus
