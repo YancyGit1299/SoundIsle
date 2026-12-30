@@ -78,9 +78,10 @@
 //
 // Automatic gain control is disabled by default (Config.AGC false). The
 // downstream chain already applies manual gain, compression and limiting;
-// stacking Speex's AGC on top would pump and fight those stages. SetAGC can
-// turn it on explicitly, but the default and the intended configuration is
-// off. The preprocessor also runs residual echo suppression: it is linked to
+// stacking Speex's AGC on top can pump and fight those stages. rc.10 exposes it
+// as an explicit, default-off experimental setting for quiet microphones via
+// newEchoProcessorWithAGC / SetAGC; the default remains off. The preprocessor
+// also runs residual echo suppression: it is linked to
 // the same canceller and attenuates what the linear filter left behind
 // (EchoSuppressDB 40 when the near end is silent, EchoSuppressActiveDB 15
 // while it talks). Noise suppression is capped at 15 dB.
@@ -154,7 +155,8 @@ const (
 
 	// Preprocessor settings. Upstream limits are 15 dB noise attenuation,
 	// 40 dB residual echo attenuation while the near end is silent and 15 dB
-	// while it talks. AGC stays off (see file comment).
+	// while it talks. AGC stays off by default (see file comment); the app's
+	// optional experimental AGC setting builds the processor with it enabled.
 	audioEchoNoiseSuppressDB      = 15
 	audioEchoEchoSuppressDB       = 40
 	audioEchoEchoSuppressActiveDB = 15
@@ -291,20 +293,30 @@ type echoProcessor struct {
 }
 
 // newEchoProcessor creates the SpeexDSP echo canceller and preprocessor for
-// 960-sample, 48 kHz mono frames. Echo cancellation, noise suppression and
-// residual echo suppression are on; AGC is off. It returns an error only if
-// the fixed configuration is rejected, which the tests treat as a hard
+// 960-sample, 48 kHz mono frames with AGC off. Echo cancellation, noise
+// suppression and residual echo suppression are on. It returns an error only
+// if the fixed configuration is rejected, which the tests treat as a hard
 // failure of the DSP dependency. No audio device or goroutine is touched.
 func newEchoProcessor() (*echoProcessor, error) {
+	return newEchoProcessorWithAGC(false)
+}
+
+// newEchoProcessorWithAGC is newEchoProcessor with the SpeexDSP AGC enabled or
+// disabled from the start. The app builds it with the user's experimental AGC
+// setting (default off); SetAGC can still change it later. Enabling AGC may
+// raise the noise floor and works alongside the manual gain/compressor/limiter
+// stages, so it is deliberately opt-in.
+func newEchoProcessorWithAGC(agc bool) (*echoProcessor, error) {
 	canceller, err := echo.New(audioEchoFrameSamples, audioEchoFilterSamples, audioEchoSampleRate)
 	if err != nil {
 		return nil, fmt.Errorf("audio echo canceller init: %w", err)
 	}
-	pre, err := newEchoPreprocessor(canceller, false)
+	pre, err := newEchoPreprocessor(canceller, agc)
 	if err != nil {
 		return nil, fmt.Errorf("audio echo preprocessor init: %w", err)
 	}
 	return &echoProcessor{
+		agc:       agc,
 		canceller: canceller,
 		pre:       pre,
 		micF:      make([]float32, audioEchoFrameSamples),
@@ -400,12 +412,12 @@ func (p *echoProcessor) Process(mic, played []int16) ([]int16, error) {
 }
 
 // SetAGC turns the SpeexDSP automatic gain control on or off. It is off by
-// default and should stay off while the app applies its own manual gain,
-// compression and limiter. Enabling or disabling rebuilds the preprocessor
-// with the same canceller, so the learned echo path survives but the
-// preprocessor's noise estimate starts over (a short re-adaptation). A
-// no-op when the setting already has the requested value. It returns an
-// error after Close.
+// default; the app's optional experimental AGC setting may enable it while its
+// own manual gain, compression and limiter remain in the chain. Enabling or
+// disabling rebuilds the preprocessor with the same canceller, so the learned
+// echo path survives but the preprocessor's noise estimate starts over (a
+// short re-adaptation). A no-op when the setting already has the requested
+// value. It returns an error after Close.
 func (p *echoProcessor) SetAGC(enabled bool) error {
 	if p == nil {
 		return errEchoClosed

@@ -885,10 +885,11 @@ func TestEchoProcessorNearEndOnlyPreserved(t *testing.T) {
 
 // TestEchoProcessorAGCDefaultOff verifies both halves of the AGC contract:
 // with the default configuration the preprocessor's gain stays at 0 dB and a
-// quiet near-end signal does not get pumped up, while SetAGC(true) does
-// engage the SpeexDSP AGC (and SetAGC(false) turns it off again). The app
-// relies on AGC staying off because its own gain/compressor/limiter stages
-// already control the level.
+// quiet near-end signal does not get pumped up, while the experimental
+// newEchoProcessorWithAGC(true) / SetAGC(true) setting engages the SpeexDSP
+// AGC (and SetAGC(false) turns it off again). The app keeps AGC off by default
+// because its own gain/compressor/limiter stages already control the level;
+// rc.10 exposes it as an explicit, default-off experimental toggle.
 func TestEchoProcessorAGCDefaultOff(t *testing.T) {
 	const frames = 150 // 3 s
 	total := frames * echoTestFrame
@@ -941,19 +942,16 @@ func TestEchoProcessorAGCDefaultOff(t *testing.T) {
 	}
 
 	// AGC on: gain must rise and the quiet talker must get louder.
-	on, err := newEchoProcessor()
+	on, err := newEchoProcessorWithAGC(true)
 	if err != nil {
-		t.Fatalf("newEchoProcessor: %v", err)
+		t.Fatalf("newEchoProcessorWithAGC(true): %v", err)
 	}
 	defer on.Close()
-	if err := on.SetAGC(true); err != nil {
-		t.Fatalf("SetAGC(true): %v", err)
-	}
 	if !on.agc {
-		t.Fatalf("SetAGC(true) did not enable AGC")
+		t.Fatalf("newEchoProcessorWithAGC(true) did not enable AGC")
 	}
 	if err := on.SetAGC(true); err != nil {
-		t.Fatalf("SetAGC(true) again: %v", err)
+		t.Fatalf("SetAGC(true) no-op: %v", err)
 	}
 	outOn := runFrames(t, on)
 	gainOn := on.pre.AGCGain()
@@ -987,6 +985,16 @@ func TestEchoProcessorAGCDefaultOff(t *testing.T) {
 	}
 	if err := on.SetAGC(false); err != nil {
 		t.Fatalf("SetAGC(false) again: %v", err)
+	}
+	// Enabling through SetAGC after construction also works (live toggle path).
+	if err := on.SetAGC(true); err != nil {
+		t.Fatalf("SetAGC(true) re-enable: %v", err)
+	}
+	if !on.agc {
+		t.Fatalf("SetAGC(true) did not re-enable AGC")
+	}
+	if err := on.SetAGC(false); err != nil {
+		t.Fatalf("SetAGC(false) final: %v", err)
 	}
 }
 

@@ -232,6 +232,13 @@ type echoSession interface {
 	Close()
 }
 
+// agcSetter is implemented by the real SpeexDSP session and by test fakes that
+// observe the optional AGC setting. Other echoSession implementations remain
+// valid without it.
+type agcSetter interface {
+	SetAGC(bool) error
+}
+
 // recordHooks lets tests substitute the capture backend and the stateful
 // per-session DSP/codec constructors. Nil fields use the production WinMM,
 // Opus and SpeexDSP implementations; production always leaves it nil.
@@ -773,7 +780,7 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 	hooks := n.inputHooks
 	noticeFn := note
 	makeEncoder := openVoiceEncoder
-	makeEcho := func() (echoSession, error) { return newEchoProcessor() }
+	makeEcho := func() (echoSession, error) { return newEchoProcessorWithAGC(n.agc.Load()) }
 	makeChain := newMicChain
 	var capture captureIO = winmmInputIO{}
 	if hooks != nil {
@@ -806,6 +813,8 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 		echo                 micEchoer
 		reportedEchoFallback bool
 		echoInitWarned       bool
+		agcApplied           bool
+		agcWarned            bool
 	)
 	defer func() {
 		if echoProc != nil {
@@ -826,6 +835,7 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 			echoProc = nil
 			echo = nil
 		}
+		agcApplied = false
 		if !monitor {
 			chain = makeChain()
 			if enc != nil {
@@ -847,6 +857,20 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 				} else if proc != nil {
 					echoProc = proc
 					echo = proc
+					// The production constructor already starts with the current
+					// setting; this also applies it to injected test sessions and
+					// keeps agcApplied in sync. SetAGC is a no-op when unchanged.
+					if setter, ok := proc.(agcSetter); ok {
+						want := n.agc.Load()
+						if err := setter.SetAGC(want); err != nil {
+							if !agcWarned {
+								agcWarned = true
+								noticeFn("自动增益初始化失败，已按关闭处理")
+							}
+						} else {
+							agcApplied = want
+						}
+					}
 				}
 			}
 		}
@@ -922,6 +946,23 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 				}
 			}
 			b := frameBuf[:]
+			// Experimental AGC can be toggled while the microphone is live. The
+			// switch rebuilds only the SpeexDSP preprocessor (same canceller), so
+			// the learned echo path survives; the next captured frame uses it.
+			if echoProc != nil {
+				if setter, ok := echoProc.(agcSetter); ok {
+					if want := n.agc.Load(); want != agcApplied {
+						if err := setter.SetAGC(want); err != nil {
+							if !agcWarned {
+								agcWarned = true
+								noticeFn("自动增益切换失败，已保持原设置")
+							}
+						} else {
+							agcApplied = want
+						}
+					}
+				}
+			}
 			frames++
 			// The level meter keeps its original meaning: the raw capture peak
 			// before any processing, so the UI reads exactly as it did before.

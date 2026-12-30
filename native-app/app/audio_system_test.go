@@ -362,6 +362,32 @@ func TestNativeGainAndMemberVolumeClamp(t *testing.T) {
 	}
 }
 
+// TestNativeSettingsAGC pins the rc.10 experimental AGC setting path: it is off
+// by default, follows the settings message both ways, and does not disturb the
+// existing gain/gate/hold values carried by the same message.
+func TestNativeSettingsAGC(t *testing.T) {
+	n := &nativeCall{}
+	if n.agc.Load() {
+		t.Fatalf("AGC is enabled before any settings message, want default off")
+	}
+	n.handle(op{T: "settings", Volume: 180, Gate: -42, Value: true, AGC: true})
+	if !n.agc.Load() {
+		t.Fatalf("settings AGC=true was not stored")
+	}
+	if n.gain.Load() != 180 || n.threshold.Load() != -42 || !n.hold {
+		t.Fatalf("settings with AGC changed other fields: gain=%d gate=%d hold=%v",
+			n.gain.Load(), n.threshold.Load(), n.hold)
+	}
+	n.handle(op{T: "settings", Volume: 100, Gate: -48, AGC: false})
+	if n.agc.Load() {
+		t.Fatalf("settings AGC=false did not clear the option")
+	}
+	if n.gain.Load() != 100 || n.threshold.Load() != -48 || n.hold {
+		t.Fatalf("settings with AGC=false changed other fields: gain=%d gate=%d hold=%v",
+			n.gain.Load(), n.threshold.Load(), n.hold)
+	}
+}
+
 // TestSystemSoundOpusBitrate asks the real bundled libopus encoder for its
 // configured bitrate: shared system sound must be 96 kbps while the voice
 // encoder stays at 32 kbps. It creates encoders only; no helper process or

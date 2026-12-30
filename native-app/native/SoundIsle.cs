@@ -49,7 +49,7 @@ class Island : Form {
  Button[] squad=new Button[5];int ch;
  Button join,rename,mic,listen,share,watch,monitor,send,manage,import;
  ComboBox profiles,quality,encoder,input,output;
- CheckBox ptt;NumericUpDown gain,gate;
+  CheckBox ptt,agc;NumericUpDown gain,gate;
  Label emptyList,emptyChat,status,header,summary,hint,stat,rxstat,codec,tag,volume;
  TextBox name,line;RichTextBox history;ListBox roster;Panel main,settings,bar;
  ProgressBar level;
@@ -103,7 +103,7 @@ class Island : Form {
   try{if(writer!=null)writer.WriteLine(json.Serialize(o));}
   catch(IOException){Tell("连接组件已退出，请重启音岛");}
  }
- void Apply(){Post(new{t="settings",volume=(int)gain.Value,gate=(int)gate.Value,input=input.SelectedIndex-1,output=output.SelectedIndex-1,value=ptt.Checked});}
+  void Apply(){Post(new{t="settings",volume=(int)gain.Value,gate=(int)gate.Value,input=input.SelectedIndex-1,output=output.SelectedIndex-1,agc=agc.Checked,value=ptt.Checked});}
  string Quality(){return modes[quality.SelectedIndex];}
  void ToggleJoin(){
   if(online||busy){Post(new{t="leave"});return;}
@@ -322,19 +322,20 @@ class Island : Form {
   Btn(p,"完成",520,22,110,36,delegate{ShowSettings(false);});
   L(p,"麦克风",26,78,280,25,sub);L(p,"扬声器",332,78,280,25,sub);
   input=Pick(p,26,109,288);output=Pick(p,332,109,298);
+  agc=Place(p,new CheckBox{Text="自动增益 AGC（实验，默认关）",ForeColor=text,Font=F(13)},332,155,280,26);
   L(p,"麦克风增益  %",26,157,180,25,sub);gain=Num(p,26,188,0,400,100);
   L(p,"静音门限  dB",182,157,146,25,sub);gate=Num(p,182,188,-65,0,-48);
-  L(p,"最高 400%；内置压缩/限幅、回声消除/降噪；通话中可直接切换麦克风/扬声器",26,218,604,18,sub,12);
+  L(p,"最高 400%；内置压缩/限幅、回声消除/降噪；AGC 为实验选项",26,218,604,18,sub,12);
   ptt=Place(p,new CheckBox{Text="按住右 Ctrl 说话",ForeColor=text,Font=F(15)},332,182,280,34);
   monitor=Btn(p,"测试耳返",26,236,124,36,delegate{Apply();Post(new{t="monitor"});});
   level=Place(p,new ProgressBar{Maximum=100},168,247,204,13);
   volume=L(p,"麦克风已关闭",396,236,230,36,mint);
-  L(p,"戴好耳机后再测试。耳返仅在本机播放，关闭麦克风后可用。",26,277,603,30,sub,13);
+  L(p,"戴好耳机后再测试。耳返仅在本机播放，关闭麦克风后可用。AGC 默认关，可能抬高底噪。",26,277,603,30,sub,13);
   Box(p,26,318,604,1,chip);
   L(p,"共享编码器   ·   退出通话后可切换",26,333,490,30,sub);
   encoder=Pick(p,26,369,408,"自动选择（优先硬件编码）","AMD AMF 优先","NVIDIA NVENC 优先","Intel Quick Sync 优先","H.264 软件编码","VP8 兼容模式");
   L(p,"自动模式按硬件优先级回退；显式编码器发生回退时会在共享状态提示。旧服务器可能使用 VP8。",26,408,610,33,sub,13);
-  ptt.CheckedChanged+=delegate{Apply();UpdateUI();};gain.ValueChanged+=delegate{Apply();};gate.ValueChanged+=delegate{Apply();};
+  agc.CheckedChanged+=delegate{Apply();UpdateUI();};ptt.CheckedChanged+=delegate{Apply();UpdateUI();};gain.ValueChanged+=delegate{Apply();};gate.ValueChanged+=delegate{Apply();};
   output.SelectionChangeCommitted+=delegate{Apply();};input.SelectionChangeCommitted+=delegate{Apply();};
  }
  Island(string snap){

@@ -132,6 +132,18 @@ func sameStrings(got, want []string) bool {
 	return true
 }
 
+func sameBools(got, want []bool) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for i := range got {
+		if got[i] != want[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // --- output tests ----------------------------------------------------------
 
 func TestOutputDefaultFollowsPreferredEndpoint(t *testing.T) {
@@ -1643,6 +1655,7 @@ type recordCounters struct {
 	echoProc  int
 	chainNew  int
 	notices   []string
+	agcLog    []bool
 }
 
 func (c *recordCounters) bump(p *int) {
@@ -1665,6 +1678,16 @@ func (c *recordCounters) noticeList() []string {
 	defer c.mu.Unlock()
 	return append([]string(nil), c.notices...)
 }
+func (c *recordCounters) echoAGC(enabled bool) {
+	c.mu.Lock()
+	c.agcLog = append(c.agcLog, enabled)
+	c.mu.Unlock()
+}
+func (c *recordCounters) agcList() []bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]bool(nil), c.agcLog...)
+}
 
 type recEncoder struct{ c *recordCounters }
 
@@ -1681,6 +1704,10 @@ func (e *recEcho) Process(mic, played []int16) ([]int16, error) {
 	return mic, nil
 }
 func (e *recEcho) Close() { e.c.bump(&e.c.echoClose) }
+func (e *recEcho) SetAGC(enabled bool) error {
+	e.c.echoAGC(enabled)
+	return nil
+}
 
 type recCaptureDevice struct {
 	io        *recCaptureIO
@@ -1810,6 +1837,7 @@ func TestRecordRebuildsPipelineOnDeviceFailureAndPreservesSettings(t *testing.T)
 	n := &nativeCall{inputHooks: recordHooksFor(c, io, true)}
 	n.gain.Store(250)
 	n.threshold.Store(-30)
+	n.agc.Store(true)
 	n.hold = true
 	n.mix = newTestMix()
 	n.mix.n = n
@@ -1822,11 +1850,17 @@ func TestRecordRebuildsPipelineOnDeviceFailureAndPreservesSettings(t *testing.T)
 	waitFor(t, "first session pipeline", 2*time.Second, func() bool {
 		return c.get(&c.encOpen) == 1 && c.get(&c.echoOpen) == 1 && c.get(&c.chainNew) == 1
 	})
+	waitFor(t, "initial AGC setting", 2*time.Second, func() bool {
+		return sameBools(c.agcList(), []bool{true})
+	})
 	waitFor(t, "capture failure notice", 2*time.Second, func() bool {
 		return countNotices(c.noticeList(), noticeInputRetrying) == 1
 	})
 	waitFor(t, "second session pipeline", 2*time.Second, func() bool {
 		return c.get(&c.encOpen) == 2 && c.get(&c.echoOpen) == 2 && c.get(&c.chainNew) == 2
+	})
+	waitFor(t, "AGC kept enabled after rebuild", 2*time.Second, func() bool {
+		return sameBools(c.agcList(), []bool{true, true})
 	})
 	waitFor(t, "capture ready after reopen", 2*time.Second, func() bool {
 		return n.micReady.Load() && !n.micWaiting.Load()
@@ -1846,6 +1880,9 @@ func TestRecordRebuildsPipelineOnDeviceFailureAndPreservesSettings(t *testing.T)
 	}
 	if n.gain.Load() != 250 || n.threshold.Load() != -30 || !n.hold {
 		t.Fatalf("settings changed across reopen: gain=%d threshold=%d hold=%v", n.gain.Load(), n.threshold.Load(), n.hold)
+	}
+	if got := c.agcList(); !sameBools(got, []bool{true, true}) {
+		t.Fatalf("AGC settings across reopen = %v, want [true true]", got)
 	}
 
 	first, second := io.device(0), io.device(1)
@@ -1883,6 +1920,59 @@ func TestRecordRebuildsPipelineOnDeviceFailureAndPreservesSettings(t *testing.T)
 	}
 	if !second.isReleased() {
 		t.Fatalf("capture device was not released when record exited")
+	}
+}
+
+// TestRecordAppliesInitialAndLiveAGCToggle covers the rc.10 experimental AGC
+// option at the record level: the startup value is applied to the echo session,
+// toggling n.agc while the microphone is live calls SetAGC on the next captured
+// frame without rebuilding the encoder or echo canceller, and cancellation
+// still closes the per-session pipeline.
+func TestRecordAppliesInitialAndLiveAGCToggle(t *testing.T) {
+	c := &recordCounters{}
+	io := &recCaptureIO{}
+	n := &nativeCall{inputHooks: recordHooksFor(c, io, true)}
+	n.agc.Store(true)
+	n.mix = newTestMix()
+	n.mix.n = n
+	n.micEnabled.Store(false)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- n.record(ctx, nil, false) }()
+
+	waitFor(t, "initial AGC applied", 2*time.Second, func() bool {
+		return sameBools(c.agcList(), []bool{true})
+	})
+	n.agc.Store(false)
+	waitFor(t, "live AGC off", 2*time.Second, func() bool {
+		return sameBools(c.agcList(), []bool{true, false})
+	})
+	n.agc.Store(true)
+	waitFor(t, "live AGC on", 2*time.Second, func() bool {
+		return sameBools(c.agcList(), []bool{true, false, true})
+	})
+	if got := c.get(&c.encOpen); got != 1 {
+		t.Fatalf("live AGC toggles rebuilt the encoder: encOpen=%d, want 1", got)
+	}
+	if got := c.get(&c.echoOpen); got != 1 {
+		t.Fatalf("live AGC toggles rebuilt the echo session: echoOpen=%d, want 1", got)
+	}
+
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("record returned %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatalf("record did not stop after cancel")
+	}
+	if got := c.get(&c.echoClose); got != 1 {
+		t.Fatalf("echo close calls after exit = %d, want 1", got)
+	}
+	if got := c.get(&c.encClose); got != 1 {
+		t.Fatalf("encoder close calls after exit = %d, want 1", got)
 	}
 }
 

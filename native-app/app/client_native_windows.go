@@ -33,7 +33,7 @@ func init()           { platformClient = runNative }
 type op struct {
 	T, Name, Text, ID, Encoder, Quality, File, Source string
 	Ch, Volume, Gate, Input, Output                   int
-	Value, Test, Sound                                bool
+	Value, Test, Sound, AGC                           bool
 }
 type feed struct {
 	source *websocket.Conn
@@ -56,6 +56,7 @@ type nativeCall struct {
 	mutedSink                                          atomic.Bool
 	mix                                                *audioMix
 	gain, threshold, input, output                     atomic.Int32
+	agc                                                atomic.Bool
 	volumeMu                                           sync.RWMutex
 	peerVolume                                         map[string]int
 	micEnabled                                         atomic.Bool
@@ -384,6 +385,9 @@ func (n *nativeCall) handle(f op) {
 		n.input.Store(int32(f.Input))
 		n.output.Store(int32(f.Output))
 		n.hold = f.Value
+		// Experimental, default-off SpeexDSP AGC. The record loop applies a
+		// change to the live microphone on its next tick.
+		n.agc.Store(f.AGC)
 	case "join":
 		if n.c != nil || f.Ch < 0 || f.Ch >= 5 {
 			return
