@@ -244,7 +244,7 @@ v14 的处理：
 22. 原生 rc.7 音频实现提交：`feat(native): improve audio mixing, AEC and adaptive jitter`。
 23. 原生 rc.7 验证与文档提交：`docs(native): record rc.7 audio validation and package`。
 24. 原生 rc.8 FEC/DTX 与设备评估提交：`feat(native): recover lost voice packets with Opus FEC and DTX`、`docs(native): record rc.8 FEC/DTX and device evaluation`。
-25. 原生 rc.9 设备恢复提交（待推送后更新哈希）：`feat(native): recover audio devices ...`、`docs(native): record rc.9 device recovery ...`。
+25. 原生 rc.9 设备恢复提交：`feat(native): recover audio device routes and reset AEC on reopen`（`df033b0`）、`docs(native): record rc.9 device recovery and package`（`c2d6d60`）。
 
 原生测试标签为 `native-0.2.0-rc.9`（指向本分支最终提交）；`native-0.2.0-rc.8`、`native-0.2.0-rc.7` 保留。`main` 暂不合入，待真实双人通话/声学回声/设备切换与拔插测试确认。
 
