@@ -98,6 +98,7 @@ const (
 	noticeMonitorDefaultSelected = "耳返已切换到系统默认麦克风"
 
 	noticeMonitorRetrying = "耳返暂不可用，等待设备…"
+	noticeRetryRequested  = "已请求重试所选设备"
 )
 
 var (
@@ -352,6 +353,21 @@ func (e *outputEngine) resolveExplicit() (string, bool) {
 // handle is released, any retry wait is cancelled and any explicit fallback is
 // cleared so the new choice is attempted on this tick.
 func (e *outputEngine) selectionChanged(desired int32) {
+	// If the UI follows a disappeared explicit device back to the system default
+	// while the fallback default is already playing, adopt it in place instead of
+	// releasing/reopening the same endpoint (avoids a short audible gap).
+	if desired == -1 && e.hasFallback && e.dev != nil && !e.failing && e.openedEndpoint == e.prefEndpoint {
+		e.sel = -1
+		e.hasFallback = false
+		e.fallbackFor = 0
+		e.selEndpoint = ""
+		e.failures = 0
+		e.retryAt = time.Time{}
+		e.announceSelection = true
+		e.setWaiting(false)
+		e.lastPoll = time.Time{}
+		return
+	}
 	e.sel = desired
 	if e.hasFallback && e.fallbackFor != desired {
 		e.hasFallback = false
@@ -376,18 +392,19 @@ func (e *outputEngine) selectionNotice() string {
 }
 
 // forceRetry handles the settings-page "重试设备" action. It forgets the current
-// fallback/failure episode and the old explicit mapping, releases any open
-// handle so the current selection is resolved and opened from scratch, and
-// confirms the route once a frame is accepted. It is intentionally explicit:
-// normal preferred-endpoint polling still does not jump back automatically.
-func (e *outputEngine) forceRetry() {
+// fallback/failure episode and releases any open handle so the current selection
+// is resolved and opened from scratch, and confirms the route once a frame is
+// accepted when audio is actually playing. The remembered explicit endpoint is
+// kept: if the WinMM index now maps to another device, the retry rejects it and
+// falls back instead of silently opening the wrong hardware. It is intentionally
+// explicit: normal preferred-endpoint polling still does not jump back.
+func (e *outputEngine) forceRetry(ready bool) {
 	e.failures = 0
 	e.retryAt = time.Time{}
 	e.failing = false
 	e.hasFallback = false
 	e.fallbackFor = 0
-	e.selEndpoint = ""
-	e.announceSelection = true
+	e.announceSelection = ready
 	if e.dev != nil {
 		e.releaseDevice()
 	}
@@ -406,7 +423,9 @@ func (e *outputEngine) fallbackToDefault(now time.Time) {
 	}
 	e.hasFallback = true
 	e.fallbackFor = e.sel
-	e.selEndpoint = ""
+	// Keep selEndpoint: it is the remembered identity of the selected explicit
+	// device. forceRetry must only accept that same endpoint, never a different
+	// device which happens to reuse the old WinMM index.
 	e.failures = 0
 	e.retryAt = time.Time{}
 	e.announceSelection = false
@@ -543,7 +562,7 @@ func (e *outputEngine) open(now time.Time, ready bool) bool {
 func (e *outputEngine) tick(now time.Time, ready, primed bool, desired int32, retry int32) {
 	if retry != e.lastRetry {
 		e.lastRetry = retry
-		e.forceRetry()
+		e.forceRetry(ready)
 	}
 	if !e.selSet {
 		e.sel = desired
@@ -795,16 +814,17 @@ func (e *inputEngine) selectionNotice() string {
 }
 
 // forceRetry handles the settings-page "重试设备" action for the microphone (or
-// ear monitor): clear fallback/failure/backoff, forget the old explicit mapping,
-// release the current device and let the normal supervise path resolve and open
-// the current selection again. Success is confirmed after the first block.
+// ear monitor): clear fallback/failure/backoff, release the current device and
+// let the normal supervise path resolve and open the current selection again.
+// The remembered explicit endpoint is kept, so a different device which reused
+// the old WinMM index is rejected instead of being captured by mistake. Success
+// is confirmed after the first block.
 func (e *inputEngine) forceRetry() {
 	e.failures = 0
 	e.retryAt = time.Time{}
 	e.failing = false
 	e.hasFallback = false
 	e.fallbackFor = 0
-	e.selEndpoint = ""
 	e.announceSelection = true
 	if e.dev != nil {
 		e.releaseDevice()
@@ -862,6 +882,20 @@ func (e *inputEngine) beginFailure(now time.Time, backoff bool) {
 // selectionChanged restarts the session immediately for a new user choice,
 // preserving the "user wants the mic on" intent while the device is reopened.
 func (e *inputEngine) selectionChanged(desired int32) {
+	// Following a disappeared explicit microphone back to the default while the
+	// fallback default is already capturing: adopt it in place, keeping the
+	// current session/AEC/encoder instead of rebuilding the whole pipeline.
+	if desired == -1 && e.hasFallback && e.dev != nil && !e.failing && e.openedEndpoint == e.prefEndpoint {
+		e.sel = -1
+		e.hasFallback = false
+		e.fallbackFor = 0
+		e.selEndpoint = ""
+		e.failures = 0
+		e.retryAt = time.Time{}
+		e.announceSelection = true
+		e.lastPoll = time.Time{}
+		return
+	}
 	e.sel = desired
 	if e.hasFallback && e.fallbackFor != desired {
 		e.hasFallback = false
@@ -889,7 +923,8 @@ func (e *inputEngine) fallbackToDefault(now time.Time) {
 	}
 	e.hasFallback = true
 	e.fallbackFor = e.sel
-	e.selEndpoint = ""
+	// Keep selEndpoint as the remembered identity of the selected microphone so
+	// a retry can never open a different device that reused the old index.
 	e.failures = 0
 	e.retryAt = time.Time{}
 	e.announceSelection = false

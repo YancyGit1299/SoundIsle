@@ -397,6 +397,10 @@ func (n *nativeCall) handle(f op) {
 		// fallback/backoff and try the current selection again on their next tick.
 		n.inputRetry.Add(1)
 		n.outputRetry.Add(1)
+		// Give immediate feedback even when the output is idle or the mic is off;
+		// the engines replace this with the active-route/failure notice when they
+		// actually retry.
+		note(noticeRetryRequested)
 	case "join":
 		if n.c != nil || f.Ch < 0 || f.Ch >= 5 {
 			return

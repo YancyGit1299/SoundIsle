@@ -344,8 +344,9 @@ func newEchoPreprocessor(canceller *echo.Canceller, agc bool) (*preprocess.Prepr
 // Process cleans one 20 ms frame. mic and played must both be exactly 960
 // samples; played is the aligned reference from echoReference.FrameAt (zeros
 // are valid when the speaker is silent). The result is a fresh 960-sample
-// PCM16 frame with echo, noise and residual echo suppressed. AGC is not
-// applied unless SetAGC(true) was called.
+// PCM16 frame with echo, noise and residual echo suppressed. AGC is applied
+// only when the processor was created with newEchoProcessorWithAGC(true) or
+// SetAGC(true) was called; the default remains off.
 //
 // When played is entirely zero the canceller is still advanced (so its echo
 // path does not go stale), but its output is bypassed and the raw microphone

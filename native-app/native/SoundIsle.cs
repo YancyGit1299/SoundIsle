@@ -50,6 +50,7 @@ class Island : Form {
  Button join,rename,mic,listen,share,watch,monitor,send,manage,import;
   ComboBox profiles,quality,encoder,input,output;
   object[] inputKeys=new object[0],outputKeys=new object[0];
+  string pendingInKey="",pendingOutKey="";
   CheckBox ptt,agc;NumericUpDown gain,gate;
  Label emptyList,emptyChat,status,header,summary,hint,stat,rxstat,codec,tag,volume;
  TextBox name,line;RichTextBox history;ListBox roster;Panel main,settings,bar;
@@ -105,6 +106,22 @@ class Island : Form {
   catch(IOException){Tell("连接组件已退出，请重启音岛");}
  }
   void Apply(){Post(new{t="settings",volume=(int)gain.Value,gate=(int)gate.Value,input=input.SelectedIndex-1,output=output.SelectedIndex-1,agc=agc.Checked,value=ptt.Checked});}
+  bool StableKey(string k){return k!=null&&k.StartsWith("ep:");}
+  int KeyIndex(object[] keys,string key){
+   if(!StableKey(key))return -1;
+   for(int i=0;i<keys.Length;i++)if(Convert.ToString(keys[i])==key)return i;
+   return -1;
+  }
+  void RememberInputIntent(){
+   int i=input.SelectedIndex;
+   string k=(i>=0&&i<inputKeys.Length)?Convert.ToString(inputKeys[i]):"";
+   pendingInKey=StableKey(k)?k:"";
+  }
+  void RememberOutputIntent(){
+   int o=output.SelectedIndex;
+   string k=(o>=0&&o<outputKeys.Length)?Convert.ToString(outputKeys[o]):"";
+   pendingOutKey=StableKey(k)?k:"";
+  }
  string Quality(){return modes[quality.SelectedIndex];}
  void ToggleJoin(){
   if(online||busy){Post(new{t="leave"});return;}
@@ -250,8 +267,10 @@ class Island : Form {
     if(hasKeys){
      var newIK=A(o,"inputKeys");var newOK=A(o,"outputKeys");
      inputKeys=newIK;outputKeys=newOK;
-     for(int i=0;i<newIK.Length;i++)if(Convert.ToString(newIK[i])==inKey){ni=i;break;}
-     for(int i=0;i<newOK.Length;i++)if(Convert.ToString(newOK[i])==outKey){no=i;break;}
+     // idx: keys are index-based and not stable across reordering; only match
+     // endpoint keys so a reused index can never select another physical device.
+     if(StableKey(inKey))for(int i=0;i<newIK.Length;i++)if(Convert.ToString(newIK[i])==inKey){ni=i;break;}
+     if(StableKey(outKey))for(int i=0;i<newOK.Length;i++)if(Convert.ToString(newOK[i])==outKey){no=i;break;}
     }else{
      inputKeys=new object[0];outputKeys=new object[0];
      if(oldIn>=0&&oldIn<input.Items.Count)ni=oldIn;
@@ -342,7 +361,13 @@ class Island : Form {
  void BuildSettings(){
   var p=settings;
   L(p,"语音与画面",26,20,330,40,text,23,true);
-  Btn(p,"重试设备",380,22,130,36,delegate{Apply();Post(new{t="retryRoute"});});
+  Btn(p,"重试设备",380,22,130,36,delegate{
+   // If the previously selected explicit device is back in the refreshed list,
+   // select it first so the retry targets it instead of the fallback default.
+   int pi=KeyIndex(inputKeys,pendingInKey);if(pi>0)input.SelectedIndex=pi;
+   int po=KeyIndex(outputKeys,pendingOutKey);if(po>0)output.SelectedIndex=po;
+   Apply();Post(new{t="retryRoute"});
+  });
   Btn(p,"完成",520,22,110,36,delegate{ShowSettings(false);});
   L(p,"麦克风",26,78,280,25,sub);L(p,"扬声器",332,78,280,25,sub);
   input=Pick(p,26,109,288);output=Pick(p,332,109,298);
@@ -360,7 +385,7 @@ class Island : Form {
   encoder=Pick(p,26,369,408,"自动选择（优先硬件编码）","AMD AMF 优先","NVIDIA NVENC 优先","Intel Quick Sync 优先","H.264 软件编码","VP8 兼容模式");
   L(p,"自动模式按硬件优先级回退；显式编码器发生回退时会在共享状态提示。旧服务器可能使用 VP8。",26,408,610,33,sub,13);
   agc.CheckedChanged+=delegate{Apply();UpdateUI();};ptt.CheckedChanged+=delegate{Apply();UpdateUI();};gain.ValueChanged+=delegate{Apply();};gate.ValueChanged+=delegate{Apply();};
-  output.SelectionChangeCommitted+=delegate{Apply();};input.SelectionChangeCommitted+=delegate{Apply();};
+  output.SelectionChangeCommitted+=delegate{RememberOutputIntent();Apply();};input.SelectionChangeCommitted+=delegate{RememberInputIntent();Apply();};
  }
  Island(string snap){
   snapshot=snap;AutoScaleMode=AutoScaleMode.None;BackColor=ink;ForeColor=text;Font=F(14);DoubleBuffered=true;

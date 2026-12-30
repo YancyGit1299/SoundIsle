@@ -839,6 +839,200 @@ func TestOutputRetryRouteAction(t *testing.T) {
 	})
 }
 
+// TestOutputRetryRejectsReusedExplicitIndex covers the rc.13 safety fix: after
+// an explicit output device disappears, the remembered endpoint identity is
+// kept through fallback and retry. If the same WinMM index now maps to another
+// device, retry must fall back again rather than opening the wrong hardware.
+func TestOutputRetryRejectsReusedExplicitIndex(t *testing.T) {
+	h := newOutputHarness()
+	h.io.endpoints[5] = "EP-X"
+	h.tick(true, true, 5) // opens X
+	h.advance(audioPreferredPollInterval)
+	h.io.endpoints[5] = "EP-Y" // the old index now names a different device
+	h.tick(true, true, 5)      // mapping identity changed → fallback default
+	if !h.eng.hasFallback || h.eng.selEndpoint != "EP-X" {
+		t.Fatalf("fallback identity: hasFallback=%v selEndpoint=%q, want true/EP-X",
+			h.eng.hasFallback, h.eng.selEndpoint)
+	}
+	if !sameStrings(h.notices, []string{noticeOutputFallback, noticeOutputDefaultActive}) {
+		t.Fatalf("fallback notices = %v", h.notices)
+	}
+	opensBefore := len(h.io.openCalls)
+
+	h.advance(8 * time.Millisecond)
+	h.retry++
+	h.tick(true, true, 5)
+	if len(h.io.openCalls) != opensBefore+1 {
+		t.Fatalf("retry open calls = %v, want one new default open and never index 5", h.io.openCalls)
+	}
+	if got := h.io.openCalls[len(h.io.openCalls)-1]; got != -1 {
+		t.Fatalf("retry opened %d, want the system default (-1); it must not open reused index 5", got)
+	}
+	if count := countOpenID(h.io.openCalls, 5); count != 1 {
+		t.Fatalf("reused explicit index 5 opened %d times, want only the original X open", count)
+	}
+	if h.eng.openedEndpoint != "EP-DEFAULT" {
+		t.Fatalf("after rejected retry opened endpoint = %q, want EP-DEFAULT", h.eng.openedEndpoint)
+	}
+	want := []string{noticeOutputFallback, noticeOutputDefaultActive, noticeOutputFallback, noticeOutputDefaultActive}
+	if !sameStrings(h.notices, want) {
+		t.Fatalf("notices after rejected retry = %v, want %v", h.notices, want)
+	}
+}
+
+func countOpenID(calls []int32, id int32) int {
+	n := 0
+	for _, v := range calls {
+		if v == id {
+			n++
+		}
+	}
+	return n
+}
+
+// TestOutputRetryIdleDoesNotDeferSelectionNotice ensures a retry clicked while
+// no audio is playing does not leave announceSelection set for a future call,
+// which would otherwise surface a delayed "已切换到…" message much later.
+func TestOutputRetryIdleDoesNotDeferSelectionNotice(t *testing.T) {
+	h := newOutputHarness()
+	h.tick(false, false, -1) // idle: poll only, no open
+	h.retry++
+	h.tick(false, false, -1) // idle retry: reset state, nothing to open
+	if h.eng.announceSelection {
+		t.Fatalf("idle retry left announceSelection set")
+	}
+	if len(h.io.openCalls) != 0 {
+		t.Fatalf("idle retry opened a device: %v", h.io.openCalls)
+	}
+	if len(h.notices) != 0 {
+		t.Fatalf("idle retry emitted notices: %v", h.notices)
+	}
+	h.advance(8 * time.Millisecond)
+	h.tick(true, true, -1) // audio arrives later
+	if len(h.io.openCalls) != 1 {
+		t.Fatalf("audio after idle retry did not open a device: %v", h.io.openCalls)
+	}
+	if len(h.notices) != 0 {
+		t.Fatalf("idle retry produced a delayed selection notice: %v", h.notices)
+	}
+}
+
+// TestFallbackDefaultSelectionReusesHandle verifies that when the UI follows a
+// disappeared explicit device back to the system default while the fallback
+// default is already playing, the engine adopts it in place instead of
+// releasing and reopening the same endpoint.
+func TestFallbackDefaultSelectionReusesHandle(t *testing.T) {
+	h := newOutputHarness()
+	h.io.endpoints[5] = "EP-X"
+	h.tick(true, true, 5)
+	h.advance(audioPreferredPollInterval)
+	h.io.endpoints[5] = ""
+	h.tick(true, true, 5) // fallback default opens
+	if len(h.io.openCalls) != 2 {
+		t.Fatalf("setup opens = %v, want [5 -1]", h.io.openCalls)
+	}
+	fallbackDev := h.io.devices[1]
+	opens, resets := len(h.io.openCalls), h.resets
+
+	h.advance(8 * time.Millisecond)
+	h.tick(true, true, -1) // UI selection follows to system default
+	if len(h.io.openCalls) != opens {
+		t.Fatalf("default adoption reopened the device: opens %v -> %v", opens, h.io.openCalls)
+	}
+	if fallbackDev.released {
+		t.Fatalf("default adoption released the already-playing fallback device")
+	}
+	if h.resets != resets {
+		t.Fatalf("default adoption reset the echo reference: %d -> %d", resets, h.resets)
+	}
+	if h.eng.hasFallback || h.eng.sel != -1 {
+		t.Fatalf("after adoption: hasFallback=%v sel=%d, want false/-1", h.eng.hasFallback, h.eng.sel)
+	}
+	want := []string{noticeOutputFallback, noticeOutputDefaultActive, noticeOutputDefaultSelected}
+	if !sameStrings(h.notices, want) {
+		t.Fatalf("adoption notices = %v, want %v", h.notices, want)
+	}
+}
+
+// TestRetryAfterListResetRestoresExplicitSelection models the rc.13 C# pending
+// intent flow at the engine boundary: explicit X disappears, the UI follows the
+// device list back to the system default, X reappears in the refreshed list and
+// the retry action selects X again before bumping the retry generation. The
+// engine must then reopen X (not stay on the default).
+func TestRetryAfterListResetRestoresExplicitSelection(t *testing.T) {
+	t.Run("output", func(t *testing.T) {
+		h := newOutputHarness()
+		h.io.endpoints[5] = "EP-X"
+		h.tick(true, true, 5)
+		h.advance(audioPreferredPollInterval)
+		h.io.endpoints[5] = ""
+		h.tick(true, true, 5) // fallback default
+		h.advance(8 * time.Millisecond)
+		h.tick(true, true, -1) // C# list reset selects system default
+		if h.eng.sel != -1 {
+			t.Fatalf("setup: sel=%d, want -1 after list reset", h.eng.sel)
+		}
+
+		h.io.endpoints[5] = "EP-X" // device X reappears
+		h.advance(8 * time.Millisecond)
+		h.retry++ // C# retry button selects pending X, Apply, then retryRoute
+		h.tick(true, true, 5)
+		if h.eng.hasFallback || h.eng.openedEndpoint != "EP-X" {
+			t.Fatalf("after restored retry: fallback=%v endpoint=%q, want false/EP-X",
+				h.eng.hasFallback, h.eng.openedEndpoint)
+		}
+		if got := h.io.openCalls[len(h.io.openCalls)-1]; got != 5 {
+			t.Fatalf("after restored retry last open = %d, want 5", got)
+		}
+		want := []string{noticeOutputFallback, noticeOutputDefaultActive, noticeOutputDefaultSelected, noticeOutputSelected}
+		if !sameStrings(h.notices, want) {
+			t.Fatalf("notices = %v, want %v", h.notices, want)
+		}
+	})
+
+	t.Run("input", func(t *testing.T) {
+		h := newInputHarness(false)
+		defer h.cancel()
+		h.io.endpoints[3] = "EP-X"
+		if !h.supervise(3) || !h.deliver() {
+			t.Fatalf("initial explicit microphone did not work")
+		}
+		h.advance(audioPreferredPollInterval)
+		h.io.endpoints[3] = ""
+		if !h.supervise(3) || !h.deliver() {
+			t.Fatalf("fallback default microphone did not work")
+		}
+		h.advance(8 * time.Millisecond)
+		if h.supervise(-1) {
+			t.Fatalf("list reset unexpectedly reopened the fallback default")
+		}
+		if !h.deliver() {
+			t.Fatalf("fallback default stopped delivering during list reset")
+		}
+		if h.eng.sel != -1 {
+			t.Fatalf("setup: sel=%d, want -1 after list reset", h.eng.sel)
+		}
+
+		h.io.endpoints[3] = "EP-X" // device X reappears
+		h.advance(8 * time.Millisecond)
+		h.retry++ // C# retry button selects pending X, Apply, then retryRoute
+		if !h.supervise(3) || !h.deliver() {
+			t.Fatalf("retry did not restore the explicit microphone")
+		}
+		if h.eng.hasFallback || h.eng.openedEndpoint != "EP-X" {
+			t.Fatalf("after restored retry: fallback=%v endpoint=%q, want false/EP-X",
+				h.eng.hasFallback, h.eng.openedEndpoint)
+		}
+		if got := h.io.openCalls[len(h.io.openCalls)-1]; got != 3 {
+			t.Fatalf("after restored retry last open = %d, want 3", got)
+		}
+		want := []string{noticeInputFallback, noticeInputDefaultActive, noticeInputDefaultSelected, noticeInputSelected}
+		if !sameStrings(h.notices, want) {
+			t.Fatalf("notices = %v, want %v", h.notices, want)
+		}
+	})
+}
+
 // TestOutputReleaseResetsEchoReference pins the AEC safety hook: every path
 // that releases the waveOut handle (default switch, explicit fallback, write
 // failure, watchdog, idle release) must drop the old endpoint's reference
@@ -1176,8 +1370,12 @@ func TestInputExplicitMappingFallback(t *testing.T) {
 		// event; that is a documented rc.9 limitation, not tested as a retry.)
 		h.io.endpoints[3] = "EP-USB"
 		h.advance(4 * time.Millisecond)
-		if !h.supervise(-1) {
-			t.Fatalf("reselecting default did not restart capture")
+		opensBefore := len(h.io.openCalls)
+		// The fallback default is already capturing; following the UI back to the
+		// system default adopts it in place without releasing/reopening it.
+		if h.supervise(-1) || len(h.io.openCalls) != opensBefore {
+			t.Fatalf("reselecting default reopened the already-active fallback capture (opens %v -> %v)",
+				opensBefore, len(h.io.openCalls))
 		}
 		if !h.deliver() {
 			t.Fatalf("the default microphone did not capture after reselect")
@@ -1729,6 +1927,95 @@ func TestInputRetryRouteAction(t *testing.T) {
 			t.Fatalf("notices after retry = %v, want %v", h.notices, want)
 		}
 	})
+}
+
+// TestInputRetryRejectsReusedExplicitIndex is the microphone safety counterpart
+// of the output test: a retry must never capture/transmit a different device
+// which reused the old WinMM index after the explicit microphone disappeared.
+func TestInputRetryRejectsReusedExplicitIndex(t *testing.T) {
+	h := newInputHarness(false)
+	defer h.cancel()
+	h.io.endpoints[3] = "EP-X"
+	if !h.supervise(3) || !h.deliver() {
+		t.Fatalf("initial explicit microphone did not work")
+	}
+	h.advance(audioPreferredPollInterval)
+	h.io.endpoints[3] = "EP-Y" // old index now maps to another microphone
+	if !h.supervise(3) || !h.deliver() {
+		t.Fatalf("fallback default microphone did not work")
+	}
+	if !h.eng.hasFallback || h.eng.selEndpoint != "EP-X" {
+		t.Fatalf("fallback identity: hasFallback=%v selEndpoint=%q, want true/EP-X",
+			h.eng.hasFallback, h.eng.selEndpoint)
+	}
+	if !sameStrings(h.notices, []string{noticeInputFallback, noticeInputDefaultActive}) {
+		t.Fatalf("fallback notices = %v", h.notices)
+	}
+	opensBefore := len(h.io.openCalls)
+
+	h.advance(8 * time.Millisecond)
+	h.retry++
+	if !h.supervise(3) || !h.deliver() {
+		t.Fatalf("retry should open and capture the default again, not reused index 3")
+	}
+	if len(h.io.openCalls) != opensBefore+1 {
+		t.Fatalf("retry open calls = %v, want one new default open and never index 3", h.io.openCalls)
+	}
+	if got := h.io.openCalls[len(h.io.openCalls)-1]; got != -1 {
+		t.Fatalf("retry opened %d, want system default (-1); it must not capture reused index 3", got)
+	}
+	if count := countOpenID(h.io.openCalls, 3); count != 1 {
+		t.Fatalf("reused explicit index 3 opened %d times, want only the original X open", count)
+	}
+	if h.eng.openedEndpoint != "EP-MIC" {
+		t.Fatalf("after rejected retry opened endpoint = %q, want EP-MIC", h.eng.openedEndpoint)
+	}
+	want := []string{noticeInputFallback, noticeInputDefaultActive, noticeInputFallback, noticeInputDefaultActive}
+	if !sameStrings(h.notices, want) {
+		t.Fatalf("notices after rejected retry = %v, want %v", h.notices, want)
+	}
+}
+
+// TestInputFallbackDefaultSelectionReusesHandle checks that following a
+// disappeared explicit microphone back to the already-capturing fallback default
+// adopts it in place: the device is not released and the AEC/encoder pipeline
+// is not rebuilt just because the UI selection catches up.
+func TestInputFallbackDefaultSelectionReusesHandle(t *testing.T) {
+	h := newInputHarness(false)
+	defer h.cancel()
+	h.io.endpoints[3] = "EP-USB"
+	if !h.supervise(3) || !h.deliver() {
+		t.Fatalf("initial explicit microphone did not work")
+	}
+	h.advance(audioPreferredPollInterval)
+	h.io.endpoints[3] = ""
+	if !h.supervise(3) || !h.deliver() {
+		t.Fatalf("fallback default microphone did not work")
+	}
+	if len(h.io.openCalls) != 2 {
+		t.Fatalf("setup opens = %v, want [3 -1]", h.io.openCalls)
+	}
+	fallbackDev := h.io.devices[1]
+	opens := len(h.io.openCalls)
+
+	h.advance(8 * time.Millisecond)
+	if h.supervise(-1) || len(h.io.openCalls) != opens {
+		t.Fatalf("default adoption reopened the microphone: opens %v -> %v", opens, h.io.openCalls)
+	}
+	if fallbackDev.released {
+		t.Fatalf("default adoption released the already-capturing fallback device")
+	}
+	if h.eng.hasFallback || h.eng.sel != -1 || !h.eng.ready {
+		t.Fatalf("after adoption: hasFallback=%v sel=%d ready=%v, want false/-1/true",
+			h.eng.hasFallback, h.eng.sel, h.eng.ready)
+	}
+	if !h.deliver() {
+		t.Fatalf("adopted default microphone stopped delivering")
+	}
+	want := []string{noticeInputFallback, noticeInputDefaultActive, noticeInputDefaultSelected}
+	if !sameStrings(h.notices, want) {
+		t.Fatalf("adoption notices = %v, want %v", h.notices, want)
+	}
 }
 
 func TestInputCancelStopsImmediatelyAndNeverReopens(t *testing.T) {
