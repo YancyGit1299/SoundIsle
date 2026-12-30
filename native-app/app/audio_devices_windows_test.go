@@ -89,6 +89,7 @@ type outputHarness struct {
 	resets  int
 	frames  int
 	now     time.Time
+	retry   int32
 }
 
 func newOutputHarness() *outputHarness {
@@ -115,7 +116,7 @@ func newOutputHarness() *outputHarness {
 }
 
 func (h *outputHarness) tick(ready, primed bool, desired int32) {
-	h.eng.tick(h.now, ready, primed, desired)
+	h.eng.tick(h.now, ready, primed, desired, h.retry)
 }
 
 func (h *outputHarness) advance(d time.Duration) { h.now = h.now.Add(d) }
@@ -771,6 +772,73 @@ func TestOutputIdleFallbackSelectionClearsWaiting(t *testing.T) {
 	}
 }
 
+// TestOutputRetryRouteAction covers the rc.12 settings-page "重试设备" button:
+// an explicit device that came back after a fallback is retried immediately
+// without switching the selection away and back, and a pending backoff is
+// cancelled on an explicit user retry. Normal polling still does not jump back
+// automatically; only this explicit action does.
+func TestOutputRetryRouteAction(t *testing.T) {
+	t.Run("retries explicit device after fallback", func(t *testing.T) {
+		h := newOutputHarness()
+		h.io.endpoints[5] = "EP-EXPLICIT"
+		h.tick(true, true, 5)
+		h.advance(audioPreferredPollInterval)
+		h.io.endpoints[5] = ""
+		h.tick(true, true, 5) // mapping vanished → fallback default
+		if !h.eng.hasFallback || h.eng.openedEndpoint != "EP-DEFAULT" {
+			t.Fatalf("setup fallback state: hasFallback=%v opened=%q", h.eng.hasFallback, h.eng.openedEndpoint)
+		}
+		if !sameStrings(h.notices, []string{noticeOutputFallback, noticeOutputDefaultActive}) {
+			t.Fatalf("fallback notices = %v", h.notices)
+		}
+		// The device is back. Normal polling would not return to it; the retry
+		// action clears the fallback and opens the explicit selection again.
+		h.io.endpoints[5] = "EP-EXPLICIT"
+		h.advance(8 * time.Millisecond)
+		h.retry++
+		h.tick(true, true, 5)
+		if h.eng.hasFallback || h.eng.failing || h.eng.waitingNow {
+			t.Fatalf("after retry: fallback=%v failing=%v waiting=%v, want false/false/false",
+				h.eng.hasFallback, h.eng.failing, h.eng.waitingNow)
+		}
+		if h.eng.openedEndpoint != "EP-EXPLICIT" {
+			t.Fatalf("after retry opened endpoint = %q, want EP-EXPLICIT", h.eng.openedEndpoint)
+		}
+		if got := h.io.openCalls[len(h.io.openCalls)-1]; got != 5 {
+			t.Fatalf("after retry last open = %d, want explicit 5", got)
+		}
+		want := []string{noticeOutputFallback, noticeOutputDefaultActive, noticeOutputSelected}
+		if !sameStrings(h.notices, want) {
+			t.Fatalf("notices after retry = %v, want %v", h.notices, want)
+		}
+	})
+
+	t.Run("cancels a pending backoff immediately", func(t *testing.T) {
+		h := newOutputHarness()
+		h.io.failOpens = 1
+		h.tick(true, true, -1) // open fails → retry scheduled at +250 ms
+		if len(h.io.openCalls) != 1 || h.eng.failures != 1 || h.eng.retryAt.IsZero() {
+			t.Fatalf("setup failure state: opens=%v failures=%d retryAt=%v",
+				h.io.openCalls, h.eng.failures, h.eng.retryAt)
+		}
+		if !sameStrings(h.notices, []string{noticeOutputRetrying}) {
+			t.Fatalf("failure notices = %v", h.notices)
+		}
+		h.advance(100 * time.Millisecond)
+		h.retry++
+		h.tick(true, true, -1)
+		if len(h.io.openCalls) != 2 {
+			t.Fatalf("retry did not open immediately: opens=%v", h.io.openCalls)
+		}
+		if h.eng.failing || h.eng.waitingNow || h.eng.failures != 0 {
+			t.Fatalf("after retry: failing=%v waiting=%v failures=%d", h.eng.failing, h.eng.waitingNow, h.eng.failures)
+		}
+		if want := []string{noticeOutputRetrying, noticeOutputDefaultSelected}; !sameStrings(h.notices, want) {
+			t.Fatalf("notices after retry = %v, want %v", h.notices, want)
+		}
+	})
+}
+
 // TestOutputReleaseResetsEchoReference pins the AEC safety hook: every path
 // that releases the waveOut handle (default switch, explicit fallback, write
 // failure, watchdog, idle release) must drop the old endpoint's reference
@@ -925,6 +993,7 @@ type inputHarness struct {
 	notices   []string
 	statusLog []inputStatus
 	now       time.Time
+	retry     int32
 }
 
 func newInputHarness(monitor bool) *inputHarness {
@@ -947,7 +1016,7 @@ func newInputHarness(monitor bool) *inputHarness {
 }
 
 func (h *inputHarness) supervise(desired int32) bool {
-	return h.eng.supervise(h.now, desired)
+	return h.eng.supervise(h.now, desired, h.retry)
 }
 
 func (h *inputHarness) deliver() bool {
@@ -1582,6 +1651,84 @@ func TestInputPreferredUnavailableWaitsThenRecovers(t *testing.T) {
 	if !h.eng.ready || h.eng.waitingNow || h.eng.failing {
 		t.Fatalf("after recovery: ready=%v waiting=%v failing=%v", h.eng.ready, h.eng.waitingNow, h.eng.failing)
 	}
+}
+
+// TestInputRetryRouteAction covers the microphone side of the rc.12 "重试设备"
+// action: after an explicit microphone fell back to the system default, retry
+// clears the fallback and opens the explicit device immediately; a retry during
+// open backoff also wakes immediately. Normal preferred polling still never
+// jumps back on its own.
+func TestInputRetryRouteAction(t *testing.T) {
+	t.Run("retries explicit microphone after fallback", func(t *testing.T) {
+		h := newInputHarness(false)
+		defer h.cancel()
+		h.io.endpoints[3] = "EP-USB"
+		if !h.supervise(3) || !h.deliver() {
+			t.Fatalf("initial explicit microphone did not work")
+		}
+		h.advance(audioPreferredPollInterval)
+		h.io.endpoints[3] = ""
+		if !h.supervise(3) || !h.deliver() {
+			t.Fatalf("fallback default microphone did not work")
+		}
+		if !h.eng.hasFallback || h.eng.openedEndpoint != "EP-MIC" {
+			t.Fatalf("setup fallback state: fallback=%v opened=%q", h.eng.hasFallback, h.eng.openedEndpoint)
+		}
+		if !sameStrings(h.notices, []string{noticeInputFallback, noticeInputDefaultActive}) {
+			t.Fatalf("fallback notices = %v", h.notices)
+		}
+
+		h.io.endpoints[3] = "EP-USB"
+		h.advance(8 * time.Millisecond)
+		h.retry++
+		if !h.supervise(3) || !h.deliver() {
+			t.Fatalf("retry did not reopen the explicit microphone")
+		}
+		if h.eng.hasFallback || h.eng.failing || h.eng.waitingNow {
+			t.Fatalf("after retry: fallback=%v failing=%v waiting=%v, want false/false/false",
+				h.eng.hasFallback, h.eng.failing, h.eng.waitingNow)
+		}
+		if h.eng.openedEndpoint != "EP-USB" {
+			t.Fatalf("after retry opened endpoint = %q, want EP-USB", h.eng.openedEndpoint)
+		}
+		if got := h.io.openCalls[len(h.io.openCalls)-1]; got != 3 {
+			t.Fatalf("after retry last open = %d, want explicit 3", got)
+		}
+		want := []string{noticeInputFallback, noticeInputDefaultActive, noticeInputSelected}
+		if !sameStrings(h.notices, want) {
+			t.Fatalf("notices after retry = %v, want %v", h.notices, want)
+		}
+	})
+
+	t.Run("cancels a pending backoff immediately", func(t *testing.T) {
+		h := newInputHarness(false)
+		defer h.cancel()
+		h.io.failOpens = 1
+		if h.supervise(-1) {
+			t.Fatalf("first open unexpectedly succeeded")
+		}
+		if h.eng.failures != 1 || h.eng.retryAt.IsZero() {
+			t.Fatalf("setup failure state: failures=%d retryAt=%v", h.eng.failures, h.eng.retryAt)
+		}
+		if !sameStrings(h.notices, []string{noticeInputRetrying}) {
+			t.Fatalf("failure notices = %v", h.notices)
+		}
+		h.advance(100 * time.Millisecond)
+		h.retry++
+		if !h.supervise(-1) || !h.deliver() {
+			t.Fatalf("retry did not open and deliver immediately")
+		}
+		if len(h.io.openCalls) != 2 {
+			t.Fatalf("open attempts after retry = %v, want 2", h.io.openCalls)
+		}
+		if h.eng.failing || h.eng.waitingNow || h.eng.failures != 0 || !h.eng.ready {
+			t.Fatalf("after retry: failing=%v waiting=%v failures=%d ready=%v",
+				h.eng.failing, h.eng.waitingNow, h.eng.failures, h.eng.ready)
+		}
+		if want := []string{noticeInputRetrying, noticeInputDefaultSelected}; !sameStrings(h.notices, want) {
+			t.Fatalf("notices after retry = %v, want %v", h.notices, want)
+		}
+	})
 }
 
 func TestInputCancelStopsImmediatelyAndNeverReopens(t *testing.T) {

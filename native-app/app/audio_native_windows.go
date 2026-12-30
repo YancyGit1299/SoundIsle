@@ -713,7 +713,7 @@ func (m *audioMix) run() {
 	defer ticker.Stop()
 	for now := range ticker.C {
 		ready, primed := m.bufferState()
-		eng.tick(now, ready, primed, m.n.output.Load())
+		eng.tick(now, ready, primed, m.n.output.Load(), m.n.outputRetry.Load())
 	}
 }
 
@@ -899,6 +899,10 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 				}
 			},
 		})
+		// A retry clicked while the mic was off is consumed by the previous
+		// session; the fresh session starts from the current generation and
+		// performs its normal first open without an extra forced retry.
+		eng.lastRetry = n.inputRetry.Load()
 		defer eng.close()
 	}
 
@@ -933,7 +937,7 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 					n.micWaiting.Store(false)
 				}
 			} else {
-				if eng.supervise(now, n.input.Load()) {
+				if eng.supervise(now, n.input.Load(), n.inputRetry.Load()) {
 					if err := setup(); err != nil {
 						return err
 					}

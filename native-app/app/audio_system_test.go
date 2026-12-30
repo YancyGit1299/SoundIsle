@@ -388,6 +388,31 @@ func TestNativeSettingsAGC(t *testing.T) {
 	}
 }
 
+// TestNativeRetryRouteCommand pins the rc.12 settings-page retry action: one
+// command increments the input and output retry generations so both engines
+// clear their fallback/backoff and retry the current selection. No other
+// setting is changed by this message.
+func TestNativeRetryRouteCommand(t *testing.T) {
+	n := &nativeCall{}
+	n.gain.Store(150)
+	n.threshold.Store(-40)
+	n.agc.Store(true)
+	n.handle(op{T: "retryRoute"})
+	if n.inputRetry.Load() != 1 || n.outputRetry.Load() != 1 {
+		t.Fatalf("retry generations after one command = input %d output %d, want 1/1",
+			n.inputRetry.Load(), n.outputRetry.Load())
+	}
+	n.handle(op{T: "retryRoute"})
+	if n.inputRetry.Load() != 2 || n.outputRetry.Load() != 2 {
+		t.Fatalf("retry generations after two commands = input %d output %d, want 2/2",
+			n.inputRetry.Load(), n.outputRetry.Load())
+	}
+	if n.gain.Load() != 150 || n.threshold.Load() != -40 || !n.agc.Load() {
+		t.Fatalf("retry command changed settings: gain=%d gate=%d agc=%v",
+			n.gain.Load(), n.threshold.Load(), n.agc.Load())
+	}
+}
+
 // TestSystemSoundOpusBitrate asks the real bundled libopus encoder for its
 // configured bitrate: shared system sound must be 96 kbps while the voice
 // encoder stays at 32 kbps. It creates encoders only; no helper process or

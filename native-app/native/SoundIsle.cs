@@ -342,18 +342,19 @@ class Island : Form {
  void BuildSettings(){
   var p=settings;
   L(p,"语音与画面",26,20,330,40,text,23,true);
+  Btn(p,"重试设备",380,22,130,36,delegate{Apply();Post(new{t="retryRoute"});});
   Btn(p,"完成",520,22,110,36,delegate{ShowSettings(false);});
   L(p,"麦克风",26,78,280,25,sub);L(p,"扬声器",332,78,280,25,sub);
   input=Pick(p,26,109,288);output=Pick(p,332,109,298);
   agc=Place(p,new CheckBox{Text="自动增益 AGC（实验，默认关）",ForeColor=text,Font=F(13)},332,155,280,26);
   L(p,"麦克风增益  %",26,157,180,25,sub);gain=Num(p,26,188,0,400,100);
   L(p,"静音门限  dB",182,157,146,25,sub);gate=Num(p,182,188,-65,0,-48);
-  L(p,"最高 400%；内置压缩/限幅、回声消除/降噪；AGC 为实验选项",26,218,604,18,sub,12);
+  L(p,"最高 400%；内置压缩/限幅、回声消除/降噪；AGC 默认关，可能抬高底噪",26,218,604,18,sub,12);
   ptt=Place(p,new CheckBox{Text="按住右 Ctrl 说话",ForeColor=text,Font=F(15)},332,182,280,34);
   monitor=Btn(p,"测试耳返",26,236,124,36,delegate{Apply();Post(new{t="monitor"});});
   level=Place(p,new ProgressBar{Maximum=100},168,247,204,13);
   volume=L(p,"麦克风已关闭",396,236,230,36,mint);
-  L(p,"戴好耳机后再测试。耳返仅在本机播放，关闭麦克风后可用。AGC 默认关，可能抬高底噪。",26,277,603,30,sub,13);
+  L(p,"戴好耳机后再测试。耳返仅在本机播放，关闭麦克风后可用。设备未自动切回时点“重试设备”。",26,277,603,30,sub,13);
   Box(p,26,318,604,1,chip);
   L(p,"共享编码器   ·   退出通话后可切换",26,333,490,30,sub);
   encoder=Pick(p,26,369,408,"自动选择（优先硬件编码）","AMD AMF 优先","NVIDIA NVENC 优先","Intel Quick Sync 优先","H.264 软件编码","VP8 兼容模式");

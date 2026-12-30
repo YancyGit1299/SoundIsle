@@ -281,6 +281,7 @@ type outputEngine struct {
 	retryAt    time.Time
 	failing    bool
 	waitingNow bool
+	lastRetry  int32
 }
 
 func newOutputEngine(io outputDeviceIO, hooks outputHooks) *outputEngine {
@@ -372,6 +373,26 @@ func (e *outputEngine) selectionNotice() string {
 		return noticeOutputDefaultSelected
 	}
 	return noticeOutputSelected
+}
+
+// forceRetry handles the settings-page "重试设备" action. It forgets the current
+// fallback/failure episode and the old explicit mapping, releases any open
+// handle so the current selection is resolved and opened from scratch, and
+// confirms the route once a frame is accepted. It is intentionally explicit:
+// normal preferred-endpoint polling still does not jump back automatically.
+func (e *outputEngine) forceRetry() {
+	e.failures = 0
+	e.retryAt = time.Time{}
+	e.failing = false
+	e.hasFallback = false
+	e.fallbackFor = 0
+	e.selEndpoint = ""
+	e.announceSelection = true
+	if e.dev != nil {
+		e.releaseDevice()
+	}
+	e.setWaiting(false)
+	e.lastPoll = time.Time{}
 }
 
 // fallbackToDefault switches an explicit selection whose endpoint mapping is
@@ -519,7 +540,11 @@ func (e *outputEngine) open(now time.Time, ready bool) bool {
 // tick is one 8 ms mixer step. ready/primed come from audioMix.bufferState and
 // desired from nativeCall.output; now is the tick timestamp. Tests call tick
 // directly with synthetic times, so all timeouts and backoff are deterministic.
-func (e *outputEngine) tick(now time.Time, ready, primed bool, desired int32) {
+func (e *outputEngine) tick(now time.Time, ready, primed bool, desired int32, retry int32) {
+	if retry != e.lastRetry {
+		e.lastRetry = retry
+		e.forceRetry()
+	}
 	if !e.selSet {
 		e.sel = desired
 		e.selSet = true
@@ -702,6 +727,7 @@ type inputEngine struct {
 	ready      bool
 	waitingNow bool
 	closed     bool
+	lastRetry  int32
 }
 
 func newInputEngine(ctx context.Context, io captureIO, monitor bool, hooks captureHooks) *inputEngine {
@@ -766,6 +792,25 @@ func (e *inputEngine) selectionNotice() string {
 		return noticeMonitorSelected
 	}
 	return noticeInputSelected
+}
+
+// forceRetry handles the settings-page "重试设备" action for the microphone (or
+// ear monitor): clear fallback/failure/backoff, forget the old explicit mapping,
+// release the current device and let the normal supervise path resolve and open
+// the current selection again. Success is confirmed after the first block.
+func (e *inputEngine) forceRetry() {
+	e.failures = 0
+	e.retryAt = time.Time{}
+	e.failing = false
+	e.hasFallback = false
+	e.fallbackFor = 0
+	e.selEndpoint = ""
+	e.announceSelection = true
+	if e.dev != nil {
+		e.releaseDevice()
+	}
+	e.setStatus(false, false)
+	e.lastPoll = time.Time{}
 }
 
 func (e *inputEngine) releaseDevice() {
@@ -993,9 +1038,13 @@ func (e *inputEngine) markReady(now time.Time) {
 // missing-WHDR_DONE watchdog and reopen/backoff). It reports whether a new
 // capture session was opened, in which case record() rebuilds micChain,
 // echoProcessor and the Opus encoder and resets its per-session state.
-func (e *inputEngine) supervise(now time.Time, desired int32) bool {
+func (e *inputEngine) supervise(now time.Time, desired int32, retry int32) bool {
 	if e.closed || (e.ctx != nil && e.ctx.Err() != nil) {
 		return false
+	}
+	if retry != e.lastRetry {
+		e.lastRetry = retry
+		e.forceRetry()
 	}
 	if !e.selSet {
 		e.sel = desired

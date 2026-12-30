@@ -57,9 +57,13 @@ type nativeCall struct {
 	mix                                                *audioMix
 	gain, threshold, input, output                     atomic.Int32
 	agc                                                atomic.Bool
-	volumeMu                                           sync.RWMutex
-	peerVolume                                         map[string]int
-	micEnabled                                         atomic.Bool
+	// Route retry generations. The settings-page retry button increments both;
+	// each engine clears its fallback/backoff and retries its current selection
+	// when its generation changes. Main loop only.
+	inputRetry, outputRetry atomic.Int32
+	volumeMu                sync.RWMutex
+	peerVolume              map[string]int
+	micEnabled              atomic.Bool
 	// Capture health for the UI. micReady means the input session has actually
 	// delivered a block since its last open; micWaiting means a failure episode
 	// or a missing preferred device is keeping capture from running. Neither
@@ -388,6 +392,11 @@ func (n *nativeCall) handle(f op) {
 		// Experimental, default-off SpeexDSP AGC. The record loop applies a
 		// change to the live microphone on its next tick.
 		n.agc.Store(f.AGC)
+	case "retryRoute":
+		// The settings-page "重试设备" button asks both engines to forget any
+		// fallback/backoff and try the current selection again on their next tick.
+		n.inputRetry.Add(1)
+		n.outputRetry.Add(1)
 	case "join":
 		if n.c != nil || f.Ch < 0 || f.Ch >= 5 {
 			return
