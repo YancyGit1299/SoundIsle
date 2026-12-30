@@ -241,7 +241,7 @@ v14 的处理：
 21. 原生端语音与观看修复提交：`fix: stabilize native voice and large video frames`。
 22. 原生 rc.7 音频实现提交：`feat(native): improve audio mixing, AEC and adaptive jitter`。
 23. 原生 rc.7 验证与文档提交：`docs(native): record rc.7 audio validation and package`。
-24. 原生 rc.8 FEC/DTX 与设备评估提交：`feat(native): recover lost voice frames with Opus FEC and DTX`、`docs(native): record rc.8 FEC/DTX and device review`。
+24. 原生 rc.8 FEC/DTX 与设备评估提交：`feat(native): recover lost voice packets with Opus FEC and DTX`、`docs(native): record rc.8 FEC/DTX and device evaluation`。
 
 原生测试标签为 `native-0.2.0-rc.8`（指向本分支最终提交）；`native-0.2.0-rc.7` 保留。`main` 暂不合入，待真实双人通话/声学回声/设备测试确认。
 
