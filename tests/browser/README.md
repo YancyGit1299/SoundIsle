@@ -1,8 +1,8 @@
-# SoundIsle Web 音频 v15 · 真实无头 Chrome 验收
+# SoundIsle Web 音频 v16 · 真实无头 Chrome 验收
 
-本目录是 web-qa 为 `test/web-audio-v15` 建立的**可复跑真实浏览器验收**：在真实、隔离的 headless Chrome 中加载真实 `site/index.html` + `site/app.js` + `site/gate.js`，用 WebAudio 合成远端音轨、真实 RTCRtpSender、真实 AudioWorklet 与故障注入验证网页音频改动。
+本目录是从 `test/web-audio-v15` 延续、为 `test/web-audio-v16`（`web-v16-audio-fix1`）维护的**可复跑真实浏览器验收**：在真实、隔离的 headless Chrome 中加载真实 `site/index.html` + `site/app.js` + `site/gate.js`，用 WebAudio 合成远端音轨、真实 RTCRtpSender、真实 AudioWorklet 与故障注入验证网页音频改动。
 
-> 结论先行：真实 Chrome 159 中 `<audio srcObject=MediaStream>` 经 `createMediaElementSource` 接入 WebAudio 后输出恒为静音（WAV 对照正常，真实本地 P2P 远端轨道也静音）。因此应用最终采用 `createMediaStreamSource → 每路 Gain → 共享 bus → DynamicsCompressor → 单输出 AudioContext → setSinkId` + 每路一个恒 muted 的 `<audio>` 解码锚点。证据由 `architecture` 组在每次验收中重新实测，见 `results/summary.md` 与 `results/summary.json`。
+> 结论先行：真实 Chrome 159 中 `<audio srcObject=MediaStream>` 经 `createMediaElementSource` 接入 WebAudio 后输出恒为静音（WAV 对照正常，真实本地 P2P 远端轨道也静音）。因此应用采用 `createMediaStreamSource → 每路 Gain → 共享 bus → DynamicsCompressor → 单输出 AudioContext → setSinkId` + 每路一个恒 muted 的 `<audio>` 解码锚点。v16 进一步修复 5 人全开麦断续：说话高亮不再为每条远端 mic 另建 MediaStreamSource，而是复用路由 Source 上的 Analyser；本机输入表也复用 gate/gain，不再二次拉取 outgoing track。证据由 `architecture`、`routing`、`lifecycle`、`five-mics` 组在每次验收中重新实测，见 `results/summary.md` 与 `results/summary.json`。
 
 ## 复跑
 
@@ -12,7 +12,7 @@
 - Chrome（默认 `C:\Program Files\Google\Chrome\Application\chrome.exe`；可用 `--chrome=<path>` 或 `CHROME_PATH` 覆盖）
 
 ```powershell
-# 全量验收（11 组；约 80–100 秒）
+# 全量验收（12 组；约 90–110 秒）
 node scripts/browser/run-audio-acceptance.mjs --group=all
 
 # 只跑某组 / 查看有哪些组
@@ -43,8 +43,9 @@ node scripts/browser/run-audio-acceptance.mjs --list
 | `diagnostics` | `audioDiagnostics()` 分类 + 设置面板 UI：`ok`、注入 `play()` NotAllowedError → `autoplay-blocked` + `#unlock` + 恢复、真实 `track.stop()` → `track-ended`（recentRoutes/UI）、合成 track mute/unmute → `track-muted`、真实 `outputCtx.suspend()`（阻塞 resume 观察 `output-suspended` + 恢复；另测真实 suspend 自愈）、常驻 muted 锚点**不误报** `element-muted`（纯分类函数分支存在）。 |
 | `bitrate` | 真实 `RTCRtpSender.getParameters()/setParameters()`：mic=32000、sound=96000；屏幕 7 档 maxBitrate/maxFramerate、文字 scene、scaled/多人 fan-out 通过真实 sender；纯函数预算（`SHARE_EGRESS_BUDGET=150M`）不变；2 声道合成共享声音路径无单声道节点；立体声能力/本端 SDP/尝试失败（Chrome 拒绝改 fmtp）/无远端应答 limitation；假 `getDisplayMedia` 启动真实共享路径 → `limit('sound')` 96000。 |
 | `gate` | 真实 `AudioWorklet`（OfflineAudioContext）：`site/gate.js` `speech-gate`；正常/轻声（-42dBFS）开门、低噪(-60)/高噪(-40, t=0)/渐变(-60→-40/500ms)不误开、词尾 hold+release（4ms RMS 包络：t95/t50/t10/t1，实测约 100/103/110/119ms）、-65 直通（含低噪通过 vs -48 静音）、400% 热信号峰值<0.95、低电平 4× 线性、滞回、`{db,open}` 心跳。 |
-| `defaults` | HTML/JS 默认输入音量 100%、阈值 -48、降噪开；真实 fake 麦克风开麦后高通 65Hz，关降噪→20Hz，开→65Hz；保存值（150%/-40dB/noise off）保留、恢复默认 100%/-48；版本 20261230-audio-quality1 / v15-beta1 / 诊断 UI 标记；“恢复默认”与 localStorage。 |
+| `defaults` | HTML/JS 默认输入音量 100%、阈值 -48、降噪开；真实 fake 麦克风开麦后高通 65Hz，关降噪→20Hz，开→65Hz；保存值（150%/-40dB/noise off）保留、恢复默认 100%/-48；版本 20261231-audio-fix1 / v16-fix1 / 诊断 UI 标记；“恢复默认”与 localStorage。 |
 | `rejoin` | 真回归：初始入房开麦 → 离开（输入/输出 AudioContext 关闭、processors/tracks/电平表/DOM 清空）→ 重新加入 → 再次开麦 ×2 轮。验证 `ensureGateModule` 绑定输入 ctx：每轮新的输入 ctx 都重新 `addModule(/gate.js)`（累计 1→2→3 次、ctxId 各不相同且均成功），`speech-gate` 为真实 `AudioWorkletNode`、filter 65Hz、tracks.mic live、无 `InvalidStateError`/未捕获错误；新开麦 + 远端共享声音同时运行。 |
+| `five-mics` | **5 人全开麦卡顿回归**：本机真实 fake 麦克风开麦 + 4 路远端合成 mic（全部 mic=true、成员音量 200%；1 路 amp 0.25 说话 + 3 路 amp 0.0001 开麦近静音），在真实 `#mic` 点击与 `receive`/`attach` 后检查：每路远端音轨只有 **1 个** App MediaStreamSource（即路由 Source，旧 speechMeter 重复源=0）；全房间仅 5 个 Source（4 路由 + 1 本机输入采集）；本机 outgoing track 无二次 Source；4 路远端路由均有同 outputCtx 的 Analyser；说话高亮/静音清除；真实 master 最终峰值 <1.0 且 RMS>0.02。 |
 | `multi-talker` | 8 路高电平合成远端语音（不同频率，amp 0.30–0.34，成员音量 200% → route Gain 2）同时播放；QA Analyser 分别接 `audioBus` 输出（limiter 前）、`audioLimiter` 输出（limiter 后）与**最终进入 destination 的 master 输出节点**（`outputGuard` 安全 WaveShaper；无 guard 时自动回退为 limiter），经零增益支路，不改路由；三个窗口约 0.8–1.3s 真实采样。**硬断言**：最终 guard 输出峰值 `< 1.0` 且 `< 0.99`（无硬削波/爆音）、最终 RMS >0.02 且 >0.1 可听、guard 确实把 limiter 过冲压到 1.0 以下、主 limiter 显著介入（limiter 输入→输出峰值/RMS 比均 <0.75、`DynamicsCompressor.reduction` < -1 dB）、整体最终峰值 < 无保护理论峰值 50%。历史证据：加 guard 前同场景 limiter 输出峰值 1.1626（稳态过冲），修复后保留 limiter 后过冲值作为对照。 |
 
 ## 结果文件
@@ -55,8 +56,8 @@ node scripts/browser/run-audio-acceptance.mjs --list
 
 ## 统计口径与已知边界
 
-- 应用计数（`sourcesCreated/Released`、`elementsCreated/Released`、`routesCreated/Released`）为**跨轮累计**；`activeRoutes/streamSources/gains/activeElements` 为当前活跃。`sourcesCreated` 只计远端路由的 MediaStreamAudioSourceNode；页面 `<audio>` 的语音电平表（`speechMeter`）是额外 app Source，由原型审计另计（每成员 +1）。
-- 生命周期 GC 堆检查：停止合成音轨、释放探针后 `HeapProfiler.collectGarbage`（多轮）+ `Runtime.queryObjects(prototype)`；`GainNode` 计数过滤 QA 自有节点（`__audit.ownNodes`）。round 5 曾暴露 `p.stopMeter` 闭包被 `#people` 旧 DOM 行持有导致 30 个 speechMeter Source 未回收；web-app 已修（`removePerson` 置空 `p.stopMeter`/清空 peer 映射）并复测归零。
+- 应用计数（`sourcesCreated/Released`、`elementsCreated/Released`、`routesCreated/Released`）为**跨轮累计**；`activeRoutes/streamSources/gains/activeElements` 为当前活跃。`sourcesCreated` 只计远端路由的 MediaStreamAudioSourceNode；**v16 起语音说话高亮复用路由 Source/输入处理器上的 Analyser，不再产生额外 App Source**，原型审计的 `meterSources` 应为 0（仅 `five-mics` 因本机开麦采集有 1 个输入 Source）。v15-beta1 历史对照：routing 2 路由=3 个 App Source，lifecycle 30 路由=60 个 App Source（30 路由+30 speechMeter）。
+- 生命周期 GC 堆检查：停止合成音轨、释放探针后 `HeapProfiler.collectGarbage`（多轮）+ `Runtime.queryObjects(prototype)`；`GainNode` 计数过滤 QA 自有节点（`__audit.ownNodes`）。round 5 曾暴露 `p.stopMeter` 闭包被 `#people` 旧 DOM 行持有导致 speechMeter Source 未回收；v15-beta1 已修（`removePerson` 置空 `p.stopMeter`/清空 peer 映射）。v16 起 SpeechMeter 不再新建 Source，只断开自己的 Analyser；GC 断言仍要求路由 Source/Gain 归零。
 - 成员音量 0% 通过 `targetGain=0` 物理静音，但诊断 `reason` 仍为 `ok`（`muteReason` 为空）；静音分类由 deaf/share-muted/member-muted 覆盖。这是当前实现语义，已在结果中标注。
 - `rejoin` 的模块加载证据来自真实 `AudioWorklet.addModule` 原型观测（每次调用记录 URL、成功/失败、所属输入 AudioContext 的创建序号）；重连前旧 `moduleReady` 缓存失效问题由该组覆盖（修复后 1→2→3 次、ctxId 各不相同）。
 - 跨组隔离：同一 Chrome profile/origin 的 `localStorage` 会跨测试组保留；`defaults` 组末尾会留下 `siNoise=0`（高通 20Hz）。`rejoin` 在开始前清理 `siNoise/siVolumeV2/siGate` 并重载页面，再验证默认降噪开（65Hz）；否则全量运行时会把 defaults 的状态带进来（已实测仅此组受影响）。其它 app 组不依赖输入默认值。

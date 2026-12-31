@@ -102,6 +102,7 @@ export default {
     r.ok('输出上下文 running、latencyHint=interactive、createCount=1、bus 存在', r1.diag.output.state === 'running' && r1.diag.output.latencyHint === 'interactive' && r1.diag.output.createCount === 1 && r1.diag.output.busExists === true, JSON.stringify(r1.diag.output));
     r.equal('30 成员时原型观测：route Source=30、活跃=30、全部连接 Gain', `${r1.audit.routeSources}/${r1.audit.routeSourcesActive}/${r1.audit.appGainsAlive}`, '30/30/31');
     r.equal('30 成员时应用自报 sourcesCreated/elementsCreated/routesCreated=30；released=0', `${r1.diag.sourcesCreated}/${r1.diag.elementsCreated}/${r1.diag.routesCreated}/${r1.diag.sourcesReleased}/${r1.diag.elementsReleased}/${r1.diag.routesReleased}`, '30/30/30/0/0/0');
+    r.equal('30 成员时原型观测：App MediaStreamSource 总数=30（仅路由），无额外语音电平 Source', `${r1.audit.appSourcesCreated}/${r1.audit.meterSources}`, '30/0');
     r.equal('30 成员时未创建任何 MediaStreamDestination（远端路径 app-created=0）', r1.audit.appDestinationsCreated, 0);
 
     // Playback progress of all 30 anchors
@@ -132,7 +133,7 @@ export default {
     r.ok('批量移除后输出 AudioContext 关闭：state=closed、closeCount=1、bus 不存在、debug.outputCtx=null', r1After.diag.output.state === 'closed' && r1After.diag.output.closeCount === 1 && r1After.diag.output.busExists === false && r1After.diag.debugOutputCtxNull === true, JSON.stringify(r1After.diag.output));
     r.equal('批量移除后：room 已离开、DOM audio=0、peers=0、summary=idle', `${r1After.diag.roomHidden}/${r1After.diag.domAudios}/${r1After.diag.peers}/${r1After.diag.summary}`, 'true/0/0/idle');
     r.equal('批量移除后原型观测：route Source 30 个全部 disconnected、活跃=0', `${r1After.audit.routeSourcesDisconnected}/${r1After.audit.routeSourcesActive}`, '30/0');
-    r.equal('批量移除后：应用创建的 Source 60（30 路由+30 语音电平表）全部 disconnect', `${r1After.audit.appSourcesReleased}/${r1After.audit.appSourcesCreated}`, '60/60');
+    r.equal('批量移除后：应用创建的 Source 30（仅 30 条路由；电平表不新建 Source）全部 disconnect', `${r1After.audit.appSourcesReleased}/${r1After.audit.appSourcesCreated}/${r1After.audit.meterSources}`, '30/30/0');
     r.equal('批量移除后：应用创建的 Gain 31（30 路由+1 总线）全部 disconnect', `${r1After.audit.appGainsDisconnected}/${r1After.audit.appGainsCreated}`, '31/31');
     r.ok('批量移除后无仍在 running 的应用 AudioContext（输出+输入均关闭）', r1After.audit.appContextsAlive.filter(s => s !== 'closed').length === 0, JSON.stringify(r1After.audit.appContextsAlive));
     r.ok('音频路由历史最多 12 条（30 次释放不无限增长）', r1After.diag.recentRoutes <= 12, `recentRoutes=${r1After.diag.recentRoutes}`);
@@ -151,7 +152,7 @@ export default {
     };
     const afterGc1 = await callPageFn(page, () => { const a = __qa.snapshot(); return { appSourcesAlive: a.appSourcesAlive, appGainsAlive: a.appGainsAlive, appContextsAlive: a.appContextsAlive, sourceDetailsAlive: a.sourceDetails.filter(s => s.alive).length }; });
     r.evidence('round1HeapAfterGc', { heap: heap1, audit: afterGc1 });
-    r.equal('GC 后 MediaStreamAudioSourceNode 存活=0（路由+电平表 Source 全部回收）', heap1.mediaStreamAudioSourceNodes, 0, JSON.stringify(afterGc1));
+    r.equal('GC 后 MediaStreamAudioSourceNode 存活=0（路由 Source 全部回收，电平表未新建 Source）', heap1.mediaStreamAudioSourceNodes, 0, JSON.stringify(afterGc1));
     r.equal('GC 后 MediaElementAudioSourceNode 存活=0（应用从未创建）', heap1.mediaElementAudioSourceNodes, 0);
     r.equal('GC 后应用 GainNode 存活=0（30 路由 Gain + 总线均已回收）', heap1.appGainNodes, 0);
     r.equal('GC 后应用 AudioContext 存活=0（输出与输入均已关闭并回收）', heap1.appAudioContexts, 0, JSON.stringify({ audit: afterGc1, heap: heap1.appAudioContexts }));
@@ -178,8 +179,8 @@ export default {
       r.equal(`第 ${round} 轮 30 人播放：activeRoutes=30、DOM=30、sourcesCreated=${30 * round}、output.createCount=${round}`, `${playing.diag.activeRoutes}/${playing.diag.domAudios}/${playing.diag.sourcesCreated}/${playing.diag.output.createCount}`, `30/30/${30 * round}/${round}`);
       r.equal(`第 ${round} 轮离开后归零：activeRoutes=0、DOM=0、streamSources=0、gains=0；Created/Released=${30 * round}`, `${after.diag.activeRoutes}/${after.diag.domAudios}/${after.diag.streamSources}/${after.diag.gains}/${after.diag.sourcesCreated}/${after.diag.sourcesReleased}`, `0/0/0/0/${30 * round}/${30 * round}`);
       r.equal(`第 ${round} 轮离开后输出关闭：state=closed、createCount/closeCount=${round}/${round}、debug.outputCtx=null`, `${after.diag.output.state}/${after.diag.output.createCount}/${after.diag.output.closeCount}/${after.diag.debugOutputCtxNull}`, `closed/${round}/${round}/true`);
-      r.ok(`第 ${round} 轮离开后：原型观测 Source=${60 * round} 全部 disconnect、Gain=${31 * round} 全部 disconnect、无非 closed 应用上下文`,
-        after.audit.appSourcesReleased === 60 * round && after.audit.appSourcesCreated === 60 * round && after.audit.appGainsDisconnected === 31 * round && after.audit.appGainsCreated === 31 * round && after.audit.appContextsAlive.filter(s => s !== 'closed').length === 0,
+      r.ok(`第 ${round} 轮离开后：原型观测 Source=${30 * round}（仅路由）全部 disconnect、Gain=${31 * round} 全部 disconnect、无非 closed 应用上下文`,
+        after.audit.appSourcesReleased === 30 * round && after.audit.appSourcesCreated === 30 * round && after.audit.meterSources === 0 && after.audit.appGainsDisconnected === 31 * round && after.audit.appGainsCreated === 31 * round && after.audit.appContextsAlive.filter(s => s !== 'closed').length === 0,
         JSON.stringify({ src: `${after.audit.appSourcesReleased}/${after.audit.appSourcesCreated}`, gain: `${after.audit.appGainsDisconnected}/${after.audit.appGainsCreated}`, ctx: after.audit.appContextsAlive }));
     }
 
@@ -231,7 +232,7 @@ export default {
     r.equal('全部逐个移除后：总体结论=idle、DOM audio=0、peers 仅剩自己=1、room 仍在', `${empty.diag.summary}/${empty.diag.domAudios}/${empty.diag.peers}/${empty.diag.roomHidden}`, 'idle/0/1/false');
     r.ok('房间内最后一个远端退出后：共享输出上下文可保留 running（与 lead 确认的语义一致），closeCount 仍=4', empty.diag.output.state === 'running' && empty.diag.output.closeCount === 4 && empty.diag.output.createCount === 5 && empty.diag.debugOutputCtxNull === false, JSON.stringify(empty.diag.output));
     r.equal('全部逐个移除后原型观测：route Source 150 全部 disconnect、活跃=0', `${empty.audit.routeSourcesDisconnected}/${empty.audit.routeSourcesActive}`, '150/0');
-    r.equal('全部逐个移除后：应用创建的 Source 300 全部 disconnect；Gain 154/155 disconnect（仅当前总线保留）', `${empty.audit.appSourcesReleased}/${empty.audit.appSourcesCreated}/${empty.audit.appGainsDisconnected}/${empty.audit.appGainsCreated}`, '300/300/154/155');
+    r.equal('全部逐个移除后：应用创建的 Source 150（仅路由）全部 disconnect；电平表 Source=0；Gain 154/155 disconnect（仅当前总线保留）', `${empty.audit.appSourcesReleased}/${empty.audit.appSourcesCreated}/${empty.audit.meterSources}/${empty.audit.appGainsDisconnected}/${empty.audit.appGainsCreated}`, '150/150/0/154/155');
     r.equal('逐个移除全部后：无未捕获错误', (empty.audit.errors || []).length, 0);
 
     // leave() -> outputCtx closed (batch close semantics)
@@ -265,7 +266,7 @@ export default {
     r.evidence('finalHeapAfterGc', { heap: heapFinal, audit: afterGcFinal });
     r.equal('5 轮后 leave：输出关闭（closed）、createCount=closeCount=5、bus 不存在、debug.outputCtx=null', `${finalAfter.diag.output.state}/${finalAfter.diag.output.createCount}/${finalAfter.diag.output.closeCount}/${finalAfter.diag.output.busExists}/${finalAfter.diag.debugOutputCtxNull}`, 'closed/5/5/false/true');
     r.equal('5 轮后最终归零：activeRoutes/DOM/streamSources/gains=0', `${finalAfter.diag.activeRoutes}/${finalAfter.diag.activeElements}/${finalAfter.diag.streamSources}/${finalAfter.diag.gains}`, '0/0/0/0');
-    r.ok('5 轮后：应用 Source 300 全 disconnect、Gain 155 全 disconnect、无非 closed 应用上下文', finalAfter.audit.appSourcesReleased === 300 && finalAfter.audit.appSourcesCreated === 300 && finalAfter.audit.appGainsDisconnected === 155 && finalAfter.audit.appGainsCreated === 155 && finalAfter.audit.appContextsAlive.filter(s => s !== 'closed').length === 0, JSON.stringify({ src: `${finalAfter.audit.appSourcesReleased}/${finalAfter.audit.appSourcesCreated}`, gain: `${finalAfter.audit.appGainsDisconnected}/${finalAfter.audit.appGainsCreated}`, ctx: finalAfter.audit.appContextsAlive }));
+    r.ok('5 轮后：应用 Source 150（仅路由）全 disconnect、电平表 Source=0、Gain 155 全 disconnect、无非 closed 应用上下文', finalAfter.audit.appSourcesReleased === 150 && finalAfter.audit.appSourcesCreated === 150 && finalAfter.audit.meterSources === 0 && finalAfter.audit.appGainsDisconnected === 155 && finalAfter.audit.appGainsCreated === 155 && finalAfter.audit.appContextsAlive.filter(s => s !== 'closed').length === 0, JSON.stringify({ src: `${finalAfter.audit.appSourcesReleased}/${finalAfter.audit.appSourcesCreated}`, gain: `${finalAfter.audit.appGainsDisconnected}/${finalAfter.audit.appGainsCreated}`, ctx: finalAfter.audit.appContextsAlive }));
     r.equal('最终 GC 后 MediaStreamAudioSourceNode 存活=0', heapFinal.mediaStreamAudioSourceNodes, 0, JSON.stringify({ audit: afterGcFinal, round5Tracks: round5.slice(0, 2).map(x => x.trackId) }));
     r.equal('最终 GC 后 MediaElementAudioSourceNode 存活=0', heapFinal.mediaElementAudioSourceNodes, 0);
     r.equal('最终 GC 后应用 GainNode 存活=0', heapFinal.appGainNodes, 0);
@@ -275,10 +276,10 @@ export default {
     // Linear no-growth summary across rounds
     const allAfter = roundSummaries.map(x => x.after);
     r.ok('多轮无增长：每轮离开后 activeRoutes/DOM=0，创建/释放均为 30/轮（30,60,90,120,150），无残留', allAfter.every((a, i) => a.activeRoutes === 0 && a.domAudios === 0 && a.sourcesCreated === 30 * (i + 1) && a.sourcesReleased === 30 * (i + 1) && a.outputState === 'closed') && finalAfter.diag.sourcesCreated === 150, JSON.stringify(allAfter.map(a => [a.sourcesCreated, a.sourcesReleased])));
-    r.ok('多轮无增长：每轮应用 Source 60/轮 全 disconnect、Gain 31/轮 全 disconnect、非 closed 上下文=0', roundSummaries.every((x, i) => x.after.appSourcesCreated === 60 * (i + 1) && x.after.appSourcesDisconnected === 60 * (i + 1) && x.after.appGainsCreated === 31 * (i + 1) && x.after.appGainsDisconnected === 31 * (i + 1) && x.after.nonClosedContexts === 0), JSON.stringify(roundSummaries.map(x => x.after)));
+    r.ok('多轮无增长：每轮应用 Source 30/轮（仅路由）全 disconnect、Gain 31/轮 全 disconnect、非 closed 上下文=0', roundSummaries.every((x, i) => x.after.appSourcesCreated === 30 * (i + 1) && x.after.appSourcesDisconnected === 30 * (i + 1) && x.after.appGainsCreated === 31 * (i + 1) && x.after.appGainsDisconnected === 31 * (i + 1) && x.after.nonClosedContexts === 0), JSON.stringify(roundSummaries.map(x => x.after)));
     r.equal('5 轮共 150 个远端路由加入/退出，无未捕获错误', (finalAfter.audit.errors || []).length, 0);
     r.evidence('rounds', roundSummaries.map(x => ({ round: x.round, mode: x.mode, playing: x.playing, after: x.after })));
-    r.note('每轮 30 个成员为页面内合成音轨 + apply attach(p,"mic",track)；每轮 30 条音轨、真实 SpeechMeter + 路由 Source（共 60 个 MediaStreamSource/轮）。');
+    r.note('每轮 30 个成员为页面内合成音轨 + apply attach(p,"mic",track)；每轮 30 条音轨只有 30 个路由 Source（30 个路由 Gain + 共享总线 Gain），说话高亮复用同一路由 Source 上的 Analyser，不再为 SpeechMeter 另建 MediaStreamSource。v15-beta1 对照组：30 路由时 App Source=60（路由 30 + speechMeter 30）。');
     r.note('批量退出使用真实 #leave 按钮 → leave()（closeMedia + removePerson×30 + closeOutputAudio + closeInputAudio）；逐个退出使用真实 removePerson()。');
     r.note('GC 堆检查使用 CDP HeapProfiler.collectGarbage + Runtime.queryObjects(prototype) 统计存活 JS 包装对象；不计 QA 自己的合成音轨节点（WeakSet ownNodes 过滤）。');
     r.note('未验证：真实 SFU 推流 30 个远端轨道、真人 30 人；本组是 30 条合成轨道 + 真实客户端路由/释放逻辑。');

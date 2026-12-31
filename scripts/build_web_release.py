@@ -5,9 +5,9 @@ The script only packages files that already exist in ``site/``. It does not
 deploy, reload nginx, or touch any server. Run it from the repository root:
 
     python scripts/build_web_release.py \\
-        --version web-v15-audio-beta1 \\
-        --cache 20261230-audio-quality1 \\
-        --title "网页音频测试版" \\
+        --version web-v16-audio-fix1 \\
+        --cache 20261231-audio-fix1 \\
+        --title "网页音频修复版" \\
         --include-beta
 """
 from __future__ import annotations
@@ -29,8 +29,8 @@ FILES = [
     "logo.svg",
     "isle.svg",
 ]
-BETA_SUBDIR = "beta/audio-v15"
-BETA_URL = "https://wwryuyin.online/beta/audio-v15/"
+BETA_SUBDIR = "beta/audio-v16"
+BETA_URL = "https://wwryuyin.online/beta/audio-v16/"
 
 
 def sha256(data: bytes) -> str:
@@ -43,7 +43,7 @@ def write_text(path: Path, text: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", required=True, help="release id, e.g. web-v15-audio-beta1")
+    parser.add_argument("--version", required=True, help="release id, e.g. web-v16-audio-fix1")
     parser.add_argument("--cache", required=True, help="cache-busting version in site/index.html")
     parser.add_argument("--title", default="网页端发布包")
     parser.add_argument("--out-dir", default="")
@@ -80,8 +80,8 @@ def main() -> int:
     for name in FILES:
         shutil.copyfile(site / name, web / name)
 
-    summary = args.summary or "网页端音频质量测试版：远端音频统一路由/释放/诊断、门限与共享声音改进。"
-    test_notes = args.test_notes or "验收结果以仓库 docs/web-audio-quality-beta1-report-20261230.md 的最终记录为准；真实蓝牙/USB/真人多人通话仍需现场验收。"
+    summary = args.summary or "网页端 5 人语音卡顿修复版：v15 统一远端音频路由 + 修复重复 SpeechMeter MediaStreamSource（每人多开一路 WebAudio 消费）与 v14 的 >100% 音量 MediaElementSource 路径。"
+    test_notes = args.test_notes or "验收结果以仓库 docs/web-audio-v16-stutter-fix-report-20261231.md 的最终记录为准；真实蓝牙/USB/真人多人通话仍需现场验收。"
 
     install_beta = ""
     if args.include_beta:
@@ -96,7 +96,7 @@ for f in index.html app.js performance.js style.css gate.js servers.js logo.svg 
   install -m 644 "web/$f" "$root/$f"
 done
 echo "SoundIsle {args.version} beta installed at {BETA_URL}"
-echo "Online v14 root was not modified; nginx/backend were not reloaded or restarted."
+echo "Online root was not modified; nginx/backend were not reloaded or restarted."
 """
 
     update_sh = """#!/usr/bin/env bash
@@ -120,18 +120,18 @@ echo "SoundIsle {version} installed. Backend was not restarted. Backup: $backup"
 {summary}
 
 - 缓存版本：`{args.cache}`
-- 源码分支/标签：`test/web-audio-v15` / `{args.version}`
-- 基线好版本：`web-v14-good-20261230`（网页 v14，`share-quality8`）
-- 测试版不覆盖线上根目录、不修改 SFU/信令/端口、不重启后端。`update-web.sh` 是正式的备份/替换脚本，**未获确认不要执行**；`install-beta.sh` 只把文件放到独立子路径，供在线测试。
+- 源码分支/标签：`test/web-audio-v16` / `{args.version}`
+- 基线好版本：`web-v14-good-20261230`（网页 v14，`share-quality8`）；`v16` 是基于 `web-v15-audio-beta1` 的卡顿修复，补齐了 v15 的重复语音电平源问题。
+- 本包不覆盖线上根目录、不修改 SFU/信令/端口、不重启后端。`update-web.sh` 是正式的备份/替换脚本，**未获确认不要执行**；`install-beta.sh` 只把文件放到独立子路径，供在线测试。
 - 隔离测试地址（安装后）：<{BETA_URL}>
-- 回退：线上 v14 备份或 Git 标签 `web-v14-good-20261230`。
+- 回退：线上 v14 备份或 Git 标签 `web-v14-good-20261230`；v15 测试版标签 `web-v15-audio-beta1` 保留。
 
 ## 包内容
 
 - `web/`：完整静态网页文件；
 - `SHA256SUMS`：目录与网页文件校验和；
 - `update-web.sh`：正式替换线上根目录（备份 + 校验 + nginx -t + 只重载 Nginx）；
-- `install-beta.sh`：安装到独立 `/beta/audio-v15/` 路径，不重载 Nginx、不重启后端（仅在 `--include-beta` 时生成）。
+- `install-beta.sh`：安装到独立 `/beta/audio-v16/` 路径，不重载 Nginx、不重启后端（仅在 `--include-beta` 时生成）。
 
 ## 验证摘要
 

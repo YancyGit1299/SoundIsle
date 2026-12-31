@@ -480,7 +480,7 @@
     },
 
     // Master analyser taps: bus output (pre-limiter), audioLimiter output, and the real
-    // final app node feeding outputCtx.destination (normally the limiter; with the v15
+    // final app node feeding outputCtx.destination (normally the limiter; with the v16
     // outputGuard safety WaveShaper it is that guard). Silent zero-gain branches only.
     tapMaster() {
       const dbg = window.soundIsleAudioDebug || {};

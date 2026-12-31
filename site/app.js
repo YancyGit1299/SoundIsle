@@ -42,7 +42,7 @@ function closeInputAudio(){
  if(gateModuleCtx===ac){gateModuleCtx=null;moduleReady=null}
  try{if(ac.state!=='closed')ac.close().catch(()=>{})}catch{}
 }
-// Web audio v15: every remote voice/shared-sound route uses the same chain:
+// Web audio v16: every remote voice/shared-sound route uses the same chain:
 // MediaStreamAudioSourceNode(route.stream) -> per-route GainNode -> shared bus GainNode
 // -> DynamicsCompressor limiter -> the single outputCtx (latencyHint:'interactive') -> one setSinkId.
 // Real Chrome 159 outputs silence when a MediaStream <audio> element is routed through a
@@ -51,11 +51,11 @@ function closeInputAudio(){
 // always muted, never used for volume/mute); it never emits audio directly.
 // No MediaStream destination node and no second transcode/stream. Mute (deaf/shared mute/level 0)
 // is written to the route GainNode target (0); anchors stay muted and a.muted is diagnostic only.
-const AUDIO_TEST_TAG='web-v15-audio-beta1',AUDIO_BETA_LABEL='音频测试版 v15-beta1',AUDIO_CACHE_VERSION='20261230-audio-quality1';
+const AUDIO_TEST_TAG='web-v16-audio-fix1',AUDIO_BETA_LABEL='网页音频修复版 v16-fix1',AUDIO_CACHE_VERSION='20261231-audio-fix1';
 const AUDIO_BITRATES={mic:32000,sound:96000};
 const AUDIO_INPUT_DEFAULT=100,AUDIO_HIGHPASS={on:65,off:20};
 const OUTPUT_LATENCY_HINT='interactive';
-// Resolve gate.js next to app.js so the beta can be served from a sub-path (e.g. /beta/audio-v15/).
+// Resolve gate.js next to app.js so the beta can be served from a sub-path (e.g. /beta/audio-v16/).
 const gateModuleURL=(()=>{try{return new URL('gate.js',document.currentScript?.src||location.href).href}catch{return 'gate.js'}})();
 // <audio-diagnostics-pure>
 // Pure helpers shared by the runtime routes and Node regression tests (no DOM/audio globals).
@@ -365,7 +365,7 @@ function ensureBoostedAudio(a,route=audioRouteByElement.get(a)){
   src.connect(gain).connect(audioBus);
   const state={src,gain,route,ctx:ac};
   audioGains.set(a,state);sourcesCreated++;
-  a.volume=1;route.src=src;route.gain=gain;route.gainConnected=true;
+  a.volume=1;route.src=src;route.gain=gain;route.gainConnected=true;route.ctx=ac;
   return state
  }catch(error){
   route.chainFailed=true;route.chainError={name:error?.name||'Error',message:error?.message||String(error),at:Date.now()};
@@ -380,11 +380,14 @@ function setAudioGain(a,value,{shareMuted}={}){
  if(shareMuted!==undefined)route.shareMuted=!!shareMuted;
  applyRouteGain(route);
 }
-function meter(track,on){
- const ac=audio(),src=ac.createMediaStreamSource(new MediaStream([track])),a=ac.createAnalyser();
- a.fftSize=512;src.connect(a);let bytes=new Uint8Array(a.fftSize),count=0;
+// Local-only fallback level meter (browsers without AudioWorklet). It taps the
+// already-running input GainNode instead of attaching a second MediaStream
+// source to the outgoing destination track.
+function meterNode(node,on){
+ const a=node.context.createAnalyser();
+ a.fftSize=512;node.connect(a);let bytes=new Uint8Array(a.fftSize),count=0;
  const id=setInterval(()=>{a.getByteTimeDomainData(bytes);let max=0;for(let x of bytes)max=Math.max(max,Math.abs(x-128));count=Math.max(count-1,Math.min(30,Math.ceil(max*.72)));on(count)},80);
- return ()=>{clearInterval(id);src.disconnect();a.disconnect();on(0)}
+ return ()=>{clearInterval(id);a.disconnect();on(0)}
 }
 async function devices(){
  let ds=await navigator.mediaDevices?.enumerateDevices()||[];
@@ -489,7 +492,7 @@ async function getTrack(){
   }else{
     p.gain=ac.createGain();p.gain.gain.value=tuning.volume/100;
     p.nodes.push(p.gain);filter.connect(p.gain).connect(dst);
-    p.stop=meter(track,n=>readout({db:2*n-65,open:true}));
+    p.stop=meterNode(p.gain,n=>readout({db:2*n-65,open:true}));
     $('sensitivity').disabled=true;toast('浏览器不支持说话阈值，已保留音量调节。')
   }
   processors.set(track,p);
@@ -709,11 +712,13 @@ function showTile(p,k){
  let fps=el('span','fps');if(isShare)chip.after(fps);return {box,chip,video,face,fps,soundButton,soundRange,soundMuted:false,soundLevel:initialSoundLevel}
 }
 function addPerson(info){
- let p={...info,tracks:{},audios:{},audioRoutes:{},level:1};p.main=showTile(p,'voice');p.share=showTile(p,'screen');peers.set(p.id,p);return p
+ let p={...info,tracks:{},audios:{},audioRoutes:{},level:1,speaking:false};p.main=showTile(p,'voice');p.share=showTile(p,'screen');peers.set(p.id,p);return p
 }
 function routeEvent(route,group,type){try{const e=route.events[group];e[type]=(e[type]||0)+1;e.last=type;e.lastAt=Date.now()}catch{}}
 function releaseAudioRoute(p,k,reason='replace'){
  const route=p?.audioRoutes?.[k];
+ if(k==='mic'&&p?.stopMeter){p.stopMeter();p.stopMeter=null}
+ if(route?.speechAnalyser){try{route.speechAnalyser.disconnect()}catch{};route.speechAnalyser=null}
  if(!route){
   const stray=p?.audios?.[k];
   if(stray){try{stray.onpause=stray.onplaying=stray.onended=stray.onerror=null;stray.pause();stray.srcObject=null;stray.remove()}catch{};delete p.audios[k]}
@@ -751,7 +756,7 @@ function releaseAudioRoute(p,k,reason='replace'){
  if(a)elementsReleased++;
  routesReleased++;route.released=true;route.releasedAt=Date.now();route.endReason=reason;
  // Drop node/stream/element references from the released route object.
- route.element=null;route.src=null;route.gain=null;route.gainConnected=false;route.stream=null;route.track=null;route.ctx=null;route.trackEnded=false;
+ route.element=null;route.src=null;route.gain=null;route.gainConnected=false;route.stream=null;route.track=null;route.ctx=null;route.speechAnalyser=null;route.trackEnded=false;
  scheduleDiagnostics();
  return snapshot
 }
@@ -762,7 +767,7 @@ function createAudioRoute(p,k,t){
   trackMutedFlag:!!t.muted,trackEnded:t.readyState==='ended',muted:false,targetGain:0,muteReason:'',
   events:{track:{mute:0,unmute:0,ended:0,last:'',lastAt:0},element:{play:0,playing:0,pause:0,ended:0,error:0,last:'',lastAt:0}},
   playError:null,lastPlayError:null,playFailures:0,playSuccesses:0,playBlocked:false,
-  chainFailed:false,chainError:null,src:null,gain:null,gainConnected:false,ctx:null,listeners:[],createdAt:Date.now()
+  chainFailed:false,chainError:null,src:null,gain:null,gainConnected:false,ctx:null,speechAnalyser:null,listeners:[],createdAt:Date.now()
  };
  let a=el('audio');
  // Decoder anchor only: always muted, volume 1, never used for user mute/volume. It must stay
@@ -805,8 +810,7 @@ function updateShareAudio(p){
 }
 function attach(p,k,t){
  if(!p)return;
- if(k==='mic'){p.stopMeter?.();p.stopMeter=null;
- if(t)p.stopMeter=speechMeter(p,t)}
+ if(k==='mic'&&p.stopMeter){p.stopMeter();p.stopMeter=null}
  p.tracks[k]=t;
  p.audios??={};p.audioRoutes??={};
  if(k==='screen'){
@@ -816,6 +820,10 @@ function attach(p,k,t){
   if(p.audios[k]||p.audioRoutes[k])releaseAudioRoute(p,k,'replace');
   if(t)createAudioRoute(p,k,t);
  }else if(p.audios[k]||p.audioRoutes[k])releaseAudioRoute(p,k,'self-audio');
+ // Tap the route/capture graph that is already running; never open a second
+ // WebAudio source for the same track. The meter is set up after createAudioRoute
+ // so it can reuse route.src (outputCtx) instead of decoding the track again.
+ if(k==='mic'&&t)p.stopMeter=p===self?inputSpeechMeter(p,t):speechMeter(p,p.audioRoutes?.mic);
  updateShareAudio(p);paint(p)
 }
 let unlockArmed=false;

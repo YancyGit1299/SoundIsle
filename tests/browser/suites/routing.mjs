@@ -23,6 +23,10 @@ export default {
       return d.activeRoutes === 2 && d.output.state === 'running' && d.routes.length === 2 &&
         d.routes.every(x => x.anchorPaused === false && x.anchor && x.anchor.volume === 1 && x.currentTime > 0.2);
     }, { timeoutMs: 12000, label: 'two remote routes playing' });
+    await ctx.waitForPage(page, () => {
+      const p = peers.get('qa-voice');
+      return p?.speaking === true && p?.main?.box?.classList.contains('talk') === true;
+    }, { timeoutMs: 5000, label: 'remote speech halo driven by route analyser' });
 
     const first = await callPageFn(page, routeIds => {
       const d = audioDiagnostics(), s = audioRouteStats(), a = __qa.snapshot();
@@ -56,14 +60,21 @@ export default {
           appGainsCreated: a.appGainsCreated, appDestinationsCreated: a.appDestinationsCreated,
           appContextsAlive: a.appContextsAlive, playCalls: a.playCalls.length, errors: a.errors,
         },
+        meters: [...audioRoutes.values()].map(route => ({
+          peerId: route.peerId, kind: route.kind,
+          hasSpeechAnalyser: !!route.speechAnalyser,
+          analyserCtxSameAsRoute: !!route.speechAnalyser && route.speechAnalyser.context === route.ctx,
+          routeHasOwnSource: !!route.src,
+        })),
+        speaking: [...peers.values()].filter(p => p.id.startsWith('qa-')).map(p => ({ peerId: p.id, mic: p.mic, speaking: p.speaking, talkClass: p.main.box.classList.contains('talk') })),
         graphs: routeIds.map(id => ({ trackId: id, info: __qa.routeInfo(id) })),
         anchors: __qa.audioElements(),
       };
     }, ids);
     r.evidence('firstSnapshot', {
       diag: first.diag, stats: first.stats,
-      audit: { counts: first.audit.counts, appGainsCreated: first.audit.appGainsCreated, appDestinationsCreated: first.audit.appDestinationsCreated, appContextsAlive: first.audit.appContextsAlive, playCalls: first.audit.playCalls },
-      graphs: first.graphs, anchors: first.anchors,
+      audit: { counts: first.audit.counts, appSourcesCreated: first.audit.appSourcesCreated, appGainsCreated: first.audit.appGainsCreated, appDestinationsCreated: first.audit.appDestinationsCreated, appContextsAlive: first.audit.appContextsAlive, playCalls: first.audit.playCalls },
+      meters: first.meters, speaking: first.speaking, graphs: first.graphs, anchors: first.anchors,
     });
 
     const routeOf = peerId => first.diag.routes.find(x => x.peerId === peerId) || {};
@@ -96,7 +107,18 @@ export default {
       r.ok(`${label} 锚点播放中：volume=1、muted=true、paused=false、readyState>=2、srcObject/已连接`, route.anchor && route.anchor.volume === 1 && route.anchor.muted === true && route.anchor.paused === false && route.readyState >= 2 && route.anchor.srcObject === true && route.anchor.connected === true, JSON.stringify(route.anchor));
     }
     const routeSources = first.audit.sourceDetails.filter(s => s.hasRouteGain);
+    const meterSources = first.audit.sourceDetails.filter(s => !s.hasRouteGain);
     r.equal('原型观测：活跃路由 MediaStreamSource=2 且都连到 GainNode（不依赖应用自报）', `${routeSources.filter(s => s.alive && !s.disconnected).length}/${routeSources.length}`, '2/2');
+    r.equal('原型观测：无额外语音电平 MediaStreamSource（App Source=2 路由 + 0 电平表）', `${first.audit.appSourcesCreated}/${meterSources.length}`, '2/0');
+    const voiceMeter = first.meters.find(m => m.peerId === 'qa-voice');
+    const soundMeter = first.meters.find(m => m.peerId === 'qa-share');
+    r.ok('语音说话高亮复用路由 Source 上的 Analyser（同 outputCtx，不新建媒体源）；共享声音无语音表',
+      voiceMeter?.hasSpeechAnalyser === true && voiceMeter?.analyserCtxSameAsRoute === true && voiceMeter?.routeHasOwnSource === true && soundMeter?.hasSpeechAnalyser === false,
+      JSON.stringify(first.meters));
+    r.ok('真实语音路由电平驱动“说话中”高亮：qa-voice speaking=true 且 tile.talk；共享声音不亮',
+      first.speaking.some(p => p.peerId === 'qa-voice' && p.mic === true && p.speaking === true && p.talkClass === true) &&
+      first.speaking.some(p => p.peerId === 'qa-share' && p.speaking === false && p.talkClass === false),
+      JSON.stringify(first.speaking));
     r.equal('原型观测：应用未调用 createMediaElementSource', first.audit.counts.mediaElementSources, 0);
     r.equal('原型观测：远端链路未创建 MediaStreamDestination（app-created=0）', first.audit.appDestinationsCreated, 0);
     for (const [label, graph] of [['语音', voiceGraph], ['共享声音', soundGraph]]) {

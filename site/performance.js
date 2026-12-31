@@ -51,10 +51,18 @@ function scheduleMeters(){
   }
  },160)
 }
-function speechMeter(p,t){
- const ac=audio(),src=ac.createMediaStreamSource(new MediaStream([t])),an=ac.createAnalyser();
- an.fftSize=256;src.connect(an);
- let data=new Uint8Array(an.fftSize),hold=0;
+// Speech halo only taps the ALREADY-RUNNING app audio graph: the remote route's
+// MediaStreamAudioSourceNode (outputCtx), or the self input processor's gate/gain
+// node. Never create another MediaStreamAudioSourceNode for a track that is
+// already being played: two WebAudio sinks on one WebRTC track can make Chrome's
+// jitter-buffer renderer crackle/stutter when several mics are on. The analyser
+// is a passive fan-out; it adds no destination, stream or second decode path.
+function bindSpeechMeter(p,node,ac,{register}={}){
+ if(!p||!node||!ac)return null;
+ let an;
+ try{an=ac.createAnalyser();an.fftSize=256;node.connect(an)}catch{return null}
+ register?.(an);
+ let data=new Uint8Array(an.fftSize),hold=0,active=true;
  voiceMeters.set(p,()=>{
   an.getByteTimeDomainData(data);
   let peak=0;
@@ -62,7 +70,22 @@ function speechMeter(p,t){
   hold=Math.max(peak,hold*.32);return hold
  });
  scheduleMeters();
- return ()=>{voiceMeters.delete(p);src.disconnect();an.disconnect();p.speaking=false;p.main.box.classList.remove('talk');scheduleMeters()}
+ return ()=>{
+  if(!active)return;active=false;
+  voiceMeters.delete(p);
+  try{an.disconnect()}catch{}
+  p.speaking=false;p.main.box.classList.remove('talk');scheduleMeters()
+ }
+}
+function speechMeter(p,route){
+ const node=route?.src,ac=route?.ctx||node?.context;
+ if(!node||!ac)return null;
+ return bindSpeechMeter(p,node,ac,{register:an=>{route.speechAnalyser=an}})
+}
+function inputSpeechMeter(p,track){
+ const proc=processors.get(track),node=proc?.gate||proc?.gain;
+ if(!proc||!node||!node.context)return null;
+ return bindSpeechMeter(p,node,node.context,{register:an=>{proc.nodes.push(an)}})
 }
 function syncPreset(){
  for(const b of document.querySelectorAll('#presets button')){

@@ -1,4 +1,4 @@
-// Regression checks for remote-audio diagnostics, reason classification and the v15-beta1
+// Regression checks for remote-audio diagnostics, reason classification and the v16-fix1
 // shared-sound quality settings. These are deterministic Node checks of the pure helpers
 // plus source/UI contracts; real signal-level browser acceptance lives in tests/browser/.
 // Run with: node --test tests/audio-diagnostics.test.mjs
@@ -194,7 +194,7 @@ test('shared sound uses 96 kbps while microphone stays 32 kbps and share start l
 
 test('remote stereo path introduces no mono nodes or second stream', () => {
   const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const remoteSignal = stripComments(app.slice(app.indexOf('const audio=()=>'), app.indexOf('function meter(')));
+  const remoteSignal = stripComments(app.slice(app.indexOf('const audio=()=>'), app.indexOf('function meterNode(')));
   const remoteRoutes = stripComments(app.slice(app.indexOf('function releaseAudioRoute('), app.indexOf('function paint(')));
   for (const source of [remoteSignal, remoteRoutes]) {
     assert.doesNotMatch(source, /createMediaElementSource\s*\(/);
@@ -207,7 +207,12 @@ test('remote stereo path introduces no mono nodes or second stream', () => {
   assert.match(app, /path:\{sourceKind:'MediaStreamAudioSourceNode',mediaElementSourceUsed:false,monoNodesIntroduced:false,remoteUsesMediaStreamDestination:false,anchorMuted:true,elementVolume:1,routeGainChannelCountMode:'max',busChannelCount:audioBus\?\.channelCount\?\?null,limiterChannelCount:audioLimiter\?\.channelCount\?\?null\}/);
   assert.match(app, /limiterChannelCount:audioLimiter\?\.channelCount\?\?null,limiterChannelCountMode:audioLimiter\?\.channelCountMode\?\?null/);
   // Local input processing and the local monitor/test-tone paths are not the remote route and keep their existing helpers.
-  assert.match(app, /const ac=audio\(\),src=ac\.createMediaStreamSource\(new MediaStream\(\[track\]\)\),a=ac\.createAnalyser\(\);/);
+  // The old fallback meter re-opened the outgoing MediaStream track in WebAudio; it now taps
+  // the already-running input GainNode, and no speech meter creates a second media source.
+  assert.doesNotMatch(stripComments(app), /createMediaStreamSource\s*\(\s*new MediaStream/);
+  assert.match(app, /function meterNode\(node,on\)\{/);
+  assert.match(app, /p\.stop=meterNode\(p\.gain,n=>readout\(\{db:2\*n-65,open:true\}\)\);/);
+  assert.equal((stripComments(app).match(/createMediaStreamSource\s*\(/g) || []).length, 2, 'only input capture and remote route create MediaStreamSourceNode');
 });
 
 test('audioDiagnostics and audioRouteStats expose the agreed route, source and sink fields', () => {
@@ -301,7 +306,7 @@ test('diagnostics include copyable human-readable causes and the beta tag', () =
   assert.match(html, /<section id="audioDiag" class="adjust">/);
   assert.match(html, /<pre id="audioDiagText" tabindex="0" aria-label="远端音频诊断">/);
   assert.match(html, /<button type="button" id="audioDiagRefresh" class="plain">刷新<\/button><button type="button" id="audioDiagCopy" class="plain">复制<\/button>/);
-  assert.match(html, /<p id="audioBeta"><b>音频测试版 v15-beta1<\/b> · web-v15-audio-beta1<\/p>/);
+  assert.match(html, /<p id="audioBeta"><b>网页音频修复版 v16-fix1<\/b> · web-v16-audio-fix1<\/p>/);
   assert.match(css, /#audioDiagText\{[^}]*white-space:pre-wrap/);
   assert.match(css, /#audioBeta\{/);
 });
@@ -348,13 +353,13 @@ test('runtime wiring for route diagnostics, release, sink and stereo evidence is
   assert.match(app, /try\{audioBus\?\.disconnect\(\);audioLimiter\?\.disconnect\(\);audioOutputGuard\?\.disconnect\(\)\}catch\{\}/);
 });
 
-test('the v15-beta1 label and cache-busting version are consistent across assets and tests', () => {
-  assert.match(html, /app\.js\?v=20261230-audio-quality1/);
-  assert.match(html, /performance\.js\?v=20261230-audio-quality1/);
-  assert.match(html, /style\.css\?v=20261230-audio-quality1/);
-  assert.match(html, /音频测试版 v15-beta1/);
-  assert.match(html, /web-v15-audio-beta1/);
-  assert.match(app, /const AUDIO_TEST_TAG='web-v15-audio-beta1',AUDIO_BETA_LABEL='音频测试版 v15-beta1',AUDIO_CACHE_VERSION='20261230-audio-quality1';/);
+test('the v16-fix1 label and cache-busting version are consistent across assets and tests', () => {
+  assert.match(html, /app\.js\?v=20261231-audio-fix1/);
+  assert.match(html, /performance\.js\?v=20261231-audio-fix1/);
+  assert.match(html, /style\.css\?v=20261231-audio-fix1/);
+  assert.match(html, /网页音频修复版 v16-fix1/);
+  assert.match(html, /web-v16-audio-fix1/);
+  assert.match(app, /const AUDIO_TEST_TAG='web-v16-audio-fix1',AUDIO_BETA_LABEL='网页音频修复版 v16-fix1',AUDIO_CACHE_VERSION='20261231-audio-fix1';/);
   assert.match(app, /window\.soundIsleAudioDebug=\{\n get outputCtx\(\)\{return outputCtx\},\n get audioBus\(\)\{return audioBus\},\n get audioLimiter\(\)\{return audioLimiter\},\n get outputGuard\(\)\{return audioOutputGuard\},\n get audioOutputGuard\(\)\{return audioOutputGuard\},\n get routes\(\)\{return \[\.\.\.audioRoutes\.values\(\)\]\},\n get history\(\)\{return audioRouteHistory\.slice\(\)\},\n diagnostics:audioDiagnostics,stats:audioRouteStats\n\};/);
   assert.match(app, /diagnostics:audioDiagnostics,stats:audioRouteStats/);
 });

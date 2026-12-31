@@ -1,4 +1,4 @@
-// Regression checks for the v15 remote-audio playback path.
+// Regression checks for the v16 remote-audio playback path.
 // Run with: node --test tests/audio-playback.test.mjs
 //
 // Real Chrome 159 outputs silence when a MediaStream <audio> element is routed through
@@ -12,16 +12,17 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const perf = readFileSync(new URL('../site/performance.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const css = readFileSync(new URL('../site/style.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-const remoteSignalSource = stripComments(app.slice(app.indexOf('const audio=()=>'), app.indexOf('function meter(')));
+const remoteSignalSource = stripComments(app.slice(app.indexOf('const audio=()=>'), app.indexOf('function meterNode(')));
 const remoteRouteSource = stripComments(app.slice(app.indexOf('function releaseAudioRoute('), app.indexOf('function paint(')));
 const attachSource = app.slice(app.indexOf('function createAudioRoute('), app.indexOf('function updateShareAudio('));
 const releaseSource = app.slice(app.indexOf('function releaseAudioRoute('), app.indexOf('function createAudioRoute('));
 const outputSource = app.slice(app.indexOf('function ensureOutputAudio('), app.indexOf('async function applyOutputSink('));
-const gainSource = app.slice(app.indexOf('function ensureBoostedAudio('), app.indexOf('function meter('));
+const gainSource = app.slice(app.indexOf('function ensureBoostedAudio('), app.indexOf('function meterNode('));
 const sinkSource = app.slice(app.indexOf('async function applyOutputSink('), app.indexOf('function routeGainTarget('));
 const pureSource = app.slice(app.indexOf('// <audio-diagnostics-pure>'), app.indexOf('// </audio-diagnostics-pure>'));
 const context = {};
@@ -67,6 +68,27 @@ test('remote audio uses one MediaStreamSource -> Gain -> bus -> limiter -> outpu
   assert.match(app, /function audioDiagnostics\(\)/);
   assert.match(app, /function audioRouteStats\(\)/);
   assert.match(app, /streamSources:sourcesCreated-sourcesReleased,mediaStreamSources:sourcesCreated-sourcesReleased,activeStreamSources:sourcesCreated-sourcesReleased,mediaElementSources:0,activeMediaElementSources:0/);
+});
+
+test('speech halo reuses the running route/input graph and never opens a second media source', () => {
+  // Regression for the 5-person all-mic stutter: v15-beta1 built a second
+  // MediaStreamAudioSourceNode per remote mic only for the talking halo (plus one
+  // per self input track), and the v14 fallback meter did the same on the outgoing
+  // track. Chrome then rendered the same WebRTC/media track through two graphs.
+  assert.equal((stripComments(app).match(/createMediaStreamSource\s*\(/g) || []).length, 2, 'app.js creates MediaStream sources only for input capture and each remote route');
+  assert.equal((stripComments(perf).match(/createMediaStreamSource\s*\(/g) || []).length, 0, 'performance.js speech halo must not create a MediaStream source');
+  assert.doesNotMatch(stripComments(app), /createMediaStreamSource\s*\(\s*new MediaStream/);
+  assert.doesNotMatch(stripComments(app), /createMediaElementSource\s*\(/);
+  assert.match(perf, /function speechMeter\(p,route\)\{\n const node=route\?\.src,ac=route\?\.ctx\|\|node\?\.context;/);
+  assert.match(perf, /return bindSpeechMeter\(p,node,ac,\{register:an=>\{route\.speechAnalyser=an\}\}\)/);
+  assert.match(perf, /function inputSpeechMeter\(p,track\)\{\n const proc=processors\.get\(track\),node=proc\?\.gate\|\|proc\?\.gain;/);
+  assert.match(perf, /return bindSpeechMeter\(p,node,node\.context,\{register:an=>\{proc\.nodes\.push\(an\)\}\}\)/);
+  assert.match(perf, /try\{an=ac\.createAnalyser\(\);an\.fftSize=256;node\.connect\(an\)\}catch\{return null\}/);
+  assert.match(attachSource, /ensureBoostedAudio\(a,route\);\n setAudioGain\(a,route\.level,\{shareMuted:route\.shareMuted\}\);\n playRemoteAudio\(a\);/);
+  assert.match(app, /if\(k==='mic'&&t\)p\.stopMeter=p===self\?inputSpeechMeter\(p,t\):speechMeter\(p,p\.audioRoutes\?\.mic\);/);
+  assert.match(app, /if\(route\?\.speechAnalyser\)\{try\{route\.speechAnalyser\.disconnect\(\)\}catch\{\};route\.speechAnalyser=null\}/);
+  assert.match(app, /p\.stop=meterNode\(p\.gain,n=>readout\(\{db:2\*n-65,open:true\}\)\);/);
+  assert.match(app, /function meterNode\(node,on\)\{\n const a=node\.context\.createAnalyser\(\);/);
 });
 
 test('master safety WaveShaper is transparent below 0.70 and clamps the asymptote below 0.99', () => {
@@ -182,7 +204,9 @@ test('member exit, track replacement, squad switch and leaving release every nod
   assert.match(releaseSource, /if\(p\.audios\)delete p\.audios\[k\];/);
   assert.match(releaseSource, /sourcesReleased\+\+;/);
   assert.match(releaseSource, /elementsReleased\+\+;/);
-  assert.match(releaseSource, /route\.element=null;route\.src=null;route\.gain=null;route\.gainConnected=false;route\.stream=null;route\.track=null;route\.ctx=null;route\.trackEnded=false;/);
+  assert.match(releaseSource, /route\.element=null;route\.src=null;route\.gain=null;route\.gainConnected=false;route\.stream=null;route\.track=null;route\.ctx=null;route\.speechAnalyser=null;route\.trackEnded=false;/);
+  assert.match(releaseSource, /if\(k==='mic'&&p\?\.stopMeter\)\{p\.stopMeter\(\);p\.stopMeter=null\}/);
+  assert.match(releaseSource, /if\(route\?\.speechAnalyser\)\{try\{route\.speechAnalyser\.disconnect\(\)\}catch\{\};route\.speechAnalyser=null\}/);
   assert.match(releaseSource, /audioRouteHistory\.push\(snapshot\);trimAudioList\(audioRouteHistory,12\);/);
 
   // Track event listeners are bound by attach/create (synthetic tracks attached directly work too).
@@ -287,8 +311,8 @@ test('audio worklet loads gate.js relative to the app script for sub-path deploy
   assert.match(app, /await ensureGateModule\(ac\);/);
   assert.doesNotMatch(app, /moduleReady\?\?=ac\.audioWorklet\.addModule/);
   assert.equal(
-    new URL('gate.js', 'https://wwryuyin.online/beta/audio-v15/app.js?v=20261230-audio-quality1').href,
-    'https://wwryuyin.online/beta/audio-v15/gate.js',
+    new URL('gate.js', 'https://wwryuyin.online/beta/audio-v16/app.js?v=20261231-audio-fix1').href,
+    'https://wwryuyin.online/beta/audio-v16/gate.js',
   );
 });
 
@@ -298,13 +322,13 @@ test('gate AudioWorklet module cache is bound to the current input AudioContext 
   assert.match(app, /if\(gateModuleCtx===ac&&moduleReady\)return moduleReady;/);
   assert.match(app, /await ensureGateModule\(ac\);\n    if\(ctx!==ac\|\|ac\.state==='closed'\)throw Error\('输入音频上下文已关闭'\);/);
   // closeInputAudio drops the cached module promise for the closed context before creating a new one on rejoin.
-  const closeFn = app.slice(app.indexOf('function closeInputAudio(){'), app.indexOf('// Web audio v15:'));
+  const closeFn = app.slice(app.indexOf('function closeInputAudio(){'), app.indexOf('// Web audio v16:'));
   assert.match(closeFn, /ctx=null;\n if\(gateModuleCtx===ac\)\{gateModuleCtx=null;moduleReady=null\}/);
 
   const start = app.indexOf('let moduleReady=null,gateModuleCtx=null');
   const end = app.indexOf('const storedInputVolume=');
   assert.ok(start > 0 && end > start, 'gate module loader block is present');
-  const gateContext = { gateModuleURL: '/beta/audio-v15/gate.js' };
+  const gateContext = { gateModuleURL: '/beta/audio-v16/gate.js' };
   vm.createContext(gateContext);
   new vm.Script(
     `${app.slice(start, end)}\n;globalThis.__gate={ensureGateModule,state:()=>({ctx:gateModuleCtx,ready:moduleReady})};`,
@@ -317,7 +341,7 @@ test('gate AudioWorklet module cache is bound to the current input AudioContext 
   const p1b = ensureGateModule(ac1);
   assert.equal(p1b, p1, 'concurrent loads on the same context share one addModule promise');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, '/beta/audio-v15/gate.js');
+  assert.equal(calls[0].url, '/beta/audio-v16/gate.js');
   assert.equal(state().ctx, ac1);
   resolveFirst();
   await p1;
@@ -344,11 +368,11 @@ test('gate AudioWorklet module cache is bound to the current input AudioContext 
   assert.equal(calls.filter((call) => call.ac === 3).length, 2);
 });
 
-test('cache-busted assets, beta label, diagnostics UI and unlock styling are shipped', () => {
-  assert.match(html, /app\.js\?v=20261230-audio-quality1/);
-  assert.match(html, /performance\.js\?v=20261230-audio-quality1/);
-  assert.match(html, /style\.css\?v=20261230-audio-quality1/);
-  assert.match(html, /<p id="audioBeta"><b>音频测试版 v15-beta1<\/b> · web-v15-audio-beta1<\/p>/);
+test('cache-busted assets, v16 label, diagnostics UI and unlock styling are shipped', () => {
+  assert.match(html, /app\.js\?v=20261231-audio-fix1/);
+  assert.match(html, /performance\.js\?v=20261231-audio-fix1/);
+  assert.match(html, /style\.css\?v=20261231-audio-fix1/);
+  assert.match(html, /<p id="audioBeta"><b>网页音频修复版 v16-fix1<\/b> · web-v16-audio-fix1<\/p>/);
   assert.match(html, /<section id="audioDiag" class="adjust">/);
   assert.match(html, /<pre id="audioDiagText"/);
   assert.match(html, /id="audioDiagRefresh"/);

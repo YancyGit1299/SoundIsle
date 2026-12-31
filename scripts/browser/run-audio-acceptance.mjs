@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SoundIsle v15 web audio acceptance in a REAL isolated headless Chrome.
+// SoundIsle v16 web audio acceptance in a REAL isolated headless Chrome.
 //
 // Usage:
 //   node scripts/browser/run-audio-acceptance.mjs [--group=all|architecture,routing,...]
@@ -27,6 +27,7 @@ import gate from '../../tests/browser/suites/gate.mjs';
 import defaults from '../../tests/browser/suites/defaults.mjs';
 import rejoin from '../../tests/browser/suites/rejoin.mjs';
 import multiTalker from '../../tests/browser/suites/multi-talker.mjs';
+import fiveMics from '../../tests/browser/suites/five-mics.mjs';
 import buildFindings from '../../tests/browser/findings.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -36,7 +37,7 @@ const resultsDir = path.join(workspace, 'tests/browser/results');
 const nodePath = process.execPath;
 const replayCommand = `& "${nodePath}" scripts/browser/run-audio-acceptance.mjs --group=all`;
 
-const SUITES = [architecture, routing, volume, lifecycle, output, diagnostics, bitrate, gate, defaults, rejoin, multiTalker];
+const SUITES = [architecture, routing, volume, lifecycle, output, diagnostics, bitrate, gate, defaults, rejoin, multiTalker, fiveMics];
 const SAFETY_LABELS = ['真实 Chrome 中执行', '合成音频', '故障注入', '未验证'];
 
 function parseArgs(argv) {
@@ -254,7 +255,7 @@ try {
     addSafety('页面未发起任何外部网络请求（仅 127.0.0.1 本地静态服务/WS 与页面内 blob/data）', external.length === 0, { actual: external });
     addSafety('页面未请求 /stats 或 /pc/*（本地服务拒绝记录为空）', server.blocked.length === 0 && !networkRequests.some(r => /\/stats|\/pc\//.test(r.url)), { actual: server.blocked });
     addSafety('页面未访问生产域名或用户现有 Chrome 调试端口', external.length === 0 && chrome?.port !== 9222, { actual: { chromePort: chrome?.port } });
-    const appGroups = ['routing', 'volume', 'lifecycle', 'output', 'diagnostics', 'bitrate', 'defaults', 'rejoin', 'multi-talker'];
+    const appGroups = ['routing', 'volume', 'lifecycle', 'output', 'diagnostics', 'bitrate', 'defaults', 'rejoin', 'multi-talker', 'five-mics'];
     if (selected.some(s => appGroups.includes(s.id))) {
       addSafety('本地信令桩确实收到真实加入流程（join）+ offer', signaling.joinRequests > 0 && signaling.offers.length > 0, { actual: { joinRequests: signaling.joinRequests, offers: signaling.offers.length } });
     } else {

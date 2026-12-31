@@ -7,8 +7,34 @@ export default function buildFindings(suiteResults) {
   const m = arch?.evidence?.measurements || {};
   const remote = arch?.evidence?.remoteWebRtcLoopback || {};
   const mt = suiteResults.find(s => s.id === 'multi-talker')?.evidence?.summary || {};
+  const five = suiteResults.find(s => s.id === 'five-mics')?.evidence || {};
+  const fw = five.windows || [];
+  const ff = five.facts || {};
+  const finPeak = Math.max(...fw.map(w => w.finalPeak ?? w.postPeak), 0);
+  const finRms = Math.max(...fw.map(w => w.finalRms ?? w.postRms), 0);
   const fmt = (v, d = 4) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(d) : '—');
   return [
+    {
+      title: '5 人全开麦断续/机器人音 → 修复重复 SpeechMeter MediaStreamSource，并让 >100% 音量不再走 MediaElementSource',
+      paragraphs: [
+        '用户反馈（2026-12-31）：Chrome 网页版线上 v14；5 人房间即卡，即使只有 1 人说话；5 人麦全开；有人把队友音量调到 100% 以上；没有人共享屏幕；房间里多人反馈断续和机器人/爆音。代码核对发现，v14 对每个远端 mic 额外调用 `createMediaStreamSource(new MediaStream([track]))` 做说话高亮（`site/performance.js` 的 `speechMeter`），同时该远端轨道仍由 `<audio>` 播放；用户把队友音量调到 >100% 时又走 `outputCtx.createMediaElementSource(<audio>)`（真实 Chrome 159 已证明该路径对 MediaStream 失效/异常）。5 人全开麦意味着每个客户端有 4 条远端 mic，同时被 2 条音频路径消费。',
+        'v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总线 → 限幅 → 单输出 AudioContext`，但**保留了同一个 `speechMeter`**：每条远端 mic 仍多开一个位于输入 AudioContext 的 MediaStreamSource，等于同一轨道被两个 WebAudio 图重复拉取。v16 将说话高亮改为在**已有**音频图上做被动扇出：远端用路由 Source 上的 Analyser（同 outputCtx），本机用输入处理器 gate/gain 上的 Analyser，并移除本机 fallback meter 对 outgoing track 的二次 MediaStreamSource。>100% 音量继续走 v15 的统一 WebAudio 路线（无 MediaElementSource）。',
+      ],
+      table: [
+        ['v15-beta1 历史对照（routing）：2 条远端路由 → App MediaStreamSource', '3（2 路由 + 1 speechMeter）'],
+        ['v16 本次（routing）：2 条远端路由 → App MediaStreamSource', '2（2 路由 + 0 电平表）'],
+        ['v15-beta1 历史对照（lifecycle）：30 条远端路由 → App MediaStreamSource', '60（30 路由 + 30 speechMeter）'],
+        ['v16 本次（lifecycle）：30 条远端路由 → App MediaStreamSource', '30（仅路由；meterSources=0）'],
+        ['v16 本次（five-mics，5 人/4 远端全开麦、全员 200%）：每路远端 App MediaStreamSource', '1（就是路由 Source；旧重复源=0）'],
+        [`five-mics：本机 + 4 远端全房间 App MediaStreamSource`, `${ff.audit?.appSourcesCreated ?? '—'}（4 路由 + 1 本机输入采集）`],
+        [`five-mics：真实 master 最终输出（3 个窗口）`, `峰值 ${fmt(finPeak)}（<1.0）；RMS ${fmt(finRms)}（>0.02）`],
+      ],
+      bullets: [
+        '5 人全开麦下，房间内每个客户端都同时受影响的共同因素是重复的远端音频图；本机把某人音量调到 >100% 又额外触发旧 MediaElementSource 路径。说话者最近一次静音后高亮清除、路由仍保留，验证新 Analyser 高亮确实由路由信号驱动而不是仅存在节点。',
+        '`five-mics` 通过真实 `#mic` 点击打开本机假麦克风，并直接注入 4 条合成远端音轨（1 路 amp 0.25 说话 + 3 路 amp 0.0001 开麦近静音），4 路成员音量均设 200%；记录每路轨道的 App Source 数、路由 Source/Analyser、说话高亮、静音后清除与 master 最终输出。',
+        '边界：本报告为隔离 headless Chrome + 合成音轨，无 SFU 应答；线上 v14 未被本次操作修改。v16 需部署到服务器后由真人 5 人房间复验听感。',
+      ],
+    },
     {
       title: '真实 Chrome 159：`createMediaElementSource` 无法输出 MediaStream 音频 → 改用 `createMediaStreamSource` + 常驻 muted 锚点',
       paragraphs: [
