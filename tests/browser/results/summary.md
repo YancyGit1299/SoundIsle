@@ -1,14 +1,14 @@
-# SoundIsle 网页音频升级 v15 · 真实无头 Chrome 验收报告
+# SoundIsle 网页音频修复 v16 · 真实无头 Chrome 验收报告
 
-- 生成时间：2026-12-29T23:43:20.189Z
+- 生成时间：2026-12-31T13:49:52.978Z
 - 结果文件：`tests/browser/results/summary.json`（同内容最新副本 `tests/browser/results/summary.json`）
 - 复跑命令：`node scripts/browser/run-audio-acceptance.mjs --group=all`
-- Git：分支 `test/web-audio-v15` @ `1f3aa26`
+- Git：分支 `test/web-audio-v16` @ `6ec9675`
 - 环境：Node v24.22.3；Chrome Chrome/159.0.8154.113（@d5259508ce2741a8a95a777bc5322901f84ffbf2）；平台 win32 x64
 - Chrome 参数：`--headless=new --user-data-dir=<isolated-temp-profile> --mute-audio --autoplay-policy=no-user-gesture-required --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --remote-debugging-port=0 --no-first-run --no-default-browser-check --disable-extensions --disable-background-networking --disable-component-update --disable-sync --disable-default-apps --disable-domain-reliability --disable-client-side-phishing-detection --disable-background-mode --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --no-pings --disable-features=Translate,MediaRouter,OptimizationHints,InterestFeedContentSuggestions,CalculateNativeWinOcclusion --window-size=1280,960 --hide-scrollbars about:blank`
 - 隔离 profile：`<isolated-temp-profile>/soundisle-browser-qa-XXXXXX (deleted after run)`（临时目录，运行结束删除）
 - 本地静态服务：`http://127.0.0.1:<ephemeral-port>`（仅 127.0.0.1；/ws 为本地信令桩，无 SFU、无生产请求）
-- 汇总：**11/11 组通过**，断言 427/427 通过
+- 汇总：**12/12 组通过**，断言 446/446 通过
 
 > 说明：本报告只把“真实 Chrome 中执行”的页面代码、真实 WebAudio/WebRTC/AudioWorklet 行为计为浏览器验收；合成音频、故障注入、合成成员/消息、以及在页面内驱动的内部函数均在对应位置明确标注。**没有**连接生产、SFU、真实蓝牙/USB 设备或真人 30 人。
 
@@ -22,6 +22,26 @@
 | 未验证（不宣称） | 真实蓝牙/USB/耳机扬声器与真实设备切换、真人 30 人同时通话、真实 SFU 的应答 SDP/立体声协商/码率实际生效、真实系统共享声音采集、真实用户 Chrome 配置与非无头 GUI 窗口。 |
 
 ## 重要发现
+
+### 5 人全开麦断续/机器人音 → 修复重复 SpeechMeter MediaStreamSource，并让 >100% 音量不再走 MediaElementSource
+
+用户反馈（2026-12-31）：Chrome 网页版线上 v14；5 人房间即卡，即使只有 1 人说话；5 人麦全开；有人把队友音量调到 100% 以上；没有人共享屏幕；房间里多人反馈断续和机器人/爆音。代码核对发现，v14 对每个远端 mic 额外调用 `createMediaStreamSource(new MediaStream([track]))` 做说话高亮（`site/performance.js` 的 `speechMeter`），同时该远端轨道仍由 `<audio>` 播放；用户把队友音量调到 >100% 时又走 `outputCtx.createMediaElementSource(<audio>)`（真实 Chrome 159 已证明该路径对 MediaStream 失效/异常）。5 人全开麦意味着每个客户端有 4 条远端 mic，同时被 2 条音频路径消费。
+
+v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总线 → 限幅 → 单输出 AudioContext`，但**保留了同一个 `speechMeter`**：每条远端 mic 仍多开一个位于输入 AudioContext 的 MediaStreamSource，等于同一轨道被两个 WebAudio 图重复拉取。v16 将说话高亮改为在**已有**音频图上做被动扇出：远端用路由 Source 上的 Analyser（同 outputCtx），本机用输入处理器 gate/gain 上的 Analyser，并移除本机 fallback meter 对 outgoing track 的二次 MediaStreamSource。>100% 音量继续走 v15 的统一 WebAudio 路线（无 MediaElementSource）。
+
+| 测量 | 结果 |
+|---|---|
+| v15-beta1 历史对照（routing）：2 条远端路由 → App MediaStreamSource | 3（2 路由 + 1 speechMeter） |
+| v16 本次（routing）：2 条远端路由 → App MediaStreamSource | 2（2 路由 + 0 电平表） |
+| v15-beta1 历史对照（lifecycle）：30 条远端路由 → App MediaStreamSource | 60（30 路由 + 30 speechMeter） |
+| v16 本次（lifecycle）：30 条远端路由 → App MediaStreamSource | 30（仅路由；meterSources=0） |
+| v16 本次（five-mics，5 人/4 远端全开麦、全员 200%）：每路远端 App MediaStreamSource | 1（就是路由 Source；旧重复源=0） |
+| five-mics：本机 + 4 远端全房间 App MediaStreamSource | 5（4 路由 + 1 本机输入采集） |
+| five-mics：真实 master 最终输出（3 个窗口） | 峰值 0.6397（<1.0）；RMS 0.4522（>0.02） |
+
+- 5 人全开麦下，房间内每个客户端都同时受影响的共同因素是重复的远端音频图；本机把某人音量调到 >100% 又额外触发旧 MediaElementSource 路径。说话者最近一次静音后高亮清除、路由仍保留，验证新 Analyser 高亮确实由路由信号驱动而不是仅存在节点。
+- `five-mics` 通过真实 `#mic` 点击打开本机假麦克风，并直接注入 4 条合成远端音轨（1 路 amp 0.25 说话 + 3 路 amp 0.0001 开麦近静音），4 路成员音量均设 200%；记录每路轨道的 App Source 数、路由 Source/Analyser、说话高亮、静音后清除与 master 最终输出。
+- 边界：本报告为隔离 headless Chrome + 合成音轨，无 SFU 应答；线上 v14 未被本次操作修改。v16 需部署到服务器后由真人 5 人房间复验听感。
 
 ### 真实 Chrome 159：`createMediaElementSource` 无法输出 MediaStream 音频 → 改用 `createMediaStreamSource` + 常驻 muted 锚点
 
@@ -59,15 +79,15 @@
 
 加入安全限幅前的一次同场景实测（历史运行）：master limiter（threshold=-6dB、knee=6、ratio=12、attack=2ms、release=180ms）虽已显著介入（输入峰值 4.31 → limiter 后 1.16，−14.3dB 增益衰减），但 limiter 后峰值仍达 1.1626（三个窗口 1.163/1.150/1.150，稳态也过冲），超过满刻度约 16%——WebAudio DynamicsCompressor 不是 brickwall。按 lead 要求未放宽断言，web-app 在 limiter 后、destination 前增加 WaveShaper 安全软限幅 `outputGuard`（≤0.70 透明、渐近上限 0.98、2x oversample）。
 
-修复后本次实测：最终 guard 输出峰值 0.9216（<1.0 且 <0.99）、最终 RMS 0.4409（可听），limiter 后过冲 1.1836 仍保留为证据（由后级 guard 压低 0.2620）；主 limiter 仍显著介入（峰值比 0.259、RMS 比 0.353、reduction -14.14 dB）；整体最终峰值仅为无保护理论相干峰值（≈5.08）的 18.1%。
+修复后本次实测：最终 guard 输出峰值 0.9216（<1.0 且 <0.99）、最终 RMS 0.4495（可听），limiter 后过冲 1.1679 仍保留为证据（由后级 guard 压低 0.2463）；主 limiter 仍显著介入（峰值比 0.278、RMS 比 0.359、reduction -14.30 dB）；整体最终峰值仅为无保护理论相干峰值（≈5.08）的 18.1%。
 
 | 测量 | 结果 |
 |---|---|
-| 8 路高电平合成语音：无保护理论相干峰值 / 实测 limiter 前峰值 | ≈5.08 / 4.5720（limiter 前 RMS 1.2717） |
+| 8 路高电平合成语音：无保护理论相干峰值 / 实测 limiter 前峰值 | ≈5.08 / 4.1953（limiter 前 RMS 1.2729） |
 | 修复前 limiter 输出峰值 / RMS / 最大衰减（历史运行） | 1.1626 / 0.4448 / −14.32 dB（过冲 >1.0，当时失败） |
-| 修复后 limiter 输出峰值（保留为证据） | 1.1836（仍过冲，由后级 guard 处理） |
-| 修复后最终 guard 输出峰值 / RMS | **0.9216** / **0.4409**（<1.0、<0.99，RMS>0.02 且 >0.1） |
-| guard 降幅 / 整体相对无保护理论峰值 | 0.2620 / 18.1% |
+| 修复后 limiter 输出峰值（保留为证据） | 1.1679（仍过冲，由后级 guard 处理） |
+| 修复后最终 guard 输出峰值 / RMS | **0.9216** / **0.4495**（<1.0、<0.99，RMS>0.02 且 >0.1） |
+| guard 降幅 / 整体相对无保护理论峰值 | 0.2463 / 18.1% |
 
 - 实测为 8 条不同频率正弦合成音轨，不是真人 30 人/真实 SFU 混音；但经过真实应用路由、共享 bus、DynamicsCompressor 与 WaveShaper，并由真实 AnalyserNode 在最终输出节点采样。
 - 同时验证 `window.soundIsleAudioDebug.outputGuard` 存在、最终进入 destination 的节点确为 WaveShaperNode（不是仅暴露未接线）；limiter 参数不再固定旧值，测试只要求其为真实 DynamicsCompressor 并显著介入。
@@ -83,33 +103,34 @@
 | ✅ Chrome 使用 --use-fake-ui-for-media-stream | pass |  |  |
 | ✅ Chrome 使用 --remote-debugging-port=0（随机端口，不接用户现有调试端口） | pass |  |  |
 | ✅ Chrome 使用隔离临时 --user-data-dir | pass | `<isolated OS temp profile, removed after run>` |  |
-| ✅ 本地静态服务仅绑定 127.0.0.1 且端口不在 servers.js 桌面端口段 20000–47000 | pass | `59731` |  |
+| ✅ 本地静态服务仅绑定 127.0.0.1 且端口不在 servers.js 桌面端口段 20000–47000 | pass | `60418` |  |
 | ✅ 浏览器版本来自本次新启动的 Chrome 且强制 --headless=new | pass | `Chrome/159.0.8154.113` |  |
 | ✅ Chrome 页面无未捕获异常（所有测试组） | pass | `[]` |  |
 | ✅ 页面未发起任何外部网络请求（仅 127.0.0.1 本地静态服务/WS 与页面内 blob/data） | pass | `[]` |  |
 | ✅ 页面未请求 /stats 或 /pc/*（本地服务拒绝记录为空） | pass | `[]` |  |
-| ✅ 页面未访问生产域名或用户现有 Chrome 调试端口 | pass | `{"chromePort":59732}` |  |
-| ✅ 本地信令桩确实收到真实加入流程（join）+ offer | pass | `{"joinRequests":16,"offers":16}` |  |
+| ✅ 页面未访问生产域名或用户现有 Chrome 调试端口 | pass | `{"chromePort":60420}` |  |
+| ✅ 本地信令桩确实收到真实加入流程（join）+ offer | pass | `{"joinRequests":17,"offers":17}` |  |
 
 ## 分组结果
 
 | 分组 | 说明 | 状态 | 断言 | 耗时 |
 |---|---|---|---|---|
-| [architecture](#architecture) | 证据：MediaElementSource 对 MediaStream 静音 vs MediaStreamSource+锚点可听（合成音轨 + 本地 P2P 远端轨道 + WAV 对照） | ✅ PASS | 13/13 | 5.6s |
-| [routing](#routing) | 远端统一 WebAudio 链路：StreamSource→Gain→Bus→Limiter→输出、真实 RMS、默认 100% 经 WebAudio、100→200%、开麦与锚点自愈不中断、语音+共享声音同时 | ✅ PASS | 46/46 | 6.1s |
+| [architecture](#architecture) | 证据：MediaElementSource 对 MediaStream 静音 vs MediaStreamSource+锚点可听（合成音轨 + 本地 P2P 远端轨道 + WAV 对照） | ✅ PASS | 13/13 | 5.7s |
+| [routing](#routing) | 远端统一 WebAudio 链路：StreamSource→Gain→Bus→Limiter→输出、真实 RMS、默认 100% 经 WebAudio、100→200%、开麦与锚点自愈不中断、语音+共享声音同时 | ✅ PASS | 49/49 | 6.2s |
 | [volume](#volume) | 音量 0–200% 与独立静音：成员语音/共享声音各自音量、共享静音按钮、deaf、成员静音分类（真实 GainNode + Analyser RMS + diag） | ✅ PASS | 44/44 | 13.8s |
-| [lifecycle](#lifecycle) | 30 个合成成员同时播放；批量/逐个 removePerson 后路由/Source/Gain/DOM 归零；5 轮 150 路由无增长、GC 后堆对象归零、leave 关闭输出/输入 AudioContext | ✅ PASS | 65/65 | 10.5s |
-| [output](#output) | 输出设备：setSinkId 拒绝→回退默认/清空选择/toast/诊断/恢复播放；devicechange 设备消失→回退；恢复后重新应用（全部为故障注入，非真实蓝牙/USB） | ✅ PASS | 27/27 | 9.0s |
+| [lifecycle](#lifecycle) | 30 个合成成员同时播放；批量/逐个 removePerson 后路由/Source/Gain/DOM 归零；5 轮 150 路由无增长、GC 后堆对象归零、leave 关闭输出/输入 AudioContext | ✅ PASS | 66/66 | 11.7s |
+| [output](#output) | 输出设备：setSinkId 拒绝→回退默认/清空选择/toast/诊断/恢复播放；devicechange 设备消失→回退；恢复后重新应用（全部为故障注入，非真实蓝牙/USB） | ✅ PASS | 27/27 | 9.1s |
 | [diagnostics](#diagnostics) | 远端音频诊断：NotAllowedError 自动播放拦截、track ended（真实 track.stop）、track mute、输出 context suspended 分类与 UI 展示；常驻 muted 锚点不误报 element-muted | ✅ PASS | 45/45 | 9.6s |
-| [bitrate](#bitrate) | 共享声音码率：真实 RTCRtpSender 上 sound=96000 / mic=32000；屏幕档位预算与多人限码率逻辑不变；立体声证据（能力/本端 SDP/声道路径）；共享启动调用 limit(sound) | ✅ PASS | 39/39 | 1.8s |
+| [bitrate](#bitrate) | 共享声音码率：真实 RTCRtpSender 上 sound=96000 / mic=32000；屏幕档位预算与多人限码率逻辑不变；立体声证据（能力/本端 SDP/声道路径）；共享启动调用 limit(sound) | ✅ PASS | 39/39 | 1.9s |
 | [gate](#gate) | 真实 AudioWorklet 说话门限：正常/轻声、低噪不误开、词尾释放、-65 直通、400% 限幅（OfflineAudioContext） | ✅ PASS | 50/50 | 2.4s |
-| [defaults](#defaults) | 输入默认值 HTML/JS=100%、高通 65Hz（噪声开）、保存值保留、恢复默认、版本与诊断 UI 标记 | ✅ PASS | 55/55 | 2.8s |
-| [rejoin](#rejoin) | 离开→重新加入→再次开麦（2 轮）：新输入 AudioContext 重新 addModule(/gate.js)，speech-gate AudioWorkletNode 成功创建、filter 65Hz、tracks.mic live、无 InvalidStateError、输入/输出 context 关闭 | ✅ PASS | 28/28 | 2.6s |
-| [multi-talker](#multi-talker) | 8 路高电平合成远端语音同时播放（amp 0.30–0.34、成员音量 200%）：master limiter 输出峰值<1.0、限幅显著介入、RMS>0.02 可听（真实 Analyser 接 bus 与 limiter 输出） | ✅ PASS | 15/15 | 4.5s |
+| [defaults](#defaults) | 输入默认值 HTML/JS=100%、高通 65Hz（噪声开）、保存值保留、恢复默认、版本与诊断 UI 标记 | ✅ PASS | 55/55 | 2.9s |
+| [rejoin](#rejoin) | 离开→重新加入→再次开麦（2 轮）：新输入 AudioContext 重新 addModule(/gate.js)，speech-gate AudioWorkletNode 成功创建、filter 65Hz、tracks.mic live、无 InvalidStateError、输入/输出 context 关闭 | ✅ PASS | 28/28 | 2.8s |
+| [multi-talker](#multi-talker) | 8 路高电平合成远端语音同时播放（amp 0.30–0.34、成员音量 200%）：master limiter 输出峰值<1.0、限幅显著介入、RMS>0.02 可听（真实 Analyser 接 bus 与 limiter 输出） | ✅ PASS | 15/15 | 4.6s |
+| [five-mics](#five-mics) | 5 人房间复现（本机开麦 + 4 路远端全开麦、全员 200%）：每路远端仅 1 个路由 Source、无重复 SpeechMeter Source；说话高亮与 200% 播放仍正常 | ✅ PASS | 15/15 | 5.0s |
 
 ## architecture
 
-**证据：MediaElementSource 对 MediaStream 静音 vs MediaStreamSource+锚点可听（合成音轨 + 本地 P2P 远端轨道 + WAV 对照）** · 状态：✅ PASS · 耗时 5.6s
+**证据：MediaElementSource 对 MediaStream 静音 vs MediaStreamSource+锚点可听（合成音轨 + 本地 P2P 远端轨道 + WAV 对照）** · 状态：✅ PASS · 耗时 5.7s
 
 - 分类标签：真实 Chrome 中执行（WebAudio/RTCPeerConnection/Opus 本地 loopback）；合成音频（oscillator→MediaStreamDestination；WAV blob）；本地 P2P loopback 远端轨道（真实 RTCPeerConnection，未经 SFU）
 - 备注：本组不使用 site/app.js；页面只加载 index.html 的站点文件，脚本在页面内构造 WebAudio 与本地 RTCPeerConnection。
@@ -121,15 +142,15 @@
 | ✅ 页面为真实 Chrome Headless 且文档可见 | pass | `true` |  · visibility=visible |
 | ✅ 合成音轨源上下文 RMS > 0.02（证明 WebAudio 音轨本身有信号） | pass | `0.0354` | [0.02, +∞] · > 0.02 |
 | ✅ 合成 MediaStream → <audio> → MediaElementSource 输出 RMS ≈ 0（Chrome 静音） | pass | `0` | [-∞, 0.0008] · < 0.0008 |
-| ✅ 对照：WAV blob → <audio> → MediaElementSource 输出 RMS > 0.08（机制本身正常） | pass | `0.1415` | [0.08, +∞] · > 0.08 |
+| ✅ 对照：WAV blob → <audio> → MediaElementSource 输出 RMS > 0.08（机制本身正常） | pass | `0.1413` | [0.08, +∞] · > 0.08 |
 | ✅ 合成 MediaStream + muted <audio> 锚点 → createMediaStreamSource 输出 RMS > 0.02（可听） | pass | `0.0353` | [0.02, +∞] · > 0.02 |
-| ✅ 锚点 + StreamSource RMS 与源音轨 RMS 比例在 0.7–1.3 | pass | `0.9997` | [0.7, 1.3] |
-| ✅ MediaStream 元素仍在播放（paused=false，currentTime>0.3s） | pass | `true` |  · currentTime=1.326914 |
+| ✅ 锚点 + StreamSource RMS 与源音轨 RMS 比例在 0.7–1.3 | pass | `0.999` | [0.7, 1.3] |
+| ✅ MediaStream 元素仍在播放（paused=false，currentTime>0.3s） | pass | `true` |  · currentTime=1.325972 |
 | ✅ 本地 P2P loopback 两端连接成功（真实远端 track） | pass | `true` |  · {"pc1":"connected","pc2":"connected"} |
 | ✅ 真实远端轨道有 RTP 收包且 audioLevel > 0.01（远端音频确实在流动） | pass | `true` |  · packets=103, audioLevel=0.05044709616382336 |
 | ✅ 真实远端轨道 → <audio> → MediaElementSource 输出 RMS ≈ 0（Chrome 静音） | pass | `0` | [-∞, 0.0008] · < 0.0008 |
 | ✅ 同一真实远端轨道 + muted 锚点 → createMediaStreamSource 输出 RMS > 0.01（可听） | pass | `0.0354` | [0.01, +∞] · > 0.01 |
-| ✅ 远端 MediaElementSource 元素也在播放（currentTime>0.3s） | pass | `true` |  · currentTime=1.97725 |
+| ✅ 远端 MediaElementSource 元素也在播放（currentTime>0.3s） | pass | `true` |  · currentTime=1.981865 |
 | ✅ 远端 muted 锚点处于静音且播放中 | pass | `true` |  · {"muted":true,"paused":false} |
 
 <details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
@@ -138,12 +159,12 @@
 {
   "measurements": {
     "localMediaElementSourceRms": 0,
-    "localMediaElementCurrentTime": 1.326914,
-    "localToneRms": 0.035356539446195066,
-    "localStreamSourceRms": 0.0353453067854228,
-    "wavMediaElementSourceRms": 0.14147036218147296,
+    "localMediaElementCurrentTime": 1.325972,
+    "localToneRms": 0.03537380746828391,
+    "localStreamSourceRms": 0.03533910091216438,
+    "wavMediaElementSourceRms": 0.1413410593318215,
     "remoteMediaElementSourceRms": 0,
-    "remoteStreamSourceRms": 0.035399278338913875,
+    "remoteStreamSourceRms": 0.03539830002560112,
     "remoteInboundAudioLevel": 0.05044709616382336,
     "remoteInboundPackets": 103
   },
@@ -151,25 +172,25 @@
     "rms": 0,
     "peak": 0,
     "elementPaused": false,
-    "elementCurrentTime": 1.326914,
+    "elementCurrentTime": 1.325972,
     "elementReadyState": 4
   },
   "localTone": {
-    "rms": 0.035356539446195066,
+    "rms": 0.03537380746828391,
     "peak": 0.04999999701976776
   },
   "localStreamSource": {
-    "rms": 0.0353453067854228,
+    "rms": 0.03533910091216438,
     "peak": 0.049999989569187164,
     "anchorMuted": true,
     "anchorPaused": false,
-    "anchorCurrentTime": 0.866726
+    "anchorCurrentTime": 0.87036
   },
   "wavMediaElementSource": {
-    "rms": 0.14147036218147296,
+    "rms": 0.1413410593318215,
     "peak": 0.19998779892921448,
     "elementPaused": false,
-    "elementCurrentTime": 1.010667
+    "elementCurrentTime": 1.02946
   },
   "remoteWebRtcLoopback": {
     "pcStates": {
@@ -179,7 +200,7 @@
     "remoteTrackReadyState": "live",
     "remoteTrackSettings": {
       "channelCount": 1,
-      "deviceId": "d04130ef-c475-4347-8120-4bcc0e4ccf31",
+      "deviceId": "0d2d52f0-d4da-4ec6-8394-999bb0a1b5de",
       "latency": 0.01,
       "sampleRate": 48000,
       "sampleSize": 16
@@ -188,15 +209,15 @@
       "rms": 0,
       "peak": 0,
       "elementPaused": false,
-      "elementCurrentTime": 1.97725,
+      "elementCurrentTime": 1.981865,
       "elementReadyState": 4
     },
     "streamSource": {
-      "rms": 0.035399278338913875,
+      "rms": 0.03539830002560112,
       "peak": 0.050537109375,
       "anchorMuted": true,
       "anchorPaused": false,
-      "anchorCurrentTime": 0.863547
+      "anchorCurrentTime": 0.867447
     },
     "inboundStats": [
       {
@@ -221,7 +242,7 @@
 
 ## routing
 
-**远端统一 WebAudio 链路：StreamSource→Gain→Bus→Limiter→输出、真实 RMS、默认 100% 经 WebAudio、100→200%、开麦与锚点自愈不中断、语音+共享声音同时** · 状态：✅ PASS · 耗时 6.1s
+**远端统一 WebAudio 链路：StreamSource→Gain→Bus→Limiter→输出、真实 RMS、默认 100% 经 WebAudio、100→200%、开麦与锚点自愈不中断、语音+共享声音同时** · 状态：✅ PASS · 耗时 6.2s
 
 - 分类标签：真实 Chrome 中执行（真实 site/app.js 页面 + 真实 WebAudio 节点图 + AnalyserNode 实测 + fake 麦克风设备）；合成音频（WebAudio oscillator→MediaStreamDestination 合成远端音轨）；页面内 attach/receive 注入 + 清除 15s 媒体 watchdog（本地信令桩，无 SFU）；无故障注入
 - 备注：“远端音频”全部为页面内合成的 WebAudio 音轨（oscillator→MediaStreamDestination）；真实音源/真实 SFU 不在此组范围。
@@ -246,6 +267,9 @@
 | ✅ 共享声音 路由 sourceKind=MediaStreamAudioSourceNode | pass | `MediaStreamAudioSourceNode` | `MediaStreamAudioSourceNode` |
 | ✅ 共享声音 锚点播放中：volume=1、muted=true、paused=false、readyState>=2、srcObject/已连接 | pass | `true` |  · {"element":true,"muted":true,"volume":1,"paused":false,"readyState":4,"srcObject":true,"connected":true,"loop":false} |
 | ✅ 原型观测：活跃路由 MediaStreamSource=2 且都连到 GainNode（不依赖应用自报） | pass | `2/2` | `2/2` |
+| ✅ 原型观测：无额外语音电平 MediaStreamSource（App Source=2 路由 + 0 电平表） | pass | `2/0` | `2/0` |
+| ✅ 语音说话高亮复用路由 Source 上的 Analyser（同 outputCtx，不新建媒体源）；共享声音无语音表 | pass | `true` |  · [{"peerId":"qa-voice","kind":"mic","hasSpeechAnalyser":true,"analyserCtxSameAsRoute":true,"routeHasOwnSource":true},{"peerId":"qa-share","kind":"sound","hasSpeechAnalyser":false,"analyserCtxSameAsRoute":false,"routeHasOwnSource":true}] |
+| ✅ 真实语音路由电平驱动“说话中”高亮：qa-voice speaking=true 且 tile.talk；共享声音不亮 | pass | `true` |  · [{"peerId":"qa-self","mic":false,"speaking":false,"talkClass":false},{"peerId":"qa-voice","mic":true,"speaking":true,"talkClass":true},{"peerId":"qa-share","mic":false,"speaking":false,"talkClass":false}] |
 | ✅ 原型观测：应用未调用 createMediaElementSource | pass | `0` | `0` |
 | ✅ 原型观测：远端链路未创建 MediaStreamDestination（app-created=0） | pass | `0` | `0` |
 | ✅ 语音 真实图路径 = GainNode→GainNode(bus)→DynamicsCompressor→WaveShaper(outputGuard)→destination | pass | `GainNode -> GainNode -> DynamicsCompressorNode -> WaveShaperNode -> AudioDestinationNode` | `GainNode -> GainNode -> DynamicsCompressorNode -> WaveShaperNode -> AudioDestinationNode` |
@@ -253,26 +277,26 @@
 | ✅ 共享声音 真实图路径 = GainNode→GainNode(bus)→DynamicsCompressor→WaveShaper(outputGuard)→destination | pass | `GainNode -> GainNode -> DynamicsCompressorNode -> WaveShaperNode -> AudioDestinationNode` | `GainNode -> GainNode -> DynamicsCompressorNode -> WaveShaperNode -> AudioDestinationNode` |
 | ✅ 共享声音 路由 source 类型=stream、未断开、所属 context=running | pass | `true` |  · {"kind":"stream","disconnected":false,"state":"running"} |
 | ✅ 2 个真实 DOM 锚点均 muted=true、volume=1、paused=false、已连接、无 loop | pass | `[[true,1,false,true,true,false],[true,1,false,true,true,false]]` | `[[true,1,false,true,true,false],[true,1,false,true,true,false]]` |
-| ✅ 语音锚点播放时间前进（>0.25s/0.5s） | pass | `true` |  · 0.25→0.76 |
-| ✅ 共享声音锚点播放时间前进（>0.25s/0.5s） | pass | `true` |  · 0.25→0.76 |
+| ✅ 语音锚点播放时间前进（>0.25s/0.5s） | pass | `true` |  · 0.22→0.73 |
+| ✅ 共享声音锚点播放时间前进（>0.25s/0.5s） | pass | `true` |  · 0.22→0.73 |
 | ✅ 成功给真实路由 GainNode 挂 Analyser 探针（2/2，sourceKind=stream） | pass | `true` |  · [{"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"},{"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"}] |
-| ✅ 默认 100% 语音路由真实 RMS > 0.02（合成音轨 amp 0.05 → 期望 ≈0.0354） | pass | `0.0354` | [0.02, +∞] · rms=0.03535508401746986 |
-| ✅ 默认 100% 共享声音路由真实 RMS > 0.02 | pass | `0.0354` | [0.02, +∞] · rms=0.0353578591071508 |
+| ✅ 默认 100% 语音路由真实 RMS > 0.02（合成音轨 amp 0.05 → 期望 ≈0.0354） | pass | `0.0354` | [0.02, +∞] · rms=0.035350366259882485 |
+| ✅ 默认 100% 共享声音路由真实 RMS > 0.02 | pass | `0.0354` | [0.02, +∞] · rms=0.03535509539702881 |
 | ✅ 100% 时路由 GainNode 实际值≈1（真实 AudioParam） | pass | `true` |  · [1,1] |
 | ✅ 两条路由同时播放（同时采样都能读到真实信号） | pass | `true` |  |
-| ✅ 真实 fake 麦克风已开麦（processor 就绪、highpass 65Hz、AudioWorklet gate 存在） | pass | `true` |  · {"trackId":"a16bdcd3-1b34-4b7d-91cd-aa534a1320de","readyState":"live","processorCount":1,"filterType":"highpass","highpass":65,"hasGate":true,"selfAudios":2} |
-| ✅ 开麦不产生远端路由/锚点变化：activeRoutes=2、sourcesCreated=2、sourcesReleased=0、routesCreated=2、锚点仍 2 | pass | `true` |  · {"activeRoutes":2,"sourcesCreated":2,"sourcesReleased":0,"routesCreated":2,"activeElements":2,"outputState":"running","summary":"ok","unlockRequired":false,"unlockVisible":false,"playFailures":0,"playBlocked":false,"routes":[{"peerId":"qa-voice","kind":"mic","reason":"ok","anchorPaused":false,"anchorMuted":true,"currentTime":3.404378,"targetGain":1,"gainNodeValue":1},{"peerId":"qa-share","kind":"sound","reason":"ok","anchorPaused":false,"anchorMuted":true,"currentTime":3.403739,"targetGain":1,"gainNodeValue":1}]} |
-| ✅ 开麦后远端语音与共享声音锚点仍播放（paused=false、currentTime 前进） | pass | `true` |  · 3.40→3.82 |
-| ✅ 开麦后语音真实 RMS 仍 > 0.02（未中断） | pass | `0.0354` | [0.02, +∞] · rms=0.03535452299264005 |
-| ✅ 开麦后共享声音真实 RMS 仍 > 0.02（未中断） | pass | `0.0354` | [0.02, +∞] · rms=0.03535743262769568 |
+| ✅ 真实 fake 麦克风已开麦（processor 就绪、highpass 65Hz、AudioWorklet gate 存在） | pass | `true` |  · {"trackId":"233d6439-5bfb-4ab0-b4a6-f4681b1c9e6d","readyState":"live","processorCount":1,"filterType":"highpass","highpass":65,"hasGate":true,"selfAudios":2} |
+| ✅ 开麦不产生远端路由/锚点变化：activeRoutes=2、sourcesCreated=2、sourcesReleased=0、routesCreated=2、锚点仍 2 | pass | `true` |  · {"activeRoutes":2,"sourcesCreated":2,"sourcesReleased":0,"routesCreated":2,"activeElements":2,"outputState":"running","summary":"ok","unlockRequired":false,"unlockVisible":false,"playFailures":0,"playBlocked":false,"routes":[{"peerId":"qa-voice","kind":"mic","reason":"ok","anchorPaused":false,"anchorMuted":true,"currentTime":3.388346,"targetGain":1,"gainNodeValue":1},{"peerId":"qa-share","kind":"sound","reason":"ok","anchorPaused":false,"anchorMuted":true,"currentTime":3.38766,"targetGain":1,"gainNodeValue":1}]} |
+| ✅ 开麦后远端语音与共享声音锚点仍播放（paused=false、currentTime 前进） | pass | `true` |  · 3.39→3.80 |
+| ✅ 开麦后语音真实 RMS 仍 > 0.02（未中断） | pass | `0.0354` | [0.02, +∞] · rms=0.035353927618958385 |
+| ✅ 开麦后共享声音真实 RMS 仍 > 0.02（未中断） | pass | `0.0354` | [0.02, +∞] · rms=0.03535509550144526 |
 | ✅ 开麦触发 resumeRemotePlayback（play 调用次数增加）且无 play 失败/阻塞 | pass | `true` |  · playCalls 4→10 |
 | ✅ 开麦后总体结论=ok、无需解锁、输出仍 running、无未捕获错误 | pass | `true` |  · {"summary":"ok","errors":[]} |
 | ✅ 开麦不自建远端锚点（#audios audio 仍=2） | pass | `2` | `2` |
 | ✅ 人为 pause 锚点后确实处于 paused=true | pass | `true` |  |
-| ✅ muted 锚点暂停后自动自愈：~750ms 内恢复 paused=false、currentTime 前进、play 调用增加 | pass | `true` |  · {"paused":false,"playBefore":10,"playCalls":11,"tBefore":3.821831,"t":4.315812} |
+| ✅ muted 锚点暂停后自动自愈：~750ms 内恢复 paused=false、currentTime 前进、play 调用增加 | pass | `true` |  · {"paused":false,"playBefore":10,"playCalls":11,"tBefore":3.808635,"t":4.307405} |
 | ✅ 自愈后诊断：voice reason=ok、anchorPaused=false、anchorMuted=true（设计静音不算用户静音） | pass | `true` |  · {"reason":"ok","reasons":["ok"],"anchorPaused":false,"anchorMuted":true,"playSuccesses":6,"pauseEvents":1} |
-| ✅ 自愈后两条路由 RMS 仍 > 0.02 | pass | `0.0353` | [0.02, +∞] · voice=0.03534440554053719, sound=0.034922593075427874 |
-| ✅ 自愈后共享声音 RMS 仍 > 0.02 | pass | `0.0349` | [0.02, +∞] · > 0.02 |
+| ✅ 自愈后两条路由 RMS 仍 > 0.02 | pass | `0.0354` | [0.02, +∞] · voice=0.035352919856592516, sound=0.03535639607446431 |
+| ✅ 自愈后共享声音 RMS 仍 > 0.02 | pass | `0.0354` | [0.02, +∞] · > 0.02 |
 | ✅ 显式 resumeRemotePlayback() 返回尝试恢复的锚点数=2 | pass | `2` | `2` |
 | ✅ 显式 resumeRemotePlayback() 后锚点 paused=false、RMS > 0.02、最终结论 ok、无未捕获错误 | pass | `true` |  · {"summary":"ok","voiceReason":"ok","anchorPaused":false,"errors":[]} |
 
@@ -363,7 +387,7 @@
           "effectiveMuted": false,
           "muted": true,
           "volume": 1,
-          "currentTime": 0.246099,
+          "currentTime": 0.219336,
           "readyState": 4,
           "level": 1,
           "targetGain": 1,
@@ -409,7 +433,7 @@
           "effectiveMuted": false,
           "muted": true,
           "volume": 1,
-          "currentTime": 0.245458,
+          "currentTime": 0.218699,
           "readyState": 4,
           "level": 1,
           "targetGain": 1,
@@ -450,7 +474,7 @@
       "counts": {
         "audioContexts": 3,
         "mediaElementSources": 0,
-        "mediaStreamSources": 3,
+        "mediaStreamSources": 2,
         "mediaStreamDestinations": 2,
         "gains": 5,
         "compressors": 1,
@@ -459,6 +483,7 @@
         "connect": 14,
         "disconnect": 0
       },
+      "appSourcesCreated": 2,
       "appGainsCreated": 3,
       "appDestinationsCreated": 0,
       "appContextsAlive": [
@@ -467,15 +492,51 @@
       ],
       "playCalls": 4
     },
+    "meters": [
+      {
+        "peerId": "qa-voice",
+        "kind": "mic",
+        "hasSpeechAnalyser": true,
+        "analyserCtxSameAsRoute": true,
+        "routeHasOwnSource": true
+      },
+      {
+        "peerId": "qa-share",
+        "kind": "sound",
+        "hasSpeechAnalyser": false,
+        "analyserCtxSameAsRoute": false,
+        "routeHasOwnSource": true
+      }
+    ],
+    "speaking": [
+      {
+        "peerId": "qa-self",
+        "mic": false,
+        "speaking": false,
+        "talkClass": false
+      },
+      {
+        "peerId": "qa-voice",
+        "mic": true,
+        "speaking": true,
+        "talkClass": true
+      },
+      {
+        "peerId": "qa-share",
+        "mic": false,
+        "speaking": false,
+        "talkClass": false
+      }
+    ],
     "graphs": [
       {
-        "trackId": "b3947d59-50a6-44c5-88cd-8a44704deb65",
+        "trackId": "6875ce75-304b-4da1-8892-9bc02b6a36bb",
         "info": {
           "kind": "stream",
           "trackIds": [
-            "b3947d59-50a6-44c5-88cd-8a44704deb65"
+            "6875ce75-304b-4da1-8892-9bc02b6a36bb"
           ],
-          "sourceCreatedAt": 267.19999999552965,
+          "sourceCreatedAt": 372.7999999821186,
           "sourceDisconnected": false,
           "gainValue": 1,
           "gainDisconnected": false,
@@ -486,13 +547,13 @@
         }
       },
       {
-        "trackId": "edede86d-400f-4874-98fe-4ce597b0a76b",
+        "trackId": "9adf9ba8-ff2c-44b3-9b0c-c03277ed161a",
         "info": {
           "kind": "stream",
           "trackIds": [
-            "edede86d-400f-4874-98fe-4ce597b0a76b"
+            "9adf9ba8-ff2c-44b3-9b0c-c03277ed161a"
           ],
-          "sourceCreatedAt": 268.6000000014901,
+          "sourceCreatedAt": 375.89999997615814,
           "sourceDisconnected": false,
           "gainValue": 1,
           "gainDisconnected": false,
@@ -507,7 +568,7 @@
       {
         "index": 0,
         "paused": false,
-        "currentTime": 0.246099,
+        "currentTime": 0.219336,
         "muted": true,
         "volume": 1,
         "readyState": 4,
@@ -515,11 +576,11 @@
         "loop": false,
         "connected": true,
         "trackIds": [
-          "b3947d59-50a6-44c5-88cd-8a44704deb65"
+          "6875ce75-304b-4da1-8892-9bc02b6a36bb"
         ],
         "trackStates": [
           {
-            "id": "b3947d59-50a6-44c5-88cd-8a44704deb65",
+            "id": "6875ce75-304b-4da1-8892-9bc02b6a36bb",
             "readyState": "live",
             "muted": false,
             "enabled": true
@@ -529,7 +590,7 @@
       {
         "index": 1,
         "paused": false,
-        "currentTime": 0.245458,
+        "currentTime": 0.218699,
         "muted": true,
         "volume": 1,
         "readyState": 4,
@@ -537,11 +598,11 @@
         "loop": false,
         "connected": true,
         "trackIds": [
-          "edede86d-400f-4874-98fe-4ce597b0a76b"
+          "9adf9ba8-ff2c-44b3-9b0c-c03277ed161a"
         ],
         "trackStates": [
           {
-            "id": "edede86d-400f-4874-98fe-4ce597b0a76b",
+            "id": "9adf9ba8-ff2c-44b3-9b0c-c03277ed161a",
             "readyState": "live",
             "muted": false,
             "enabled": true
@@ -567,13 +628,13 @@
     ],
     "rms": [
       {
-        "rms": 0.03535508401746986,
+        "rms": 0.035350366259882485,
         "peak": 0.05000000074505806,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.0353578591071508,
+        "rms": 0.03535509539702881,
         "peak": 0.04999999701976776,
         "gainValue": 1,
         "contextState": "running"
@@ -582,7 +643,7 @@
   },
   "openMic": {
     "mic": {
-      "trackId": "a16bdcd3-1b34-4b7d-91cd-aa534a1320de",
+      "trackId": "233d6439-5bfb-4ab0-b4a6-f4681b1c9e6d",
       "readyState": "live",
       "processorCount": 1,
       "filterType": "highpass",
@@ -609,7 +670,7 @@
           "reason": "ok",
           "anchorPaused": false,
           "anchorMuted": true,
-          "currentTime": 3.404378,
+          "currentTime": 3.388346,
           "targetGain": 1,
           "gainNodeValue": 1
         },
@@ -619,7 +680,7 @@
           "reason": "ok",
           "anchorPaused": false,
           "anchorMuted": true,
-          "currentTime": 3.403739,
+          "currentTime": 3.38766,
           "targetGain": 1,
           "gainNodeValue": 1
         }
@@ -627,13 +688,13 @@
     },
     "rms": [
       {
-        "rms": 0.03535452299264005,
+        "rms": 0.035353927618958385,
         "peak": 0.04999999701976776,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.03535743262769568,
+        "rms": 0.03535509550144526,
         "peak": 0.04999999329447746,
         "gainValue": 1,
         "contextState": "running"
@@ -643,26 +704,26 @@
       "paused": false,
       "muted": true,
       "volume": 1,
-      "currentTime": 3.404378,
+      "currentTime": 3.388346,
       "readyState": 4,
       "connected": true,
       "srcObject": true,
       "loop": false,
       "trackIds": [
-        "b3947d59-50a6-44c5-88cd-8a44704deb65"
+        "6875ce75-304b-4da1-8892-9bc02b6a36bb"
       ]
     },
     "after": {
       "paused": false,
       "muted": true,
       "volume": 1,
-      "currentTime": 3.816788,
+      "currentTime": 3.802886,
       "readyState": 4,
       "connected": true,
       "srcObject": true,
       "loop": false,
       "trackIds": [
-        "b3947d59-50a6-44c5-88cd-8a44704deb65"
+        "6875ce75-304b-4da1-8892-9bc02b6a36bb"
       ]
     },
     "playCalls": 10,
@@ -671,10 +732,10 @@
   "anchorSelfHeal": {
     "justPaused": true,
     "playBefore": 10,
-    "tBefore": 3.821831,
+    "tBefore": 3.808635,
     "auto": {
       "paused": false,
-      "currentTime": 4.315812,
+      "currentTime": 4.307405,
       "playCalls": 11,
       "diag": {
         "reason": "ok",
@@ -690,18 +751,18 @@
     "explicit": {
       "attempted": 2,
       "paused": false,
-      "currentTime": 5.034908,
+      "currentTime": 5.031039,
       "playCalls": 13
     },
     "rms1": [
       {
-        "rms": 0.03534440554053719,
+        "rms": 0.035352919856592516,
         "peak": 0.04999999701976776,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.034922593075427874,
+        "rms": 0.03535639607446431,
         "peak": 0.049999989569187164,
         "gainValue": 1,
         "contextState": "running"
@@ -709,13 +770,13 @@
     ],
     "rms2": [
       {
-        "rms": 0.0353527076132458,
+        "rms": 0.035342588463744655,
         "peak": 0.04999999701976776,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.03535823302633191,
+        "rms": 0.035356395861184255,
         "peak": 0.049999985843896866,
         "gainValue": 1,
         "contextState": "running"
@@ -745,45 +806,45 @@
 | 断言 | 结果 | 实测 | 期望/范围 |
 |---|---|---|---|
 | ✅ 两条路由 GainNode 探针就绪 | pass | `true` |  · [{"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"},{"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"}] |
-| ✅ 基线：语音 RMS > 0.01（amp 0.02 → 期望 ≈0.0141） | pass | `0.0141` | [0.01, +∞] · rms=0.014138357226878102 |
-| ✅ 基线：共享声音 RMS > 0.01 | pass | `0.0141` | [0.01, +∞] · rms=0.014143026947735839 |
+| ✅ 基线：语音 RMS > 0.01（amp 0.02 → 期望 ≈0.0141） | pass | `0.0141` | [0.01, +∞] · rms=0.0141389083691796 |
+| ✅ 基线：共享声音 RMS > 0.01 | pass | `0.0141` | [0.01, +∞] · rms=0.014142044232150605 |
 | ✅ 基线：两条路由 GainNode≈1、targetGain=1、a.volume=1、锚点 muted=true | pass | `true` |  · {"gain":1,"targetGain":1,"anchorMuted":true,"volume":1} |
 | ✅ 成员音量滑杆由真实“调整成员音量”按钮创建，范围 0–200 | pass | `true` |  · {"range":true,"min":"0","max":"200"} |
 | ✅ 成员音量 200%：level=2、targetGain=2、GainNode≈2（实测诊断值） | pass | `true` |  · {"gain":2,"targetGain":2} |
-| ✅ 成员音量 200%：语音 RMS 约为基线 2 倍（真实信号，1.7–2.3×） | pass | `1.9993` | [1.7, 2.3] · 0.0141→0.0283 |
+| ✅ 成员音量 200%：语音 RMS 约为基线 2 倍（真实信号，1.7–2.3×） | pass | `2.0011` | [1.7, 2.3] · 0.0141→0.0283 |
 | ✅ 成员音量 200% 不影响共享声音音量（sound Gain≈1、RMS≈基线） | pass | `1` | `1` · soundGain=1 |
 | ✅ 成员音量 200% 时共享声音 RMS 仍≈基线（0.8–1.2×） | pass | `1` | [0.8, 1.2] · 0.0141→0.0141 |
 | ✅ 成员音量 0%：targetGain=0、GainNode≈0、语音 RMS≈0（物理静音） | pass | `true` |  · {"gain":0,"rms":0,"targetGain":0,"reason":"ok"} |
-| ✅ 成员音量 0% 时共享声音仍 > 0.01（互不影响） | pass | `0.0141` | [0.01, +∞] · soundRms=0.014142456888846694 |
-| ✅ 成员音量回到 100%：targetGain=1、GainNode≈1、语音 RMS≈基线 | pass | `true` |  · {"gain":1,"ratio":1.0000874850710832} |
+| ✅ 成员音量 0% 时共享声音仍 > 0.01（互不影响） | pass | `0.0141` | [0.01, +∞] · soundRms=0.014142711560612002 |
+| ✅ 成员音量回到 100%：targetGain=1、GainNode≈1、语音 RMS≈基线 | pass | `true` |  · {"gain":1,"ratio":1.0000500215431616} |
 | ✅ 成员音量变化全程 a.volume=1、锚点 muted=true（不用元素音量） | pass | `true` |  |
 | ✅ 共享音量滑杆范围 0–200 | pass | `true` |  · {"range":true,"min":"0","max":"200"} |
 | ✅ 共享音量 50%：level=.5、targetGain=.5、GainNode≈.5 | pass | `true` |  · {"gain":0.5} |
-| ✅ 共享音量 50%：共享声音 RMS 约为基线 0.5 倍（0.42–0.58×） | pass | `0.5` | [0.42, 0.58] · 0.0141→0.0071 |
+| ✅ 共享音量 50%：共享声音 RMS 约为基线 0.5 倍（0.42–0.58×） | pass | `0.4916` | [0.42, 0.58] · 0.0141→0.0070 |
 | ✅ 共享音量 50% 不影响语音音量（voice Gain≈1、RMS≈基线） | pass | `1` | [0.95, 1.05] · voiceGain=1 |
 | ✅ 共享音量 200%：targetGain=2、GainNode≈2 | pass | `true` |  · {"gain":2} |
-| ✅ 共享音量 200%：共享声音 RMS 约为基线 2 倍（1.75–2.25×） | pass | `1.9998` | [1.75, 2.25] · 0.0141→0.0283 |
+| ✅ 共享音量 200%：共享声音 RMS 约为基线 2 倍（1.75–2.25×） | pass | `2` | [1.75, 2.25] · 0.0141→0.0283 |
 | ✅ 共享音量回到 100%：GainNode≈1、RMS≈基线 | pass | `true` |  |
 | ✅ 独立电平：语音 200% Gain≈2 且共享 50% Gain≈.5 同时成立 | pass | `true` |  · {"voice":2,"sound":0.5} |
-| ✅ 独立电平：语音 RMS 约 2× 基线 | pass | `2.0005` | [1.7, 2.3] · 0.0141→0.0283 |
+| ✅ 独立电平：语音 RMS 约 2× 基线 | pass | `2.0011` | [1.7, 2.3] · 0.0141→0.0283 |
 | ✅ 独立电平：共享声音 RMS 约 0.5× 基线 | pass | `0.5` | [0.42, 0.58] · 0.0141→0.0071 |
 | ✅ 点击共享静音按钮：sound targetGain=0、GainNode≈0、RMS≈0 | pass | `true` |  · {"gain":0,"rms":0} |
 | ✅ 共享静音分类：shareMuted=true、muteReason=share-muted、effectiveMuted=true、reasons 含 share-muted | pass | `true` |  · {"muteReason":"share-muted","reasons":["share-muted"],"reason":"share-muted"} |
 | ✅ 共享静音时总体结论=share-muted | pass | `share-muted` | `share-muted` |
-| ✅ 共享静音不影响成员语音：voice targetGain=2、GainNode≈2、RMS > 0.02、reason=ok | pass | `true` |  · {"gain":2,"rms":0.028293724472644416,"reason":"ok"} |
+| ✅ 共享静音不影响成员语音：voice targetGain=2、GainNode≈2、RMS > 0.02、reason=ok | pass | `true` |  · {"gain":2,"rms":0.02828349925501362,"reason":"ok"} |
 | ✅ 共享静音时按钮变为“开启共享声音”，两锚点仍 muted=true、volume=1、paused=false | pass | `true` |  · {"text":"开启共享声音","title":"开启此共享画面的声音","shareMuted":true} |
 | ✅ 诊断 UI 展示共享静音结论（share-muted / 共享声音已静音） | pass |  | `share-muted` |
 | ✅ 诊断 UI 展示共享静音中文结论 | pass |  | `共享声音已静音` |
-| ✅ 取消共享静音后：sound targetGain=.5、GainNode≈.5、RMS 恢复≈0.5× 基线、结论 ok、按钮恢复 | pass | `true` |  · {"gain":0.5,"ratio":0.4999834044471586,"summary":"ok"} |
+| ✅ 取消共享静音后：sound targetGain=.5、GainNode≈.5、RMS 恢复≈0.5× 基线、结论 ok、按钮恢复 | pass | `true` |  · {"gain":0.5,"ratio":0.5000235802231653,"summary":"ok"} |
 | ✅ 点击 #deaf：语音/共享 targetGain 均=0、GainNode≈0、RMS≈0 | pass | `true` |  · {"vg":0,"sg":0,"vr":0,"sr":0} |
 | ✅ deaf 分类：userMuted=true、muteReason=deaf、reasons 含 user-deafened、reason=user-deafened | pass | `true` |  · {"voice":"user-deafened","sound":"user-deafened","mute":"deaf"} |
 | ✅ deaf 时总体结论=user-deafened | pass | `user-deafened` | `user-deafened` |
-| ✅ deaf 时锚点仍恒 muted=true、volume=1、paused=false（解码器保持运行） | pass | `true` |  · [{"paused":false,"muted":true,"volume":1,"currentTime":10.20728,"connected":true},{"paused":false,"muted":true,"volume":1,"currentTime":10.206735,"connected":true}] |
+| ✅ deaf 时锚点仍恒 muted=true、volume=1、paused=false（解码器保持运行） | pass | `true` |  · [{"paused":false,"muted":true,"volume":1,"currentTime":10.208698,"connected":true},{"paused":false,"muted":true,"volume":1,"currentTime":10.207293,"connected":true}] |
 | ✅ 诊断 UI 展示用户静音结论（user-deafened） | pass |  | `user-deafened` |
 | ✅ 诊断 UI 展示“用户已关闭声音” | pass |  | `用户已关闭声音` |
-| ✅ 再次点击 #deaf 恢复：targetGain 恢复为语音 2 / 共享 .5，GainNode 恢复，RMS 回升，结论 ok | pass | `true` |  · {"v":{"level":2,"targetGain":2,"gainNodeValue":2,"reason":"ok","reasons":["ok"],"muteReason":"","muteReasons":[],"effectiveMuted":false,"userMuted":false,"userDeafened":false,"memberMuted":false,"shareMuted":false,"anchorMuted":true,"anchorPaused":false,"volume":1,"rms":0.028289221404627734,"currentTime":11.189648},"s":{"level":0.5,"targetGain":0.5,"gainNodeValue":0.5,"reason":"ok","reasons":["ok"],"muteReason":"","muteReasons":[],"effectiveMuted":false,"userMuted":false,"userDeafened":false,"memberMuted":false,"shareMuted":false,"anchorMuted":true,"anchorPaused":false,"volume":1,"rms":0.007070614612317871,"currentTime":11.189091}} |
-| ✅ 成员静音分类：voice memberMuted=true、reason=member-muted、targetGain 仍=2、GainNode≈2、声音仍在（RMS>0.02） | pass | `true` |  · {"reason":"member-muted","targetGain":2,"gain":2,"rms":0.028282218587147086} |
-| ✅ 成员静音不影响共享声音（sound reason=ok、targetGain=.5、RMS≈0.5× 基线） | pass | `true` |  · {"reason":"ok","rms":0.007070957943641324} |
+| ✅ 再次点击 #deaf 恢复：targetGain 恢复为语音 2 / 共享 .5，GainNode 恢复，RMS 回升，结论 ok | pass | `true` |  · {"v":{"level":2,"targetGain":2,"gainNodeValue":2,"reason":"ok","reasons":["ok"],"muteReason":"","muteReasons":[],"effectiveMuted":false,"userMuted":false,"userDeafened":false,"memberMuted":false,"shareMuted":false,"anchorMuted":true,"anchorPaused":false,"volume":1,"rms":0.028286505766730544,"currentTime":11.176528},"s":{"level":0.5,"targetGain":0.5,"gainNodeValue":0.5,"reason":"ok","reasons":["ok"],"muteReason":"","muteReasons":[],"effectiveMuted":false,"userMuted":false,"userDeafened":false,"memberMuted":false,"shareMuted":false,"anchorMuted":true,"anchorPaused":false,"volume":1,"rms":0.007071665611651968,"currentTime":11.175114}} |
+| ✅ 成员静音分类：voice memberMuted=true、reason=member-muted、targetGain 仍=2、GainNode≈2、声音仍在（RMS>0.02） | pass | `true` |  · {"reason":"member-muted","targetGain":2,"gain":2,"rms":0.028279465664237016} |
+| ✅ 成员静音不影响共享声音（sound reason=ok、targetGain=.5、RMS≈0.5× 基线） | pass | `true` |  · {"reason":"ok","rms":0.0070716655986444955} |
 | ✅ 成员静音时总体结论=member-muted | pass | `member-muted` | `member-muted` |
 | ✅ 诊断 UI 展示成员静音结论（member-muted） | pass |  | `member-muted` |
 | ✅ 诊断 UI 展示“成员已静音麦克风” | pass |  | `成员已静音麦克风` |
@@ -796,13 +857,13 @@
   "baseline": {
     "rms": [
       {
-        "rms": 0.014138357226878102,
+        "rms": 0.0141389083691796,
         "peak": 0.019999999552965164,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.014143026947735839,
+        "rms": 0.014142044232150605,
         "peak": 0.019999997690320015,
         "gainValue": 1,
         "contextState": "running"
@@ -845,9 +906,9 @@
         "muteReason": "",
         "anchorMuted": true,
         "anchorVolume": 1,
-        "rms": 0.028266915767679143,
+        "rms": 0.028293529524899046,
         "soundGain": 1,
-        "soundRms": 0.014142558056428632,
+        "soundRms": 0.014142646452733179,
         "soundTargetGain": 1
       },
       {
@@ -861,7 +922,7 @@
         "anchorVolume": 1,
         "rms": 0,
         "soundGain": 1,
-        "soundRms": 0.014142456888846694,
+        "soundRms": 0.014142711560612002,
         "soundTargetGain": 1
       },
       {
@@ -873,9 +934,9 @@
         "muteReason": "",
         "anchorMuted": true,
         "anchorVolume": 1,
-        "rms": 0.014139594122065096,
+        "rms": 0.014139615619194846,
         "soundGain": 1,
-        "soundRms": 0.014142999253549254,
+        "soundRms": 0.014143968581865606,
         "soundTargetGain": 1
       }
     ]
@@ -895,9 +956,9 @@
         "reason": "ok",
         "anchorMuted": true,
         "volume": 1,
-        "soundRms": 0.007072055902796012,
+        "soundRms": 0.0069519756724427785,
         "voiceGain": 1,
-        "voiceRms": 0.014142025807759391
+        "voiceRms": 0.014138439333021877
       },
       {
         "value": 200,
@@ -907,9 +968,9 @@
         "reason": "ok",
         "anchorMuted": true,
         "volume": 1,
-        "soundRms": 0.028283829924103974,
+        "soundRms": 0.028284527919178536,
         "voiceGain": 1,
-        "voiceRms": 0.01414494901429073
+        "voiceRms": 0.01414181817617298
       },
       {
         "value": 100,
@@ -919,9 +980,9 @@
         "reason": "ok",
         "anchorMuted": true,
         "volume": 1,
-        "soundRms": 0.014142557726278811,
+        "soundRms": 0.014142711383122408,
         "voiceGain": 1,
-        "voiceRms": 0.014150717985960674
+        "voiceRms": 0.014143085196928563
       }
     ],
     "independent": {
@@ -938,7 +999,7 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.02828330781040327
+        "rms": 0.02829405612606157
       },
       "sound": {
         "level": 0.5,
@@ -952,7 +1013,7 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007070932845449525
+        "rms": 0.0070714619814205544
       },
       "button": {
         "text": "关闭共享声音",
@@ -974,7 +1035,7 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028293724472644416
+        "rms": 0.02828349925501362
       },
       "sound": {
         "level": 0.5,
@@ -1012,7 +1073,7 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028288993562390903
+        "rms": 0.02827871173524668
       },
       "sound": {
         "level": 0.5,
@@ -1026,7 +1087,7 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007071278762516871
+        "rms": 0.00707135558863431
       },
       "button": {
         "text": "关闭共享声音",
@@ -1059,8 +1120,8 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.02828573965908436,
-        "currentTime": 8.91972
+        "rms": 0.02828379388967907,
+        "currentTime": 8.916189
       },
       "sound": {
         "level": 0.5,
@@ -1080,8 +1141,8 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007071275862779762,
-        "currentTime": 8.919168
+        "rms": 0.007071655925585564,
+        "currentTime": 8.914752
       }
     },
     "during": {
@@ -1110,7 +1171,7 @@
         "anchorPaused": false,
         "volume": 1,
         "rms": 0,
-        "currentTime": 9.824584
+        "currentTime": 9.824605
       },
       "sound": {
         "level": 0.5,
@@ -1133,7 +1194,7 @@
         "anchorPaused": false,
         "volume": 1,
         "rms": 0,
-        "currentTime": 9.824027
+        "currentTime": 9.823206
       }
     },
     "restored": {
@@ -1159,8 +1220,8 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028289221404627734,
-        "currentTime": 11.189648
+        "rms": 0.028286505766730544,
+        "currentTime": 11.176528
       },
       "sound": {
         "level": 0.5,
@@ -1180,8 +1241,8 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007070614612317871,
-        "currentTime": 11.189091
+        "rms": 0.007071665611651968,
+        "currentTime": 11.175114
       }
     },
     "memberMuted": {
@@ -1209,8 +1270,8 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028282218587147086,
-        "currentTime": 11.857725
+        "rms": 0.028279465664237016,
+        "currentTime": 11.843251
       },
       "sound": {
         "level": 0.5,
@@ -1230,8 +1291,8 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007070957943641324,
-        "currentTime": 11.857169
+        "rms": 0.0070716655986444955,
+        "currentTime": 11.84182
       }
     },
     "restored2": {
@@ -1257,8 +1318,8 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.0282822098232457,
-        "currentTime": 12.920014
+        "rms": 0.028291300260587144,
+        "currentTime": 12.914025
       },
       "sound": {
         "level": 0.5,
@@ -1278,8 +1339,8 @@
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007071519130288568,
-        "currentTime": 12.919458
+        "rms": 0.0070705862950578985,
+        "currentTime": 12.912604
       }
     }
   }
@@ -1290,10 +1351,10 @@
 
 ## lifecycle
 
-**30 个合成成员同时播放；批量/逐个 removePerson 后路由/Source/Gain/DOM 归零；5 轮 150 路由无增长、GC 后堆对象归零、leave 关闭输出/输入 AudioContext** · 状态：✅ PASS · 耗时 10.5s
+**30 个合成成员同时播放；批量/逐个 removePerson 后路由/Source/Gain/DOM 归零；5 轮 150 路由无增长、GC 后堆对象归零、leave 关闭输出/输入 AudioContext** · 状态：✅ PASS · 耗时 11.7s
 
 - 分类标签：真实 Chrome 中执行（真实 app.js 路由、真实 WebAudio 节点、真实 DOM、CDP HeapProfiler/queryObjects 堆计数）；合成音频（30 条 oscillator→MediaStreamDestination 远端音轨/轮）；页面内 receive/attach/removePerson/leave + 清除 15s 媒体 watchdog（无 SFU）；无故障注入
-- 备注：每轮 30 个成员为页面内合成音轨 + apply attach(p,"mic",track)；每轮 30 条音轨、真实 SpeechMeter + 路由 Source（共 60 个 MediaStreamSource/轮）。
+- 备注：每轮 30 个成员为页面内合成音轨 + apply attach(p,"mic",track)；每轮 30 条音轨只有 30 个路由 Source（30 个路由 Gain + 共享总线 Gain），说话高亮复用同一路由 Source 上的 Analyser，不再为 SpeechMeter 另建 MediaStreamSource。v15-beta1 对照组：30 路由时 App Source=60（路由 30 + speechMeter 30）。
 - 备注：批量退出使用真实 #leave 按钮 → leave()（closeMedia + removePerson×30 + closeOutputAudio + closeInputAudio）；逐个退出使用真实 removePerson()。
 - 备注：GC 堆检查使用 CDP HeapProfiler.collectGarbage + Runtime.queryObjects(prototype) 统计存活 JS 包装对象；不计 QA 自己的合成音轨节点（WeakSet ownNodes 过滤）。
 - 备注：未验证：真实 SFU 推流 30 个远端轨道、真人 30 人；本组是 30 条合成轨道 + 真实客户端路由/释放逻辑。
@@ -1305,25 +1366,26 @@
 | ✅ 30 条 StreamSource、0 个 MediaElementSource、30 个路由 Gain | pass | `30/0/30` | `30/0/30` |
 | ✅ audioRouteStats 与 diagnostics 一致（activeRoutes/streamSources/gains/audioElements） | pass | `30,30,30,30` | `30,30,30,30` |
 | ✅ 30 条路由全部 ok：锚点 muted=true、音量=1、paused=false、targetGain=1、GainNode≈1、sourceKind=StreamSource | pass | `true` |  · [{"reason":"ok","anchorMuted":true,"anchorPaused":false,"volume":1,"targetGain":1,"gainNodeValue":1,"sourceKind":"MediaStreamAudioSourceNode","chain":{"sourceKind":"MediaStreamAudioSourceNode","sourceCreated":true,"streamSource":true,"mediaElementSource":false,"gainNode":true,"gainConnected":true,"anchorElement":true,"anchorMuted":true,"fallback":false,"error":null}},{"reason":"ok","anchorMuted":true,"anchorPaused":false,"volume":1,"targetGain":1,"gainNodeValue":1,"sourceKind":"MediaStreamAudioSourceNode","chain":{"sourceKind":"MediaStreamAudioSourceNode","sourceCreated":true,"streamSource":true,"mediaElementSource":false,"gainNode":true,"gainConnected":true,"anchorElement":true,"anchorMuted":true,"fallback":false,"error":null}}] |
-| ✅ 30 个锚点全部 muted=true、volume=1、paused=false、readyState>=2、connected=true、各 1 条 track | pass | `true` |  · {"count":30,"sample":{"paused":false,"muted":true,"volume":1,"currentTime":0.679277,"readyState":4,"connected":true,"trackCount":1}} |
+| ✅ 30 个锚点全部 muted=true、volume=1、paused=false、readyState>=2、connected=true、各 1 条 track | pass | `true` |  · {"count":30,"sample":{"paused":false,"muted":true,"volume":1,"currentTime":0.78623,"readyState":4,"connected":true,"trackCount":1}} |
 | ✅ 总体结论=ok，无需解锁 | pass | `ok/false` | `ok/false` |
 | ✅ 输出上下文 running、latencyHint=interactive、createCount=1、bus 存在 | pass | `true` |  · {"state":"running","exists":true,"latencyHint":"interactive","createCount":1,"closeCount":0,"busExists":true} |
 | ✅ 30 成员时原型观测：route Source=30、活跃=30、全部连接 Gain | pass | `30/30/31` | `30/30/31` |
 | ✅ 30 成员时应用自报 sourcesCreated/elementsCreated/routesCreated=30；released=0 | pass | `30/30/30/0/0/0` | `30/30/30/0/0/0` |
+| ✅ 30 成员时原型观测：App MediaStreamSource 总数=30（仅路由），无额外语音电平 Source | pass | `30/0` | `30/0` |
 | ✅ 30 成员时未创建任何 MediaStreamDestination（远端路径 app-created=0） | pass | `0` | `0` |
-| ✅ 30 个锚点 currentTime 全部前进（每个 >0.15s / 0.43s） | pass | `true` |  · min=0.44, max=0.44 |
-| ✅ 抽样 3 个成员（首/中/末）路由 Gain 后真实 RMS 均 > 0.005（合成音轨 amp 0.02 → ≈0.0141） | pass | `true` |  · [0.0134,0.0134,0.0134] |
+| ✅ 30 个锚点 currentTime 全部前进（每个 >0.15s / 0.43s） | pass | `true` |  · min=0.432, max=0.432 |
+| ✅ 抽样 3 个成员（首/中/末）路由 Gain 后真实 RMS 均 > 0.005（合成音轨 amp 0.02 → ≈0.0141） | pass | `true` |  · [0.0133,0.0133,0.0133] |
 | ✅ 批量移除（leave）后：activeRoutes=0、DOM 锚点=0、streamSources=0、gains=0 | pass | `0/0/0/0` | `0/0/0/0` |
 | ✅ 批量移除后应用计数归零：sources/elements/routes Created=Released=30 | pass | `30/30/30/30/30/30` | `30/30/30/30/30/30` |
 | ✅ 批量移除后输出 AudioContext 关闭：state=closed、closeCount=1、bus 不存在、debug.outputCtx=null | pass | `true` |  · {"state":"closed","exists":false,"latencyHint":"interactive","createCount":1,"closeCount":1,"busExists":false} |
 | ✅ 批量移除后：room 已离开、DOM audio=0、peers=0、summary=idle | pass | `true/0/0/idle` | `true/0/0/idle` |
 | ✅ 批量移除后原型观测：route Source 30 个全部 disconnected、活跃=0 | pass | `30/0` | `30/0` |
-| ✅ 批量移除后：应用创建的 Source 60（30 路由+30 语音电平表）全部 disconnect | pass | `60/60` | `60/60` |
+| ✅ 批量移除后：应用创建的 Source 30（仅 30 条路由；电平表不新建 Source）全部 disconnect | pass | `30/30/0` | `30/30/0` |
 | ✅ 批量移除后：应用创建的 Gain 31（30 路由+1 总线）全部 disconnect | pass | `31/31` | `31/31` |
 | ✅ 批量移除后无仍在 running 的应用 AudioContext（输出+输入均关闭） | pass | `true` |  · ["closed","closed"] |
 | ✅ 音频路由历史最多 12 条（30 次释放不无限增长） | pass | `true` |  · recentRoutes=12 |
 | ✅ release 历史 endReason=leave（批量离开） | pass | `true` |  · ["leave"] |
-| ✅ GC 后 MediaStreamAudioSourceNode 存活=0（路由+电平表 Source 全部回收） | pass | `0` | `0` · {"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0} |
+| ✅ GC 后 MediaStreamAudioSourceNode 存活=0（路由 Source 全部回收，电平表未新建 Source） | pass | `0` | `0` · {"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0} |
 | ✅ GC 后 MediaElementAudioSourceNode 存活=0（应用从未创建） | pass | `0` | `0` |
 | ✅ GC 后应用 GainNode 存活=0（30 路由 Gain + 总线均已回收） | pass | `0` | `0` |
 | ✅ GC 后应用 AudioContext 存活=0（输出与输入均已关闭并回收） | pass | `0` | `0` · {"audit":{"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0},"heap":0} |
@@ -1331,39 +1393,39 @@
 | ✅ 第 2 轮 30 人播放：activeRoutes=30、DOM=30、sourcesCreated=60、output.createCount=2 | pass | `30/30/60/2` | `30/30/60/2` |
 | ✅ 第 2 轮离开后归零：activeRoutes=0、DOM=0、streamSources=0、gains=0；Created/Released=60 | pass | `0/0/0/0/60/60` | `0/0/0/0/60/60` |
 | ✅ 第 2 轮离开后输出关闭：state=closed、createCount/closeCount=2/2、debug.outputCtx=null | pass | `closed/2/2/true` | `closed/2/2/true` |
-| ✅ 第 2 轮离开后：原型观测 Source=120 全部 disconnect、Gain=62 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"120/120","gain":"62/62","ctx":["closed","closed"]} |
+| ✅ 第 2 轮离开后：原型观测 Source=60（仅路由）全部 disconnect、Gain=62 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"60/60","gain":"62/62","ctx":["closed","closed"]} |
 | ✅ 第 3 轮 30 人播放：activeRoutes=30、DOM=30、sourcesCreated=90、output.createCount=3 | pass | `30/30/90/3` | `30/30/90/3` |
 | ✅ 第 3 轮离开后归零：activeRoutes=0、DOM=0、streamSources=0、gains=0；Created/Released=90 | pass | `0/0/0/0/90/90` | `0/0/0/0/90/90` |
 | ✅ 第 3 轮离开后输出关闭：state=closed、createCount/closeCount=3/3、debug.outputCtx=null | pass | `closed/3/3/true` | `closed/3/3/true` |
-| ✅ 第 3 轮离开后：原型观测 Source=180 全部 disconnect、Gain=93 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"180/180","gain":"93/93","ctx":["closed","closed"]} |
+| ✅ 第 3 轮离开后：原型观测 Source=90（仅路由）全部 disconnect、Gain=93 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"90/90","gain":"93/93","ctx":["closed","closed","closed","closed"]} |
 | ✅ 第 4 轮 30 人播放：activeRoutes=30、DOM=30、sourcesCreated=120、output.createCount=4 | pass | `30/30/120/4` | `30/30/120/4` |
 | ✅ 第 4 轮离开后归零：activeRoutes=0、DOM=0、streamSources=0、gains=0；Created/Released=120 | pass | `0/0/0/0/120/120` | `0/0/0/0/120/120` |
 | ✅ 第 4 轮离开后输出关闭：state=closed、createCount/closeCount=4/4、debug.outputCtx=null | pass | `closed/4/4/true` | `closed/4/4/true` |
-| ✅ 第 4 轮离开后：原型观测 Source=240 全部 disconnect、Gain=124 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"240/240","gain":"124/124","ctx":["closed","closed"]} |
+| ✅ 第 4 轮离开后：原型观测 Source=120（仅路由）全部 disconnect、Gain=124 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"120/120","gain":"124/124","ctx":["closed","closed","closed","closed","closed","closed"]} |
 | ✅ 第 5 轮 30 人播放：sourcesCreated=150、output.createCount=5、output.closeCount=4 | pass | `150/5/4` | `150/5/4` |
 | ✅ 逐个 removePerson 10 人后：activeRoutes=20、DOM=20、streamSources=20、gains=20 | pass | `20/20/20/20` | `20/20/20/20` |
 | ✅ 逐个移除 10 人后累计计数：sourcesCreated 150 / sourcesReleased 130、elementsReleased 130、routesReleased 130 | pass | `150/130/130/130` | `150/130/130/130` |
 | ✅ 逐个移除 10 人后剩余 20 条路由仍 ok，未影响其他成员 | pass | `true` |  · {"n":20,"reasons":["ok"]} |
 | ✅ 房间内仍有 20 条路由时输出上下文保持 running（不提前关闭） | pass | `true` |  · {"state":"running","exists":true,"latencyHint":"interactive","createCount":5,"closeCount":4,"busExists":true} |
 | ✅ 逐个移除 10 人后原型观测：route Source 共 150、已 disconnect 130、活跃 20 | pass | `150/130/20` | `150/130/20` |
-| ✅ 逐个移除 10 人后：Gain 155 创建 / 134 已 disconnect（150 路由 Gain 中 130 释放 + 4 个旧总线）；当前 20 路由+总线仍活 | pass | `true` |  · {"created":155,"disconnected":134,"alive":62} |
+| ✅ 逐个移除 10 人后：Gain 155 创建 / 134 已 disconnect（150 路由 Gain 中 130 释放 + 4 个旧总线）；当前 20 路由+总线仍活 | pass | `true` |  · {"created":155,"disconnected":134,"alive":93} |
 | ✅ 逐个移除全部 30 人后（仍在房间）：activeRoutes=0、DOM=0、streamSources=0、gains=0 | pass | `0/0/0/0` | `0/0/0/0` |
 | ✅ 逐个移除全部后计数：Created=Released=150（sources/routes/elements） | pass | `150/150/150/150/150/150` | `150/150/150/150/150/150` |
 | ✅ 全部逐个移除后：总体结论=idle、DOM audio=0、peers 仅剩自己=1、room 仍在 | pass | `idle/0/1/false` | `idle/0/1/false` |
 | ✅ 房间内最后一个远端退出后：共享输出上下文可保留 running（与 lead 确认的语义一致），closeCount 仍=4 | pass | `true` |  · {"state":"running","exists":true,"latencyHint":"interactive","createCount":5,"closeCount":4,"busExists":true} |
 | ✅ 全部逐个移除后原型观测：route Source 150 全部 disconnect、活跃=0 | pass | `150/0` | `150/0` |
-| ✅ 全部逐个移除后：应用创建的 Source 300 全部 disconnect；Gain 154/155 disconnect（仅当前总线保留） | pass | `300/300/154/155` | `300/300/154/155` |
+| ✅ 全部逐个移除后：应用创建的 Source 150（仅路由）全部 disconnect；电平表 Source=0；Gain 154/155 disconnect（仅当前总线保留） | pass | `150/150/0/154/155` | `150/150/0/154/155` |
 | ✅ 逐个移除全部后：无未捕获错误 | pass | `0` | `0` |
 | ✅ 5 轮后 leave：输出关闭（closed）、createCount=closeCount=5、bus 不存在、debug.outputCtx=null | pass | `closed/5/5/false/true` | `closed/5/5/false/true` |
 | ✅ 5 轮后最终归零：activeRoutes/DOM/streamSources/gains=0 | pass | `0/0/0/0` | `0/0/0/0` |
-| ✅ 5 轮后：应用 Source 300 全 disconnect、Gain 155 全 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"300/300","gain":"155/155","ctx":["closed","closed","closed","closed"]} |
-| ✅ 最终 GC 后 MediaStreamAudioSourceNode 存活=0 | pass | `0` | `0` · {"audit":{"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0,"aliveSources":[],"contexts":[{"id":1,"own":false,"latencyHint":"interactive","state":"collected"},{"id":2,"own":true,"latencyHint":"interactive","state":"collected"},{"id":3,"own":false,"latencyHint":"interactive","state":"collected"},{"id":4,"own":false,"latencyHint":"interactive","state":"collected"},{"id":5,"own":true,"latencyHint":"interactive","state":"collected"},{"id":6,"own":false,"latencyHint":"interactive","state":"collected"},{"id":7,"own":false,"latencyHint":"interactive","state":"collected"},{"id":8,"own":true,"latencyHint":"interactive","state":"collected"},{"id":9,"own":false,"latencyHint":"interactive","state":"collected"},{"id":10,"own":false,"latencyHint":"interactive","state":"collected"},{"id":11,"own":true,"latencyHint":"interactive","state":"collected"},{"id":12,"own":false,"latencyHint":"interactive","state":"collected"},{"id":13,"own":false,"latencyHint":"interactive","state":"collected"},{"id":14,"own":true,"latencyHint":"interactive","state":"collected"},{"id":15,"own":false,"latencyHint":"interactive","state":"collected"}],"voiceMeters":0,"processors":0,"ctxIsNull":true,"outputCtxIsNull":true,"toneCtxIsNull":true,"pendingTaps":0},"round5Tracks":["4c6b68ee-1edb-4efa-aa4f-19c62e4f360a","d4adc051-75e2-4e16-aa2c-774f14c2a123"]} |
+| ✅ 5 轮后：应用 Source 150（仅路由）全 disconnect、电平表 Source=0、Gain 155 全 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"150/150","gain":"155/155","ctx":["closed","closed","closed","closed","closed","closed","closed","closed"]} |
+| ✅ 最终 GC 后 MediaStreamAudioSourceNode 存活=0 | pass | `0` | `0` · {"audit":{"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0,"aliveSources":[],"contexts":[{"id":1,"own":false,"latencyHint":"interactive","state":"collected"},{"id":2,"own":true,"latencyHint":"interactive","state":"collected"},{"id":3,"own":false,"latencyHint":"interactive","state":"collected"},{"id":4,"own":false,"latencyHint":"interactive","state":"collected"},{"id":5,"own":true,"latencyHint":"interactive","state":"collected"},{"id":6,"own":false,"latencyHint":"interactive","state":"collected"},{"id":7,"own":false,"latencyHint":"interactive","state":"collected"},{"id":8,"own":true,"latencyHint":"interactive","state":"collected"},{"id":9,"own":false,"latencyHint":"interactive","state":"collected"},{"id":10,"own":false,"latencyHint":"interactive","state":"collected"},{"id":11,"own":true,"latencyHint":"interactive","state":"collected"},{"id":12,"own":false,"latencyHint":"interactive","state":"collected"},{"id":13,"own":false,"latencyHint":"interactive","state":"collected"},{"id":14,"own":true,"latencyHint":"interactive","state":"collected"},{"id":15,"own":false,"latencyHint":"interactive","state":"collected"}],"voiceMeters":0,"processors":0,"ctxIsNull":true,"outputCtxIsNull":true,"toneCtxIsNull":true,"pendingTaps":0},"round5Tracks":["f1741e57-3d1a-4bb3-9d82-b513642d4c71","eeef67a4-95c3-4394-9b15-c482ce435d24"]} |
 | ✅ 最终 GC 后 MediaElementAudioSourceNode 存活=0 | pass | `0` | `0` |
 | ✅ 最终 GC 后应用 GainNode 存活=0 | pass | `0` | `0` |
 | ✅ 最终 GC 后应用 AudioContext 存活=0 | pass | `0` | `0` · {"audit":{"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0,"aliveSources":[],"contexts":[{"id":1,"own":false,"latencyHint":"interactive","state":"collected"},{"id":2,"own":true,"latencyHint":"interactive","state":"collected"},{"id":3,"own":false,"latencyHint":"interactive","state":"collected"},{"id":4,"own":false,"latencyHint":"interactive","state":"collected"},{"id":5,"own":true,"latencyHint":"interactive","state":"collected"},{"id":6,"own":false,"latencyHint":"interactive","state":"collected"},{"id":7,"own":false,"latencyHint":"interactive","state":"collected"},{"id":8,"own":true,"latencyHint":"interactive","state":"collected"},{"id":9,"own":false,"latencyHint":"interactive","state":"collected"},{"id":10,"own":false,"latencyHint":"interactive","state":"collected"},{"id":11,"own":true,"latencyHint":"interactive","state":"collected"},{"id":12,"own":false,"latencyHint":"interactive","state":"collected"},{"id":13,"own":false,"latencyHint":"interactive","state":"collected"},{"id":14,"own":true,"latencyHint":"interactive","state":"collected"},{"id":15,"own":false,"latencyHint":"interactive","state":"collected"}],"voiceMeters":0,"processors":0,"ctxIsNull":true,"outputCtxIsNull":true,"toneCtxIsNull":true,"pendingTaps":0},"heap":0} |
 | ✅ 最终 GC 后 WeakRef 视图：Source/Gain 存活=0、非 closed 上下文=0 | pass | `true` |  · {"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0,"aliveSources":[],"contexts":[{"id":1,"own":false,"latencyHint":"interactive","state":"collected"},{"id":2,"own":true,"latencyHint":"interactive","state":"collected"},{"id":3,"own":false,"latencyHint":"interactive","state":"collected"},{"id":4,"own":false,"latencyHint":"interactive","state":"collected"},{"id":5,"own":true,"latencyHint":"interactive","state":"collected"},{"id":6,"own":false,"latencyHint":"interactive","state":"collected"},{"id":7,"own":false,"latencyHint":"interactive","state":"collected"},{"id":8,"own":true,"latencyHint":"interactive","state":"collected"},{"id":9,"own":false,"latencyHint":"interactive","state":"collected"},{"id":10,"own":false,"latencyHint":"interactive","state":"collected"},{"id":11,"own":true,"latencyHint":"interactive","state":"collected"},{"id":12,"own":false,"latencyHint":"interactive","state":"collected"},{"id":13,"own":false,"latencyHint":"interactive","state":"collected"},{"id":14,"own":true,"latencyHint":"interactive","state":"collected"},{"id":15,"own":false,"latencyHint":"interactive","state":"collected"}],"voiceMeters":0,"processors":0,"ctxIsNull":true,"outputCtxIsNull":true,"toneCtxIsNull":true,"pendingTaps":0} |
 | ✅ 多轮无增长：每轮离开后 activeRoutes/DOM=0，创建/释放均为 30/轮（30,60,90,120,150），无残留 | pass | `true` |  · [[30,30],[60,60],[90,90],[120,120]] |
-| ✅ 多轮无增长：每轮应用 Source 60/轮 全 disconnect、Gain 31/轮 全 disconnect、非 closed 上下文=0 | pass | `true` |  · [{"activeRoutes":0,"domAudios":0,"sourcesCreated":30,"sourcesReleased":30,"outputState":"closed","outputCreateCount":1,"outputCloseCount":1,"appSourcesCreated":60,"appSourcesDisconnected":60,"appGainsCreated":31,"appGainsDisconnected":31,"nonClosedContexts":0,"heapMediaStreamSources":0,"heapAppGains":0,"heapAppContexts":0},{"activeRoutes":0,"domAudios":0,"sourcesCreated":60,"sourcesReleased":60,"outputState":"closed","outputCreateCount":2,"outputCloseCount":2,"appSourcesCreated":120,"appSourcesDisconnected":120,"appGainsCreated":62,"appGainsDisconnected":62,"nonClosedContexts":0},{"activeRoutes":0,"domAudios":0,"sourcesCreated":90,"sourcesReleased":90,"outputState":"closed","outputCreateCount":3,"outputCloseCount":3,"appSourcesCreated":180,"appSourcesDisconnected":180,"appGainsCreated":93,"appGainsDisconnected":93,"nonClosedContexts":0},{"activeRoutes":0,"domAudios":0,"sourcesCreated":120,"sourcesReleased":120,"outputState":"closed","outputCreateCount":4,"outputCloseCount":4,"appSourcesCreated":240,"appSourcesDisconnected":240,"appGainsCreated":124,"appGainsDisconnected":124,"nonClosedContexts":0}] |
+| ✅ 多轮无增长：每轮应用 Source 30/轮（仅路由）全 disconnect、Gain 31/轮 全 disconnect、非 closed 上下文=0 | pass | `true` |  · [{"activeRoutes":0,"domAudios":0,"sourcesCreated":30,"sourcesReleased":30,"outputState":"closed","outputCreateCount":1,"outputCloseCount":1,"appSourcesCreated":30,"appSourcesDisconnected":30,"appGainsCreated":31,"appGainsDisconnected":31,"nonClosedContexts":0,"heapMediaStreamSources":0,"heapAppGains":0,"heapAppContexts":0},{"activeRoutes":0,"domAudios":0,"sourcesCreated":60,"sourcesReleased":60,"outputState":"closed","outputCreateCount":2,"outputCloseCount":2,"appSourcesCreated":60,"appSourcesDisconnected":60,"appGainsCreated":62,"appGainsDisconnected":62,"nonClosedContexts":0},{"activeRoutes":0,"domAudios":0,"sourcesCreated":90,"sourcesReleased":90,"outputState":"closed","outputCreateCount":3,"outputCloseCount":3,"appSourcesCreated":90,"appSourcesDisconnected":90,"appGainsCreated":93,"appGainsDisconnected":93,"nonClosedContexts":0},{"activeRoutes":0,"domAudios":0,"sourcesCreated":120,"sourcesReleased":120,"outputState":"closed","outputCreateCount":4,"outputCloseCount":4,"appSourcesCreated":120,"appSourcesDisconnected":120,"appGainsCreated":124,"appGainsDisconnected":124,"nonClosedContexts":0}] |
 | ✅ 5 轮共 150 个远端路由加入/退出，无未捕获错误 | pass | `0` | `0` |
 
 <details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
@@ -1417,7 +1479,7 @@
       "counts": {
         "audioContexts": 3,
         "mediaElementSources": 0,
-        "mediaStreamSources": 60,
+        "mediaStreamSources": 30,
         "mediaStreamDestinations": 30,
         "gains": 61,
         "compressors": 1,
@@ -1426,9 +1488,9 @@
         "connect": 183,
         "disconnect": 0
       },
-      "appSourcesCreated": 60,
+      "appSourcesCreated": 30,
       "appSourcesReleased": 0,
-      "appSourcesAlive": 60,
+      "appSourcesAlive": 30,
       "appGainsCreated": 31,
       "appGainsDisconnected": 0,
       "appGainsAlive": 31,
@@ -1440,33 +1502,28 @@
       "routeSources": 30,
       "routeSourcesActive": 30,
       "routeSourcesDisconnected": 0,
-      "meterSources": 30,
+      "meterSources": 0,
       "ctxCloseEvents": 0,
       "ctxEvents": [
         {
           "op": "resume",
           "state": "running",
-          "at": 299.6000000014901
+          "at": 96
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 301.70000000298023
+          "at": 96
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 303.79999999701977
+          "at": 284.40000000596046
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 305.70000000298023
-        },
-        {
-          "op": "resume",
-          "state": "running",
-          "at": 307.29999999701977
+          "at": 362.09999999403954
         }
       ],
       "errors": []
@@ -1476,7 +1533,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.679277,
+        "currentTime": 0.78623,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1485,7 +1542,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.678734,
+        "currentTime": 0.78554,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1494,7 +1551,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.67852,
+        "currentTime": 0.78536,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1503,7 +1560,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.678393,
+        "currentTime": 0.785165,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1512,7 +1569,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.678292,
+        "currentTime": 0.784986,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1521,7 +1578,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.678114,
+        "currentTime": 0.784666,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1530,7 +1587,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.677902,
+        "currentTime": 0.784398,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1539,7 +1596,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.677723,
+        "currentTime": 0.784202,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1548,7 +1605,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.677559,
+        "currentTime": 0.783971,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1557,7 +1614,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.677348,
+        "currentTime": 0.78375,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1566,7 +1623,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.677173,
+        "currentTime": 0.783566,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1575,7 +1632,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.67706,
+        "currentTime": 0.783405,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1584,7 +1641,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.676963,
+        "currentTime": 0.783204,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1593,7 +1650,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.676869,
+        "currentTime": 0.783079,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1602,7 +1659,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.676776,
+        "currentTime": 0.782919,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1611,7 +1668,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.676615,
+        "currentTime": 0.78263,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1620,7 +1677,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.676004,
+        "currentTime": 0.782454,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1629,7 +1686,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.675791,
+        "currentTime": 0.782297,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1638,7 +1695,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.675685,
+        "currentTime": 0.782189,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1647,7 +1704,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.675587,
+        "currentTime": 0.782089,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1656,7 +1713,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.675493,
+        "currentTime": 0.782003,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1665,7 +1722,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.675406,
+        "currentTime": 0.781889,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1674,7 +1731,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.675317,
+        "currentTime": 0.781681,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1683,7 +1740,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.674996,
+        "currentTime": 0.781503,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1692,7 +1749,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.674794,
+        "currentTime": 0.781265,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1701,7 +1758,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.674694,
+        "currentTime": 0.781033,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1710,7 +1767,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.674574,
+        "currentTime": 0.780802,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1719,7 +1776,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.674383,
+        "currentTime": 0.780437,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1728,7 +1785,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.674263,
+        "currentTime": 0.780207,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1737,7 +1794,7 @@
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.674157,
+        "currentTime": 0.779944,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -2425,7 +2482,7 @@
       "counts": {
         "audioContexts": 3,
         "mediaElementSources": 0,
-        "mediaStreamSources": 60,
+        "mediaStreamSources": 30,
         "mediaStreamDestinations": 30,
         "gains": 64,
         "compressors": 1,
@@ -2434,9 +2491,9 @@
         "connect": 192,
         "disconnect": 129
       },
-      "appSourcesCreated": 60,
-      "appSourcesReleased": 60,
-      "appSourcesAlive": 60,
+      "appSourcesCreated": 30,
+      "appSourcesReleased": 30,
+      "appSourcesAlive": 30,
       "appGainsCreated": 31,
       "appGainsDisconnected": 31,
       "appGainsAlive": 31,
@@ -2448,33 +2505,33 @@
       "routeSources": 30,
       "routeSourcesActive": 0,
       "routeSourcesDisconnected": 30,
-      "meterSources": 30,
+      "meterSources": 0,
       "ctxCloseEvents": 2,
       "ctxEvents": [
         {
           "op": "resume",
           "state": "closed",
-          "at": 303.79999999701977
+          "at": 96
+        },
+        {
+          "op": "resume",
+          "state": "running",
+          "at": 284.40000000596046
         },
         {
           "op": "resume",
           "state": "closed",
-          "at": 305.70000000298023
-        },
-        {
-          "op": "resume",
-          "state": "closed",
-          "at": 307.29999999701977
+          "at": 362.09999999403954
         },
         {
           "op": "close",
           "state": "closed",
-          "at": 1789.2999999970198
+          "at": 2009.4000000059605
         },
         {
           "op": "close",
           "state": "closed",
-          "at": 1803.2999999970198
+          "at": 2032.5999999940395
         }
       ],
       "errors": []
@@ -2517,7 +2574,7 @@
       "counts": {
         "audioContexts": 15,
         "mediaElementSources": 0,
-        "mediaStreamSources": 300,
+        "mediaStreamSources": 150,
         "mediaStreamDestinations": 150,
         "gains": 308,
         "compressors": 5,
@@ -2526,14 +2583,18 @@
         "connect": 924,
         "disconnect": 538
       },
-      "appSourcesCreated": 300,
-      "appSourcesReleased": 260,
-      "appSourcesAlive": 120,
+      "appSourcesCreated": 150,
+      "appSourcesReleased": 130,
+      "appSourcesAlive": 90,
       "appGainsCreated": 155,
       "appGainsDisconnected": 134,
-      "appGainsAlive": 62,
+      "appGainsAlive": 93,
       "appDestinationsCreated": 0,
       "appContextsAlive": [
+        "closed",
+        "closed",
+        "closed",
+        "closed",
         "closed",
         "closed",
         "running",
@@ -2542,33 +2603,33 @@
       "routeSources": 150,
       "routeSourcesActive": 20,
       "routeSourcesDisconnected": 130,
-      "meterSources": 150,
+      "meterSources": 0,
       "ctxCloseEvents": 12,
       "ctxEvents": [
         {
-          "op": "resume",
-          "state": "running",
-          "at": 6548.60000000149
+          "op": "close",
+          "state": "closed",
+          "at": 7206.9000000059605
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6549.60000000149
+          "at": 7218.0999999940395
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6550.60000000149
+          "at": 7218.0999999940395
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6551.60000000149
+          "at": 7399.699999988079
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6552.70000000298
+          "at": 7469.9000000059605
         }
       ],
       "errors": []
@@ -3034,7 +3095,7 @@
       "counts": {
         "audioContexts": 15,
         "mediaElementSources": 0,
-        "mediaStreamSources": 300,
+        "mediaStreamSources": 150,
         "mediaStreamDestinations": 150,
         "gains": 308,
         "compressors": 5,
@@ -3043,14 +3104,18 @@
         "connect": 924,
         "disconnect": 618
       },
-      "appSourcesCreated": 300,
-      "appSourcesReleased": 300,
-      "appSourcesAlive": 120,
+      "appSourcesCreated": 150,
+      "appSourcesReleased": 150,
+      "appSourcesAlive": 90,
       "appGainsCreated": 155,
       "appGainsDisconnected": 154,
-      "appGainsAlive": 62,
+      "appGainsAlive": 93,
       "appDestinationsCreated": 0,
       "appContextsAlive": [
+        "closed",
+        "closed",
+        "closed",
+        "closed",
         "closed",
         "closed",
         "running",
@@ -3059,33 +3124,33 @@
       "routeSources": 150,
       "routeSourcesActive": 0,
       "routeSourcesDisconnected": 150,
-      "meterSources": 150,
+      "meterSources": 0,
       "ctxCloseEvents": 12,
       "ctxEvents": [
         {
-          "op": "resume",
-          "state": "running",
-          "at": 6548.60000000149
+          "op": "close",
+          "state": "closed",
+          "at": 7206.9000000059605
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6549.60000000149
+          "at": 7218.0999999940395
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6550.60000000149
+          "at": 7218.0999999940395
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6551.60000000149
+          "at": 7399.699999988079
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6552.70000000298
+          "at": 7469.9000000059605
         }
       ],
       "errors": []
@@ -3129,7 +3194,7 @@
       "counts": {
         "audioContexts": 15,
         "mediaElementSources": 0,
-        "mediaStreamSources": 300,
+        "mediaStreamSources": 150,
         "mediaStreamDestinations": 150,
         "gains": 308,
         "compressors": 5,
@@ -3138,14 +3203,18 @@
         "connect": 924,
         "disconnect": 621
       },
-      "appSourcesCreated": 300,
-      "appSourcesReleased": 300,
-      "appSourcesAlive": 120,
+      "appSourcesCreated": 150,
+      "appSourcesReleased": 150,
+      "appSourcesAlive": 90,
       "appGainsCreated": 155,
       "appGainsDisconnected": 155,
-      "appGainsAlive": 62,
+      "appGainsAlive": 93,
       "appDestinationsCreated": 0,
       "appContextsAlive": [
+        "closed",
+        "closed",
+        "closed",
+        "closed",
         "closed",
         "closed",
         "closed",
@@ -3154,33 +3223,33 @@
       "routeSources": 150,
       "routeSourcesActive": 0,
       "routeSourcesDisconnected": 150,
-      "meterSources": 150,
+      "meterSources": 0,
       "ctxCloseEvents": 14,
       "ctxEvents": [
         {
           "op": "resume",
           "state": "closed",
-          "at": 6550.60000000149
+          "at": 7218.0999999940395
+        },
+        {
+          "op": "resume",
+          "state": "running",
+          "at": 7399.699999988079
         },
         {
           "op": "resume",
           "state": "closed",
-          "at": 6551.60000000149
-        },
-        {
-          "op": "resume",
-          "state": "closed",
-          "at": 6552.70000000298
+          "at": 7469.9000000059605
         },
         {
           "op": "close",
           "state": "closed",
-          "at": 7564.60000000149
+          "at": 8685.699999988079
         },
         {
           "op": "close",
           "state": "closed",
-          "at": 7565.10000000149
+          "at": 8686.299999982119
         }
       ],
       "errors": []
@@ -3316,8 +3385,8 @@
         "outputState": "closed",
         "outputCreateCount": 1,
         "outputCloseCount": 1,
-        "appSourcesCreated": 60,
-        "appSourcesDisconnected": 60,
+        "appSourcesCreated": 30,
+        "appSourcesDisconnected": 30,
         "appGainsCreated": 31,
         "appGainsDisconnected": 31,
         "nonClosedContexts": 0,
@@ -3343,8 +3412,8 @@
         "outputState": "closed",
         "outputCreateCount": 2,
         "outputCloseCount": 2,
-        "appSourcesCreated": 120,
-        "appSourcesDisconnected": 120,
+        "appSourcesCreated": 60,
+        "appSourcesDisconnected": 60,
         "appGainsCreated": 62,
         "appGainsDisconnected": 62,
         "nonClosedContexts": 0
@@ -3367,8 +3436,8 @@
         "outputState": "closed",
         "outputCreateCount": 3,
         "outputCloseCount": 3,
-        "appSourcesCreated": 180,
-        "appSourcesDisconnected": 180,
+        "appSourcesCreated": 90,
+        "appSourcesDisconnected": 90,
         "appGainsCreated": 93,
         "appGainsDisconnected": 93,
         "nonClosedContexts": 0
@@ -3391,8 +3460,8 @@
         "outputState": "closed",
         "outputCreateCount": 4,
         "outputCloseCount": 4,
-        "appSourcesCreated": 240,
-        "appSourcesDisconnected": 240,
+        "appSourcesCreated": 120,
+        "appSourcesDisconnected": 120,
         "appGainsCreated": 124,
         "appGainsDisconnected": 124,
         "nonClosedContexts": 0
@@ -3406,7 +3475,7 @@
 
 ## output
 
-**输出设备：setSinkId 拒绝→回退默认/清空选择/toast/诊断/恢复播放；devicechange 设备消失→回退；恢复后重新应用（全部为故障注入，非真实蓝牙/USB）** · 状态：✅ PASS · 耗时 9.0s
+**输出设备：setSinkId 拒绝→回退默认/清空选择/toast/诊断/恢复播放；devicechange 设备消失→回退；恢复后重新应用（全部为故障注入，非真实蓝牙/USB）** · 状态：✅ PASS · 耗时 9.1s
 
 - 分类标签：真实 Chrome 中执行（真实 app.js 输出设备 UI、真实 AudioContext.setSinkId 到 Chrome Fake Audio Output、真实 devicechange 监听、真实 Analyser RMS）；合成音频（oscillator→MediaStreamDestination 远端音轨）；故障注入：setSinkId 拒绝（NotFoundError）、enumerateDevices 隐藏所选设备 + 合成 devicechange 事件；Chrome Fake Audio Output 非真实硬件
 - 备注：设备名称/ID 来自 Chrome 的 Fake Audio Output（--use-fake-device-for-media-stream），不是物理蓝牙/USB/耳机；真实硬件热插拔未验证。
@@ -3417,31 +3486,31 @@
 | 断言 | 结果 | 实测 | 期望/范围 |
 |---|---|---|---|
 | ✅ 输出设备测试路由探针就绪 | pass | `true` |  · {"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"} |
-| ✅ 起始：路由在默认输出播放、RMS>0.02、无 sinkError、状态 running | pass | `true` |  · {"rms":0.021205089711233294,"reason":"ok","output":"running"} |
-| ✅ 基线（真实 setSinkId 到 Chrome Fake Audio Output 1）：applied=requested=ctx.sinkId=所选设备，下拉同步，sinkError=null | pass | `true` |  · {"applied":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","ctx":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","outValue":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","speaker":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","error":null} |
-| ✅ 基线切换后仍在播放：output running、route ok、RMS>0.02、锚点未暂停 | pass | `true` |  · {"state":"running","reason":"ok","rms":0.021220158874611327} |
+| ✅ 起始：路由在默认输出播放、RMS>0.02、无 sinkError、状态 running | pass | `true` |  · {"rms":0.02102805046051784,"reason":"ok","output":"running"} |
+| ✅ 基线（真实 setSinkId 到 Chrome Fake Audio Output 1）：applied=requested=ctx.sinkId=所选设备，下拉同步，sinkError=null | pass | `true` |  · {"applied":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","ctx":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","outValue":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","speaker":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","error":null} |
+| ✅ 基线切换后仍在播放：output running、route ok、RMS>0.02、锚点未暂停 | pass | `true` |  · {"state":"running","reason":"ok","rms":0.021207687627264604} |
 | ✅ 回到默认输出：applied/requested 为空、sinkError 清空、仍在播放 | pass | `true` |  |
-| ✅ 故障注入触发：setSinkId(所选设备) 被拒绝且回退 setSinkId("") 成功（原型记录） | pass | `true` |  · [{"kind":"context","sink":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","injected":false,"ok":true,"error":null},{"kind":"context","sink":"","injected":false,"ok":true,"error":null},{"kind":"context","sink":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","injected":true,"ok":false,"error":"NotFoundError"},{"kind":"context","sink":"","injected":false,"ok":true,"error":null}] |
-| ✅ setSinkId 拒绝后回退默认：requestedSink/appliedSink=""、下拉清空、sinkError 保留 | pass | `true` |  · {"output":{"state":"running","requestedSink":"","appliedSink":"","sinkError":{"name":"NotFoundError","message":"QA injected setSinkId failure","reason":"select","sink":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","at":1798587766949,"fallbackAttempted":true,"fallbackSucceeded":true,"fallbackError":null},"sinkErrors":1,"sinkEvents":[{"reason":"context-create","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","ok":true,"errorName":""},{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","ok":false,"errorName":"NotFoundError"},{"reason":"select-fallback","requested":"","ok":true,"errorName":""}],"sinkSupported":true,"createCount":1,"closeCount":0,"ctxSinkId":""},"outValue":"","speaker":""} |
+| ✅ 故障注入触发：setSinkId(所选设备) 被拒绝且回退 setSinkId("") 成功（原型记录） | pass | `true` |  · [{"kind":"context","sink":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","injected":false,"ok":true,"error":null},{"kind":"context","sink":"","injected":false,"ok":true,"error":null},{"kind":"context","sink":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","injected":true,"ok":false,"error":"NotFoundError"},{"kind":"context","sink":"","injected":false,"ok":true,"error":null}] |
+| ✅ setSinkId 拒绝后回退默认：requestedSink/appliedSink=""、下拉清空、sinkError 保留 | pass | `true` |  · {"output":{"state":"running","requestedSink":"","appliedSink":"","sinkError":{"name":"NotFoundError","message":"QA injected setSinkId failure","reason":"select","sink":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","at":1798724957200,"fallbackAttempted":true,"fallbackSucceeded":true,"fallbackError":null},"sinkErrors":1,"sinkEvents":[{"reason":"context-create","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","ok":true,"errorName":""},{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","ok":false,"errorName":"NotFoundError"},{"reason":"select-fallback","requested":"","ok":true,"errorName":""}],"sinkSupported":true,"createCount":1,"closeCount":0,"ctxSinkId":""},"outValue":"","speaker":""} |
 | ✅ 回退后 toast 明确提示“所选扬声器不可用，已切回默认输出”（可见） | pass | `true` |  · {"text":"所选扬声器不可用，已切回默认输出","visible":true} |
-| ✅ 回退后恢复播放：output running、锚点 paused=false、RMS>0.02、无 play 失败 | pass | `true` |  · {"state":"running","rms":0.021210789871800313,"paused":false} |
+| ✅ 回退后恢复播放：output running、锚点 paused=false、RMS>0.02、无 play 失败 | pass | `true` |  · {"state":"running","rms":0.021205716730790844,"paused":false} |
 | ✅ 回退后路由诊断：reason=device-failed、reasons 含 device-failed、sinkError 在路由上可见、结论=输出设备失效，已回退默认输出 | pass | `true` |  · {"reason":"device-failed","reasons":["device-failed"],"conclusion":"输出设备失效，已回退默认输出"} |
 | ✅ 回退后总体结论=device-failed | pass | `device-failed` | `device-failed` |
-| ✅ sink 历史保留：sinkErrors>=1，sinkEvents 含失败(select, NotFoundError)与 fallback 成功记录 | pass | `true` |  · {"sinkErrors":1,"sinkEvents":[{"reason":"select","requested":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","ok":true,"errorName":""},{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","ok":false,"errorName":"NotFoundError"},{"reason":"select-fallback","requested":"","ok":true,"errorName":""}]} |
+| ✅ sink 历史保留：sinkErrors>=1，sinkEvents 含失败(select, NotFoundError)与 fallback 成功记录 | pass | `true` |  · {"sinkErrors":1,"sinkEvents":[{"reason":"select","requested":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","ok":true,"errorName":""},{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","ok":false,"errorName":"NotFoundError"},{"reason":"select-fallback","requested":"","ok":true,"errorName":""}]} |
 | ✅ 诊断 UI 展示 sink 错误（NotFoundError / sink 错误 / 回退默认=成功） | pass |  | `sink 错误` |
 | ✅ 诊断 UI 展示回退默认成功 | pass |  | `回退默认=成功` |
 | ✅ 诊断 UI 展示 device-failed 结论 | pass |  | `device-failed` |
 | ✅ 诊断 UI 展示“输出设备失效，已回退默认输出” | pass |  | `输出设备失效，已回退默认输出` |
-| ✅ 清除注入并重新选择设备：applied=requested=ctx.sinkId=所选设备、sinkError 清空、下拉恢复 | pass | `true` |  · {"applied":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","error":null,"out":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5"} |
-| ✅ 恢复后路由结论回到 ok、总体结论 ok、RMS>0.02（播放未中断） | pass | `true` |  · {"reason":"ok","summary":"ok","rms":0.02120762633381508} |
-| ✅ 设备消失注入触发（真实 devicechange 监听 + 隐藏所选设备）：deviceChanges 增加、下拉清空、sinkError.reason=devicechange | pass | `true` |  · {"reached":true,"changes":1,"before":0,"error":{"name":"NotFoundError","message":"所选扬声器已从系统断开","reason":"devicechange","sink":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","at":1798587770328,"fallbackAttempted":false},"out":""} |
+| ✅ 清除注入并重新选择设备：applied=requested=ctx.sinkId=所选设备、sinkError 清空、下拉恢复 | pass | `true` |  · {"applied":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","error":null,"out":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67"} |
+| ✅ 恢复后路由结论回到 ok、总体结论 ok、RMS>0.02（播放未中断） | pass | `true` |  · {"reason":"ok","summary":"ok","rms":0.02121944888871264} |
+| ✅ 设备消失注入触发（真实 devicechange 监听 + 隐藏所选设备）：deviceChanges 增加、下拉清空、sinkError.reason=devicechange | pass | `true` |  · {"reached":true,"changes":1,"before":0,"error":{"name":"NotFoundError","message":"所选扬声器已从系统断开","reason":"devicechange","sink":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","at":1798724960565,"fallbackAttempted":false},"out":""} |
 | ✅ 设备消失后 toast 提示“所选扬声器已断开，已切回默认输出” | pass | `true` |  · {"text":"所选扬声器已断开，已切回默认输出","visible":true} |
-| ✅ 设备消失后恢复播放：output running、锚点未暂停、RMS>0.02、summary=device-failed、路由 device-failed | pass | `true` |  · {"state":"running","rms":0.021204927283798827,"summary":"device-failed","reason":"device-failed"} |
-| ✅ 设备消失事件进入 sink 历史：sinkEvents 含 devicechange 失败 + devicechange 恢复（setSinkId("") 成功） | pass | `true` |  · [{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","ok":true,"errorName":""},{"reason":"devicechange","requested":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","ok":false,"errorName":"NotFoundError"},{"reason":"devicechange","requested":"","ok":true,"errorName":""}] |
+| ✅ 设备消失后恢复播放：output running、锚点未暂停、RMS>0.02、summary=device-failed、路由 device-failed | pass | `true` |  · {"state":"running","rms":0.02121433513586517,"summary":"device-failed","reason":"device-failed"} |
+| ✅ 设备消失事件进入 sink 历史：sinkEvents 含 devicechange 失败 + devicechange 恢复（setSinkId("") 成功） | pass | `true` |  · [{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","ok":true,"errorName":""},{"reason":"devicechange","requested":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","ok":false,"errorName":"NotFoundError"},{"reason":"devicechange","requested":"","ok":true,"errorName":""}] |
 | ✅ 诊断 UI 展示设备断开来源（devicechange / 所选扬声器已从系统断开） | pass |  | `devicechange` |
 | ✅ 诊断 UI 展示设备断开中文错误 | pass |  | `所选扬声器已从系统断开` |
-| ✅ 恢复 enumerateDevices 并再次 devicechange：监听再次触发、输出保持 running、RMS>0.02、锚点未暂停 | pass | `true` |  · {"reached":true,"changes":2,"state":"running","rms":0.021209019944173256} |
-| ✅ 设备列表恢复后重新选择设备：applied=ctx.sinkId=所选设备、sinkError 清空、路由/总体结论 ok、RMS>0.02 | pass | `true` |  · {"applied":"8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5","error":null,"reason":"ok","summary":"ok"} |
+| ✅ 恢复 enumerateDevices 并再次 devicechange：监听再次触发、输出保持 running、RMS>0.02、锚点未暂停 | pass | `true` |  · {"reached":true,"changes":2,"state":"running","rms":0.021216505839646734} |
+| ✅ 设备列表恢复后重新选择设备：applied=ctx.sinkId=所选设备、sinkError 清空、路由/总体结论 ok、RMS>0.02 | pass | `true` |  · {"applied":"f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67","error":null,"reason":"ok","summary":"ok"} |
 | ✅ 全流程无未捕获页面错误 | pass | `0` | `0` |
 
 <details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
@@ -3455,11 +3524,11 @@
         "text": "默认扬声器"
       },
       {
-        "value": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+        "value": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
         "text": "Fake Audio Output 1"
       },
       {
-        "value": "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661",
+        "value": "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee",
         "text": "Fake Audio Output 2"
       }
     ],
@@ -3469,16 +3538,16 @@
         "text": "默认扬声器"
       },
       {
-        "value": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+        "value": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
         "text": "Fake Audio Output 1"
       },
       {
-        "value": "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661",
+        "value": "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee",
         "text": "Fake Audio Output 2"
       }
     ],
     "target": {
-      "value": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+      "value": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
       "text": "Fake Audio Output 1"
     }
   },
@@ -3517,14 +3586,14 @@
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 0.561616
+      "currentTime": 0.564345
     },
-    "rms": 0.021205089711233294,
+    "rms": 0.02102805046051784,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 0.924109,
+        "currentTime": 0.925871,
         "connected": true
       }
     ],
@@ -3532,8 +3601,8 @@
     "speakerValue": "",
     "outOptions": [
       "",
-      "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661"
+      "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee"
     ],
     "toast": {
       "text": "",
@@ -3548,8 +3617,8 @@
   "realSwitch": {
     "output": {
       "state": "running",
-      "requestedSink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "appliedSink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+      "requestedSink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "appliedSink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
       "sinkError": null,
       "sinkErrors": 0,
       "sinkEvents": [
@@ -3561,7 +3630,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         }
@@ -3569,7 +3638,7 @@
       "sinkSupported": true,
       "createCount": 1,
       "closeCount": 0,
-      "ctxSinkId": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5"
+      "ctxSinkId": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67"
     },
     "deviceChanges": 0,
     "summary": "ok",
@@ -3586,23 +3655,23 @@
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 1.245333
+      "currentTime": 1.244475
     },
-    "rms": 0.021220158874611327,
+    "rms": 0.021207687627264604,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 1.605759,
+        "currentTime": 1.608226,
         "connected": true
       }
     ],
-    "outValue": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-    "speakerValue": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+    "outValue": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+    "speakerValue": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
     "outOptions": [
       "",
-      "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661"
+      "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee"
     ],
     "toast": {
       "text": "",
@@ -3612,7 +3681,7 @@
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -3631,8 +3700,8 @@
         "name": "NotFoundError",
         "message": "QA injected setSinkId failure",
         "reason": "select",
-        "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-        "at": 1798587766949,
+        "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+        "at": 1798724957200,
         "fallbackAttempted": true,
         "fallbackSucceeded": true,
         "fallbackError": null
@@ -3647,7 +3716,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -3659,7 +3728,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -3693,20 +3762,20 @@
         "name": "NotFoundError",
         "message": "QA injected setSinkId failure",
         "reason": "select",
-        "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-        "at": 1798587766949,
+        "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+        "at": 1798724957200,
         "fallbackAttempted": true,
         "fallbackSucceeded": true,
         "fallbackError": null
       },
-      "currentTime": 2.770763
+      "currentTime": 2.790328
     },
-    "rms": 0.021210789871800313,
+    "rms": 0.021205716730790844,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 3.131458,
+        "currentTime": 3.177932,
         "connected": true
       }
     ],
@@ -3714,8 +3783,8 @@
     "speakerValue": "",
     "outOptions": [
       "",
-      "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661"
+      "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee"
     ],
     "toast": {
       "text": "所选扬声器不可用，已切回默认输出",
@@ -3725,7 +3794,7 @@
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -3739,7 +3808,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -3759,7 +3828,7 @@
     "sinkCallsSince": [
       {
         "kind": "context",
-        "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+        "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
         "injected": false,
         "ok": true,
         "error": null
@@ -3773,7 +3842,7 @@
       },
       {
         "kind": "context",
-        "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+        "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
         "injected": true,
         "ok": false,
         "error": "NotFoundError"
@@ -3790,8 +3859,8 @@
   "recovered": {
     "output": {
       "state": "running",
-      "requestedSink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "appliedSink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+      "requestedSink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "appliedSink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
       "sinkError": null,
       "sinkErrors": 1,
       "sinkEvents": [
@@ -3803,7 +3872,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -3815,7 +3884,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -3827,7 +3896,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         }
@@ -3835,7 +3904,7 @@
       "sinkSupported": true,
       "createCount": 1,
       "closeCount": 0,
-      "ctxSinkId": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5"
+      "ctxSinkId": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67"
     },
     "deviceChanges": 0,
     "summary": "ok",
@@ -3852,23 +3921,23 @@
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 3.93051
+      "currentTime": 3.986005
     },
-    "rms": 0.02120762633381508,
+    "rms": 0.02121944888871264,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 4.313952,
+        "currentTime": 4.34978,
         "connected": true
       }
     ],
-    "outValue": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-    "speakerValue": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+    "outValue": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+    "speakerValue": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
     "outOptions": [
       "",
-      "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661"
+      "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee"
     ],
     "toast": {
       "text": "所选扬声器不可用，已切回默认输出",
@@ -3878,7 +3947,7 @@
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -3892,7 +3961,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -3906,7 +3975,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -3919,8 +3988,8 @@
   "beforeVanish": {
     "output": {
       "state": "running",
-      "requestedSink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "appliedSink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+      "requestedSink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "appliedSink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
       "sinkError": null,
       "sinkErrors": 1,
       "sinkEvents": [
@@ -3932,7 +4001,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -3944,7 +4013,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -3956,7 +4025,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -3968,7 +4037,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         }
@@ -3976,7 +4045,7 @@
       "sinkSupported": true,
       "createCount": 1,
       "closeCount": 0,
-      "ctxSinkId": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5"
+      "ctxSinkId": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67"
     },
     "deviceChanges": 0,
     "summary": "ok",
@@ -3993,23 +4062,23 @@
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 5.289541
+      "currentTime": 5.309835
     },
-    "rms": 0.021200871292958823,
+    "rms": 0.021224940376047382,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 5.674989,
+        "currentTime": 5.670959,
         "connected": true
       }
     ],
-    "outValue": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-    "speakerValue": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+    "outValue": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+    "speakerValue": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
     "outOptions": [
       "",
-      "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661"
+      "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee"
     ],
     "toast": {
       "text": "所选扬声器不可用，已切回默认输出",
@@ -4019,7 +4088,7 @@
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4033,7 +4102,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -4047,7 +4116,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4061,7 +4130,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4080,8 +4149,8 @@
         "name": "NotFoundError",
         "message": "所选扬声器已从系统断开",
         "reason": "devicechange",
-        "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-        "at": 1798587770328,
+        "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+        "at": 1798724960565,
         "fallbackAttempted": false
       },
       "sinkErrors": 2,
@@ -4094,7 +4163,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -4106,7 +4175,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4118,7 +4187,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -4130,13 +4199,13 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
         {
           "reason": "devicechange",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4170,18 +4239,18 @@
         "name": "NotFoundError",
         "message": "所选扬声器已从系统断开",
         "reason": "devicechange",
-        "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-        "at": 1798587770328,
+        "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+        "at": 1798724960565,
         "fallbackAttempted": false
       },
-      "currentTime": 6.19212
+      "currentTime": 6.178428
     },
-    "rms": 0.021204927283798827,
+    "rms": 0.02121433513586517,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 6.552852,
+        "currentTime": 6.56532,
         "connected": true
       }
     ],
@@ -4189,7 +4258,7 @@
     "speakerValue": "",
     "outOptions": [
       "",
-      "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661"
+      "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee"
     ],
     "toast": {
       "text": "所选扬声器已断开，已切回默认输出",
@@ -4199,7 +4268,7 @@
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4213,7 +4282,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -4227,7 +4296,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4241,7 +4310,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4269,8 +4338,8 @@
         "name": "NotFoundError",
         "message": "所选扬声器已从系统断开",
         "reason": "devicechange",
-        "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-        "at": 1798587770328,
+        "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+        "at": 1798724960565,
         "fallbackAttempted": false
       },
       "sinkErrors": 2,
@@ -4283,7 +4352,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -4295,7 +4364,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4307,7 +4376,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -4319,13 +4388,13 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
         {
           "reason": "devicechange",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4365,18 +4434,18 @@
         "name": "NotFoundError",
         "message": "所选扬声器已从系统断开",
         "reason": "devicechange",
-        "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-        "at": 1798587770328,
+        "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+        "at": 1798724960565,
         "fallbackAttempted": false
       },
-      "currentTime": 7.433543
+      "currentTime": 7.45245
     },
-    "rms": 0.021209019944173256,
+    "rms": 0.021216505839646734,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 7.795108,
+        "currentTime": 7.837816,
         "connected": true
       }
     ],
@@ -4384,8 +4453,8 @@
     "speakerValue": "",
     "outOptions": [
       "",
-      "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661"
+      "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee"
     ],
     "toast": {
       "text": "所选扬声器已断开，已切回默认输出",
@@ -4395,7 +4464,7 @@
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4409,7 +4478,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -4423,7 +4492,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4437,7 +4506,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4465,8 +4534,8 @@
   "recoveredAgain": {
     "output": {
       "state": "running",
-      "requestedSink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "appliedSink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+      "requestedSink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "appliedSink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
       "sinkError": null,
       "sinkErrors": 2,
       "sinkEvents": [
@@ -4478,7 +4547,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -4490,7 +4559,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4502,7 +4571,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
@@ -4514,13 +4583,13 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         },
         {
           "reason": "devicechange",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4538,7 +4607,7 @@
         },
         {
           "reason": "select",
-          "requested": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "requested": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "ok": true,
           "errorName": ""
         }
@@ -4546,7 +4615,7 @@
       "sinkSupported": true,
       "createCount": 1,
       "closeCount": 0,
-      "ctxSinkId": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5"
+      "ctxSinkId": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67"
     },
     "deviceChanges": 2,
     "summary": "ok",
@@ -4563,23 +4632,23 @@
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 8.17979
+      "currentTime": 8.224251
     },
-    "rms": 0.021213541778843548,
+    "rms": 0.021211719901761083,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 8.540038,
+        "currentTime": 8.587309,
         "connected": true
       }
     ],
-    "outValue": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-    "speakerValue": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+    "outValue": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+    "speakerValue": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
     "outOptions": [
       "",
-      "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
-      "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661"
+      "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
+      "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee"
     ],
     "toast": {
       "text": "所选扬声器已断开，已切回默认输出",
@@ -4589,7 +4658,7 @@
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4603,7 +4672,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -4617,7 +4686,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4631,7 +4700,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4652,7 +4721,7 @@
         },
         {
           "kind": "context",
-          "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "injected": false,
           "ok": true,
           "error": null
@@ -4665,7 +4734,7 @@
   "failureSinkCalls": [
     {
       "kind": "context",
-      "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+      "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
       "injected": false,
       "ok": true,
       "error": null
@@ -4679,7 +4748,7 @@
     },
     {
       "kind": "context",
-      "sink": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+      "sink": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
       "injected": true,
       "ok": false,
       "error": "NotFoundError"
@@ -4711,35 +4780,35 @@
 | ✅ 诊断测试路由探针就绪 | pass | `true` |  · {"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"} |
 | ✅ 正常状态：route reason=ok、reasons=[ok]、summary=ok，即使锚点设计上恒 muted | pass | `true` |  · {"reason":"ok","reasons":["ok"],"anchorMuted":true,"elementMuted":true} |
 | ✅ 常驻 muted 锚点不被误报：anchorMuted=true / elementMuted(原始元素)=true，但 routeMuted=false、无 element-muted 原因 | pass | `true` |  |
-| ✅ 正常状态真实 RMS > 0.02（诊断 ok 有信号支撑） | pass | `0.0212` | [0.02, +∞] · rms=0.021211764260222893 |
+| ✅ 正常状态真实 RMS > 0.02（诊断 ok 有信号支撑） | pass | `0.0212` | [0.02, +∞] · rms=0.021212428906938904 |
 | ✅ 纯分类函数：elementMuted=true → reason=element-muted（分支存在，浏览器锚点路径按设计排除） | pass | `element-muted` | `element-muted` |
 | ✅ 纯分类：element-muted 结论文案 | pass |  | `音频元素处于静音状态` |
 | ✅ UI：正常总体结论显示“远端音频正常播放 [ok]” | pass |  | `远端音频正常播放 [ok]` |
 | ✅ UI：正常状态不出现 element-muted / autoplay-blocked / track-muted | pass | `true` |  |
 | ✅ 正常状态无需解锁，#unlock 隐藏 | pass | `true` |  |
-| ✅ track mute（合成 mute 事件）：trackMuted=true、trackEvents.mute>=1、reason=track-muted、reasons=[track-muted]、结论=远端轨道暂时静默（track muted） | pass | `true` |  · {"trackMuted":true,"events":{"mute":1,"unmute":0,"ended":0,"last":"mute","lastAt":1798587775113},"reason":"track-muted","reasons":["track-muted"]} |
+| ✅ track mute（合成 mute 事件）：trackMuted=true、trackEvents.mute>=1、reason=track-muted、reasons=[track-muted]、结论=远端轨道暂时静默（track muted） | pass | `true` |  · {"trackMuted":true,"events":{"mute":1,"unmute":0,"ended":0,"last":"mute","lastAt":1798724965510},"reason":"track-muted","reasons":["track-muted"]} |
 | ✅ track mute 时总体结论=track-muted | pass | `track-muted` | `track-muted` |
-| ✅ track mute 只影响诊断，不暂停锚点/不丢信号：paused=false、RMS>0.02 | pass | `true` |  · {"paused":false,"rms":0.02121210549779204} |
+| ✅ track mute 只影响诊断，不暂停锚点/不丢信号：paused=false、RMS>0.02 | pass | `true` |  · {"paused":false,"rms":0.021219270831662702} |
 | ✅ UI 展示 track-muted 结论文案 | pass |  | `track-muted` |
 | ✅ UI 展示“远端轨道暂时静默（track muted）” | pass |  | `远端轨道暂时静默` |
-| ✅ track unmute 后：trackMuted=false、trackEvents.unmute>=1、reason=ok、summary=ok | pass | `true` |  · {"trackMuted":false,"events":{"mute":1,"unmute":1,"ended":0,"last":"unmute","lastAt":1798587776068},"reason":"ok"} |
+| ✅ track unmute 后：trackMuted=false、trackEvents.unmute>=1、reason=ok、summary=ok | pass | `true` |  · {"trackMuted":false,"events":{"mute":1,"unmute":1,"ended":0,"last":"unmute","lastAt":1798724966471},"reason":"ok"} |
 | ✅ unmute 后 UI 恢复“远端音频正常播放 [ok]” | pass |  | `远端音频正常播放 [ok]` |
 | ✅ 停止前 2 条路由播放中；真实 track.stop() 后 readyState=ended | pass | `true` |  · {"before":{"activeRoutes":2,"activeElements":2,"trackReadyState":"live"},"stopReadyState":"ended"} |
 | ✅ track ended 被检测/释放（≤5s 轮询或 ended 事件）：路由数 2→1、锚点 2→1、p.tracks 清空、路由/锚点已移除 | pass | `true` |  · {"activeRoutes":1,"domAudios":1,"summary":"ok","remainingReason":"ok","remainingPeer":"qa-diag","trackCleared":true,"routeRemoved":true,"anchorRemoved":true,"recentCount":1,"recentEndReasons":["track-ended"]} |
-| ✅ recentRoutes 保留 track-ended 快照：endReason=track-ended、reason=track-ended、reasons 含 track-ended、结论=远端音频轨道已结束、trackReadyState=ended | pass | `true` |  · {"peerId":"qa-end","kind":"mic","endReason":"track-ended","reason":"track-ended","reasons":["track-ended"],"conclusion":"远端音频轨道已结束","releasedAt":1798587776970,"trackReadyState":"ended"} |
+| ✅ recentRoutes 保留 track-ended 快照：endReason=track-ended、reason=track-ended、reasons 含 track-ended、结论=远端音频轨道已结束、trackReadyState=ended | pass | `true` |  · {"peerId":"qa-end","kind":"mic","endReason":"track-ended","reason":"track-ended","reasons":["track-ended"],"conclusion":"远端音频轨道已结束","releasedAt":1798724967273,"trackReadyState":"ended"} |
 | ✅ 移除结束轨道后剩余主路由仍 ok、总体结论 ok | pass | `true` |  · {"remaining":"ok","summary":"ok"} |
 | ✅ UI 展示“最近释放的路由”与 track-ended | pass |  | `最近释放的路由` |
 | ✅ UI 展示“结束原因=track-ended” | pass |  | `结束原因=track-ended` |
 | ✅ UI 展示“远端音频轨道已结束” | pass |  | `远端音频轨道已结束` |
 | ✅ 故障注入生效：play 调用记录出现 injected=true → NotAllowedError | pass | `true` |  · [{"injected":false,"result":"ok"},{"injected":false,"result":"ok"},{"injected":true,"result":"NotAllowedError"}] |
 | ✅ 自动播放被拦截：unlockRequired=true、unlockArmed=true、#unlock 可见（hidden=false）、总体结论=autoplay-blocked | pass | `true` |  · {"required":true,"armed":true,"visible":true,"hidden":false,"summary":"autoplay-blocked"} |
-| ✅ 路由分类：reason=autoplay-blocked、reasons 含 autoplay-blocked、playBlocked=true、playError.name=NotAllowedError、结论=自动播放被浏览器拦截，请点击“开启声音” | pass | `true` |  · {"reason":"autoplay-blocked","reasons":["autoplay-blocked"],"playError":{"name":"NotAllowedError","message":"QA injected play failure","at":1798587777987}} |
+| ✅ 路由分类：reason=autoplay-blocked、reasons 含 autoplay-blocked、playBlocked=true、playError.name=NotAllowedError、结论=自动播放被浏览器拦截，请点击“开启声音” | pass | `true` |  · {"reason":"autoplay-blocked","reasons":["autoplay-blocked"],"playError":{"name":"NotAllowedError","message":"QA injected play failure","at":1798724968316}} |
 | ✅ 自动播放拦截提示 toast 可见并含“浏览器限制了自动播放”“开启声音” | pass | `true` |  · {"text":"浏览器限制了自动播放，请点击“开启声音”。","visible":true} |
-| ✅ 拦截时锚点本身仍 playing（仅 play 调用被注入拒绝），RMS>0.02 | pass | `true` |  · {"paused":false,"rms":0.021207380709715822} |
+| ✅ 拦截时锚点本身仍 playing（仅 play 调用被注入拒绝），RMS>0.02 | pass | `true` |  · {"paused":false,"rms":0.021219436413642465} |
 | ✅ UI 展示 autoplay-blocked 与“自动播放被拦截，请点击“开启声音”” | pass |  | `autoplay-blocked` |
 | ✅ UI 展示自动播放拦截中文结论 | pass |  | `自动播放被浏览器拦截，请点击` |
 | ✅ UI 展示解锁状态“需要“开启声音”” | pass |  | `需要“开启声音”` |
-| ✅ 点击 #unlock 后恢复：unlockRequired=false、#unlock 隐藏、playBlocked=false、playError=null、reason=ok、summary=ok、RMS>0.02 | pass | `true` |  · {"unlock":false,"hidden":true,"route":"ok","summary":"ok","rms":0.021221129395171703} |
+| ✅ 点击 #unlock 后恢复：unlockRequired=false、#unlock 隐藏、playBlocked=false、playError=null、reason=ok、summary=ok、RMS>0.02 | pass | `true` |  · {"unlock":false,"hidden":true,"route":"ok","summary":"ok","rms":0.02121550400650277} |
 | ✅ 解锁后 UI 恢复“远端音频正常播放 [ok]” | pass |  | `远端音频正常播放 [ok]` |
 | ✅ 解锁后 UI 不再显示“需要“开启声音”” | pass |  | `without "解锁: 需要“开启声音”"` |
 | ✅ 真实 outputCtx.suspend() 成功，期间 state=suspended | pass | `suspended` | `suspended` |
@@ -4749,8 +4818,8 @@
 | ✅ UI 展示 output-suspended 结论文案 | pass |  | `output-suspended` |
 | ✅ UI 展示“输出音频上下文挂起，等待恢复或解锁” | pass |  | `输出音频上下文挂起` |
 | ✅ UI 展示输出上下文状态 suspended | pass |  | `输出上下文: suspended` |
-| ✅ 恢复（还原 resume + recoverOutputAudio）：context=running、reason=ok、summary=ok、RMS>0.02、unlockRequired=false | pass | `true` |  · {"state":"running","diagState":"running","summary":"ok","reason":"ok","reasons":["ok"],"rms":0.021215892724736615,"unlockRequired":false,"unlockVisible":false} |
-| ✅ 真实 suspend 自愈：~850ms 内自动恢复 running、reason=ok、summary=ok、RMS>0.02、无需解锁 | pass | `true` |  · {"before":"running","after":"running","diagState":"running","reason":"ok","summary":"ok","stateEvents":["running","suspended","running","suspended","running"],"rms":0.02121139464010633,"unlockRequired":false,"unlockVisible":false,"hidden":true} |
+| ✅ 恢复（还原 resume + recoverOutputAudio）：context=running、reason=ok、summary=ok、RMS>0.02、unlockRequired=false | pass | `true` |  · {"state":"running","diagState":"running","summary":"ok","reason":"ok","reasons":["ok"],"rms":0.021225624429463852,"unlockRequired":false,"unlockVisible":false} |
+| ✅ 真实 suspend 自愈：~850ms 内自动恢复 running、reason=ok、summary=ok、RMS>0.02、无需解锁 | pass | `true` |  · {"before":"running","after":"running","diagState":"running","reason":"ok","summary":"ok","stateEvents":["running","suspended","running","suspended","running"],"rms":0.021211764305979933,"unlockRequired":false,"unlockVisible":false,"hidden":true} |
 | ✅ stateEvents 记录 suspended → running 自愈轨迹 | pass | `true` |  · ["running","suspended","running","suspended","running"] |
 | ✅ 诊断全流程无未捕获页面错误 | pass | `0` | `0` |
 
@@ -4786,7 +4855,7 @@
       "conclusion": "远端音频正常播放",
       "text": "远端音频正常播放"
     },
-    "rms": 0.021211764260222893,
+    "rms": 0.021212428906938904,
     "classifyPureElementMuted": {
       "reasons": [
         "element-muted"
@@ -4801,7 +4870,7 @@
       "reason": "ok",
       "conclusion": "远端音频正常播放"
     },
-    "uiText": "SoundIsle 远端音频诊断 · 音频测试版 v15-beta1 (web-v15-audio-beta1)\n生成时间: 2026-12-29T23:42:54.383Z · 缓存版本: 20261230-audio-quality1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 1/0 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=0/0/0\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
+    "uiText": "SoundIsle 远端音频诊断 · 网页音频修复版 v16-fix1 (web-v16-audio-fix1)\n生成时间: 2026-12-31T13:49:24.758Z · 缓存版本: 20261231-audio-fix1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 1/0 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=0/0/0\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
     "unlock": {
       "required": false,
       "visible": false,
@@ -4826,7 +4895,7 @@
       "summary": "ok",
       "anchorPaused": false,
       "anchorMuted": true,
-      "currentTime": 1.490538
+      "currentTime": 1.495176
     },
     "muted": {
       "reason": "track-muted",
@@ -4840,12 +4909,12 @@
         "unmute": 0,
         "ended": 0,
         "last": "mute",
-        "lastAt": 1798587775113
+        "lastAt": 1798724965510
       },
       "summary": "track-muted",
       "anchorPaused": false,
       "anchorMuted": true,
-      "currentTime": 1.74531
+      "currentTime": 1.744684
     },
     "unmuted": {
       "reason": "ok",
@@ -4859,14 +4928,14 @@
         "unmute": 1,
         "ended": 0,
         "last": "unmute",
-        "lastAt": 1798587776068
+        "lastAt": 1798724966471
       },
       "summary": "ok",
       "anchorPaused": false,
       "anchorMuted": true,
-      "currentTime": 2.68597
+      "currentTime": 2.703017
     },
-    "rmsMuted": 0.02121210549779204
+    "rmsMuted": 0.021219270831662702
   },
   "trackEnded": {
     "before": {
@@ -4899,10 +4968,10 @@
         "track-ended"
       ],
       "conclusion": "远端音频轨道已结束",
-      "releasedAt": 1798587776970,
+      "releasedAt": 1798724967273,
       "trackReadyState": "ended"
     },
-    "uiText": "SoundIsle 远端音频诊断 · 音频测试版 v15-beta1 (web-v15-audio-beta1)\n生成时间: 2026-12-29T23:42:57.369Z · 缓存版本: 20261230-audio-quality1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 07:42:56\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz"
+    "uiText": "SoundIsle 远端音频诊断 · 网页音频修复版 v16-fix1 (web-v16-audio-fix1)\n生成时间: 2026-12-31T13:49:27.675Z · 缓存版本: 20261231-audio-fix1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 21:49:27\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz"
   },
   "autoplay": {
     "injected": {
@@ -4926,7 +4995,7 @@
         "playError": {
           "name": "NotAllowedError",
           "message": "QA injected play failure",
-          "at": 1798587777987
+          "at": 1798724968316
         },
         "playFailures": 1,
         "playSuccesses": 2,
@@ -4934,7 +5003,7 @@
         "anchorMuted": true,
         "autoplayBlocked": true
       },
-      "rms": 0.021207380709715822,
+      "rms": 0.021219436413642465,
       "anchors": [
         {
           "paused": false,
@@ -4985,7 +5054,7 @@
         "anchorMuted": true,
         "autoplayBlocked": false
       },
-      "rms": 0.021221129395171703,
+      "rms": 0.02121550400650277,
       "anchors": [
         {
           "paused": false,
@@ -5021,8 +5090,8 @@
       "errors": []
     },
     "beforeReason": "ok",
-    "uiBlocked": "SoundIsle 远端音频诊断 · 音频测试版 v15-beta1 (web-v15-audio-beta1)\n生成时间: 2026-12-29T23:42:58.663Z · 缓存版本: 20261230-audio-quality1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 需要“开启声音” · autoplayBlocked=true · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 自动播放被浏览器拦截，请点击“开启声音” [autoplay-blocked]\n\n[mic] QA诊断 · 结论: 自动播放被浏览器拦截，请点击“开启声音” [autoplay-blocked]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=true · sink=默认 · sink错误=无 · play 失败=NotAllowedError: QA injected play failure（失败/成功 1/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: autoplay-blocked\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 07:42:56\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
-    "uiUnlocked": "SoundIsle 远端音频诊断 · 音频测试版 v15-beta1 (web-v15-audio-beta1)\n生成时间: 2026-12-29T23:42:59.847Z · 缓存版本: 20261230-audio-quality1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=2/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 1/3）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 07:42:56\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz"
+    "uiBlocked": "SoundIsle 远端音频诊断 · 网页音频修复版 v16-fix1 (web-v16-audio-fix1)\n生成时间: 2026-12-31T13:49:28.992Z · 缓存版本: 20261231-audio-fix1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 需要“开启声音” · autoplayBlocked=true · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 自动播放被浏览器拦截，请点击“开启声音” [autoplay-blocked]\n\n[mic] QA诊断 · 结论: 自动播放被浏览器拦截，请点击“开启声音” [autoplay-blocked]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=true · sink=默认 · sink错误=无 · play 失败=NotAllowedError: QA injected play failure（失败/成功 1/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: autoplay-blocked\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 21:49:27\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
+    "uiUnlocked": "SoundIsle 远端音频诊断 · 网页音频修复版 v16-fix1 (web-v16-audio-fix1)\n生成时间: 2026-12-31T13:49:30.168Z · 缓存版本: 20261231-audio-fix1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=2/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 1/3）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 21:49:27\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz"
   },
   "suspended": {
     "during": {
@@ -5060,7 +5129,7 @@
       "reasons": [
         "ok"
       ],
-      "rms": 0.021215892724736615,
+      "rms": 0.021225624429463852,
       "unlockRequired": false,
       "unlockVisible": false
     },
@@ -5077,7 +5146,7 @@
         "suspended",
         "running"
       ],
-      "rms": 0.02121139464010633,
+      "rms": 0.021211764305979933,
       "unlockRequired": false,
       "unlockVisible": false,
       "hidden": true
@@ -5091,7 +5160,7 @@
 
 ## bitrate
 
-**共享声音码率：真实 RTCRtpSender 上 sound=96000 / mic=32000；屏幕档位预算与多人限码率逻辑不变；立体声证据（能力/本端 SDP/声道路径）；共享启动调用 limit(sound)** · 状态：✅ PASS · 耗时 1.8s
+**共享声音码率：真实 RTCRtpSender 上 sound=96000 / mic=32000；屏幕档位预算与多人限码率逻辑不变；立体声证据（能力/本端 SDP/声道路径）；共享启动调用 limit(sound)** · 状态：✅ PASS · 耗时 1.9s
 
 - 分类标签：真实 Chrome 中执行（真实 RTCPeerConnection/RTCRtpSender.getParameters/setParameters、真实 SDP、真实音轨声道与 WebAudio 路径）；合成音频（2 声道 MediaStreamDestination 合成共享声音；canvas.captureStream + 合成音轨作为假屏幕共享源）；故障注入：假 getDisplayMedia（不采集真实屏幕/系统声音）；页面内 receive/attach + 清除 15s 媒体 watchdog（无 SFU、无远端应答 SDP）
 - 备注：共享启动用假 getDisplayMedia（canvas.captureStream 视频轨 + 合成音频轨）驱动真实 toggle("screen") 代码路径，非真实屏幕/系统声音采集。
@@ -5127,8 +5196,8 @@
 | ✅ 远端 WebAudio 路径无单声道降混：source/gain/bus/limiter channelCount 均=2，source/gain channelCountMode=max | pass | `true` |  · {"trackSettingsChannelCount":2,"trackSettingsSampleRate":48000,"sourceChannelCount":2,"sourceChannelCountMode":"max","sourceChannelInterpretation":"speakers","gainChannelCount":2,"gainChannelCountMode":"max","busChannelCount":2,"limiterChannelCount":2,"limiterChannelCountMode":"clamped-max"} |
 | ✅ sharedAudio.path 确认：sourceKind=MediaStreamAudioSourceNode、未引入 MediaStreamDestination/单声道节点、锚点 muted、元素 volume=1 | pass | `true` |  · {"sourceKind":"MediaStreamAudioSourceNode","mediaElementSourceUsed":false,"monoNodesIntroduced":false,"remoteUsesMediaStreamDestination":false,"anchorMuted":true,"elementVolume":1,"routeGainChannelCountMode":"max","busChannelCount":2,"limiterChannelCount":2} |
 | ✅ 共享音轨发送端参数：maxBitrate=96000；sharedAudio 预算常量 96000/32000 | pass | `true` |  · {"sender":{"active":true,"adaptivePtime":false,"maxBitrate":96000,"networkPriority":"low","priority":"low"},"shared":[96000,32000]} |
-| ✅ 本端 Opus SDP 证据可取得：offer 的 opus/48000/2 与 fmtp 已解析 | pass | `true` |  · {"channels":2,"fmtp":"minptime=10;useinbandfec=1","lines":["m=audio 59794 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126","a=rtpmap:111 opus/48000/2","a=fmtp:111 minptime=10;useinbandfec=1","a=rtpmap:63 red/48000/2","a=fmtp:63 111/111","a=rtpmap:9 G722/8000","a=rtpmap:0 PCMU/8000","a=rtpmap:8 PCMA/8000","a=rtpmap:13 CN/8000","a=rtpmap:110 telephone-event/48000","a=rtpmap:126 telephone-event/8000","m=audio 59798 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126","a=rtpmap:111 opus/48000/2","a=fmtp:111 minptime=10;useinbandfec=1","a=rtpmap:63 red/48000/2","a=fmtp:63 111/111","a=rtpmap:9 G722/8000","a=rtpmap:0 PCMU/8000","a=rtpmap:8 PCMA/8000","a=rtpmap:13 CN/8000","a=rtpmap:110 telephone-event/48000","a=rtpmap:126 telephone-event/8000"]} |
-| ✅ 立体声协商证据：app 记录了本端能力/尝试与本端 SDP（attempt 与 local 均非空） | pass | `true` |  · {"attempt":{"at":1798587783059,"supported":true,"attempted":true,"applied":false,"error":"InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.","requestedFmtp":"minptime=10;useinbandfec=1;stereo=1"},"local":{"payloadType":"111","channels":2,"fmtp":"minptime=10;useinbandfec=1","stereo":false,"spropStereo":false}} |
+| ✅ 本端 Opus SDP 证据可取得：offer 的 opus/48000/2 与 fmtp 已解析 | pass | `true` |  · {"channels":2,"fmtp":"minptime=10;useinbandfec=1","lines":["m=audio 65082 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126","a=rtpmap:111 opus/48000/2","a=fmtp:111 minptime=10;useinbandfec=1","a=rtpmap:63 red/48000/2","a=fmtp:63 111/111","a=rtpmap:9 G722/8000","a=rtpmap:0 PCMU/8000","a=rtpmap:8 PCMA/8000","a=rtpmap:13 CN/8000","a=rtpmap:110 telephone-event/48000","a=rtpmap:126 telephone-event/8000","m=audio 65084 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126","a=rtpmap:111 opus/48000/2","a=fmtp:111 minptime=10;useinbandfec=1","a=rtpmap:63 red/48000/2","a=fmtp:63 111/111","a=rtpmap:9 G722/8000","a=rtpmap:0 PCMU/8000","a=rtpmap:8 PCMA/8000","a=rtpmap:13 CN/8000","a=rtpmap:110 telephone-event/48000","a=rtpmap:126 telephone-event/8000"]} |
+| ✅ 立体声协商证据：app 记录了本端能力/尝试与本端 SDP（attempt 与 local 均非空） | pass | `true` |  · {"attempt":{"at":1798724973367,"supported":true,"attempted":true,"applied":false,"error":"InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.","requestedFmtp":"minptime=10;useinbandfec=1;stereo=1"},"local":{"payloadType":"111","channels":2,"fmtp":"minptime=10;useinbandfec=1","stereo":false,"spropStereo":false}} |
 | ✅ 无 SFU 远端应答：remoteNegotiated=false、remoteFmtp 为空（不宣称服务端已协商立体声） | pass | `true` |  · {"remote":null,"negotiated":false} |
 | ✅ limitation 明确说明未协商 Opus stereo=1 与需服务端支持（不修改 SFU/SDP） | pass | `true` |  · 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。 |
 | ✅ getParameters() 不暴露声道字段（仅 encodings 等）；立体声只能由能力/SDP/声道路径佐证，实际线上声道未验证 | pass | `true` |  · ["codecs","headerExtensions","rtcp","encodings","transactionId"] |
@@ -5498,7 +5567,7 @@
       },
       "stereo": {
         "attempt": {
-          "at": 1798587783059,
+          "at": 1798724973367,
           "supported": true,
           "attempted": true,
           "applied": false,
@@ -5573,7 +5642,7 @@
     },
     "sdp": {
       "audioLines": [
-        "m=audio 59794 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126",
+        "m=audio 65082 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126",
         "a=rtpmap:111 opus/48000/2",
         "a=fmtp:111 minptime=10;useinbandfec=1",
         "a=rtpmap:63 red/48000/2",
@@ -5584,7 +5653,7 @@
         "a=rtpmap:13 CN/8000",
         "a=rtpmap:110 telephone-event/48000",
         "a=rtpmap:126 telephone-event/8000",
-        "m=audio 59798 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126",
+        "m=audio 65084 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126",
         "a=rtpmap:111 opus/48000/2",
         "a=fmtp:111 minptime=10;useinbandfec=1",
         "a=rtpmap:63 red/48000/2",
@@ -5928,7 +5997,7 @@
 
 ## defaults
 
-**输入默认值 HTML/JS=100%、高通 65Hz（噪声开）、保存值保留、恢复默认、版本与诊断 UI 标记** · 状态：✅ PASS · 耗时 2.8s
+**输入默认值 HTML/JS=100%、高通 65Hz（噪声开）、保存值保留、恢复默认、版本与诊断 UI 标记** · 状态：✅ PASS · 耗时 2.9s
 
 - 分类标签：真实 Chrome 中执行（真实页面 DOM/localStorage/处理器/真实 fake 麦克风设备）；合成/假设备（--use-fake-device-for-media-stream 的 fake 麦克风；本地输入链路，不是远端）；无故障注入；含静态文件断言（HTML/JS 源码）
 
@@ -5950,16 +6019,16 @@
 | ✅ 智能降噪默认开启（#noise 与 #homeNoise） | pass | `true` |  |
 | ✅ 全新 profile 无已保存输入设置（localStorage 为空） | pass | `true` |  · {"vol":null,"gate":null,"noise":null} |
 | ✅ audioDiagnostics().config 报告默认 100% / 高通 65/20 / 码率 96000/32000 | pass | `{"inputVolumeDefault":100,"inputHighpass":{"noiseOn":65,"noiseOff":20},"soundMaxBitrate":96000,"micMaxBitrate":32000,"outputLatencyHint":"interactive"}` | `{"inputVolumeDefault":100,"inputHighpass":{"noiseOn":65,"noiseOff":20},"soundMaxBitrate":96000,"micMaxBitrate":32000,"outputLatencyHint":"interactive"}` |
-| ✅ 版本标签 web-v15-audio-beta1 | pass | `web-v15-audio-beta1` | `web-v15-audio-beta1` |
-| ✅ beta 文案 音频测试版 v15-beta1 | pass | `音频测试版 v15-beta1` | `音频测试版 v15-beta1` |
-| ✅ 缓存/应用版本 20261230-audio-quality1 | pass | `20261230-audio-quality1` | `20261230-audio-quality1` |
-| ✅ app.js 引用带缓存版本 20261230-audio-quality1 | pass |  | `20261230-audio-quality1` |
-| ✅ performance.js 引用带缓存版本 20261230-audio-quality1 | pass |  | `20261230-audio-quality1` |
-| ✅ style.css 引用带缓存版本 20261230-audio-quality1 | pass |  | `20261230-audio-quality1` |
+| ✅ 版本标签 web-v16-audio-fix1 | pass | `web-v16-audio-fix1` | `web-v16-audio-fix1` |
+| ✅ beta 文案 网页音频修复版 v16-fix1 | pass | `网页音频修复版 v16-fix1` | `网页音频修复版 v16-fix1` |
+| ✅ 缓存/应用版本 20261231-audio-fix1 | pass | `20261231-audio-fix1` | `20261231-audio-fix1` |
+| ✅ app.js 引用带缓存版本 20261231-audio-fix1 | pass |  | `20261231-audio-fix1` |
+| ✅ performance.js 引用带缓存版本 20261231-audio-fix1 | pass |  | `20261231-audio-fix1` |
+| ✅ style.css 引用带缓存版本 20261231-audio-fix1 | pass |  | `20261231-audio-fix1` |
 | ✅ 未入房时无远端路由，summary=idle | pass | `idle` | `idle` |
 | ✅ 设置面板打开且诊断区域可见 | pass | `true` |  |
-| ✅ beta 标记文案：音频测试版 v15-beta1 · web-v15-audio-beta1 | pass |  | `音频测试版 v15-beta1` |
-| ✅ beta 标记含 web-v15-audio-beta1 | pass |  | `web-v15-audio-beta1` |
+| ✅ 标记文案：网页音频修复版 v16-fix1 · web-v16-audio-fix1 | pass |  | `网页音频修复版 v16-fix1` |
+| ✅ 标记含 web-v16-audio-fix1 | pass |  | `web-v16-audio-fix1` |
 | ✅ 诊断文本为可读文本（含标题/输出上下文/总体结论/共享声音/输入默认值） | pass |  | `SoundIsle 远端音频诊断` |
 | ✅ 诊断文本含总体结论（无路由 idle） | pass |  | `当前没有远端音频` |
 | ✅ 诊断文本含输入默认值 100% | pass |  | `输入默认值: 100%` |
@@ -5967,8 +6036,8 @@
 | ✅ 诊断文本含共享声音信息 | pass |  | `共享声音` |
 | ✅ 诊断文本含立体声协商/限制说明 | pass |  | `立体声` |
 | ✅ 诊断刷新/复制按钮存在 | pass | `true` |  |
-| ✅ 诊断刷新按钮可重新渲染（文本仍非空） | pass | `true` |  · {"after":702,"before":702} |
-| ✅ 诊断复制按钮：成功复制或回退为选中文本/明确提示 | pass | `true` |  · {"before":"复制","after":"复制","selectionLength":702,"toast":"已选中诊断文本，请按 Ctrl+C 复制。"} |
+| ✅ 诊断刷新按钮可重新渲染（文本仍非空） | pass | `true` |  · {"after":698,"before":698} |
+| ✅ 诊断复制按钮：成功复制或回退为选中文本/明确提示 | pass | `true` |  · {"before":"复制","after":"复制","selectionLength":698,"toast":"已选中诊断文本，请按 Ctrl+C 复制。"} |
 | ✅ 真实 fake 麦克风已开麦并创建输入处理器 | pass | `true` |  |
 | ✅ 高通滤波器类型 = highpass | pass | `highpass` | `highpass` |
 | ✅ 降噪开启时高通频率 = 65 Hz（getTrack 初始值） | pass | `65` | `65` |
@@ -6013,11 +6082,11 @@
       "threshold": -48
     },
     "diag": {
-      "version": "web-v15-audio-beta1",
-      "betaLabel": "音频测试版 v15-beta1",
-      "appVersion": "20261230-audio-quality1",
-      "generatedAt": 1798587787239,
-      "generatedAtIso": "2026-12-29T23:43:07.239Z",
+      "version": "web-v16-audio-fix1",
+      "betaLabel": "网页音频修复版 v16-fix1",
+      "appVersion": "20261231-audio-fix1",
+      "generatedAt": 1798724977669,
+      "generatedAtIso": "2026-12-31T13:49:37.669Z",
       "output": {
         "exists": false,
         "state": "none",
@@ -6195,11 +6264,11 @@
           "label": "Fake Default Audio Output"
         },
         {
-          "deviceId": "8cfc5ce4f3b1953ee6755edf601157415df938d4a608ea31bb203246933dacf5",
+          "deviceId": "f0cbee7e9458383f461e1d993175b37ee5eb2e8d358073c0488f9caa4d513b67",
           "label": "Fake Audio Output 1"
         },
         {
-          "deviceId": "9a0b19f38a9ff85b8f63f50d3f93802636803bb7eeaa9dce59b1850fef191661",
+          "deviceId": "b727b57214cc7000a79cae06a0b094dd766cd25056b1726dd2cef8bb10971cee",
           "label": "Fake Audio Output 2"
         }
       ],
@@ -6246,25 +6315,25 @@
         "text": "当前没有远端音频"
       }
     },
-    "appScript": "http://127.0.0.1:59731/app.js?v=20261230-audio-quality1",
-    "perfScript": "http://127.0.0.1:59731/performance.js?v=20261230-audio-quality1",
-    "cssHref": "http://127.0.0.1:59731/style.css?v=20261230-audio-quality1",
+    "appScript": "http://127.0.0.1:60418/app.js?v=20261231-audio-fix1",
+    "perfScript": "http://127.0.0.1:60418/performance.js?v=20261231-audio-fix1",
+    "cssHref": "http://127.0.0.1:60418/style.css?v=20261231-audio-fix1",
     "title": "音岛 SoundIsle · 小队语音"
   },
   "diagnosticsUi": {
     "modalOpen": true,
     "sectionVisible": true,
-    "beta": "音频测试版 v15-beta1 · web-v15-audio-beta1",
-    "text": "SoundIsle 远端音频诊断 · 音频测试版 v15-beta1 (web-v15-audio-beta1)\n生成时间: 2026-12-29T23:43:07.356Z · 缓存版本: 20261230-audio-quality1\n输出上下文: none（不存在） · latencyHint=interactive · 采样率=— · 创建/关闭=0/0 · resume 尝试/失败=0/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: — · 透明≤0.7 · 渐近上限=0.98 · 端点=— · oversample=2x\n路由: 活跃 0 · 解码锚点 0 · MediaStreamSource 创建/释放 0/0 · MediaElementSource=0 · 活跃 Gain 0\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 当前没有远端音频 [idle]\n\n（当前没有远端音频路由）\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 尚未开始共享声音协商（等待屏幕共享/音频协商）\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
+    "beta": "网页音频修复版 v16-fix1 · web-v16-audio-fix1",
+    "text": "SoundIsle 远端音频诊断 · 网页音频修复版 v16-fix1 (web-v16-audio-fix1)\n生成时间: 2026-12-31T13:49:37.779Z · 缓存版本: 20261231-audio-fix1\n输出上下文: none（不存在） · latencyHint=interactive · 采样率=— · 创建/关闭=0/0 · resume 尝试/失败=0/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: — · 透明≤0.7 · 渐近上限=0.98 · 端点=— · oversample=2x\n路由: 活跃 0 · 解码锚点 0 · MediaStreamSource 创建/释放 0/0 · MediaElementSource=0 · 活跃 Gain 0\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 当前没有远端音频 [idle]\n\n（当前没有远端音频路由）\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 尚未开始共享声音协商（等待屏幕共享/音频协商）\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
     "buttons": {
       "refresh": true,
       "copy": true
     },
     "heading": "音视频设置",
-    "textLength": 702,
+    "textLength": 698,
     "textHead": [
-      "SoundIsle 远端音频诊断 · 音频测试版 v15-beta1 (web-v15-audio-beta1)",
-      "生成时间: 2026-12-29T23:43:07.356Z · 缓存版本: 20261230-audio-quality1",
+      "SoundIsle 远端音频诊断 · 网页音频修复版 v16-fix1 (web-v16-audio-fix1)",
+      "生成时间: 2026-12-31T13:49:37.779Z · 缓存版本: 20261231-audio-fix1",
       "输出上下文: none（不存在） · latencyHint=interactive · 采样率=— · 创建/关闭=0/0 · resume 尝试/失败=0/0",
       "输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持",
       "母带安全限幅: — · 透明≤0.7 · 渐近上限=0.98 · 端点=— · oversample=2x",
@@ -6274,7 +6343,7 @@
     ]
   },
   "micNoiseOn": {
-    "trackId": "26061a45-1f90-4b08-99b1-9b24b37f133f",
+    "trackId": "1a01c024-5ef2-4a00-9e7a-031dbb0dd0f3",
     "readyState": "live",
     "filterType": "highpass",
     "highpassValue": 65,
@@ -6286,7 +6355,7 @@
       "channelCount": 1,
       "deviceId": "default",
       "echoCancellation": true,
-      "groupId": "2b3a32239749c9bdc01c6afe6e22725d80fb8420711b72754184d564b1a57812",
+      "groupId": "a6306533cf0026803f7d0655fd145def8fb37d84da328edd9d362d2369ec034e",
       "latency": 0.01,
       "noiseSuppression": true,
       "sampleRate": 48000,
@@ -6333,7 +6402,7 @@
 
 ## rejoin
 
-**离开→重新加入→再次开麦（2 轮）：新输入 AudioContext 重新 addModule(/gate.js)，speech-gate AudioWorkletNode 成功创建、filter 65Hz、tracks.mic live、无 InvalidStateError、输入/输出 context 关闭** · 状态：✅ PASS · 耗时 2.6s
+**离开→重新加入→再次开麦（2 轮）：新输入 AudioContext 重新 addModule(/gate.js)，speech-gate AudioWorkletNode 成功创建、filter 65Hz、tracks.mic live、无 InvalidStateError、输入/输出 context 关闭** · 状态：✅ PASS · 耗时 2.8s
 
 - 分类标签：真实 Chrome 中执行（真实 site/app.js、真实 fake 麦克风、真实 AudioWorklet.addModule/AudioWorkletNode、真实 #mic/#leave/#join 按钮）；合成音频（一路合成共享声音音轨用于创建输出 AudioContext 与锚点）；页面内 attachTone + 清除 15s 媒体 watchdog（无 SFU）；无故障注入
 - 备注：本组覆盖 lead 指出的回归：closeInputAudio 后 moduleReady 未重置会导致 leave→rejoin→开麦时 new AudioWorkletNode 失败；现由 ensureGateModule 按输入 ctx 重新 addModule，addModule 调用次数=1→2→3 且 ctxId 各不相同。
@@ -6341,28 +6410,28 @@
 
 | 断言 | 结果 | 实测 | 期望/范围 |
 |---|---|---|---|
-| ✅ 首次入房开麦：tracks.mic live、speech-gate 为真实 AudioWorkletNode、processor/filter 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"19e75f7c-8c15-46a6-a5c1-240b4fdecbc6","worklet":true,"highpass":65} |
+| ✅ 首次入房开麦：tracks.mic live、speech-gate 为真实 AudioWorkletNode、processor/filter 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"57548a69-d182-48a0-b31b-fbd804ca0349","worklet":true,"highpass":65} |
 | ✅ 首次开麦：输入 ctx running、processor=1、自语音电平表=1、输出 running、1 条远端共享路由 | pass | `true` |  · {"ctx":"running","processors":1,"meters":1,"output":"running","routes":1} |
-| ✅ 首次开麦：gate.js 的 addModule 调用 1 次、成功、绑定当前输入 ctx；无错误/错误 toast | pass | `true` |  · {"calls":[{"url":"http://127.0.0.1:59731/gate.js","at":430.80000000447035,"ok":true,"error":null,"own":false,"ctxId":1,"ctxCreatedAt":34.600000001490116,"ctxState":"running"}],"errors":[],"toast":{"text":"","hidden":true}} |
-| ✅ 首次开麦：addModule 的 URL 指向本地 /gate.js（真实模块路径） | pass | `true` |  · http://127.0.0.1:59731/gate.js |
+| ✅ 首次开麦：gate.js 的 addModule 调用 1 次、成功、绑定当前输入 ctx；无错误/错误 toast | pass | `true` |  · {"calls":[{"url":"http://127.0.0.1:60418/gate.js","at":526.3000000119209,"ok":true,"error":null,"own":false,"ctxId":1,"ctxCreatedAt":49.900000005960464,"ctxState":"running"}],"errors":[],"toast":{"text":"","hidden":true}} |
+| ✅ 首次开麦：addModule 的 URL 指向本地 /gate.js（真实模块路径） | pass | `true` |  · http://127.0.0.1:60418/gate.js |
 | ✅ 首次离开：输出 AudioContext 已关闭（state=closed、create/close=1/1、debug.outputCtx=null） | pass | `true` |  · {"state":"closed","create":1,"close":1,"debugNull":true} |
 | ✅ 首次离开：输入 AudioContext 已关闭/置空（ctx=null、无非 closed 应用上下文） | pass | `true` |  · {"ctxNull":true,"contexts":["closed","closed"]} |
 | ✅ 首次离开：输入处理链释放（processors=0、tracks 清空、voiceMeters=0、DOM 锚点=0、room 已离开） | pass | `true` |  · {"processors":0,"tracks":[],"voiceMeters":0,"dom":0,"room":true} |
 | ✅ 首次离开：无未捕获错误 | pass | `0` | `0` |
-| ✅ 第 1 次重连后再次开麦：tracks.mic live、speech-gate AudioWorkletNode 创建成功、processor 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"8b2b09e7-0648-49fc-9929-16ccfc5a46fc","live":"live","worklet":true,"highpass":65,"toast":{"text":"","hidden":true}} |
+| ✅ 第 1 次重连后再次开麦：tracks.mic live、speech-gate AudioWorkletNode 创建成功、processor 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"b7300500-ba88-4df4-8dfa-5a858ad0afcf","live":"live","worklet":true,"highpass":65,"toast":{"text":"","hidden":true}} |
 | ✅ 第 1 次重连后：新输入 ctx running、processor=1、voiceMeters=1、无未捕获错误、无 InvalidStateError/错误 toast | pass | `true` |  · {"ctx":"running","processors":1,"meters":1,"errors":[],"toast":{"text":"","hidden":true}} |
 | ✅ 第 1 次重连后：gate.js addModule 累计调用 2 次（每次新输入 ctx 都重新加载） | pass | `2` | `2` |
-| ✅ 第 1 次重连后：最新 addModule 成功且绑定新的输入 ctx（ctxId=4 与旧 ctxId=1 不同、非 QA 调用） | pass | `true` |  · {"last":{"url":"http://127.0.0.1:59731/gate.js","at":1003.6000000014901,"ok":true,"error":null,"own":false,"ctxId":4,"ctxCreatedAt":834.4000000059605,"ctxState":"running"},"prevCtxId":1,"all":[{"ok":true,"ctxId":1,"at":431},{"ok":true,"ctxId":4,"at":1004}]} |
+| ✅ 第 1 次重连后：最新 addModule 成功且绑定新的输入 ctx（ctxId=4 与旧 ctxId=1 不同、非 QA 调用） | pass | `true` |  · {"last":{"url":"http://127.0.0.1:60418/gate.js","at":1098.800000011921,"ok":true,"error":null,"own":false,"ctxId":4,"ctxCreatedAt":915.9000000059605,"ctxState":"running"},"prevCtxId":1,"all":[{"ok":true,"ctxId":1,"at":526},{"ok":true,"ctxId":4,"at":1099}]} |
 | ✅ 第 1 次重连后：重连前旧输出 ctx 保持 closed、尚未创建新输出（output.createCount=1、state=closed） | pass | `true` |  · {"state":"closed","create":1,"close":1} |
 | ✅ 第 1 次重连后：新开麦 + 远端共享声音同时运行（activeRoutes=1、DOM 锚点=1、output=running、gate 仍为 worklet、无错误） | pass | `true` |  · {"routes":1,"dom":1,"output":"running","outputCreate":2,"gate":true} |
 | ✅ 第 1 次重连后离开：输出 AudioContext 已关闭（state=closed、create/close=2/2、debug.outputCtx=null） | pass | `true` |  · {"state":"closed","create":2,"close":2,"debugNull":true} |
 | ✅ 第 1 次重连后离开：输入 AudioContext 已关闭/置空（ctx=null、无非 closed 应用上下文） | pass | `true` |  · {"ctxNull":true,"contexts":["closed","closed","closed","closed"]} |
 | ✅ 第 1 次重连后离开：输入处理链释放（processors=0、tracks 清空、voiceMeters=0、DOM 锚点=0、room 已离开） | pass | `true` |  · {"processors":0,"tracks":[],"voiceMeters":0,"dom":0,"room":true} |
 | ✅ 第 1 次重连后离开：无未捕获错误 | pass | `0` | `0` |
-| ✅ 第 2 次重连后再次开麦：tracks.mic live、speech-gate AudioWorkletNode 创建成功、processor 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"8e71bae3-38d0-4c31-950f-1a473184f284","live":"live","worklet":true,"highpass":65,"toast":{"text":"","hidden":true}} |
+| ✅ 第 2 次重连后再次开麦：tracks.mic live、speech-gate AudioWorkletNode 创建成功、processor 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"47905f0d-a29b-4310-9645-dba57c80d061","live":"live","worklet":true,"highpass":65,"toast":{"text":"","hidden":true}} |
 | ✅ 第 2 次重连后：新输入 ctx running、processor=1、voiceMeters=1、无未捕获错误、无 InvalidStateError/错误 toast | pass | `true` |  · {"ctx":"running","processors":1,"meters":1,"errors":[],"toast":{"text":"","hidden":true}} |
 | ✅ 第 2 次重连后：gate.js addModule 累计调用 3 次（每次新输入 ctx 都重新加载） | pass | `3` | `3` |
-| ✅ 第 2 次重连后：最新 addModule 成功且绑定新的输入 ctx（ctxId=7 与旧 ctxId=4 不同、非 QA 调用） | pass | `true` |  · {"last":{"url":"http://127.0.0.1:59731/gate.js","at":1766.6000000014901,"ok":true,"error":null,"own":false,"ctxId":7,"ctxCreatedAt":1594.7000000029802,"ctxState":"running"},"prevCtxId":4,"all":[{"ok":true,"ctxId":1,"at":431},{"ok":true,"ctxId":4,"at":1004},{"ok":true,"ctxId":7,"at":1767}]} |
+| ✅ 第 2 次重连后：最新 addModule 成功且绑定新的输入 ctx（ctxId=7 与旧 ctxId=4 不同、非 QA 调用） | pass | `true` |  · {"last":{"url":"http://127.0.0.1:60418/gate.js","at":1907.1000000238419,"ok":true,"error":null,"own":false,"ctxId":7,"ctxCreatedAt":1736.6000000238419,"ctxState":"running"},"prevCtxId":4,"all":[{"ok":true,"ctxId":1,"at":526},{"ok":true,"ctxId":4,"at":1099},{"ok":true,"ctxId":7,"at":1907}]} |
 | ✅ 第 2 次重连后：重连前旧输出 ctx 保持 closed、尚未创建新输出（output.createCount=2、state=closed） | pass | `true` |  · {"state":"closed","create":2,"close":2} |
 | ✅ 第 2 次重连后：新开麦 + 远端共享声音同时运行（activeRoutes=1、DOM 锚点=1、output=running、gate 仍为 worklet、无错误） | pass | `true` |  · {"routes":1,"dom":1,"output":"running","outputCreate":3,"gate":true} |
 | ✅ 第 2 次重连后离开：输出 AudioContext 已关闭（state=closed、create/close=3/3、debug.outputCtx=null） | pass | `true` |  · {"state":"closed","create":3,"close":3,"debugNull":true} |
@@ -6376,7 +6445,7 @@
 {
   "initial": {
     "hasTrack": true,
-    "trackId": "19e75f7c-8c15-46a6-a5c1-240b4fdecbc6",
+    "trackId": "57548a69-d182-48a0-b31b-fbd804ca0349",
     "readyState": "live",
     "hasProcessor": true,
     "hasGate": true,
@@ -6406,25 +6475,25 @@
     },
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 430.80000000447035,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 526.3000000119209,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 34.600000001490116,
+        "ctxCreatedAt": 49.900000005960464,
         "ctxState": "running"
       }
     ],
     "addModuleCalls": [
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 430.80000000447035,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 526.3000000119209,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 34.600000001490116,
+        "ctxCreatedAt": 49.900000005960464,
         "ctxState": "running"
       }
     ],
@@ -6471,13 +6540,13 @@
     "nonClosedAppContexts": 0,
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 430.80000000447035,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 526.3000000119209,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 34.600000001490116,
+        "ctxCreatedAt": 49.900000005960464,
         "ctxState": "running"
       }
     ],
@@ -6485,7 +6554,7 @@
   },
   "rejoin1Info": {
     "hasTrack": true,
-    "trackId": "8b2b09e7-0648-49fc-9929-16ccfc5a46fc",
+    "trackId": "b7300500-ba88-4df4-8dfa-5a858ad0afcf",
     "readyState": "live",
     "hasProcessor": true,
     "hasGate": true,
@@ -6515,45 +6584,45 @@
     },
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 430.80000000447035,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 526.3000000119209,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 34.600000001490116,
+        "ctxCreatedAt": 49.900000005960464,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 1003.6000000014901,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 1098.800000011921,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 834.4000000059605,
+        "ctxCreatedAt": 915.9000000059605,
         "ctxState": "running"
       }
     ],
     "addModuleCalls": [
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 430.80000000447035,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 526.3000000119209,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 34.600000001490116,
+        "ctxCreatedAt": 49.900000005960464,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 1003.6000000014901,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 1098.800000011921,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 834.4000000059605,
+        "ctxCreatedAt": 915.9000000059605,
         "ctxState": "running"
       }
     ],
@@ -6608,23 +6677,23 @@
     "nonClosedAppContexts": 0,
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 430.80000000447035,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 526.3000000119209,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 34.600000001490116,
+        "ctxCreatedAt": 49.900000005960464,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 1003.6000000014901,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 1098.800000011921,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 834.4000000059605,
+        "ctxCreatedAt": 915.9000000059605,
         "ctxState": "running"
       }
     ],
@@ -6632,7 +6701,7 @@
   },
   "rejoin2Info": {
     "hasTrack": true,
-    "trackId": "8e71bae3-38d0-4c31-950f-1a473184f284",
+    "trackId": "47905f0d-a29b-4310-9645-dba57c80d061",
     "readyState": "live",
     "hasProcessor": true,
     "hasGate": true,
@@ -6662,65 +6731,65 @@
     },
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 430.80000000447035,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 526.3000000119209,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 34.600000001490116,
+        "ctxCreatedAt": 49.900000005960464,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 1003.6000000014901,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 1098.800000011921,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 834.4000000059605,
+        "ctxCreatedAt": 915.9000000059605,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 1766.6000000014901,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 1907.1000000238419,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 7,
-        "ctxCreatedAt": 1594.7000000029802,
+        "ctxCreatedAt": 1736.6000000238419,
         "ctxState": "running"
       }
     ],
     "addModuleCalls": [
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 430.80000000447035,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 526.3000000119209,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 34.600000001490116,
+        "ctxCreatedAt": 49.900000005960464,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 1003.6000000014901,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 1098.800000011921,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 834.4000000059605,
+        "ctxCreatedAt": 915.9000000059605,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 1766.6000000014901,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 1907.1000000238419,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 7,
-        "ctxCreatedAt": 1594.7000000029802,
+        "ctxCreatedAt": 1736.6000000238419,
         "ctxState": "running"
       }
     ],
@@ -6794,33 +6863,33 @@
     "nonClosedAppContexts": 0,
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 430.80000000447035,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 526.3000000119209,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 34.600000001490116,
+        "ctxCreatedAt": 49.900000005960464,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 1003.6000000014901,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 1098.800000011921,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 834.4000000059605,
+        "ctxCreatedAt": 915.9000000059605,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:59731/gate.js",
-        "at": 1766.6000000014901,
+        "url": "http://127.0.0.1:60418/gate.js",
+        "at": 1907.1000000238419,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 7,
-        "ctxCreatedAt": 1594.7000000029802,
+        "ctxCreatedAt": 1736.6000000238419,
         "ctxState": "running"
       }
     ],
@@ -6833,7 +6902,7 @@
 
 ## multi-talker
 
-**8 路高电平合成远端语音同时播放（amp 0.30–0.34、成员音量 200%）：master limiter 输出峰值<1.0、限幅显著介入、RMS>0.02 可听（真实 Analyser 接 bus 与 limiter 输出）** · 状态：✅ PASS · 耗时 4.5s
+**8 路高电平合成远端语音同时播放（amp 0.30–0.34、成员音量 200%）：master limiter 输出峰值<1.0、限幅显著介入、RMS>0.02 可听（真实 Analyser 接 bus 与 limiter 输出）** · 状态：✅ PASS · 耗时 4.6s
 
 - 分类标签：真实 Chrome 中执行（真实 app.js 多路路由/共享 bus/DynamicsCompressor、真实 AnalyserNode 同时采样 bus 输入与 limiter 输出）；合成音频（8 条不同频率、高电平 oscillator→MediaStreamDestination 远端音轨）；页面内 attachTone/setAudioGain + 清除 15s 媒体 watchdog（无 SFU）；无故障注入
 - 备注：测量点：QA AnalyserNode 分别接 audioBus 输出（limiter 输入，pre）、audioLimiter 输出（limiter 后）与最终进入 outputCtx.destination 的 master 输出节点（post/final；修复后为 outputGuard WaveShaper），各自经 0 增益节点到 destination（静音支路、不改应用路由）；同一时刻采样 2048 点窗口，重复 16ms，窗口 0.8–1.3s。
@@ -6844,18 +6913,18 @@
 |---|---|---|---|
 | ✅ QA Analyser 成功接入 master bus 输入与 audioLimiter 输出（零增益支路，不改应用路由） | pass | `true` |  · {"ok":true,"sampleRate":48000,"finalSource":"WaveShaperNode","finalIsLimiter":false,"outputGuardPresent":true,"outputGuardType":"WaveShaperNode","finalNodeIsGuard":true,"limiter":{"threshold":-6,"knee":6,"ratio":12,"attack":0.0020000000949949026,"release":0.18000000715255737}} |
 | ✅ 8 条远端路由同时活跃、8 个路由 Gain、8 个 StreamSource、无 MediaElementSource、全部 ok | pass | `true` |  · {"active":8,"gains":8,"sources":8,"summary":"ok","sample":[{"peerId":"qa-mt-0","level":2,"targetGain":2,"gainNodeValue":2,"anchorPaused":false,"anchorMuted":true,"reason":"ok"},{"peerId":"qa-mt-1","level":2,"targetGain":2,"gainNodeValue":2,"anchorPaused":false,"anchorMuted":true,"reason":"ok"}]} |
-| ✅ 8 名成员均设置 200% 成员音量（route level=2、targetGain=2、GainNode≈2） | pass | `true` |  · [{"peerId":"qa-mt-0","level":2,"trackId":"60981694-e87e-478b-8055-129d1fc5572e","routeLevel":2},{"peerId":"qa-mt-1","level":2,"trackId":"9a9dd45b-110e-4f2d-9418-73a26cee9fd5","routeLevel":2},{"peerId":"qa-mt-2","level":2,"trackId":"e5275648-92fd-4f35-a7af-391c9971e408","routeLevel":2}] |
-| ✅ 无母带保护的理论叠加峰值 > 1.2（8 路 amp 0.30–0.34 × Gain 2，无保护会超过满刻度） | pass | `true` |  · 理论相干峰值≈5.08，实测 limiter 前峰值=4.5720 |
-| ✅ limiter 前（bus 输出）确实是高电平混音：实测峰值 > 1.0 且 RMS > 0.5 | pass | `true` |  · prePeak=4.5720（理论≈5.08），preRms=1.2717（理论不相关≈1.27） |
+| ✅ 8 名成员均设置 200% 成员音量（route level=2、targetGain=2、GainNode≈2） | pass | `true` |  · [{"peerId":"qa-mt-0","level":2,"trackId":"b354e2dc-adca-48bc-a329-d91b624cb464","routeLevel":2},{"peerId":"qa-mt-1","level":2,"trackId":"8e21eadd-dc7e-40e6-8716-5e3f2c88738c","routeLevel":2},{"peerId":"qa-mt-2","level":2,"trackId":"493091b6-bef2-494c-9c1b-e336b0bf3401","routeLevel":2}] |
+| ✅ 无母带保护的理论叠加峰值 > 1.2（8 路 amp 0.30–0.34 × Gain 2，无保护会超过满刻度） | pass | `true` |  · 理论相干峰值≈5.08，实测 limiter 前峰值=4.1953 |
+| ✅ limiter 前（bus 输出）确实是高电平混音：实测峰值 > 1.0 且 RMS > 0.5 | pass | `true` |  · prePeak=4.1953（理论≈5.08），preRms=1.2729（理论不相关≈1.27） |
 | ✅ 最终安全级已接入 destination：最终输出节点不是 limiter 而是后级 guard（WaveShaper） | pass | `true` |  · {"finalSource":"WaveShaperNode","finalIsLimiter":false,"outputGuardPresent":true,"finalNodeIsGuard":true,"debugKeys":["outputCtx","audioBus","audioLimiter","outputGuard","audioOutputGuard","routes","history","diagnostics","stats"]} |
-| ✅ 【硬断言】最终 guard 输出峰值 < 1.0（无硬削波/爆音） | pass | `0.9216` | [-∞, 1] · finalPeak=0.9216；三个采样窗口=[0.922, 0.922, 0.922]；limiter 后峰值=[1.184, 1.184, 1.184] |
-| ✅ 【硬断言・更严】最终 guard 输出峰值 < 0.99（验证 ≤0.98 渐近上限生效） | pass | `0.9216` | [-∞, 0.99] · finalPeak=0.92158 |
-| ✅ 最终输出确实可听且未被压成静音：RMS > 0.02 | pass | `0.4409` | [0.02, +∞] · finalRms=0.4409 |
-| ✅ 最终输出 RMS 仍保有可用响度（> 0.1） | pass | `0.4409` | [0.1, +∞] · finalRms=0.4409 |
-| ✅ guard 确实压低了 limiter 过冲：limiter 输出峰值 > 0.99（原过冲仍在证据中）且最终峰值 < limiter 输出峰值 | pass | `true` |  · limiterPeak=1.1836 → finalPeak=0.9216（guard 降低 0.2620） |
-| ✅ 主 limiter 确实介入：limiter 输出峰值相对输入下降 ≥ 25%，limiter 输出 RMS 相对输入下降 ≥ 25% | pass | `true` |  · limiterPeakRatio=0.259（4.572→1.184），limiterRmsRatio=0.353（1.272→0.448） |
-| ✅ 母带保护整体显著：最终峰值 < 无保护理论相干峰值的 50%，最终 RMS < 无保护理论 RMS 的 75% | pass | `true` |  · finalPeak/theoreticalPeak=0.181（5.08→0.922），finalRms/theoreticalRms=0.347（1.271→0.441） |
-| ✅ limiter 实际增益衰减为负（DynamicsCompressor.reduction 最小值 < -1 dB） | pass | `true` |  · minReduction=-14.143027305603027 dB |
+| ✅ 【硬断言】最终 guard 输出峰值 < 1.0（无硬削波/爆音） | pass | `0.9216` | [-∞, 1] · finalPeak=0.9216；三个采样窗口=[0.922, 0.922, 0.922]；limiter 后峰值=[1.168, 1.168, 1.168] |
+| ✅ 【硬断言・更严】最终 guard 输出峰值 < 0.99（验证 ≤0.98 渐近上限生效） | pass | `0.9216` | [-∞, 0.99] · finalPeak=0.92159 |
+| ✅ 最终输出确实可听且未被压成静音：RMS > 0.02 | pass | `0.4495` | [0.02, +∞] · finalRms=0.4495 |
+| ✅ 最终输出 RMS 仍保有可用响度（> 0.1） | pass | `0.4495` | [0.1, +∞] · finalRms=0.4495 |
+| ✅ guard 确实压低了 limiter 过冲：limiter 输出峰值 > 0.99（原过冲仍在证据中）且最终峰值 < limiter 输出峰值 | pass | `true` |  · limiterPeak=1.1679 → finalPeak=0.9216（guard 降低 0.2464） |
+| ✅ 主 limiter 确实介入：limiter 输出峰值相对输入下降 ≥ 25%，limiter 输出 RMS 相对输入下降 ≥ 25% | pass | `true` |  · limiterPeakRatio=0.278（4.195→1.168），limiterRmsRatio=0.359（1.273→0.457） |
+| ✅ 母带保护整体显著：最终峰值 < 无保护理论相干峰值的 50%，最终 RMS < 无保护理论 RMS 的 75% | pass | `true` |  · finalPeak/theoreticalPeak=0.181（5.08→0.922），finalRms/theoreticalRms=0.354（1.271→0.450） |
+| ✅ limiter 实际增益衰减为负（DynamicsCompressor.reduction 最小值 < -1 dB） | pass | `true` |  · minReduction=-14.30066204071045 dB |
 | ✅ master limiter 为真实 DynamicsCompressorNode（参数随应用当前配置记录在 evidence；不固定旧调参） | pass | `true` |  · {"limiter":{"threshold":-6,"knee":6,"ratio":12,"attack":0.0020000000949949026,"release":0.18000000715255737},"postSource":"WaveShaperNode","finalIsLimiter":false,"guardDiag":{"present":true,"type":"WaveShaperNode"}} |
 
 <details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
@@ -6925,49 +6994,49 @@
       {
         "peerId": "qa-mt-0",
         "level": 2,
-        "trackId": "60981694-e87e-478b-8055-129d1fc5572e",
+        "trackId": "b354e2dc-adca-48bc-a329-d91b624cb464",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-1",
         "level": 2,
-        "trackId": "9a9dd45b-110e-4f2d-9418-73a26cee9fd5",
+        "trackId": "8e21eadd-dc7e-40e6-8716-5e3f2c88738c",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-2",
         "level": 2,
-        "trackId": "e5275648-92fd-4f35-a7af-391c9971e408",
+        "trackId": "493091b6-bef2-494c-9c1b-e336b0bf3401",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-3",
         "level": 2,
-        "trackId": "022b6056-22ae-4119-be61-a7470aa59287",
+        "trackId": "c9426552-1915-40e1-9d75-3e1c559d5b07",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-4",
         "level": 2,
-        "trackId": "a0a1438d-9a86-491b-8409-fefb0e2e0ba0",
+        "trackId": "b42d25fe-a1aa-4a83-b1c4-2bc245a61d1a",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-5",
         "level": 2,
-        "trackId": "c604bb18-5fd4-40bf-b227-0d6903720da5",
+        "trackId": "7a230b31-115a-46a2-a87c-b4c1ee030821",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-6",
         "level": 2,
-        "trackId": "e811c7bc-15cd-4bf6-93ef-dc015eef7869",
+        "trackId": "990cc98f-cfe7-444a-8cc7-98c0c0338df7",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-7",
         "level": 2,
-        "trackId": "fd784b08-17e3-4e44-bd5a-c86a5bb9b744",
+        "trackId": "5527f80e-1d83-4354-a0a3-da476df0ed38",
         "routeLevel": 2
       }
     ]
@@ -7122,65 +7191,65 @@
   },
   "windows": {
     "onset": {
-      "ms": 1306,
-      "samples": 145408,
-      "prePeak": 4.572019577026367,
-      "preRms": 1.2638190728344425,
-      "limiterPeak": 1.1835530996322632,
-      "limiterRms": 0.4445395094463458,
-      "finalPeak": 0.9215812683105469,
-      "finalRms": 0.4365670396073867,
-      "postPeak": 0.9215812683105469,
-      "postRms": 0.4365670396073867,
-      "limiterPeakRatio": 0.25886877334896363,
-      "limiterRmsRatio": 0.3517429978718002,
-      "finalPeakRatio": 0.2015698429948416,
-      "finalRmsRatio": 0.3454347611864028,
-      "limiterReductionDbMin": -14.142782211303711,
-      "prePeakAtMs": 773,
-      "finalPeakAtMs": 839,
+      "ms": 1314,
+      "samples": 143360,
+      "prePeak": 4.1952924728393555,
+      "preRms": 1.2641290773265974,
+      "limiterPeak": 1.1679483652114868,
+      "limiterRms": 0.448333461853939,
+      "finalPeak": 0.9215831756591797,
+      "finalRms": 0.4417940847301344,
+      "postPeak": 0.9215831756591797,
+      "postRms": 0.4417940847301344,
+      "limiterPeakRatio": 0.27839498027202486,
+      "limiterRmsRatio": 0.35465797749236383,
+      "finalPeakRatio": 0.21967078138784832,
+      "finalRmsRatio": 0.34948494790140283,
+      "limiterReductionDbMin": -14.30066204071045,
+      "prePeakAtMs": 208,
+      "finalPeakAtMs": 860,
       "finalSource": "WaveShaperNode",
       "contextState": "running"
     },
     "steady": {
-      "ms": 1303,
+      "ms": 1302,
       "samples": 159744,
-      "prePeak": 4.572025299072266,
-      "preRms": 1.2685232795214958,
-      "limiterPeak": 1.1835429668426514,
-      "limiterRms": 0.4463514630086637,
-      "finalPeak": 0.9215803146362305,
-      "finalRms": 0.4388118436354926,
-      "postPeak": 0.9215803146362305,
-      "postRms": 0.4388118436354926,
-      "limiterPeakRatio": 0.2588662331074175,
-      "limiterRmsRatio": 0.35186698597839966,
-      "finalPeakRatio": 0.20156938213426626,
-      "finalRmsRatio": 0.34592336673633484,
-      "limiterReductionDbMin": -14.142945289611816,
-      "prePeakAtMs": 1202,
-      "finalPeakAtMs": 269,
+      "prePeak": 4.195154190063477,
+      "preRms": 1.2729230580533044,
+      "limiterPeak": 1.1679288148880005,
+      "limiterRms": 0.45688815189603055,
+      "finalPeak": 0.9215847253799438,
+      "finalRms": 0.4495027548543629,
+      "postPeak": 0.9215847253799438,
+      "postRms": 0.4495027548543629,
+      "limiterPeakRatio": 0.2783994966512372,
+      "limiterRmsRatio": 0.35892833349625597,
+      "finalPeakRatio": 0.21967839169363151,
+      "finalRmsRatio": 0.35312641405191647,
+      "limiterReductionDbMin": -14.047383308410645,
+      "prePeakAtMs": 651,
+      "finalPeakAtMs": 1285,
       "finalSource": "WaveShaperNode",
       "contextState": "running"
     },
     "later": {
-      "ms": 814,
-      "samples": 100352,
-      "prePeak": 4.572028160095215,
-      "preRms": 1.2716861424471584,
-      "limiterPeak": 1.1835213899612427,
-      "limiterRms": 0.4484538525996795,
-      "finalPeak": 0.9215781092643738,
-      "finalRms": 0.44085055911253557,
-      "postPeak": 0.9215781092643738,
-      "postRms": 0.44085055911253557,
-      "limiterPeakRatio": 0.25886135179372893,
-      "limiterRmsRatio": 0.35264507304978665,
-      "finalPeakRatio": 0.2015687736370332,
-      "finalRmsRatio": 0.3466661658073812,
-      "limiterReductionDbMin": -14.143027305603027,
-      "prePeakAtMs": 681,
-      "finalPeakAtMs": 764,
+      "ms": 802,
+      "samples": 98304,
+      "prePeak": 4.195084571838379,
+      "preRms": 1.2655227091755419,
+      "limiterPeak": 1.1679126024246216,
+      "limiterRms": 0.45250710842204656,
+      "finalPeak": 0.9215856790542603,
+      "finalRms": 0.4470351834700093,
+      "postPeak": 0.9215856790542603,
+      "postRms": 0.4470351834700093,
+      "limiterPeakRatio": 0.2784002521104876,
+      "limiterRmsRatio": 0.35756538001348415,
+      "finalPeakRatio": 0.21968226462962606,
+      "finalRmsRatio": 0.3532415342915831,
+      "limiterReductionDbMin": -14.03191089630127,
+      "prePeakAtMs": 133,
+      "finalPeakAtMs": 770,
       "finalSource": "WaveShaperNode",
       "contextState": "running"
     }
@@ -7210,22 +7279,22 @@
     "routeGain": 2,
     "theoreticalCoherentPeak": 5.08,
     "theoreticalUncorrelatedRms": 1.271,
-    "prePeak": 4.572,
-    "preRms": 1.2717,
-    "limiterPeak": 1.1836,
-    "limiterRms": 0.4485,
+    "prePeak": 4.1953,
+    "preRms": 1.2729,
+    "limiterPeak": 1.1679,
+    "limiterRms": 0.4569,
     "finalPeak": 0.9216,
-    "finalRms": 0.4409,
-    "limiterPeakRatio": 0.259,
-    "limiterRmsRatio": 0.353,
-    "finalPeakRatio": 0.202,
-    "finalRmsRatio": 0.347,
+    "finalRms": 0.4495,
+    "limiterPeakRatio": 0.278,
+    "limiterRmsRatio": 0.359,
+    "finalPeakRatio": 0.22,
+    "finalRmsRatio": 0.353,
     "guardActive": true,
     "finalSource": "WaveShaperNode",
     "finalIsLimiter": false,
     "outputGuardPresent": true,
     "finalNodeIsGuard": true,
-    "limiterReductionDbMin": -14.143027305603027,
+    "limiterReductionDbMin": -14.30066204071045,
     "limiter": {
       "threshold": -6,
       "knee": 6,
@@ -7239,36 +7308,355 @@
     },
     "windows": [
       {
-        "ms": 1306,
-        "prePeak": 4.572,
-        "preRms": 1.2638,
-        "limiterPeak": 1.1836,
-        "limiterRms": 0.4445,
+        "ms": 1314,
+        "prePeak": 4.1953,
+        "preRms": 1.2641,
+        "limiterPeak": 1.1679,
+        "limiterRms": 0.4483,
         "finalPeak": 0.9216,
-        "finalRms": 0.4366,
-        "reductionDb": -14.142782211303711
+        "finalRms": 0.4418,
+        "reductionDb": -14.30066204071045
       },
       {
-        "ms": 1303,
-        "prePeak": 4.572,
-        "preRms": 1.2685,
-        "limiterPeak": 1.1835,
-        "limiterRms": 0.4464,
+        "ms": 1302,
+        "prePeak": 4.1952,
+        "preRms": 1.2729,
+        "limiterPeak": 1.1679,
+        "limiterRms": 0.4569,
         "finalPeak": 0.9216,
-        "finalRms": 0.4388,
-        "reductionDb": -14.142945289611816
+        "finalRms": 0.4495,
+        "reductionDb": -14.047383308410645
       },
       {
-        "ms": 814,
-        "prePeak": 4.572,
-        "preRms": 1.2717,
-        "limiterPeak": 1.1835,
-        "limiterRms": 0.4485,
+        "ms": 802,
+        "prePeak": 4.1951,
+        "preRms": 1.2655,
+        "limiterPeak": 1.1679,
+        "limiterRms": 0.4525,
         "finalPeak": 0.9216,
-        "finalRms": 0.4409,
-        "reductionDb": -14.143027305603027
+        "finalRms": 0.447,
+        "reductionDb": -14.03191089630127
       }
     ]
+  }
+}
+```
+
+</details>
+
+## five-mics
+
+**5 人房间复现（本机开麦 + 4 路远端全开麦、全员 200%）：每路远端仅 1 个路由 Source、无重复 SpeechMeter Source；说话高亮与 200% 播放仍正常** · 状态：✅ PASS · 耗时 5.0s
+
+- 分类标签：真实 Chrome 中执行（真实 app.js 统一路由、真实 AnalyserNode、真实 fake 麦克风输入处理器）；合成音频（4 条 WebAudio oscillator→MediaStreamDestination 远端麦克风轨；1 路说话 + 3 路近静音开麦）；页面内 receive/attach + 真实 #mic 点击 + 清除 15s 媒体 watchdog（本地信令桩，无 SFU）；无故障注入
+- 备注：复现场景：5 人房间 = 本机 + 4 个远端成员；5 个麦全开；4 路远端均设 200% 音量；仅 1 人说话（amp 0.25），其余 3 路开麦但近静音（amp 0.0001）。
+- 备注：根因对照：v15-beta1 同场景会为每个远端 mic 额外调用 createMediaStreamSource 做 SpeechMeter（4 条重复源，且与本机输入/输出跨 AudioContext）；v14 还叠加 createMediaElementSource 用于 >100% 音量。本修复让说话高亮复用路由 Source 的 Analyser，并移除本机 meter 的二次 Source。
+- 备注：本组验证的是客户端音频图与真实信号输出；无 SFU 应答，不能替代线上 5 人真实 SFU/网络/声卡验收。
+
+| 断言 | 结果 | 实测 | 期望/范围 |
+|---|---|---|---|
+| ✅ QA Analyser 成功接入 master bus/limiter/final 输出（零增益支路，不改应用路由） | pass | `true` |  · {"ok":true,"sampleRate":48000,"finalSource":"WaveShaperNode","finalIsLimiter":false,"outputGuardPresent":true,"outputGuardType":"WaveShaperNode","finalNodeIsGuard":true,"limiter":{"threshold":-6,"knee":6,"ratio":12,"attack":0.0020000000949949026,"release":0.18000000715255737}} |
+| ✅ 5 人场景：本机开麦 + 4 路远端麦克风全部开麦（route=4，全部 ok，200%） | pass | `true` |  · {"activeRoutes":4,"summary":"ok","peers":[{"id":"qa-five-0","mic":true,"level":2,"gain":null},{"id":"qa-five-1","mic":true,"level":2,"gain":null},{"id":"qa-five-2","mic":true,"level":2,"gain":null},{"id":"qa-five-3","mic":true,"level":2,"gain":null}]} |
+| ✅ 本机麦克风与输入处理器已开：5 人中 5 个麦都开着 | pass | `true` |  · {"peerId":"qa-self","micOn":true,"micLive":"live","trackId":"0354a7a0-af3d-43f3-9285-abeff764d071","rawTrackId":"ced439a6-086c-4acb-98a9-52730bb1f226","speaking":false,"talkClass":false,"stopMeter":true,"processorReady":true} |
+| ✅ 【核心回归】4 路远端音轨每路只有 1 个 App MediaStreamSource，且就是路由 Source；旧 speechMeter 重复源=0 | pass | `true` |  · [{"trackId":"bd89d09f-9f0b-4fac-a79b-4bd847e44246","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]},{"trackId":"c6550147-a1e6-4502-989e-b7cad085529e","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]},{"trackId":"c5234546-65e8-4e42-a991-6fd00f87e81e","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]},{"trackId":"1ffbeefc-be16-40ab-a2f7-d1de64ecf57b","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]}] |
+| ✅ 全房间 App MediaStreamSource 总数=5（4 路由 + 1 本机输入采集），对照 v15-beta1 会多出 4 个远端 SpeechMeter Source | pass | `5` | `5` |
+| ✅ 非路由 App Source 仅 1 个：本机麦克风采集输入（不是远端电平表） | pass | `1` | `1` |
+| ✅ 本机 outgoing mic track 上无任何二次 MediaStreamSource（自身上榜电平走已有输入节点） | pass | `0` | `0` |
+| ✅ 本机输入说话电平表存在且处理器仍为真实 AudioWorklet gate（未破坏输入链） | pass | `true` |  · {"stopMeter":true,"processorReady":true,"speaking":false} |
+| ✅ 4 路远端均复用路由 Source 上的 Analyser（同一 outputCtx），且都是 MediaStreamAudioSourceNode；共享总线限幅仍在 | pass | `true` |  · {"peers":[{"id":"qa-five-0","analyser":true,"streamSource":true,"stopMeter":true},{"id":"qa-five-1","analyser":true,"streamSource":true,"stopMeter":true},{"id":"qa-five-2","analyser":true,"streamSource":true,"stopMeter":true},{"id":"qa-five-3","analyser":true,"streamSource":true,"stopMeter":true}],"mediaElementSources":0} |
+| ✅ 说话高亮仍工作：说话者 speaking=true 且 tile.talk=true | pass | `true` |  · {"peerId":"qa-five-0","mic":true,"level":2,"speaking":true,"talk":true,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"bd89d09f-9f0b-4fac-a79b-4bd847e44246"} |
+| ✅ 其余 3 路“开麦但不说话”的远端不被误判为说话（speaking=false / 无 talk） | pass | `true` |  · [{"peerId":"qa-five-1","mic":true,"level":2,"speaking":false,"talk":false,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"c6550147-a1e6-4502-989e-b7cad085529e"},{"peerId":"qa-five-2","mic":true,"level":2,"speaking":false,"talk":false,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"c5234546-65e8-4e42-a991-6fd00f87e81e"},{"peerId":"qa-five-3","mic":true,"level":2,"speaking":false,"talk":false,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"1ffbeefc-be16-40ab-a2f7-d1de64ecf57b"}] |
+| ✅ 说话者静音后高亮清除，且路由仍保留（member mute 语义不变） | pass | `true` |  · {"mic":false,"speaking":false,"talkClass":false,"routeStillActive":true,"activeRoutes":4} |
+| ✅ 真实 master 输出可听：3 个窗口最终 RMS 均 > 0.02，说话者 200% 播放未被重复源拖成静音 | pass | `true` |  · RMS=0.452, 0.4521, 0.4522 |
+| ✅ 【硬断言】最终输出峰值 < 1.0（无削波/爆音） | pass | `0.6397` | [-∞, 1] · finalPeak=0.6397（理论单路 0.25×2≈0.5）；limiter minReduction=-0.9339390397071838 dB |
+| ✅ 无未捕获页面/应用错误 | pass | `0` | `0` |
+
+<details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
+
+```json
+{
+  "setup": {
+    "voices": [
+      {
+        "peerId": "qa-five-0",
+        "toneId": "tone-1",
+        "trackId": "bd89d09f-9f0b-4fac-a79b-4bd847e44246",
+        "freq": 220,
+        "amp": 0.25
+      },
+      {
+        "peerId": "qa-five-1",
+        "toneId": "tone-2",
+        "trackId": "c6550147-a1e6-4502-989e-b7cad085529e",
+        "freq": 330,
+        "amp": 0.0001
+      },
+      {
+        "peerId": "qa-five-2",
+        "toneId": "tone-3",
+        "trackId": "c5234546-65e8-4e42-a991-6fd00f87e81e",
+        "freq": 440,
+        "amp": 0.0001
+      },
+      {
+        "peerId": "qa-five-3",
+        "toneId": "tone-4",
+        "trackId": "1ffbeefc-be16-40ab-a2f7-d1de64ecf57b",
+        "freq": 550,
+        "amp": 0.0001
+      }
+    ],
+    "self": {
+      "peerId": "qa-self",
+      "trackId": "0354a7a0-af3d-43f3-9285-abeff764d071",
+      "rawTrackId": "ced439a6-086c-4acb-98a9-52730bb1f226",
+      "processorReady": true,
+      "gateNode": true
+    }
+  },
+  "tap": {
+    "ok": true,
+    "sampleRate": 48000,
+    "finalSource": "WaveShaperNode",
+    "finalIsLimiter": false,
+    "outputGuardPresent": true,
+    "outputGuardType": "WaveShaperNode",
+    "finalNodeIsGuard": true,
+    "limiter": {
+      "threshold": -6,
+      "knee": 6,
+      "ratio": 12,
+      "attack": 0.0020000000949949026,
+      "release": 0.18000000715255737
+    }
+  },
+  "windows": [
+    {
+      "ms": 908,
+      "prePeak": 0.5004,
+      "finalPeak": 0.6397,
+      "finalRms": 0.452,
+      "limiterReductionDbMin": -0.9339390397071838
+    },
+    {
+      "ms": 917,
+      "prePeak": 0.5004,
+      "finalPeak": 0.6397,
+      "finalRms": 0.4521,
+      "limiterReductionDbMin": -0.02989250421524048
+    },
+    {
+      "ms": 708,
+      "prePeak": 0.5004,
+      "finalPeak": 0.6397,
+      "finalRms": 0.4522,
+      "limiterReductionDbMin": -0.0010518119670450687
+    }
+  ],
+  "facts": {
+    "diag": {
+      "activeRoutes": 4,
+      "gains": 4,
+      "streamSources": 4,
+      "mediaElementSources": 0,
+      "summary": "ok",
+      "output": "running",
+      "routes": [
+        {
+          "peerId": "qa-five-0",
+          "level": 2,
+          "targetGain": 2,
+          "gainNodeValue": 2,
+          "anchorPaused": false,
+          "anchorMuted": true,
+          "reason": "ok"
+        },
+        {
+          "peerId": "qa-five-1",
+          "level": 2,
+          "targetGain": 2,
+          "gainNodeValue": 2,
+          "anchorPaused": false,
+          "anchorMuted": true,
+          "reason": "ok"
+        },
+        {
+          "peerId": "qa-five-2",
+          "level": 2,
+          "targetGain": 2,
+          "gainNodeValue": 2,
+          "anchorPaused": false,
+          "anchorMuted": true,
+          "reason": "ok"
+        },
+        {
+          "peerId": "qa-five-3",
+          "level": 2,
+          "targetGain": 2,
+          "gainNodeValue": 2,
+          "anchorPaused": false,
+          "anchorMuted": true,
+          "reason": "ok"
+        }
+      ]
+    },
+    "peers": [
+      {
+        "peerId": "qa-five-0",
+        "mic": true,
+        "level": 2,
+        "speaking": true,
+        "talk": true,
+        "stopMeter": true,
+        "routeLevel": 2,
+        "targetGain": 2,
+        "gainNodeValue": null,
+        "hasSpeechAnalyser": true,
+        "routeSourceIsStream": true,
+        "anchorPaused": false,
+        "anchorMuted": true,
+        "trackId": "bd89d09f-9f0b-4fac-a79b-4bd847e44246"
+      },
+      {
+        "peerId": "qa-five-1",
+        "mic": true,
+        "level": 2,
+        "speaking": false,
+        "talk": false,
+        "stopMeter": true,
+        "routeLevel": 2,
+        "targetGain": 2,
+        "gainNodeValue": null,
+        "hasSpeechAnalyser": true,
+        "routeSourceIsStream": true,
+        "anchorPaused": false,
+        "anchorMuted": true,
+        "trackId": "c6550147-a1e6-4502-989e-b7cad085529e"
+      },
+      {
+        "peerId": "qa-five-2",
+        "mic": true,
+        "level": 2,
+        "speaking": false,
+        "talk": false,
+        "stopMeter": true,
+        "routeLevel": 2,
+        "targetGain": 2,
+        "gainNodeValue": null,
+        "hasSpeechAnalyser": true,
+        "routeSourceIsStream": true,
+        "anchorPaused": false,
+        "anchorMuted": true,
+        "trackId": "c5234546-65e8-4e42-a991-6fd00f87e81e"
+      },
+      {
+        "peerId": "qa-five-3",
+        "mic": true,
+        "level": 2,
+        "speaking": false,
+        "talk": false,
+        "stopMeter": true,
+        "routeLevel": 2,
+        "targetGain": 2,
+        "gainNodeValue": null,
+        "hasSpeechAnalyser": true,
+        "routeSourceIsStream": true,
+        "anchorPaused": false,
+        "anchorMuted": true,
+        "trackId": "1ffbeefc-be16-40ab-a2f7-d1de64ecf57b"
+      }
+    ],
+    "self": {
+      "peerId": "qa-self",
+      "micOn": true,
+      "micLive": "live",
+      "trackId": "0354a7a0-af3d-43f3-9285-abeff764d071",
+      "rawTrackId": "ced439a6-086c-4acb-98a9-52730bb1f226",
+      "speaking": false,
+      "talkClass": false,
+      "stopMeter": true,
+      "processorReady": true
+    },
+    "remote": [
+      {
+        "trackId": "bd89d09f-9f0b-4fac-a79b-4bd847e44246",
+        "sources": 1,
+        "liveSources": 1,
+        "routeSources": 1,
+        "meterSources": 0,
+        "kinds": [
+          "stream"
+        ]
+      },
+      {
+        "trackId": "c6550147-a1e6-4502-989e-b7cad085529e",
+        "sources": 1,
+        "liveSources": 1,
+        "routeSources": 1,
+        "meterSources": 0,
+        "kinds": [
+          "stream"
+        ]
+      },
+      {
+        "trackId": "c5234546-65e8-4e42-a991-6fd00f87e81e",
+        "sources": 1,
+        "liveSources": 1,
+        "routeSources": 1,
+        "meterSources": 0,
+        "kinds": [
+          "stream"
+        ]
+      },
+      {
+        "trackId": "1ffbeefc-be16-40ab-a2f7-d1de64ecf57b",
+        "sources": 1,
+        "liveSources": 1,
+        "routeSources": 1,
+        "meterSources": 0,
+        "kinds": [
+          "stream"
+        ]
+      }
+    ],
+    "nonRoute": [
+      {
+        "kind": "stream",
+        "hasRouteGain": false,
+        "trackIds": [
+          "ced439a6-086c-4acb-98a9-52730bb1f226"
+        ],
+        "alive": true,
+        "disconnected": false
+      }
+    ],
+    "selfTrackSources": [],
+    "audit": {
+      "appSourcesCreated": 5,
+      "appSourceKinds": {
+        "stream": 5
+      },
+      "counts": {
+        "audioContexts": 3,
+        "mediaElementSources": 0,
+        "mediaStreamSources": 5,
+        "mediaStreamDestinations": 5,
+        "gains": 12,
+        "compressors": 1,
+        "analysers": 12,
+        "oscillators": 4,
+        "connect": 40,
+        "disconnect": 0
+      },
+      "errors": []
+    }
+  },
+  "mutedTalker": {
+    "mic": false,
+    "speaking": false,
+    "talkClass": false,
+    "routeStillActive": true,
+    "activeRoutes": 4
   }
 }
 ```

@@ -141,7 +141,7 @@ echo "SoundIsle {version} installed. Backend was not restarted. Backup: $backup"
 
 - 自动化结果是真实无头 Chrome + 合成音频/故障注入；不等同于真实蓝牙、USB 声卡、HyperX/HDMI 切换或真人 30 人网络通话。
 - 立体声是否端到端生效取决于浏览器 SDP 与现有 SFU 协商；本包不修改服务器协议，若协商为单声道会如实记录。
-- 原生 Windows 端本轮未改动，仍为 `0.2.0-rc.6`。
+- 本包只包含网页静态文件，不包含 Windows 原生端变更；原生 rc.7–rc.14 在独立分支。真实 5 人 SFU/网络/声卡听感仍需部署后现场验收。
 """
     write_text(out_dir / "README.md", readme)
     write_text(out_dir / "update-web.sh", update_sh)
