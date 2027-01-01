@@ -74,3 +74,11 @@
 - 不自动执行 `update-web.sh`、`install-beta.sh` 或原生 installer；不自动打 tag；不移动已有 tag；不合并 main；不执行 `git add -A`。
 - 部署前先备份线上静态目录并核对包 SHA-256；Web v18 只做静态更新与 Nginx reload；不重启 SFU；原生 rc.15 保持候选包。
 - 不提交 token、私钥、Workbench 会话、房间码、真实用户音频或隐私路径；自动化客户端不得进入生产固定 club 房间。
+
+---
+
+## 11. 实际部署记录（2027-01-02 02:24 CST，用户明确批准后执行）
+
+线上 `https://wwryuyin.online` 已从 `web-v17-diagnostics1` 更新为 **`web-v18-schema3`**（缓存 `20270101-schema3`）：包 `release/SoundIsle-Web-v18-schema3.tgz`，SHA-256 `c81c9f0a29318b89d48b9fe36c6a5bb9f6539002ba2ba35514cc162af3cb7d52`；部署前备份 `/root/wwryuyin.online.before-web-v18-schema3-20270102-022416`；`sha256sum -c` 11/11 OK、`nginx -t` 通过、仅 reload Nginx，**后端/SFU 未重启**（`soundisle-pc` ActiveEnterTimestamp 仍为 2026-12-30 03:47:44 CST）。公网抓取 8 个静态文件 HTTP 200 且哈希与包一致；首页含 v18 标识、不含 v17 标识。原生 rc.15 仍未部署。完整记录与回滚步骤见 `docs/web-v18-deployment-20270102.md`。
+
+**部署后口径不变：自动化通过，真实设备听感待验证；humanTest=false、realListening=false、productionTouched=false、productionRoomTouched=false。**
