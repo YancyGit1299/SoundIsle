@@ -2,8 +2,8 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>音岛 SoundIsle · 小队语音</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css?v=20261231-audio-fix1">
-<script defer src="servers.js"></script><script defer src="performance.js?v=20261231-audio-fix1"></script><script defer src="app.js?v=20261231-audio-fix1"></script></head><body>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css?v=20270101-diagnostics1">
+<script defer src="servers.js"></script><script defer src="performance.js?v=20270101-diagnostics1"></script><script defer src="app.js?v=20270101-diagnostics1"></script></head><body>
 <header><div class="bar"><div class="brand"><img src="logo.svg" alt="">音岛 <span>SoundIsle</span></div>
 <div class="spacer"></div><small class="network"><i id="status"></i><span id="network">正在连接</span></small>
 <button id="serversOpen" hidden>服务器管理</button>
@@ -55,7 +55,7 @@
 <section id="prefs" hidden>
 <label>麦克风<select id="micSelect"></select></label>
 <label>扬声器<select id="speakerSelect"></select></label>
-<p id="audioBeta"><b>网页音频修复版 v16-fix1</b> · web-v16-audio-fix1</p>
+<p id="audioBeta"><b>网页音频诊断版 v17-diagnostics1</b> · web-v17-diagnostics1</p>
 
 <section class="adjust">
 <div class="row"><strong>麦克风调节</strong><span class="spacer"></span><button type="button" id="defaults" class="plain">恢复默认</button></div>
@@ -83,7 +83,7 @@
 <label>编码偏好<select id="codecMode"><option value="auto">自动 · 优先低功耗</option><option value="h264">优先 H.264</option><option value="vp8">兼容 · VP8</option></select></label>
 <p id="codecNote">下次进入小队时生效。高帧率共享优先 H.264；是否启用硬件编码由浏览器和显卡决定。</p></div>
 <section id="audioDiag" class="adjust">
-<div class="row"><strong>远端音频诊断</strong><span class="spacer"></span><button type="button" id="audioDiagRefresh" class="plain">刷新</button><button type="button" id="audioDiagCopy" class="plain">复制</button></div>
+<div class="row"><strong>远端音频诊断</strong><span class="spacer"></span><button type="button" id="audioDiagRefresh" class="plain">刷新</button><button type="button" id="audioDiagCopy" class="plain">复制</button><button type="button" id="audioDiagExport" class="plain" title="导出含 WebRTC RTP、设备与网络信息的 JSON 诊断文件">导出诊断</button></div>
 <pre id="audioDiagText" tabindex="0" aria-label="远端音频诊断">打开设置后显示远端音频诊断。</pre>
 <p id="audioDiagUpdated">正在等待远端音频状态…</p>
 </section>

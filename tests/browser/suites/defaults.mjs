@@ -19,7 +19,7 @@ export default {
     const volumeTag = (siteHtml.match(/<input[^>]*id="volume"[^>]*>/) || [''])[0];
     r.ok('HTML: #volume 默认 value="100" 且范围 0–400', /value="100"/.test(volumeTag) && /min="0"/.test(volumeTag) && /max="400"/.test(volumeTag), volumeTag);
     r.ok('HTML: #volValue 默认显示 100%', /id="volValue"[^>]*>\s*100%\s*</.test(siteHtml));
-    r.ok('HTML: 诊断区域与 beta 标记节点存在', /id="audioDiag"/.test(siteHtml) && /id="audioDiagText"/.test(siteHtml) && /id="audioDiagRefresh"/.test(siteHtml) && /id="audioDiagCopy"/.test(siteHtml) && /id="audioBeta"/.test(siteHtml));
+    r.ok('HTML: 诊断区域、复制/导出按钮与 beta 标记节点存在', /id="audioDiag"/.test(siteHtml) && /id="audioDiagText"/.test(siteHtml) && /id="audioDiagRefresh"/.test(siteHtml) && /id="audioDiagCopy"/.test(siteHtml) && /id="audioDiagExport"/.test(siteHtml) && /id="audioBeta"/.test(siteHtml));
     r.ok('JS: 回退常量 inputVolumeDefault=100 / 高通 on:65 off:20 / 码率 mic:32000 sound:96000', /AUDIO_INPUT_DEFAULT\s*=\s*100/.test(appJs) && /AUDIO_HIGHPASS\s*=\s*\{\s*on:\s*65\s*,\s*off:\s*20\s*\}/.test(appJs) && /AUDIO_BITRATES\s*=\s*\{\s*mic:\s*32000\s*,\s*sound:\s*96000\s*\}/.test(appJs));
     r.ok('JS: 恢复默认按钮重置为 100% 与 -48 dB', /\$\('volume'\)\.value=100;\$\('volume'\)\.oninput\(\)/.test(appJs) && /\$\('sensitivity'\)\.value=-48;\$\('sensitivity'\)\.oninput\(\)/.test(appJs));
     r.ok('JS: 远端音频不再调用 createMediaElementSource（源码仅注释提及）', !/createMediaElementSource\s*\(/.test(appJs.replace(/\/\/.*$/gm, '')));
@@ -59,12 +59,12 @@ export default {
       micMaxBitrate: 32000,
       outputLatencyHint: 'interactive',
     });
-    r.equal('版本标签 web-v16-audio-fix1', fresh.diag.version, 'web-v16-audio-fix1');
-    r.equal('beta 文案 网页音频修复版 v16-fix1', fresh.diag.betaLabel, '网页音频修复版 v16-fix1');
-    r.equal('缓存/应用版本 20261231-audio-fix1', fresh.diag.appVersion, '20261231-audio-fix1');
-    r.include('app.js 引用带缓存版本 20261231-audio-fix1', fresh.appScript, '20261231-audio-fix1');
-    r.include('performance.js 引用带缓存版本 20261231-audio-fix1', fresh.perfScript, '20261231-audio-fix1');
-    r.include('style.css 引用带缓存版本 20261231-audio-fix1', fresh.cssHref, '20261231-audio-fix1');
+    r.equal('版本标签 web-v17-diagnostics1', fresh.diag.version, 'web-v17-diagnostics1');
+    r.equal('beta 文案 网页音频诊断版 v17-diagnostics1', fresh.diag.betaLabel, '网页音频诊断版 v17-diagnostics1');
+    r.equal('缓存/应用版本 20270101-diagnostics1', fresh.diag.appVersion, '20270101-diagnostics1');
+    r.include('app.js 引用带缓存版本 20270101-diagnostics1', fresh.appScript, '20270101-diagnostics1');
+    r.include('performance.js 引用带缓存版本 20270101-diagnostics1', fresh.perfScript, '20270101-diagnostics1');
+    r.include('style.css 引用带缓存版本 20270101-diagnostics1', fresh.cssHref, '20270101-diagnostics1');
     r.equal('未入房时无远端路由，summary=idle', fresh.diag.summary.reason, 'idle');
 
     // ---- Settings panel: diagnostics UI + beta marker ----
@@ -78,21 +78,21 @@ export default {
         sectionVisible: !!section && section.offsetParent !== null && !section.hidden,
         beta: document.getElementById('audioBeta')?.textContent || '',
         text: pre?.textContent || '',
-        buttons: { refresh: !!document.getElementById('audioDiagRefresh'), copy: !!document.getElementById('audioDiagCopy') },
+        buttons: { refresh: !!document.getElementById('audioDiagRefresh'), copy: !!document.getElementById('audioDiagCopy'), export: !!document.getElementById('audioDiagExport') },
         heading: document.getElementById('heading')?.textContent || '',
       };
     });
     r.evidence('diagnosticsUi', { ...ui, textLength: ui.text.length, textHead: ui.text.split('\n').slice(0, 8) });
     r.ok('设置面板打开且诊断区域可见', ui.modalOpen && ui.sectionVisible && ui.heading === '音视频设置');
-    r.include('标记文案：网页音频修复版 v16-fix1 · web-v16-audio-fix1', ui.beta, '网页音频修复版 v16-fix1');
-    r.include('标记含 web-v16-audio-fix1', ui.beta, 'web-v16-audio-fix1');
+    r.include('标记文案：网页音频诊断版 v17-diagnostics1 · web-v17-diagnostics1', ui.beta, '网页音频诊断版 v17-diagnostics1');
+    r.include('标记含 web-v17-diagnostics1', ui.beta, 'web-v17-diagnostics1');
     r.include('诊断文本为可读文本（含标题/输出上下文/总体结论/共享声音/输入默认值）', ui.text, 'SoundIsle 远端音频诊断');
     r.include('诊断文本含总体结论（无路由 idle）', ui.text, '当前没有远端音频');
     r.include('诊断文本含输入默认值 100%', ui.text, '输入默认值: 100%');
     r.include('诊断文本含高通 65/20 说明', ui.text, '降噪开 65Hz / 关 20Hz');
     r.include('诊断文本含共享声音信息', ui.text, '共享声音');
     r.include('诊断文本含立体声协商/限制说明', ui.text, '立体声');
-    r.ok('诊断刷新/复制按钮存在', ui.buttons.refresh && ui.buttons.copy);
+    r.ok('诊断刷新/复制/导出按钮存在', ui.buttons.refresh && ui.buttons.copy && ui.buttons.export);
     const refreshed = await callPageFn(page, () => {
       const before = document.getElementById('audioDiagText').textContent.length;
       document.getElementById('audioDiagRefresh').click();

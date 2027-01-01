@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Real SFU end-to-end regression for the v16 five-person / all-mic fix.
+// Real SFU end-to-end regression for the v17 five-person / all-mic diagnostics build.
 //
 // Topology: one throwaway local SoundIsle SFU (club mode, 127.0.0.1) + a tiny
 // static/WebSocket front door serving the exact release package web files +
@@ -16,12 +16,17 @@
 //     dropout windows) and below full scale;
 //   * each client actually receives the talker's audio (per-route RMS and
 //     inbound RTP stats), not just connected tracks.
+//   * (v17) each client's full in-app diagnostics bundle reports its routes,
+//     running input/output AudioContexts, audio-element event counts and real
+//     inbound/outbound RTP metrics (packetsLost, jitter, jitterBufferDelay,
+//     concealedSamples, audioLevel, bytesSent, bytesReceived, ...); QA-T1's
+//     full bundle (including raw getStats rows) is saved for inspection.
 //
 // It never touches production, the user's Chrome profile, or real microphones.
 // All audio comes from generated WAV files passed via Chrome's fake capture.
 //
 // Usage (from the host):
-//   node scripts/e2e/five-client-sfu.mjs --server <local-sfu.exe> [--out result.json]
+//   node scripts/e2e/five-client-sfu.mjs --server <local-sfu.exe> [--web-dir <web files>] [--out result.json] [--diagnostics-out bundle.json]
 // The local SFU must be built from native-app/app (CGO_ENABLED=0) and be runnable
 // as `--club`; this script supplies VOICE_IP/STATE_DIRECTORY and cleans it up.
 import { spawn } from 'node:child_process';
@@ -46,8 +51,9 @@ const arg = (name, fallback) => {
   return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : fallback;
 };
 const serverPath = path.resolve(arg('server', ''));
-const webDir = path.resolve(arg('web-dir', path.join(workspace, 'release/web-v16-audio-fix1/web')));
+const webDir = path.resolve(arg('web-dir', path.join(workspace, 'release/web-v17-diagnostics1/web')));
 const outPath = path.resolve(arg('out', path.join(workspace, 'tests/browser/results/five-client-sfu-e2e.json')));
+const diagnosticsOut = path.resolve(arg('diagnostics-out', path.join(workspace, 'tests/browser/results/v17-diagnostics-e2e-QA-T1.json')));
 const keepTemp = argv.includes('--keep-temp');
 const PROXY_PORT = 18080;
 const SFU_PORT = 17839;
@@ -158,7 +164,7 @@ const mime = {
 
 async function main() {
   const result = {
-    kind: 'soundisle-web-v16-five-client-real-sfu-e2e',
+    kind: 'soundisle-web-v17-five-client-real-sfu-e2e',
     startedAt: new Date().toISOString(),
     environment: {
       chrome: CHROME || 'default (C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe)',
@@ -168,11 +174,13 @@ async function main() {
       topology: 'local SoundIsle SFU (club mode, 127.0.0.1) + local HTTP/WS front door + 5 isolated headless Chrome clients',
       clients: SPECS.map(s => ({ id: s.id, name: s.name, role: s.role, fakeAudio: s.role === 'talker' ? `harmonic ${s.freq}Hz amp ${s.amp}` : `noise amp ${s.amp}` })),
       privacy: 'generated fake-audio WAV files only; no real microphone, no user Chrome profile, no production SFU/room',
-      stimulusNote: 'Chrome fake-capture WAVs; browser noise suppression is disabled so steady synthetic tones yield deterministic route levels. v16 input gate/compressor, Opus, SFU routing, WebAudio route/analyser graph and 200% gain all remain active.',
+      stimulusNote: 'Chrome fake-capture WAVs; browser noise suppression is disabled so steady synthetic tones yield deterministic route levels. v17 input gate/compressor, Opus, SFU routing, WebAudio route/analyser graph and 200% gain all remain active (audio behavior unchanged from v16).',
+      diagnosticsNote: 'v17 in-app diagnostics: inbound RTP audioLevel is Chrome\'s raw stat; it can be 0 when the ssrc-audio-level header extension is not negotiated (see sdpAudioLevel). runtime.routeSignals is an on-demand read of the ALREADY-EXISTING speech-highlight AnalyserNode, not an RTP metric and not an extra audio source.',
     },
     assertions: [],
     clients: [],
     errors: [],
+    diagnostics: null,
   };
   const assert = (name, ok, detail) => {
     result.assertions.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
@@ -188,7 +196,7 @@ async function main() {
   let proxyErrors = [];
 
   try {
-    tempDir = await mkdtemp(path.join(tmpdir(), 'soundisle-v16-e2e-'));
+    tempDir = await mkdtemp(path.join(tmpdir(), 'soundisle-v17-e2e-'));
     const stateDir = path.join(tempDir, 'state');
     const wavDir = path.join(tempDir, 'wav');
     mkdirSync(stateDir, { recursive: true });
@@ -297,7 +305,7 @@ async function main() {
       proxy.once('error', reject);
       proxy.listen(PROXY_PORT, '127.0.0.1', resolve);
     });
-    log(`front door ready on http://127.0.0.1:${PROXY_PORT} (v16 package files)`);
+    log(`front door ready on http://127.0.0.1:${PROXY_PORT} (v17 package files)`);
 
     // --- launch five independent headless Chrome clients ---
     const auditSource = readFileSync(path.join(workspace, 'scripts/browser/lib/audit-preload.js'), 'utf8');
@@ -318,7 +326,7 @@ async function main() {
       await page.waitForExpression("typeof audioDiagnostics==='function' && typeof hello!=='undefined' && !!hello.id && typeof __qa==='object'", { timeoutMs: 20000, label: `${spec.name} app loaded` });
       await page.waitForExpression("typeof ws!=='undefined' && ws.readyState===1", { timeoutMs: 12000, label: `${spec.name} websocket open` });
     }
-    log('all five Chrome clients loaded v16 and connected to local SFU WS');
+    log('all five Chrome clients loaded v17 and connected to local SFU WS');
     log('fake-audio args:', chromes.map(c => c.args.find(a => a.includes('fake-audio')) || '(none)').join(' | '));
 
     // --- join the same club room; auto-open mics ---
@@ -505,6 +513,99 @@ async function main() {
       // attach client page exceptions/console warnings for diagnostics
       facts.pageExceptions = page.exceptions.slice(-5);
       result.clients[i].measurements = { routeMeasures, allRouteMeasures, continuity, facts };
+
+      // v17: capture the complete in-app diagnostics bundle on every client. The
+      // full QA-T1 bundle (including raw getStats rows) is written separately;
+      // the main result keeps compact per-client evidence.
+      const diagCapture = await evalFn(page, async (wantFull) => {
+        const bundle = await window.soundIsleAudioDebug.diagnosticsFull();
+        const app = bundle.app || {}, runtime = bundle.runtime || {}, rtp = bundle.rtp || {};
+        const round = (v, digits = 4) => typeof v === 'number' && Number.isFinite(v) ? +v.toFixed(digits) : v;
+        const inbound = (rtp.inbound || []).map(x => ({
+          peerName: x.peerName, peerId: x.peerId, trackKind: x.trackKind,
+          packetsReceived: x.packetsReceived, packetsLost: x.packetsLost, bytesReceived: x.bytesReceived,
+          jitter: round(x.jitter, 6), jitterBufferDelay: round(x.jitterBufferDelay, 6),
+          jitterBufferEmittedCount: x.jitterBufferEmittedCount, concealedSamples: x.concealedSamples,
+          totalSamplesReceived: x.totalSamplesReceived, totalAudioEnergy: round(x.totalAudioEnergy, 6),
+          audioLevel: x.audioLevel, fecPacketsReceived: x.fecPacketsReceived,
+        }));
+        const outbound = (rtp.outbound || []).map(x => ({
+          senderKind: x.senderKind, mid: x.mid, packetsSent: x.packetsSent, bytesSent: x.bytesSent,
+          retransmittedPacketsSent: x.retransmittedPacketsSent, retransmittedBytesSent: x.retransmittedBytesSent,
+          nackCount: x.nackCount, targetBitrate: x.targetBitrate, active: x.active,
+        }));
+        const remoteInbound = (rtp.remoteInbound || []).map(x => ({
+          fractionLost: x.fractionLost, roundTripTime: x.roundTripTime, jitter: x.jitter,
+        }));
+        const appRoutes = (app.routes || []).map(x => ({
+          peerName: x.peerName, kind: x.kind, reason: x.reason, level: x.level,
+          targetGain: x.targetGain, gainNodeValue: round(x.gainNodeValue, 4), contextState: x.contextState,
+          pauseCount: x.elementEvents?.pause || 0, playingCount: x.elementEvents?.playing || 0,
+          anchorPaused: x.paused, anchorMuted: x.anchorMuted, playFailures: x.playFailures || 0,
+          sourceKind: x.chain?.sourceKind, mediaElementSource: x.chain?.mediaElementSource,
+        }));
+        const elements = (runtime.elements || []).map(x => ({
+          paused: x.paused, muted: x.muted, readyState: x.readyState, currentTime: round(x.currentTime, 2),
+        }));
+        const routeSignals = (runtime.routeSignals || []).map(x => ({
+          peerName: x.peerName, kind: x.kind, speaking: x.speaking, rms: x.rms, peak: x.peak, rmsDb: x.rmsDb,
+        }));
+        const sdpAudioLevel = { upLocalOffer: false, downRemoteAnswer: false };
+        try {
+          sdpAudioLevel.upLocalOffer = /urn:ietf:params:rtp-hdrext:ssrc-audio-level/.test(up?.localDescription?.sdp || '');
+          sdpAudioLevel.downRemoteAnswer = /urn:ietf:params:rtp-hdrext:ssrc-audio-level/.test(down?.remoteDescription?.sdp || '');
+        } catch {}
+        const ev = runtime.elementEventTotals || {};
+        const routePauseTotal = appRoutes.reduce((n, x) => n + x.pauseCount, 0);
+        const text = bundle.diagnosticsText || '';
+        const fieldLabels = ['packetsLost=', 'jitter=', 'jitterBufferDelay=', 'concealedSamples=', 'audioLevel=', 'bytesReceived=', 'bytesSent=', 'packetsSent=', 'packetsReceived='].filter(k => text.includes(k));
+        const summary = {
+          schema: bundle.schema, kind: bundle.kind, version: bundle.version, cacheVersion: bundle.cacheVersion,
+          generatedAt: bundle.generatedAt,
+          selfName: (runtime.peers || []).find(p => p.isSelf)?.name || null,
+          app: {
+            activeRoutes: app.activeRoutes, outputState: app.output?.state, outputContextState: app.output?.contextState,
+            summary: app.summary?.reason, routes: appRoutes,
+          },
+          runtime: {
+            routeCount: runtime.routeCount, inputContextState: runtime.inputContextState,
+            outputContextState: runtime.outputContextState, elementEventTotals: ev,
+            elementPauseCount: runtime.elementPauseCount, deviceCount: (runtime.devices || []).length,
+            peerCount: (runtime.peers || []).length, selectedOutputLabel: runtime.selectedOutputLabel || '',
+            elements, routeSignals, userAgent: runtime.userAgent || '', visibility: runtime.visibility,
+          },
+          rtp: {
+            error: rtp.error, inbound, outbound, remoteInboundCount: remoteInbound.length, remoteInbound,
+            candidatePairs: (rtp.candidatePairs || []).length, rawUp: rtp.raw?.up?.length || 0,
+            rawDown: rtp.raw?.down?.length || 0, codecs: (rtp.codecs || []).map(c => `${c.mimeType}/${c.channels}`),
+          },
+          checks: {
+            textLength: text.length, routePauseTotal,
+            versionHeader: text.includes('网页音频诊断版 v17-diagnostics1') && text.includes('web-v17-diagnostics1'),
+            rtpHeader: text.includes('===== WebRTC 音频 RTP 统计'),
+            summaryLine: text.includes(`关键摘要: AudioContext 输出=${app.output?.state} · 输入=${runtime.inputContextState} · route 数量=${app.activeRoutes} · audio 元素事件 pause/playing/ended/error=${ev.pause || 0}/${ev.playing || 0}/${ev.ended || 0}/${ev.error || 0}`),
+            inboundHeader: text.includes('入站音频（远端 → 本机）'),
+            outboundHeader: text.includes('出站音频（本机 → 远端）'),
+            localSignalLine: text.includes('本机路由实测信号（复用现有 AnalyserNode；非 RTP audioLevel）'),
+            fieldLabels,
+            rtpReadError: text.includes('RTP 读取错误'),
+          },
+          sdpAudioLevel,
+        };
+        return { summary, full: wantFull ? bundle : null };
+      }, i === 0);
+      result.clients[i].diagnostics = diagCapture.summary;
+      if (i === 0 && diagCapture.full) {
+        mkdirSync(path.dirname(diagnosticsOut), { recursive: true });
+        const fullJson = JSON.stringify(diagCapture.full, null, 2) + '\n';
+        writeFileSync(diagnosticsOut, fullJson, 'utf8');
+        result.diagnostics = {
+          client: spec.name,
+          file: path.relative(workspace, diagnosticsOut).replace(/\\/g, '/'),
+          bytes: Buffer.byteLength(fullJson),
+          note: 'Full in-app v17 diagnostics bundle from QA-T1 after real SFU audio flowed. Includes raw getStats rows; contains peer names, fake device labels and loopback candidate addresses only.',
+        };
+      }
     }
 
     // --- assertions ---
@@ -558,6 +659,71 @@ async function main() {
     assert('no local SFU/proxy transport errors captured',
       proxyErrors.length === 0, proxyErrors.slice(0, 3).join('; '));
 
+    // --- v17 in-app diagnostics assertions (real RTP through the SFU) ---
+    const diags = cs.map(c => c.diagnostics || {});
+    const requiredInboundKeys = ['peerName', 'trackKind', 'packetsReceived', 'packetsLost', 'bytesReceived', 'jitter', 'jitterBufferDelay', 'jitterBufferEmittedCount', 'concealedSamples', 'audioLevel'];
+    const requiredOutboundKeys = ['senderKind', 'mid', 'packetsSent', 'bytesSent', 'retransmittedPacketsSent', 'nackCount', 'targetBitrate'];
+    const requiredTextLabels = ['packetsLost=', 'jitter=', 'jitterBufferDelay=', 'concealedSamples=', 'audioLevel=', 'bytesReceived=', 'bytesSent=', 'packetsSent=', 'packetsReceived='];
+    assert('v17 diagnostics bundle is present on all five clients (schema 2, kind, version, cache)',
+      diags.every(d => d.schema === 2 && d.kind === 'soundisle-web-audio-diagnostics' && d.version === 'web-v17-diagnostics1' && d.cacheVersion === '20270101-diagnostics1'),
+      diags.map(d => `${d.version}/${d.cacheVersion}/schema=${d.schema}`).join(', '));
+    assert('v17 diagnostics on every client report 4 routes, running input+output AudioContext, 4 playing muted anchors, and recomputable pause counts',
+      diags.every(d => d.app?.activeRoutes === 4 && d.runtime?.routeCount === 4 && d.runtime?.outputContextState === 'running' && d.runtime?.inputContextState === 'running'
+        && d.app?.outputState === 'running' && d.runtime?.elements?.length === 4 && d.runtime.elements.every(e => e.paused === false && e.muted === true)
+        && typeof d.runtime?.elementPauseCount === 'number' && d.runtime?.elementEventTotals?.pause === d.runtime.elementPauseCount
+        && d.checks?.routePauseTotal === d.runtime.elementPauseCount && d.app?.routes?.every(r => r.contextState === 'running' && r.playFailures === 0 && r.mediaElementSource === false)),
+      JSON.stringify(diags.map(d => ({
+        name: d.selfName, routes: d.app?.activeRoutes, runtimeRoutes: d.runtime?.routeCount, input: d.runtime?.inputContextState,
+        output: d.runtime?.outputContextState, outputs: d.runtime?.elements?.map(e => e.paused), pauses: d.runtime?.elementPauseCount,
+        routePauses: d.checks?.routePauseTotal, totals: d.runtime?.elementEventTotals,
+      }))));
+    assert('v17 local route signal (read from the existing speech AnalyserNode, no new source) shows talker routes audible and quiet open-mic routes near-silent at 200%',
+      diags.every(d => {
+        const sigs = d.runtime?.routeSignals || [];
+        const remotes = sigs.filter(s => s.peerName !== d.selfName);
+        const talkers = remotes.filter(s => String(s.peerName).startsWith('QA-T'));
+        const quiet = remotes.filter(s => !String(s.peerName).startsWith('QA-T'));
+        return sigs.length === 4 && remotes.length === 4 && sigs.every(s => s.kind === 'mic' && typeof s.rms === 'number' && typeof s.peak === 'number' && typeof s.rmsDb === 'number')
+          && talkers.length >= 1 && talkers.every(s => s.rms > 0.02 && s.speaking === true)
+          && quiet.length >= 1 && quiet.every(s => s.rms < 0.02 && s.speaking === false);
+      }),
+      JSON.stringify(diags.map(d => ({ name: d.selfName, signals: d.runtime?.routeSignals?.map(s => `${s.peerName}:${s.rms}/${s.speaking}`) }))));
+    assert('v17 diagnostics on every client include 4 inbound audio streams with required RTP fields, byte/packet counts, peer names and no read error',
+      diags.every(d => d.rtp?.error === null && Array.isArray(d.rtp?.inbound) && d.rtp.inbound.length === 4
+        && d.rtp.inbound.every(x => requiredInboundKeys.every(k => Object.prototype.hasOwnProperty.call(x, k))
+          && x.peerName && x.peerName !== d.selfName && String(x.peerName).startsWith('QA-') && x.trackKind === 'mic'
+          && typeof x.packetsReceived === 'number' && x.packetsReceived > 0 && typeof x.bytesReceived === 'number' && x.bytesReceived > 0
+          && typeof x.packetsLost === 'number' && typeof x.jitter === 'number'
+          && typeof x.jitterBufferDelay === 'number' && x.jitterBufferDelay > 0 && x.jitterBufferEmittedCount > 0
+          && typeof x.concealedSamples === 'number' && (x.audioLevel === null || typeof x.audioLevel === 'number'))
+        && new Set(d.rtp.inbound.map(x => x.peerName)).size === 4),
+      JSON.stringify(diags.map(d => ({
+        name: d.selfName, inbound: d.rtp?.inbound?.map(x => ({
+          peer: x.peerName, kind: x.trackKind, pkts: x.packetsReceived, lost: x.packetsLost, bytes: x.bytesReceived,
+          jitterMs: x.jitter == null ? null : +(x.jitter * 1000).toFixed(3),
+          jbMs: x.jitterBufferDelay == null ? null : +(x.jitterBufferDelay / Math.max(1, x.jitterBufferEmittedCount) * 1000).toFixed(2),
+          concealed: x.concealedSamples, level: x.audioLevel,
+        })) || d.rtp?.error,
+      }))));
+    assert('v17 diagnostics on every client include outbound mic RTP with bytesSent/packetsSent/targetBitrate and raw getStats rows',
+      diags.every(d => Array.isArray(d.rtp?.outbound) && d.rtp.outbound.length >= 1
+        && d.rtp.outbound.every(x => requiredOutboundKeys.every(k => Object.prototype.hasOwnProperty.call(x, k)))
+        && d.rtp.outbound.some(x => x.senderKind === 'mic' && x.packetsSent > 0 && x.bytesSent > 0 && x.targetBitrate > 0)
+        && d.rtp.rawUp > 0 && d.rtp.rawDown > 0 && d.rtp.candidatePairs > 0),
+      JSON.stringify(diags.map(d => ({
+        name: d.selfName, rawUp: d.rtp?.rawUp, rawDown: d.rtp?.rawDown, candidates: d.rtp?.candidatePairs,
+        mic: d.rtp?.outbound?.filter(x => x.senderKind === 'mic').map(x => ({ packets: x.packetsSent, bytes: x.bytesSent, bitrate: x.targetBitrate, nack: x.nackCount, retrans: x.retransmittedPacketsSent })),
+        allSenderKinds: d.rtp?.outbound?.map(x => x.senderKind),
+      }))));
+    assert('v17 diagnostics text on every client contains base diagnostics + RTP summary and all requested metric labels',
+      diags.every(d => d.checks?.versionHeader && d.checks.rtpHeader && d.checks.summaryLine && d.checks.inboundHeader && d.checks.outboundHeader && d.checks.localSignalLine
+        && d.checks.rtpReadError === false && requiredTextLabels.every(k => d.checks.fieldLabels?.includes(k))
+        && d.checks.textLength > 3000),
+      JSON.stringify(diags.map(d => ({ name: d.selfName, checks: d.checks }))));
+    assert('v17 full QA-T1 diagnostics bundle (including raw RTP rows) was written for inspection',
+      result.diagnostics && result.diagnostics.client === 'QA-T1' && result.diagnostics.bytes > 10000 && existsSync(diagnosticsOut),
+      JSON.stringify(result.diagnostics));
+
     const failed = result.assertions.filter(a => !a.ok).map(a => a.name);
     result.summary = {
       ok: failed.length === 0, assertions: result.assertions.length, failed: failed.length, failedNames: failed,
@@ -568,6 +734,32 @@ async function main() {
       totalAppSources: allFacts.map((f, i) => ({ name: cs[i].name, created: f.appSourcesCreated, nonRoute: f.nonRouteSources, mediaElement: f.mediaElementSources })),
       inbound: allFacts.map(f => f.inbound),
       pageErrors: allFacts.map(f => ({ audit: f.auditErrors, exceptions: f.pageExceptions })),
+      diagnostics: {
+        file: result.diagnostics,
+        perClient: diags.map((d, i) => ({
+          name: cs[i].name,
+          outputContext: d.runtime?.outputContextState,
+          inputContext: d.runtime?.inputContextState,
+          routeCount: d.app?.activeRoutes,
+          elementEventTotals: d.runtime?.elementEventTotals,
+          elementPauseCount: d.runtime?.elementPauseCount,
+          currentPausedElements: (d.runtime?.elements || []).filter(e => e.paused).length,
+          inboundStreams: d.rtp?.inbound?.length,
+          inboundPackets: (d.rtp?.inbound || []).reduce((n, x) => n + (x.packetsReceived || 0), 0),
+          inboundLost: (d.rtp?.inbound || []).reduce((n, x) => n + (x.packetsLost || 0), 0),
+          inboundBytes: (d.rtp?.inbound || []).reduce((n, x) => n + (x.bytesReceived || 0), 0),
+          concealedSamples: (d.rtp?.inbound || []).reduce((n, x) => n + (x.concealedSamples || 0), 0),
+          audioLevels: (d.rtp?.inbound || []).map(x => x.audioLevel),
+          maxJitterMs: Math.max(...(d.rtp?.inbound || []).map(x => (x.jitter || 0) * 1000), 0),
+          maxJitterBufferDelayMs: Math.max(...(d.rtp?.inbound || []).map(x => x.jitterBufferDelay && x.jitterBufferEmittedCount ? x.jitterBufferDelay / x.jitterBufferEmittedCount * 1000 : 0), 0),
+          outboundMic: (d.rtp?.outbound || []).filter(x => x.senderKind === 'mic').map(x => ({ packetsSent: x.packetsSent, bytesSent: x.bytesSent, targetBitrate: x.targetBitrate })),
+          remoteInboundReports: d.rtp?.remoteInboundCount,
+          rawStatsRows: { up: d.rtp?.rawUp, down: d.rtp?.rawDown },
+          routeSignals: d.runtime?.routeSignals,
+          sdpAudioLevel: d.sdpAudioLevel,
+          textLength: d.checks?.textLength,
+        })),
+      },
     };
     log('all assertions evaluated:', result.summary.ok ? 'PASS' : 'FAIL', `${result.assertions.filter(a => a.ok).length}/${result.assertions.length}`);
   } catch (e) {
@@ -579,9 +771,18 @@ async function main() {
       try { console.error('page exceptions:', JSON.stringify(p.exceptions.slice(-3))); } catch {}
     }
   } finally {
-    if (serverProc) await killProc(serverProc).catch(() => {});
-    if (proxy) await new Promise(resolve => { try { proxy.close(() => resolve()); } catch { resolve(); } });
+    // Close browser clients first: their keep-alive HTTP + upgraded WebSocket
+    // sockets otherwise keep the local front door from finishing close().
     for (const chrome of chromes.reverse()) await chrome.close().catch(() => {});
+    if (serverProc) await killProc(serverProc).catch(() => {});
+    if (proxy) {
+      try { proxy.closeAllConnections?.(); } catch {}
+      await Promise.race([
+        new Promise(resolve => { try { proxy.close(() => resolve()); } catch { resolve(); } }),
+        sleep(5000),
+      ]);
+      try { proxy.closeAllConnections?.(); } catch {}
+    }
     if (tempDir && !keepTemp) await rm(tempDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 }).catch(() => {});
   }
   result.finishedAt = new Date().toISOString();

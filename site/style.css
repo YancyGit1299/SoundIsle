@@ -136,7 +136,7 @@ body:has(#room:not([hidden])) header{display:none}
 @keyframes unlock-pulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}
 @media(prefers-reduced-motion:reduce){#unlock{animation:none}}
 
-/* Web audio fix v16 (web-v16-audio-fix1): label + copyable remote-audio diagnostics. */
+/* Web audio diagnostics v17 (web-v17-diagnostics1): label + copyable/exportable remote-audio and RTP diagnostics. */
 #audioBeta{margin:12px 0 0;padding:8px 12px;border-radius:10px;background:#202a22;border:1px solid #46603d;color:#c8ecb6;font-size:12px;line-height:1.5;font-weight:600;letter-spacing:.01em}
 #audioBeta b{color:var(--lime);font-weight:750}
 #audioDiag{margin-top:14px}

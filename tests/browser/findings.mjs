@@ -13,7 +13,34 @@ export default function buildFindings(suiteResults) {
   const finPeak = Math.max(...fw.map(w => w.finalPeak ?? w.postPeak), 0);
   const finRms = Math.max(...fw.map(w => w.finalRms ?? w.postRms), 0);
   const fmt = (v, d = 4) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(d) : '—');
+  const diag = suiteResults.find(s => s.id === 'diagnostics')?.evidence?.v17DiagnosticsExport || {};
+  const dd = diag.direct || {};
+  const dr = dd.runtime || {};
+  const da = dd.app || {};
+  const dp = dd.rtp || {};
+  const du = diag.ui || {};
+  const routeSignal = (dr.routeSignals || [])[0] || {};
+  const ev = dr.elementEventTotals || {};
   return [
+    {
+      title: 'v17 诊断版：内置 RTP 指标与一键导出；音频行为与 v16 相同',
+      paragraphs: [
+        'v17 从 `test/web-audio-v16`（`c0efbdb`）切出，只增加诊断：保留 v16 的统一远端路由与单 MediaStreamSource、说话高亮复用现有 AnalyserNode、成员语音/共享声音独立音量与静音、输入门限/压缩/限幅、AGC/原生行为、SFU、码率与 UDP 缓冲区全部不变。设置面板新增“导出诊断”，与“复制”一起即时读取 `up`/`down` 的 `getStats()`，输出入站/出站/远端报告/候选对/原始 stats，以及 AudioContext、route 数量、audio 元素暂停计数、设备变化和本机路由实测信号。',
+        '真实无头 Chrome 中点击“导出诊断”确实经浏览器下载 JSON 并可由 Node 解析：下载文件与 bundle 的 schema/kind/version 一致，按钮恢复原文，toast 提示文件含队友/设备/网络信息。浏览器验收组没有 SFU 应答，因此真实入站/出站 RTP 行由 `scripts/e2e/five-client-sfu.mjs` 在本地真实 SFU 上另行验证；网页文本中若当前无 RTP 行会明确写“无入站/出站 RTP 数据”。',
+      ],
+      table: [
+        ['真实点击导出得到的文件', `${diag.downloadName || '—'}（${diag.downloadBytes ?? '—'} 字节）`],
+        ['bundle 元数据', `${dd.kind || '—'} · schema ${dd.schema ?? '—'} · ${dd.version || '—'} / ${dd.cacheVersion || '—'}`],
+        ['AudioContext / route / 暂停计数', `输出 ${da.outputState || '—'} · 输入 ${dr.inputContextState || '—'} · route ${dr.routeCount ?? '—'} · 当前暂停元素 ${(dr.elements || []).filter(e => e.paused).length} · 事件 pause/playing/ended/error=${ev.pause ?? '—'}/${ev.playing ?? '—'}/${ev.ended ?? '—'}/${ev.error ?? '—'}`],
+        ['只读的现有 Analyser 路由信号', `[${routeSignal.kind || '—'}] ${routeSignal.peerName || '—'} · RMS ${fmt(routeSignal.rms, 5)} · RMS dB ${fmt(routeSignal.rmsDb, 2)} · speaking=${routeSignal.speaking ?? '—'}`],
+        ['本无 SFU 环境的 RTP 行', `inbound=${(dp.inbound || []).length} · outbound=${(dp.outbound || []).length} · raw getStats up=${dp.rawUp ?? '—'} / down=${dp.rawDown ?? '—'}`],
+      ],
+      bullets: [
+        '字段读取/格式化已有 Node 静态回归与浏览器导出回归；真实 SFU E2E 另外断言每客户端 4 条入站音频流、peer 映射、packetsLost/jitter/jitterBufferDelay/concealedSamples/audioLevel/bytesReceived、出站 bytesSent/packetsSent 与文本标签。该 E2E 是本地真实 SFU + 合成 WAV，不是生产固定房间或真人听感。',
+        '本机 SFU 未协商 `ssrc-audio-level` 时 Chrome 的 RTP `audioLevel` 为 0；诊断因此另附 `runtime.routeSignals`，它通过**已存在的**说话高亮 AnalyserNode 只读取样（不新建 Source、不做额外解码），用于区分“RTP 在走但本机路由无声”。该字段不是 RTP 指标，报告中应与 `rtp.inbound[].audioLevel` 分开解读。',
+        '导出 JSON 包含队友名称、设备名称、音频端点/候选地址等诊断信息；UI 导出 toast 已提示“仅发给项目团队”。线上仍应先强制刷新确认版本，再按 5 人测试流程在卡顿当下导出。',
+      ],
+    },
     {
       title: '5 人全开麦断续/机器人音 → 修复重复 SpeechMeter MediaStreamSource，并让 >100% 音量不再走 MediaElementSource',
       paragraphs: [
@@ -32,7 +59,7 @@ export default function buildFindings(suiteResults) {
       bullets: [
         '5 人全开麦下，房间内每个客户端都同时受影响的共同因素是重复的远端音频图；本机把某人音量调到 >100% 又额外触发旧 MediaElementSource 路径。说话者最近一次静音后高亮清除、路由仍保留，验证新 Analyser 高亮确实由路由信号驱动而不是仅存在节点。',
         '`five-mics` 通过真实 `#mic` 点击打开本机假麦克风，并直接注入 4 条合成远端音轨（1 路 amp 0.25 说话 + 3 路 amp 0.0001 开麦近静音），4 路成员音量均设 200%；记录每路轨道的 App Source 数、路由 Source/Analyser、说话高亮、静音后清除与 master 最终输出。',
-        '边界：本报告为隔离 headless Chrome + 合成音轨，无 SFU 应答；线上 v14 未被本次操作修改。v16 需部署到服务器后由真人 5 人房间复验听感。',
+        '边界：本报告为 v17 诊断增强构建；音频图与 v16 相同。本组仍是隔离 headless Chrome + 合成音轨、无 SFU 应答；本地真实 SFU 五客户端 E2E 另行验证，真人 5 人房间/真实声卡听感仍待参与者复验。',
       ],
     },
     {
@@ -54,7 +81,7 @@ export default function buildFindings(suiteResults) {
         '开发期额外对照（不在本验收命令的 Chrome 参数内）：去掉 `--mute-audio` 后结果完全相同（MediaElementSource 为 0，StreamSource+锚点为 0.0354），因此不是静音标志造成；验收运行仍严格使用要求的 `--mute-audio`。',
         '顺序变体（source 早于/晚于 srcObject/play、暂停后再播）、fake mic 流、video+audio 元素同样为 0，且控制台无任何警告——这是静默失败，静态测试与仅看 `currentTime` 的测试都发现不了。',
         'Chrome 的 WebRTC 解码器需要 HTMLMediaElement 消费者：仅 `createMediaStreamSource` 而无任何 `<audio>` 消费者时远端轨道同样为 0；挂上 muted `<audio>` 锚点后立即可听（本报告 `architecture` 组也覆盖了这一点：先测锚点+StreamSource）。',
-        '未验证：真实 SFU 远端场景与真实 GUI 声卡输出；两者的媒体管线与 headless 相同，但本环境不能起可见窗口/接生产，报告不宣称已做真机听感验收。',
+        '真实 SFU 远端场景已由本地真实 SFU 五客户端 E2E 另行覆盖；真实 GUI 声卡输出与真人听感仍未验证（本环境不能起可见窗口/接生产），报告不宣称已做真机听感验收。',
       ],
     },
     {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SoundIsle v16 web audio acceptance in a REAL isolated headless Chrome.
+// SoundIsle v17 diagnostics web audio acceptance in a REAL isolated headless Chrome.
 //
 // Usage:
 //   node scripts/browser/run-audio-acceptance.mjs [--group=all|architecture,routing,...]

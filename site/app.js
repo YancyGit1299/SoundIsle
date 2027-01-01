@@ -42,7 +42,7 @@ function closeInputAudio(){
  if(gateModuleCtx===ac){gateModuleCtx=null;moduleReady=null}
  try{if(ac.state!=='closed')ac.close().catch(()=>{})}catch{}
 }
-// Web audio v16: every remote voice/shared-sound route uses the same chain:
+// Web audio v17: every remote voice/shared-sound route uses the same chain (audio behavior unchanged from v16):
 // MediaStreamAudioSourceNode(route.stream) -> per-route GainNode -> shared bus GainNode
 // -> DynamicsCompressor limiter -> the single outputCtx (latencyHint:'interactive') -> one setSinkId.
 // Real Chrome 159 outputs silence when a MediaStream <audio> element is routed through a
@@ -51,11 +51,11 @@ function closeInputAudio(){
 // always muted, never used for volume/mute); it never emits audio directly.
 // No MediaStream destination node and no second transcode/stream. Mute (deaf/shared mute/level 0)
 // is written to the route GainNode target (0); anchors stay muted and a.muted is diagnostic only.
-const AUDIO_TEST_TAG='web-v16-audio-fix1',AUDIO_BETA_LABEL='网页音频修复版 v16-fix1',AUDIO_CACHE_VERSION='20261231-audio-fix1';
+const AUDIO_TEST_TAG='web-v17-diagnostics1',AUDIO_BETA_LABEL='网页音频诊断版 v17-diagnostics1',AUDIO_CACHE_VERSION='20270101-diagnostics1';
 const AUDIO_BITRATES={mic:32000,sound:96000};
 const AUDIO_INPUT_DEFAULT=100,AUDIO_HIGHPASS={on:65,off:20};
 const OUTPUT_LATENCY_HINT='interactive';
-// Resolve gate.js next to app.js so the beta can be served from a sub-path (e.g. /beta/audio-v16/).
+// Resolve gate.js next to app.js so the beta can be served from a sub-path (e.g. /beta/audio-v17/).
 const gateModuleURL=(()=>{try{return new URL('gate.js',document.currentScript?.src||location.href).href}catch{return 'gate.js'}})();
 // <audio-diagnostics-pure>
 // Pure helpers shared by the runtime routes and Node regression tests (no DOM/audio globals).
@@ -1053,10 +1053,141 @@ function audioDiagnosticsText(diag=audioDiagnostics()){
  lines.push('输入默认值: '+diag.config.inputVolumeDefault+'% · 高通: 降噪开 '+diag.config.inputHighpass.noiseOn+'Hz / 关 '+diag.config.inputHighpass.noiseOff+'Hz');
  return lines.join('\n');
 }
+// v17 diagnostics-only additions. These helpers read WebRTC stats and local UI
+// state on demand; they never touch audio nodes, routes, gains, bitrate or SFU.
+function diagnosticsStatRows(stats){
+ const rows=[];
+ if(!stats)return rows;
+ try{
+  for(const [id,s] of stats){
+   const row={};
+   for(const k of Object.keys(s)){
+    const v=s[k];
+    if(v==null||typeof v==='string'||typeof v==='number'||typeof v==='boolean')row[k]=v;
+    else{try{row[k]=JSON.parse(JSON.stringify(v))}catch{row[k]=String(v)}}
+   }
+   row.id=s.id||id;row.type=s.type;rows.push(row)
+  }
+ }catch{}
+ return rows
+}
+function diagnosticsTrackIndex(){
+ const map=new Map();
+ for(const p of peers.values()){
+  if(p===self)continue;
+  for(const k of ['mic','sound']){const t=p.tracks?.[k];if(t?.id)map.set(t.id,{peerId:p.id,name:p.name||p.id,kind:k})}
+ }
+ return map
+}
+// Read-only measurement through the existing speech-highlight AnalyserNode.
+// It never creates a node/source and never touches the signal path; it gives
+// an on-demand local signal level even when RTP audioLevel is absent (0).
+function diagnosticsRouteSignal(route){
+ const an=route?.speechAnalyser;
+ if(!an||typeof an.getByteTimeDomainData!=='function')return null;
+ try{
+  const n=an.fftSize,buf=new Uint8Array(n);an.getByteTimeDomainData(buf);
+  let sum=0,peak=0;
+  for(let i=0;i<n;i++){const v=(buf[i]-128)/128,a=Math.abs(v);sum+=v*v;if(a>peak)peak=a}
+  const rms=Math.sqrt(sum/Math.max(1,n));
+  return {rms:Number(rms.toFixed(5)),peak:Number(peak.toFixed(5)),rmsDb:rms>0?Number((20*Math.log10(rms)).toFixed(2)):null};
+ }catch{return null}
+}
+async function collectRtpAudioStats(){
+ const out={capturedAt:Date.now(),capturedAtIso:new Date().toISOString(),inbound:[],outbound:[],remoteInbound:[],candidatePairs:[],codecs:[],error:null,raw:{up:[],down:[]}};
+ try{
+  const [upStats,downStats]=await Promise.all([up&&typeof up.getStats==='function'?up.getStats():null,down&&typeof down.getStats==='function'?down.getStats():null]);
+  const upRows=diagnosticsStatRows(upStats),downRows=diagnosticsStatRows(downStats);
+  out.raw={up:upRows,down:downRows};
+  const index=diagnosticsTrackIndex(),inboundMeta=new Map(),outboundMeta=new Map();
+  const mids={};
+  try{for(const tr of up?.getTransceivers?.()||[]){if(senders?.mic&&tr.sender===senders.mic)mids[tr.mid]='mic';if(senders?.sound&&tr.sender===senders.sound)mids[tr.mid]='sound';if(senders?.screen&&tr.sender===senders.screen)mids[tr.mid]='screen'}}catch{}
+  // Map per-receiver/per-sender stats ids to peer/track metadata as the primary
+  // association (trackIdentifier/mid are fallbacks): this keeps inbound tracks
+  // attributable even if one browser omits a transport-level identifier field.
+  try{
+   await Promise.all((down?.getReceivers?.()||[]).map(async r=>{const t=r.track,own=t?index.get(t.id):null;if(!own)return;try{for(const s of (await r.getStats()).values())if(s.type==='inbound-rtp'&&s.kind==='audio')inboundMeta.set(s.id,own)}catch{}}));
+   const kindBySender=new Map();for(const k of ['mic','sound','screen'])if(senders?.[k])kindBySender.set(senders[k],k);
+   await Promise.all((up?.getSenders?.()||[]).map(async sender=>{const kind=kindBySender.get(sender)||['mic','sound','screen'].find(k=>senders?.[k]?.track&&senders[k].track.id===sender.track?.id);if(!kind)return;try{for(const s of (await sender.getStats()).values())if(s.type==='outbound-rtp'&&s.kind==='audio')outboundMeta.set(s.id,kind)}catch{}}));
+  }catch{}
+  out.inbound=downRows.filter(s=>s.type==='inbound-rtp'&&s.kind==='audio').map(s=>{const own=inboundMeta.get(s.id)||(s.trackIdentifier?index.get(s.trackIdentifier):null);return {id:s.id,ssrc:s.ssrc??null,kind:s.kind||'audio',trackIdentifier:s.trackIdentifier||null,peerName:own?.name||null,peerId:own?.peerId||null,trackKind:own?.kind||null,packetsReceived:s.packetsReceived??null,packetsLost:s.packetsLost??null,bytesReceived:s.bytesReceived??null,jitter:s.jitter??null,jitterBufferDelay:s.jitterBufferDelay??null,jitterBufferEmittedCount:s.jitterBufferEmittedCount??null,concealedSamples:s.concealedSamples??null,totalSamplesReceived:s.totalSamplesReceived??null,totalAudioEnergy:s.totalAudioEnergy??null,audioLevel:s.audioLevel??null,codecId:s.codecId??null,fecPacketsReceived:s.fecPacketsReceived??null,fecPacketsDiscarded:s.fecPacketsDiscarded??null}});
+  out.outbound=upRows.filter(s=>s.type==='outbound-rtp'&&s.kind==='audio').map(s=>({id:s.id,ssrc:s.ssrc??null,kind:s.kind||'audio',mid:s.mid??null,senderKind:outboundMeta.get(s.id)||(s.mid!=null?(mids[s.mid]||null):null),mediaSourceId:s.mediaSourceId??null,packetsSent:s.packetsSent??null,bytesSent:s.bytesSent??null,retransmittedPacketsSent:s.retransmittedPacketsSent??null,retransmittedBytesSent:s.retransmittedBytesSent??null,nackCount:s.nackCount??null,pliCount:s.pliCount??null,firCount:s.firCount??null,packetsDiscarded:s.packetsDiscarded??null,targetBitrate:s.targetBitrate??null,active:s.active??null,codecId:s.codecId??null}));
+  out.remoteInbound=upRows.filter(s=>s.type==='remote-inbound-rtp').map(s=>({id:s.id,localId:s.localId??null,ssrc:s.ssrc??null,roundTripTime:s.roundTripTime??null,roundTripTimeMeasurements:s.roundTripTimeMeasurements??null,fractionLost:s.fractionLost??null,totalRoundTripTime:s.totalRoundTripTime??null,jitter:s.jitter??null}));
+  out.candidatePairs=[...upRows,...downRows].filter(s=>s.type==='candidate-pair'&&s.state==='succeeded').map(s=>({id:s.id,state:s.state,nominated:s.nominated??null,currentRoundTripTime:s.currentRoundTripTime??null,availableOutgoingBitrate:s.availableOutgoingBitrate??null,availableIncomingBitrate:s.availableIncomingBitrate??null,bytesSent:s.bytesSent??null,bytesReceived:s.bytesReceived??null,requestsSent:s.requestsSent??null,responsesReceived:s.responsesReceived??null,localCandidateId:s.localCandidateId??null,remoteCandidateId:s.remoteCandidateId??null}));
+  out.codecs=[...upRows,...downRows].filter(s=>s.type==='codec'&&/audio\/opus/i.test(s.mimeType||'')).map(s=>({id:s.id,mimeType:s.mimeType,payloadType:s.payloadType??null,clockRate:s.clockRate??null,channels:s.channels??null,sdpFmtpLine:s.sdpFmtpLine||''}));
+ }catch(e){out.error={name:e?.name||'Error',message:e?.message||String(e)}}
+ return out
+}
+async function collectDiagnosticsRuntime(app=null){
+ let devices=[];
+ try{devices=(await navigator.mediaDevices?.enumerateDevices?.()||[]).filter(d=>d.kind==='audioinput'||d.kind==='audiooutput').map(d=>({kind:d.kind,label:d.label||'',deviceId:d.deviceId||'',groupId:d.groupId||''}))}catch{}
+ const selected=$('outDevice')?.value||'';
+ const elementEventTotals=(app?.routes||[]).reduce((a,r)=>{for(const k of ['pause','playing','ended','error'])a[k]+=r.elementEvents?.[k]||0;return a},{pause:0,playing:0,ended:0,error:0});
+ const routeSignals=[...audioRoutes.values()].map(route=>{const p=peers.get(route.peerId);return {routeId:route.id,peerName:p?.name||route.peerName||'',kind:route.kind,speaking:!!p?.speaking,...(diagnosticsRouteSignal(route)||{rms:null,peak:null,rmsDb:null})}});
+ let sendersInfo=null;
+ try{sendersInfo={};for(const k of ['mic','sound','screen']){const s=senders?.[k];if(!s)continue;let params=null;try{params=s.getParameters?.()}catch{};sendersInfo[k]={trackSettings:(()=>{try{return s.track?.getSettings?.()||null}catch{return null}})(),encodings:params?.encodings||null}}}catch{}
+ return {
+  userAgent:navigator.userAgent||'',platform:navigator.platform||'',language:navigator.language||'',hardwareConcurrency:navigator.hardwareConcurrency??null,visibility:document.visibilityState,
+  inputContextState:typeof ctx!=='undefined'?(ctx?.state??null):null,inputContextSampleRate:typeof ctx!=='undefined'?(ctx?.sampleRate??null):null,
+  outputContextState:outputCtx?.state??null,routeCount:audioRoutes.size,elementEventTotals,elementPauseCount:elementEventTotals.pause,selectedOutput:selected,selectedOutputLabel:devices.find(d=>d.kind==='audiooutput'&&d.deviceId===selected)?.label||'',
+  routeSignals,
+  deviceChanges:audioDeviceChanges,devices,
+  peers:[...peers.values()].map(p=>({name:p.name||'',isSelf:p===self,ch:p.ch??null,mic:!!p.mic,screen:!!p.screen,sound:!!p.sound,deaf:!!p.deaf,speaking:!!p.speaking,level:p.level??null,audioKinds:Object.keys(p.audioRoutes||{}).map(k=>({kind:k,routeLevel:p.audioRoutes[k]?.level,targetGain:p.audioRoutes[k]?.targetGain}))})),
+  selfTrack:tracks?.mic?{id:tracks.mic.id,readyState:tracks.mic.readyState,enabled:tracks.mic.enabled,muted:tracks.mic.muted,settings:(()=>{try{return tracks.mic.getSettings?.()||null}catch{return null}})()}:null,
+  senders:sendersInfo,
+  elements:[...document.querySelectorAll('#audios audio')].map((a,i)=>({index:i,paused:a.paused,muted:a.muted,volume:a.volume,readyState:a.readyState,currentTime:a.currentTime,connected:a.isConnected,trackIds:(a.srcObject?.getAudioTracks?.()||[]).map(t=>t.id)}))
+ }
+}
+function formatRtpMetric(v,digits=3){return typeof v==='number'&&Number.isFinite(v)?String(Number(v.toFixed(digits))):'—'}
+function formatRtpDiagnosticsText(bundle){
+ const lines=[],rtp=bundle.rtp||{},app=bundle.app||{},runtime=bundle.runtime||{};
+ lines.push('');
+ lines.push('===== WebRTC 音频 RTP 统计（'+new Date(rtp.capturedAt||Date.now()).toISOString()+'）=====');
+ const ev=runtime.elementEventTotals||(app.routes||[]).reduce((a,r)=>{for(const k of ['pause','playing','ended','error'])a[k]+=r.elementEvents?.[k]||0;return a},{pause:0,playing:0,ended:0,error:0});
+  lines.push('关键摘要: AudioContext 输出='+(app.output?.state??'—')+' · 输入='+(runtime.inputContextState??'—')+' · route 数量='+(app.activeRoutes??'—')+' · audio 元素事件 pause/playing/ended/error='+ev.pause+'/'+ev.playing+'/'+ev.ended+'/'+ev.error);
+  lines.push('本机路由实测信号（复用现有 AnalyserNode；非 RTP audioLevel）'+(runtime.routeSignals?.length?'：':'：—'));
+  for(const s of runtime.routeSignals||[])lines.push('  ['+(s.kind||'audio')+'] '+(s.peerName||s.routeId)+' · RMS='+formatRtpMetric(s.rms,5)+' · RMS dB='+formatRtpMetric(s.rmsDb,2)+' · peak='+formatRtpMetric(s.peak,5)+' · speaking='+!!s.speaking);
+ if(rtp.error)lines.push('RTP 读取错误: '+(rtp.error.name||'Error')+' · '+(rtp.error.message||''));
+ lines.push('入站音频（远端 → 本机）:');
+ if(rtp.inbound?.length){
+  for(const r of rtp.inbound){
+   const avg=r.jitterBufferDelay!=null&&r.jitterBufferEmittedCount>0?r.jitterBufferDelay/r.jitterBufferEmittedCount:null;
+   lines.push('  ['+(r.trackKind||'audio')+'] '+(r.peerName||r.trackIdentifier||r.id)+' · packetsLost='+formatRtpMetric(r.packetsLost,0)+' · jitter='+(typeof r.jitter==='number'?formatRtpMetric(r.jitter*1000,3)+'ms':'—')+' · jitterBufferDelay='+(typeof r.jitterBufferDelay==='number'?formatRtpMetric(r.jitterBufferDelay,4)+'s（累计）':'—')+(avg!=null?'（平均 '+formatRtpMetric(avg*1000,2)+'ms）':'')+' · concealedSamples='+formatRtpMetric(r.concealedSamples,0)+' · audioLevel='+formatRtpMetric(r.audioLevel,5)+' · bytesReceived='+formatRtpMetric(r.bytesReceived,0)+' · packetsReceived='+formatRtpMetric(r.packetsReceived,0))
+  }
+ }else lines.push('  （无入站 RTP 数据：可能尚未收到媒体，或浏览器未提供）');
+ lines.push('出站音频（本机 → 远端）:');
+ if(rtp.outbound?.length){
+  for(const r of rtp.outbound)lines.push('  ['+(r.senderKind||r.mid||'audio')+'] bytesSent='+formatRtpMetric(r.bytesSent,0)+' · packetsSent='+formatRtpMetric(r.packetsSent,0)+' · retransmittedPacketsSent='+formatRtpMetric(r.retransmittedPacketsSent,0)+' · nackCount='+formatRtpMetric(r.nackCount,0)+' · targetBitrate='+formatRtpMetric(r.targetBitrate,0))
+ }else lines.push('  （无出站 RTP 数据）');
+ if(rtp.remoteInbound?.length)for(const r of rtp.remoteInbound)lines.push('远端接收报告: fractionLost='+formatRtpMetric(r.fractionLost,4)+' · roundTripTime='+(typeof r.roundTripTime==='number'?formatRtpMetric(r.roundTripTime*1000,1)+'ms':'—')+' · jitter='+(typeof r.jitter==='number'?formatRtpMetric(r.jitter*1000,3)+'ms':'—'));
+ if(rtp.candidatePairs?.length)for(const c of rtp.candidatePairs)lines.push('候选对: currentRoundTripTime='+(typeof c.currentRoundTripTime==='number'?formatRtpMetric(c.currentRoundTripTime*1000,1)+'ms':'—')+' · availableOutgoingBitrate='+formatRtpMetric(c.availableOutgoingBitrate,0)+' · availableIncomingBitrate='+formatRtpMetric(c.availableIncomingBitrate,0));
+ return lines.join('\n')
+}
+async function buildAudioDiagnosticsBundle(){
+ const app=audioDiagnostics();
+ let rtp=null;
+ try{rtp=await collectRtpAudioStats()}catch(e){rtp={capturedAt:Date.now(),capturedAtIso:new Date().toISOString(),inbound:[],outbound:[],remoteInbound:[],candidatePairs:[],codecs:[],error:{name:e?.name||'Error',message:e?.message||String(e)},raw:{up:[],down:[]}}}
+ const runtime=await collectDiagnosticsRuntime(app);
+ const bundle={schema:2,kind:'soundisle-web-audio-diagnostics',version:AUDIO_TEST_TAG,cacheVersion:AUDIO_CACHE_VERSION,generatedAt:Date.now(),generatedAtIso:new Date().toISOString(),app,runtime,rtp};
+ bundle.diagnosticsText=audioDiagnosticsText(app)+'\n'+formatRtpDiagnosticsText(bundle);
+ return bundle
+}
+function downloadDiagnosticsBundle(bundle){
+ const d=new Date(bundle.generatedAt||Date.now()),p=n=>String(n).padStart(2,'0');
+ const stamp=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());
+ const name='soundisle-'+(bundle.version||'web')+'-diagnostics-'+stamp+'.json';
+ try{
+  const blob=new Blob([JSON.stringify(bundle,null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
+ }catch(e){toast('无法下载诊断文件：'+(e?.message||e))}
+ return name
+}
+let diagBusy=0;
 function renderAudioDiagnostics(){
+ if(diagBusy)return;
  const pre=$('audioDiagText');if(!pre)return;
  try{pre.textContent=audioDiagnosticsText()}catch(e){pre.textContent='诊断生成失败：'+(e?.message||e)}
- const stamp=$('audioDiagUpdated');if(stamp)stamp.textContent='更新于 '+new Date().toLocaleTimeString()+' · 可直接复制全文';
+ const stamp=$('audioDiagUpdated');if(stamp)stamp.textContent='更新于 '+new Date().toLocaleTimeString()+' · 复制/导出诊断会附加实时 RTP 统计';
 }
 let diagRenderPending=false;
 function scheduleDiagnostics(){
@@ -1079,14 +1210,32 @@ setInterval(()=>{
 },400);
 $('audioDiagRefresh').onclick=()=>renderAudioDiagnostics();
 $('audioDiagCopy').onclick=async()=>{
- const text=$('audioDiagText')?.textContent||'';
+ const btn=$('audioDiagCopy');if(!btn||btn.dataset.busy==='1')return;
+ btn.dataset.busy='1';diagBusy++;
+ let text=$('audioDiagText')?.textContent||'';
  try{
-  await navigator.clipboard.writeText(text);
-  $('audioDiagCopy').textContent='已复制';setTimeout(()=>{if($('audioDiagCopy'))$('audioDiagCopy').textContent='复制'},1600)
- }catch{
-  try{const range=document.createRange();range.selectNodeContents($('audioDiagText'));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);toast('已选中诊断文本，请按 Ctrl+C 复制。')}
-  catch{toast('复制失败，请手动选择诊断文本。')}
- }
+  try{const bundle=await buildAudioDiagnosticsBundle();text=bundle.diagnosticsText;$('audioDiagText').textContent=text}
+  catch(e){console.warn('完整诊断采集失败，使用基础文本',e)}
+  try{
+   await navigator.clipboard.writeText(text);
+   btn.textContent='已复制';setTimeout(()=>{if($('audioDiagCopy'))$('audioDiagCopy').textContent='复制'},1600)
+  }catch{
+   try{const range=document.createRange();range.selectNodeContents($('audioDiagText'));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);toast('已选中诊断文本，请按 Ctrl+C 复制。')}
+   catch{toast('复制失败，请手动选择诊断文本。')}
+  }
+ }finally{delete btn.dataset.busy;setTimeout(()=>{diagBusy=Math.max(0,diagBusy-1)},2500)}
+};
+$('audioDiagExport').onclick=async()=>{
+ const btn=$('audioDiagExport');if(!btn||btn.dataset.busy==='1')return;
+ btn.dataset.busy='1';diagBusy++;const old=btn.textContent;btn.disabled=true;btn.textContent='导出中…';
+ try{
+  const bundle=await buildAudioDiagnosticsBundle();
+  const name=downloadDiagnosticsBundle(bundle);
+  $('audioDiagText').textContent=bundle.diagnosticsText;
+  const stamp=$('audioDiagUpdated');if(stamp)stamp.textContent='已生成 '+name+' · 于 '+new Date().toLocaleTimeString();
+  toast('声音诊断已生成（含队友/设备/网络信息，仅发给项目团队）；如未自动下载，请复制文本框');
+ }catch(e){toast('导出诊断失败：'+(e?.message||e))}
+ finally{delete btn.dataset.busy;btn.disabled=false;btn.textContent=old;setTimeout(()=>{diagBusy=Math.max(0,diagBusy-1)},2500)}
 };
 window.soundIsleAudioDebug={
  get outputCtx(){return outputCtx},
@@ -1096,7 +1245,7 @@ window.soundIsleAudioDebug={
  get audioOutputGuard(){return audioOutputGuard},
  get routes(){return [...audioRoutes.values()]},
  get history(){return audioRouteHistory.slice()},
- diagnostics:audioDiagnostics,stats:audioRouteStats
+ diagnostics:audioDiagnostics,stats:audioRouteStats,diagnosticsFull:buildAudioDiagnosticsBundle
 };
 function paint(p){
  if(!room||!self||peers.get(p.id)!==p)return;
