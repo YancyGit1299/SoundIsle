@@ -1,0 +1,321 @@
+{
+  "kind": "soundisle.interop.evidence",
+  "schemaVersion": "1.0",
+  "runId": "run-20270101T170346Z-commit-interop.web-native-INTEROP-01",
+  "scenarioId": "INTEROP-01",
+  "generatedAt": "2027-01-01T17:03:50.049Z",
+  "stage": "final",
+  "host": {
+    "start": {
+      "capturedAt": "2027-01-01T17:03:48.498Z",
+      "freeMemMB": 6655,
+      "totalMemMB": 15417,
+      "freeMemPct": 43.2,
+      "cpuLoadPct": 31
+    },
+    "end": {
+      "capturedAt": "2027-01-01T17:03:50.044Z",
+      "freeMemMB": 6644,
+      "totalMemMB": 15417,
+      "freeMemPct": 43.1,
+      "cpuLoadPct": 21
+    },
+    "gate": {
+      "enabled": true,
+      "minFreeMemMB": 900,
+      "maxCpuLoadPct": 92,
+      "passed": true
+    }
+  },
+  "topology": {
+    "sfuLocal": true,
+    "sfuMode": "--club",
+    "sfuPorts": {
+      "tcp": 17839,
+      "udp": 17838
+    },
+    "frontDoorPort": 18080,
+    "statsPort": 18081,
+    "statsBind": "loopback only",
+    "webClients": 2,
+    "nativeClients": 1,
+    "channel": 0,
+    "audioOnly": true,
+    "sound": false,
+    "screen": false,
+    "roomLabel": "temporary local --club room (temporary team config from temp STATE_DIRECTORY; not production)",
+    "nativeTeam": null
+  },
+  "environment": {
+    "os": {
+      "platform": "win32",
+      "release": "10.0.26300",
+      "arch": "x64",
+      "node": "v24.22.3",
+      "cpuCount": 16
+    },
+    "host": {
+      "start": {
+        "capturedAt": "2027-01-01T17:03:48.498Z",
+        "freeMemMB": 6655,
+        "totalMemMB": 15417,
+        "freeMemPct": 43.2,
+        "cpuLoadPct": 31
+      },
+      "end": {
+        "capturedAt": "2027-01-01T17:03:50.044Z",
+        "freeMemMB": 6644,
+        "totalMemMB": 15417,
+        "freeMemPct": 43.1,
+        "cpuLoadPct": 21
+      },
+      "gate": {
+        "enabled": true,
+        "minFreeMemMB": 900,
+        "maxCpuLoadPct": 92,
+        "passed": true
+      },
+      "note": "host sampled before start and after cleanup"
+    },
+    "topology": {
+      "sfuMode": "--club",
+      "sfuPorts": {
+        "tcp": 17839,
+        "udp": 17838
+      },
+      "frontDoorPort": 18080,
+      "statsPort": 18081,
+      "webClients": 2,
+      "nativeClients": 1,
+      "channel": 0,
+      "audioOnly": true,
+      "sound": false,
+      "screen": false
+    }
+  },
+  "thresholds": {
+    "host": {
+      "minFreeMemMB": 900,
+      "maxCpuLoadPct": 92
+    },
+    "startup": {
+      "sfuReadyMs": 20000,
+      "chromeReadyMs": 30000,
+      "nativeReadyMs": 15000,
+      "statsReadyMs": 12000
+    },
+    "join": {
+      "webMicLiveMs": 30000,
+      "nativeConnectMs": 25000,
+      "nativeGotAudioMs": 20000,
+      "webNativeRouteMs": 25000
+    },
+    "signal": {
+      "samples": 10,
+      "windowMs": 150,
+      "nativeMinMeanRms": 0.02,
+      "nativeMinPeak": 0.02,
+      "nativeToneMinMeanRms": 0.004,
+      "nativeToneMinMaxRms": 0.008,
+      "nativeToneMinPeak": 0.01,
+      "mutedMaxMeanRms": 0.005,
+      "mutedMaxPeak": 0.01
+    },
+    "steady": {
+      "settleMs": 1200,
+      "windowMs": 2000,
+      "minRoutePacketsReceivedDelta": 30,
+      "minRouteBytesReceivedDelta": 1000,
+      "minNativeToneBytesReceivedDelta": 100,
+      "minWebOutboundPacketsDelta": 30,
+      "minSfuSourcePacketsDelta": 30,
+      "minSfuOutputPacketsDelta": 30,
+      "maxRoutePacketsLost": 0,
+      "maxRouteJitterMs": 200,
+      "maxRouteJitterBufferAvgMs": 1000,
+      "maxSfuUpstreamPacketsLost": 5,
+      "maxSfuOutputFractionLost": 0.02,
+      "maxSfuOutputTotalLost": 5,
+      "maxSfuJitterMs": 100,
+      "maxDroppedGrowth": 0,
+      "maxQueueDropsGrowth": 0,
+      "maxAbsoluteDropped": 2
+    },
+    "mute": {
+      "settleMs": 1000,
+      "windowMs": 2200,
+      "maxNativeRoutePacketsDelta": 3,
+      "maxNativeRouteBytesDelta": 600,
+      "maxSfuNativePacketsDelta": 3,
+      "minWebSourcePacketsDelta": 30,
+      "maxMutedRmsMean": 0.005,
+      "minSilentWindows": 8,
+      "maxDroppedGrowth": 0
+    },
+    "resume": {
+      "settleMs": 900,
+      "windowMs": 1800,
+      "minPacketsDelta": 15,
+      "minRmsMean": 0.004,
+      "minMaxRms": 0.008,
+      "minPeak": 0.01
+    },
+    "native": {
+      "expectedGotAudioFrames": 30,
+      "maxUnexpectedNotices": 0
+    },
+    "codec": {
+      "opusClockRate": 48000,
+      "webMicTargetBitrateBps": 32000
+    },
+    "run": {
+      "budgetMs": 200000
+    }
+  },
+  "timeline": [
+    {
+      "at": "2027-01-01T17:03:48.757Z",
+      "step": "first-failure evidence written before cleanup",
+      "detail": "web-native-interop-failure.json"
+    }
+  ],
+  "native": null,
+  "web": {},
+  "sfu": {
+    "statsEnabled": false,
+    "snapshots": {},
+    "deltas": {},
+    "stderr": null
+  },
+  "networkSafety": null,
+  "errors": {
+    "page": {},
+    "proxyUpstreamErrors": [],
+    "proxyClientSocketErrors": []
+  },
+  "cleanup": {
+    "chromeClosed": true,
+    "chromeProfilesRemoved": true,
+    "chromeDebugPortsClosed": true,
+    "nativeProcessesStopped": true,
+    "sfuStopped": true,
+    "proxyStopped": true,
+    "tempDirsRemoved": true,
+    "portsFree": true,
+    "gcAudit": {
+      "aliveRouteSources": 0,
+      "aliveGains": 0,
+      "aliveAppContexts": 0,
+      "note": "web leave assertions check 0 routes / 0 DOM anchors / output closed; no React/GC heap audit in interop smoke (not an app leak gate)"
+    },
+    "details": {
+      "chrome": [],
+      "native": {
+        "stopped": true,
+        "forced": false,
+        "exitCode": null
+      },
+      "frontDoor": {
+        "closed": true,
+        "portFree": true
+      },
+      "sfu": {
+        "stopped": true,
+        "forced": false,
+        "exitCode": null
+      },
+      "temp": {
+        "removed": true,
+        "kept": false
+      },
+      "ports": [
+        {
+          "name": "normal-http-17836",
+          "port": 17836,
+          "protocol": "tcp",
+          "boundByDriver": false,
+          "free": true
+        },
+        {
+          "name": "normal-ws-17837",
+          "port": 17837,
+          "protocol": "tcp",
+          "boundByDriver": false,
+          "free": true
+        },
+        {
+          "name": "sfu-udp-17838",
+          "port": 17838,
+          "protocol": "udp",
+          "boundByDriver": true,
+          "free": true
+        },
+        {
+          "name": "sfu-tcp-17839",
+          "port": 17839,
+          "protocol": "tcp",
+          "boundByDriver": true,
+          "free": true
+        },
+        {
+          "name": "front-door-18080",
+          "port": 18080,
+          "protocol": "tcp",
+          "boundByDriver": true,
+          "free": true
+        },
+        {
+          "name": "sfu-stats-18081",
+          "port": 18081,
+          "protocol": "tcp",
+          "boundByDriver": true,
+          "free": true
+        }
+      ]
+    },
+    "sfuStderr": {
+      "preStopClassification": null,
+      "lines": null
+    }
+  },
+  "privacy": {
+    "sanitized": true,
+    "rawIdsStored": false,
+    "rawTokensStored": false,
+    "rawAudioStored": false,
+    "ipLiteralsStored": false,
+    "localPathsStored": false,
+    "syntheticFixtures": true
+  },
+  "notes": [
+    "All fixture names QA-Native / QA-Web* are synthetic; audio is synthetic (native 500Hz simulated mic + Chrome fake WAV).",
+    "Raw process output/logs stay in the temporary run dir and are removed; only this privacy-projected evidence is committed.",
+    "native --simulate does not exercise real playback, mixer underrun, devices or AEC/NS; see result.unverified."
+  ],
+  "assertions": [
+    {
+      "id": "INTEROP-RUN-001",
+      "status": "fail",
+      "category": "resource",
+      "name": "preflight: local fixtures present (SFU/web/native/Chrome) and host resources healthy (free RAM/CPU gate)"
+    },
+    {
+      "id": "SAFE-003",
+      "status": "pass",
+      "category": "safety",
+      "name": "cleanup: own Chrome/native/SFU/front door stopped, isolated Chrome profiles+debug ports closed, temp dir removed, all six probed ports free after cleanup (no user process touched)"
+    },
+    {
+      "id": "INTEROP-RUN-002",
+      "status": "fail",
+      "category": "resource",
+      "name": "interop run completes within the 200000ms budget (fits the exclusive ~4min SFU port window)"
+    },
+    {
+      "id": "SAFE-004",
+      "status": "pass",
+      "category": "safety",
+      "name": "privacy/scope: unified result and sanitized evidence pass privacyFindings (no IPv4/6, local paths, tokens, raw peer/track/route ids); scope productionTouched=false, realListening=false, syntheticAudio=true; raw audio not stored"
+    }
+  ]
+}
