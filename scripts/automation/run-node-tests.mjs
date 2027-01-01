@@ -79,7 +79,17 @@ if (!result.assertions.length || child.error || child.status === 2) {
     required: false,
   });
 }
-finalizeResult(result, {
+  // A non-zero test exit code must never be reported as pass just because the
+  // TAP parser could not map a failure line to an assertion.
+  if (child.status === 1 && !result.assertions.some(a => a.status === 'fail')) {
+    recordAssertion(result, {
+      id: 'NODE-RUN-002', category: 'infrastructure', name: 'Node 测试退出码与 TAP 失败记录一致',
+      status: 'fail', severity: 'blocker', required: true,
+      detail: sanitizeErrorText(`node --test exited 1 without a parsed failing TAP assertion; stderr=${stderr.slice(-400)}`),
+      roundId: null,
+    });
+  }
+  finalizeResult(result, {
   status: (!result.assertions.some(a => a.required !== false) || child.error || ![0, 1].includes(child.status)) ? 'error' : undefined,
   finishedAt: new Date(),
 });

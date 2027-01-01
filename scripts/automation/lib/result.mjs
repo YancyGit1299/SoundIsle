@@ -225,10 +225,17 @@ function deltaFields(current, previous, fields) {
 }
 
 // Fill round window deltas from consecutive round snapshots when the runner did
-// not already supply in-app schema-3 windowDelta values. Existing in-app deltas
-// are preserved; missing ones are computed or set to null for the first sample.
+// not already supply in-app schema-3 windowDelta values. Existing non-null
+// in-app deltas are preserved; a null placeholder (or a missing key) is
+// computed for later rounds and kept null for the first sample. A counter reset
+// (a cumulative value going backwards, e.g. after reconnect) produces null plus
+// a `*Reset: true` marker instead of a misleading negative delta.
 export function enrichRoundDeltas(rounds) {
   const previousByClient = new Map();
+  const hasDelta = value => value !== null && value !== undefined;
+  const rowKeyOf = (group, row) => group === 'inbound'
+    ? (row.ssrc ?? row.trackIdentifier ?? row.peerName ?? row.id)
+    : (row.ssrc ?? row.mid ?? row.senderKind ?? row.id);
   for (const round of rounds) {
     for (const client of round.clients || []) {
       const key = client.id || client.name;
@@ -236,30 +243,45 @@ export function enrichRoundDeltas(rounds) {
       if (client.rtp) {
         for (const group of ['inbound', 'outbound']) {
           const fields = group === 'inbound' ? INBOUND_DELTA_FIELDS : OUTBOUND_DELTA_FIELDS;
-          const prevMap = new Map((previous?.rtp?.[group] || []).map(row => [group === 'inbound' ? (row.ssrc ?? row.trackIdentifier ?? row.peerName ?? row.id) : (row.ssrc ?? row.mid ?? row.senderKind ?? row.id), row]));
+          const prevMap = new Map((previous?.rtp?.[group] || []).map(row => [rowKeyOf(group, row), row]));
           for (const row of client.rtp[group] || []) {
-            if (Object.prototype.hasOwnProperty.call(row, 'windowDelta') && row.windowDelta !== undefined) continue;
-            const rowKey = group === 'inbound' ? (row.ssrc ?? row.trackIdentifier ?? row.peerName ?? row.id) : (row.ssrc ?? row.mid ?? row.senderKind ?? row.id);
-            const prev = prevMap.get(rowKey);
-            row.windowDelta = prev ? deltaFields(row, prev, fields) : null;
+            if (hasDelta(row.windowDelta)) continue;
+            const prev = prevMap.get(rowKeyOf(group, row));
+            if (!prev) { row.windowDelta = null; continue; }
+            const primary = group === 'inbound' ? 'packetsReceived' : 'packetsSent';
+            const reset = typeof row[primary] === 'number' && typeof prev[primary] === 'number' && row[primary] < prev[primary];
+            if (reset) { row.windowDelta = null; row.windowReset = true; }
+            else row.windowDelta = deltaFields(row, prev, fields);
           }
         }
       }
       if (client.graph?.counters) {
-        if (!Object.prototype.hasOwnProperty.call(client.graph, 'countersDelta')) {
-          const keys = Object.keys(client.graph.counters).filter(k => typeof client.graph.counters[k] === 'number');
-          client.graph.countersDelta = previous?.graph?.counters
-            ? Object.fromEntries(keys.map(k => [k, typeof previous.graph.counters[k] === 'number' ? client.graph.counters[k] - previous.graph.counters[k] : null]))
-            : null;
+        if (!hasDelta(client.graph.countersDelta)) {
+          const prevCounters = previous?.graph?.counters;
+          if (!prevCounters) {
+            client.graph.countersDelta = null;
+          } else {
+            const keys = Object.keys(client.graph.counters).filter(k => typeof client.graph.counters[k] === 'number');
+            const reset = keys.some(k => typeof prevCounters[k] === 'number' && client.graph.counters[k] < prevCounters[k]);
+            if (reset) { client.graph.countersDelta = null; client.graph.countersReset = true; }
+            else client.graph.countersDelta = Object.fromEntries(keys.map(k => [k, typeof prevCounters[k] === 'number' ? client.graph.counters[k] - prevCounters[k] : null]));
+          }
         }
       }
-      if (client.playback?.elementTransitions && previous?.playback?.elementTransitions) {
-        const tr = client.playback.elementTransitions, pr = previous.playback.elementTransitions;
-        if (!Object.prototype.hasOwnProperty.call(tr, 'windowDelta') || tr.windowDelta === undefined) {
-          tr.windowDelta = {
-            pause: typeof tr.pause === 'number' && typeof pr.pause === 'number' ? tr.pause - pr.pause : null,
-            resume: typeof tr.resume === 'number' && typeof pr.resume === 'number' ? tr.resume - pr.resume : null,
-          };
+      if (client.playback?.elementTransitions) {
+        const tr = client.playback.elementTransitions, pr = previous?.playback?.elementTransitions;
+        if (!hasDelta(tr.windowDelta)) {
+          if (!pr) {
+            tr.windowDelta = null;
+          } else {
+            const reset = (typeof tr.pause === 'number' && typeof pr.pause === 'number' && tr.pause < pr.pause)
+              || (typeof tr.resume === 'number' && typeof pr.resume === 'number' && tr.resume < pr.resume);
+            if (reset) { tr.windowDelta = null; tr.windowReset = true; }
+            else tr.windowDelta = {
+              pause: typeof tr.pause === 'number' && typeof pr.pause === 'number' ? tr.pause - pr.pause : null,
+              resume: typeof tr.resume === 'number' && typeof pr.resume === 'number' ? tr.resume - pr.resume : null,
+            };
+          }
         }
       }
       previousByClient.set(key, client);
@@ -270,13 +292,22 @@ export function enrichRoundDeltas(rounds) {
 
 export function sanitizeErrorText(text, { max = 1200 } = {}) {
   let s = String(text ?? '');
-  s = s.replace(/[A-Za-z]:\\[^\s"']*/g, '<local-path>')
-    .replace(/\\\\[^\s"']+/g, '<local-path>')
-    .replace(/\/(?:Users|home|root|tmp)\/[^\s"']*/g, '<local-path>')
-    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer <redacted>')
+  s = s.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer <redacted>')
     .replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----/g, '<redacted-private-key>')
-    .replace(/(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/g, '<ip>');
+    .replace(/(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/g, '<ip>')
+    .replace(/(?<![0-9A-Fa-f:])(?:\[[0-9A-Fa-f:]{2,}\]|(?:[0-9A-Fa-f]{1,4}:){1,7}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?|::[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)(?![0-9A-Fa-f:])/g, '<ip>')
+    .replace(/[A-Za-z]:\\[^"'\r\n<]*/g, '<local-path>')
+    .replace(/\\\\[^"'\r\n<]+/g, '<local-path>')
+    .replace(/\/(?:Users|home|root|tmp)\/[^"'\r\n<]*/g, '<local-path>');
   return s.length > max ? s.slice(0, max) + '…' : s;
+}
+
+function gateBlockersFor(result) {
+  const blockers = [];
+  if (result.status !== 'pass') blockers.push(`suite status: ${result.status}`);
+  for (const a of result.assertions) if (a.required !== false && a.status !== 'pass') blockers.push(`${a.id} ${a.status}`);
+  if (!result.assertions.some(a => a.required !== false)) blockers.push('no required assertions recorded');
+  return blockers;
 }
 
 export function finalizeResult(result, { status, finishedAt = new Date(), durationMs, cleanup, triage } = {}) {
@@ -301,13 +332,14 @@ export function finalizeResult(result, { status, finishedAt = new Date(), durati
   const failed = result.assertions.filter(a => a.status === 'fail');
   const requiredSkipped = result.assertions.filter(a => a.status === 'skip' && a.required !== false);
   const optionalSkipped = result.assertions.filter(a => a.status === 'skip' && a.required === false);
+  const hasRequired = result.assertions.some(a => a.required !== false);
   let computed;
   if (failed.length) computed = 'fail';
   else if (requiredSkipped.length) computed = 'blocked';
-  else if (!result.assertions.length) computed = 'error';
+  else if (!hasRequired) computed = 'error';
   else computed = 'pass';
   result.status = status || computed;
-  if (result.status === 'pass' && (failed.length || requiredSkipped.length || !result.assertions.length)) {
+  if (result.status === 'pass' && (failed.length || requiredSkipped.length || !hasRequired)) {
     throw new Error('cannot mark result pass when required assertions failed/skipped or none ran');
   }
   for (const a of optionalSkipped) {
@@ -315,10 +347,7 @@ export function finalizeResult(result, { status, finishedAt = new Date(), durati
       result.unverified.push({ id: `assertion:${a.id}`, area: a.name, reason: a.detail || 'optional check was skipped' });
     }
   }
-  const blockers = [];
-  if (result.status !== 'pass') blockers.push(`suite status: ${result.status}`);
-  for (const a of result.assertions) if (a.required !== false && a.status !== 'pass') blockers.push(`${a.id} ${a.status}`);
-  if (!result.assertions.some(a => a.required !== false)) blockers.push('no required assertions recorded');
+  const blockers = gateBlockersFor(result);
   result.gate = { ...result.gate, required: !!result.gate.required, eligible: result.status === 'pass' && blockers.length === 0, blockers };
   validateResult(result);
   return result;
@@ -346,18 +375,52 @@ export function validateResult(result) {
   if (!s || s.assertionsTotal !== result.assertions.length || s.assertionsPassed !== counts.pass || s.assertionsFailed !== counts.fail || s.assertionsSkipped !== counts.skip) {
     throw new Error('result.summary assertion counts do not match assertions[]');
   }
+  const roundClientIds = new Set();
+  for (const round of result.rounds) for (const client of round.clients || []) roundClientIds.add(client.id || client.name);
+  if (s.rounds !== result.rounds.length) throw new Error('result.summary.rounds does not match rounds[]');
+  if (s.clients !== roundClientIds.size) throw new Error('result.summary.clients does not match round clients');
+  const hasRequired = result.assertions.some(a => a.required !== false);
+  const requiredBad = result.assertions.some(a => a.required !== false && a.status !== 'pass');
+  if (result.status === 'pass' && (counts.fail > 0 || requiredBad || !hasRequired)) {
+    throw new Error('result.status pass is inconsistent with required assertions');
+  }
   for (const u of result.unverified) normalizeUnverified(u);
   if (!result.gate || typeof result.gate.required !== 'boolean' || typeof result.gate.eligible !== 'boolean' || !Array.isArray(result.gate.blockers)) throw new Error('result.gate requires required, eligible, blockers[]');
+  if (!result.gate.blockers.every(b => typeof b === 'string')) throw new Error('result.gate.blockers must be strings');
+  const expectedBlockers = gateBlockersFor(result);
+  const expectedEligible = result.status === 'pass' && expectedBlockers.length === 0;
+  if (result.gate.eligible !== expectedEligible) {
+    throw new Error(`result.gate.eligible is inconsistent (expected ${expectedEligible})`);
+  }
+  if (result.gate.eligible && result.gate.blockers.length) throw new Error('eligible result must not have gate blockers');
+  if (!result.gate.eligible) {
+    const missingBlockers = expectedBlockers.filter(b => !result.gate.blockers.includes(b));
+    const extraBlockers = result.gate.blockers.filter(b => !expectedBlockers.includes(b));
+    if (missingBlockers.length || extraBlockers.length) {
+      throw new Error(`result.gate.blockers do not match computed gate state: missing=${JSON.stringify(missingBlockers)} extra=${JSON.stringify(extraBlockers)}`);
+    }
+  }
   if (result.triage !== null && result.triage !== undefined) {
     if (!result.triage.performed || !Array.isArray(result.triage.buckets)) throw new Error('result.triage requires performed and buckets[]');
   }
   return true;
 }
 
+const SENSITIVE_KEY = /^(?:token|accessToken|inviteToken|authorization|password|passwd|privateKey|roomCode|roomId|sessionToken|cookie|headers|secret)$/i;
+const SENSITIVE_VALUE_KEY = /^(?:access|invite|room)$/i;
+const ICE_UFRAG_KEY = /^(?:usernameFragment|iceLocalUsernameFragment|iceRemoteUsernameFragment)$/;
+const TRACK_ID_KEY = /^(?:trackIdentifier|trackId|selfTrackId)$/;
+const TRACK_ID_LIST_KEY = /^(?:trackIds|selfTrackIds)$/;
+const TRACK_ALIAS = /^(?:track-[A-Za-z0-9_-]+|<redacted-track-id>)$/;
+const ROUTE_ALIAS = /^(?:成员\d+-(?:mic|sound|screen)|route-[A-Za-z0-9_-]+|<redacted-route-id>)$/;
+const RAW_ID = /^(?:[0-9A-Fa-f]{8,}(?:-(?:mic|sound|screen))?|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?:peer|user|client)-[A-Za-z0-9_-]+)$/;
+const IPV6_RE = /(?<![0-9A-Fa-f:])(?:\[[0-9A-Fa-f:]{2,}\]|(?:[0-9A-Fa-f]{1,4}:){1,7}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?|::[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)(?![0-9A-Fa-f:])/;
+
 function collectPrivacyFindings(value, at, out) {
   if (typeof value === 'string') {
     if (/(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/.test(value)) out.push({ path: at, kind: 'ipv4' });
     if (value.trim() && isIP(value.trim())) out.push({ path: at, kind: 'ip' });
+    if (IPV6_RE.test(value)) out.push({ path: at, kind: 'ipv6' });
     if (/[A-Za-z]:\\|\\\\[^\s]|\/(?:Users|home|root|tmp)\//.test(value)) out.push({ path: at, kind: 'local-path' });
     if (/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/i.test(value) || /-----BEGIN [^-]*PRIVATE KEY-----/.test(value)) out.push({ path: at, kind: 'secret' });
     return;
@@ -365,8 +428,20 @@ function collectPrivacyFindings(value, at, out) {
   if (!value || typeof value !== 'object') return;
   if (Array.isArray(value)) { value.forEach((v, i) => collectPrivacyFindings(v, `${at}[${i}]`, out)); return; }
   for (const [key, v] of Object.entries(value)) {
-    if (/^(?:token|accessToken|inviteToken|authorization|password|passwd|privateKey|roomCode|roomId|sessionToken|cookie)$/i.test(key)) out.push({ path: `${at}.${key}`, kind: 'sensitive-key' });
-    collectPrivacyFindings(v, `${at}.${key}`, out);
+    const atKey = `${at}.${key}`;
+    if (SENSITIVE_KEY.test(key)) out.push({ path: atKey, kind: 'sensitive-key' });
+    else if (SENSITIVE_VALUE_KEY.test(key) && ((typeof v === 'string' && v.trim()) || typeof v === 'number')) out.push({ path: atKey, kind: 'sensitive-key' });
+    if (ICE_UFRAG_KEY.test(key) && typeof v === 'string' && v.trim() && v !== '<redacted-ice-ufrag>') out.push({ path: atKey, kind: 'ice-ufrag' });
+    if (TRACK_ID_KEY.test(key) && typeof v === 'string' && v.trim() && !TRACK_ALIAS.test(v)) out.push({ path: atKey, kind: 'track-id' });
+    if (TRACK_ID_LIST_KEY.test(key) && Array.isArray(v)) {
+      for (const item of v) if (typeof item === 'string' && item.trim() && !TRACK_ALIAS.test(item)) out.push({ path: atKey, kind: 'track-id' });
+    }
+    if ((key === 'routeId') && typeof v === 'string' && v.trim() && !ROUTE_ALIAS.test(v)) out.push({ path: atKey, kind: 'route-id' });
+    if (key === 'routeIds' && Array.isArray(v)) {
+      for (const item of v) if (typeof item === 'string' && item.trim() && !ROUTE_ALIAS.test(item)) out.push({ path: atKey, kind: 'route-id' });
+    }
+    if ((key === 'peerId' || key === 'selfId') && typeof v === 'string' && RAW_ID.test(v)) out.push({ path: atKey, kind: 'peer-id' });
+    collectPrivacyFindings(v, atKey, out);
   }
 }
 
@@ -389,22 +464,47 @@ export function writeResult(result, filePath, { allowPrivacyFindings = false } =
 
 // ---- Diagnostics compatibility reader (schema 3 preferred; schema 2 readable) ----
 
-function aliasLegacyPeers(bundle) {
-  // Schema 2 files may predate the privacy filter. Build aliases for the
-  // normalized metrics only; never copy raw PII/IP rows into result metadata.
-  const idMap = new Map(), nameMap = new Map();
-  let seq = 0;
+function aliasLegacyPeers(bundle, { preserveAliases = false } = {}) {
+  // Schema 2 files may predate the privacy filter; schema 3 files should be
+  // sanitized, but we still defensively alias anything raw. Peer id is the
+  // primary identity (nicknames are not unique). Route ids and peer-derived
+  // track ids are aliased too, so they cannot be used to recover a peer id.
+  const idMap = new Map(), nameMap = new Map(), routeMap = new Map(), trackMap = new Map();
+  let seq = 0, trackSeq = 0;
   const link = (id, name) => {
-    let alias = (id && idMap.get(id)) || (name && nameMap.get(name)) || null;
+    let alias = id ? idMap.get(id) : (name ? nameMap.get(name) : null);
+    if (!alias && preserveAliases && typeof id === 'string' && /^成员\d+$/.test(id)) alias = id;
+    if (!alias && preserveAliases && typeof name === 'string' && /^成员\d+$/.test(name)) alias = name;
     if (!alias) alias = `成员${++seq}`;
     if (id && !idMap.has(id)) idMap.set(id, alias);
     if (name && !nameMap.has(name)) nameMap.set(name, alias);
     return alias;
   };
-  for (const r of [...(bundle.app?.routes || []), ...(bundle.app?.recentRoutes || [])]) link(r.peerId, r.peerName);
+  const trackAlias = id => {
+    if (!id) return id;
+    if (!trackMap.has(id)) {
+      if (preserveAliases && TRACK_ALIAS.test(id)) trackMap.set(id, id);
+      else trackMap.set(id, `track-${++trackSeq}`);
+    }
+    return trackMap.get(id);
+  };
+  const routes = [...(bundle.app?.routes || []), ...(bundle.app?.recentRoutes || [])];
+  for (const r of routes) {
+    const alias = link(r.peerId, r.peerName);
+    const kind = r.kind || 'audio';
+    const rawRouteId = r.routeId || r.id;
+    const mapped = preserveAliases && rawRouteId && ROUTE_ALIAS.test(rawRouteId) ? rawRouteId : `${alias}-${kind}`;
+    if (rawRouteId) routeMap.set(rawRouteId, mapped);
+    if (r.id) routeMap.set(r.id, mapped);
+    if (r.track?.id) trackAlias(r.track.id);
+  }
   for (const r of bundle.rtp?.inbound || []) link(r.peerId, r.peerName);
   for (const p of bundle.runtime?.peers || []) link(p.peerId, p.name);
-  return { idMap, nameMap };
+  for (const s of bundle.runtime?.routeSignals || []) link(s.peerId, s.peerName);
+  for (const r of bundle.rtp?.inbound || []) if (r.trackIdentifier) trackAlias(r.trackIdentifier);
+  for (const side of ['up', 'down']) for (const row of bundle.rtp?.raw?.[side] || []) if (row.trackIdentifier) trackAlias(row.trackIdentifier);
+  if (bundle.runtime?.selfTrack?.id) trackAlias(bundle.runtime.selfTrack.id);
+  return { idMap, nameMap, routeMap, trackMap, trackAlias };
 }
 
 function rawInboundByKey(bundle) {
@@ -424,23 +524,33 @@ export function readDiagnosticsCompat(bundle) {
   const schema = Number(bundle.schema);
   if (![2, 3].includes(schema)) throw new Error(`unsupported diagnostics schema: ${bundle.schema}`);
   const compatMode = schema < 3;
+  const preserveAliases = schema === 3 && bundle.privacy?.sanitized === true;
   const missing = [];
   const sources = {};
   const runtime = bundle.runtime || {}, rtp = bundle.rtp || {}, app = bundle.app || {};
-  const alias = compatMode ? aliasLegacyPeers(bundle) : { idMap: new Map(), nameMap: new Map() };
+  const alias = aliasLegacyPeers(bundle, { preserveAliases });
+  const hasKey = (obj, key) => !!obj && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key);
+  const peerAlias = row => alias.idMap.get(row?.peerId) || alias.nameMap.get(row?.peerName) || (typeof row?.peerId === 'string' && /^成员\d+$/.test(row.peerId) ? row.peerId : null) || row?.peerName || null;
+  const routeAliasFor = signal => {
+    if (signal?.routeId && alias.routeMap.has(signal.routeId)) return alias.routeMap.get(signal.routeId);
+    const peer = peerAlias(signal);
+    return peer ? `${peer}-${signal?.kind || 'audio'}` : null;
+  };
   const rawDown = rawInboundByKey(bundle);
-  const rawFields = ['silentConcealedSamples', 'concealmentEvents', 'jitterBufferTargetDelay', 'jitterBufferMinimumDelay', 'insertedSamplesForDeceleration', 'removedSamplesForAcceleration', 'totalProcessingDelay', 'totalSamplesDuration'];
+  const rawFields = ['silentConcealedSamples', 'concealmentEvents', 'jitterBufferTargetDelay', 'jitterBufferMinimumDelay', 'insertedSamplesForDeceleration', 'removedSamplesForAcceleration', 'totalProcessingDelay', 'totalSamplesDuration', 'totalSamplesReceived', 'totalAudioEnergy'];
   const inbound = (rtp.inbound || []).map(row => {
     const raw = rawDown.get(`id:${row.id}`) || (row.ssrc != null ? rawDown.get(`ssrc:${row.ssrc}`) : null) || null;
+    const peer = peerAlias(row);
     const out = {
-      peerName: compatMode ? (alias.nameMap.get(row.peerName) || row.peerName || null) : (row.peerName ?? null),
-      peerId: compatMode ? (alias.idMap.get(row.peerId) || row.peerId || null) : (row.peerId ?? null),
-      trackIdentifier: row.trackIdentifier ?? null,
+      peerName: peer,
+      peerId: peer,
+      trackIdentifier: row.trackIdentifier ? alias.trackAlias(row.trackIdentifier) : null,
       trackKind: row.trackKind ?? null,
       ssrc: row.ssrc ?? null,
       packetsReceived: row.packetsReceived ?? null,
       packetsLost: row.packetsLost ?? null,
       bytesReceived: row.bytesReceived ?? null,
+      jitter: row.jitter ?? null,
       jitterMs: typeof row.jitterMs === 'number' ? row.jitterMs : (typeof row.jitter === 'number' ? Number((row.jitter * 1000).toFixed(3)) : null),
       jitterBufferDelay: row.jitterBufferDelay ?? null,
       jitterBufferEmittedCount: row.jitterBufferEmittedCount ?? null,
@@ -460,17 +570,41 @@ export function readDiagnosticsCompat(bundle) {
       out.jitterBufferDelayAvgMs = Number((raw.jitterBufferDelay / raw.jitterBufferEmittedCount * 1000).toFixed(3));
       sources.jitterBufferDelayAvgMs = 'derived';
     }
-    for (const f of ['silentConcealedSamples', 'concealmentEvents']) if (out[f] == null) { out[f] = null; missing.push(`inbound.${f}`); }
-    if (out.jitterBufferDelayAvgMs == null) missing.push('inbound.jitterBufferDelayAvgMs');
+    // Explicit schema-3 completeness: a key that was never collected (or a
+    // numeric stat that is null) is recorded as missing; it can never be
+    // mistaken for a passing schema-3 gate. First-sample null windowDelta is
+    // the documented exception (the key exists and there is no previous sample).
+    for (const f of ['packetsReceived', 'packetsLost', 'bytesReceived', 'jitter', 'jitterMs', 'jitterBufferDelay', 'jitterBufferEmittedCount',
+      'jitterBufferDelayAvgMs', 'concealedSamples', 'silentConcealedSamples', 'concealmentEvents', 'jitterBufferTargetDelay',
+      'jitterBufferMinimumDelay', 'insertedSamplesForDeceleration', 'removedSamplesForAcceleration', 'totalProcessingDelay',
+      'totalSamplesDuration', 'totalSamplesReceived', 'totalAudioEnergy', 'audioLevel', 'fecPacketsReceived', 'fecPacketsDiscarded']) {
+      if (typeof out[f] !== 'number') missing.push(`inbound.${f}`);
+    }
+    for (const f of ['peerName', 'peerId', 'trackKind']) if (!out[f]) missing.push(`inbound.${f}`);
+    if (!hasKey(row, 'windowDelta') || (row.windowDelta == null && schema < 3)) missing.push('inbound.windowDelta');
+    else if (row.windowDelta != null) {
+      for (const f of ['packetsReceived', 'packetsLost', 'bytesReceived', 'jitterBufferDelay', 'jitterBufferEmittedCount',
+        'concealedSamples', 'silentConcealedSamples', 'concealmentEvents', 'jitterBufferDelayAvgMs']) {
+        if (!hasKey(row.windowDelta, f)) missing.push(`inbound.windowDelta.${f}`);
+      }
+    }
     return out;
   });
-  const outbound = (rtp.outbound || []).map(row => ({
-    senderKind: row.senderKind ?? null, mid: row.mid ?? null, ssrc: row.ssrc ?? null,
-    packetsSent: row.packetsSent ?? null, bytesSent: row.bytesSent ?? null,
-    retransmittedPacketsSent: row.retransmittedPacketsSent ?? null, nackCount: row.nackCount ?? null,
-    targetBitrate: row.targetBitrate ?? null, active: row.active ?? null,
-    windowDelta: row.windowDelta ?? null,
-  }));
+  const outbound = (rtp.outbound || []).map(row => {
+    const out = {
+      senderKind: row.senderKind ?? null, mid: row.mid ?? null, ssrc: row.ssrc ?? null,
+      packetsSent: row.packetsSent ?? null, bytesSent: row.bytesSent ?? null,
+      retransmittedPacketsSent: row.retransmittedPacketsSent ?? null, nackCount: row.nackCount ?? null,
+      targetBitrate: row.targetBitrate ?? null, active: row.active ?? null,
+      windowDelta: row.windowDelta ?? null,
+    };
+    for (const f of ['packetsSent', 'bytesSent', 'retransmittedPacketsSent', 'nackCount', 'targetBitrate']) {
+      if (typeof out[f] !== 'number') missing.push(`outbound.${f}`);
+    }
+    for (const f of ['senderKind', 'mid']) if (!hasKey(row, f)) missing.push(`outbound.${f}`);
+    if (!hasKey(row, 'windowDelta') || (row.windowDelta == null && schema < 3)) missing.push('outbound.windowDelta');
+    return out;
+  });
   const appRoutes = app.routes || [];
   const elementEvents = {
     pause: runtime.elementEventTotals?.pause ?? appRoutes.reduce((n, r) => n + (r.elementEvents?.pause || 0), 0),
@@ -479,7 +613,14 @@ export function readDiagnosticsCompat(bundle) {
     error: runtime.elementEventTotals?.error ?? appRoutes.reduce((n, r) => n + (r.elementEvents?.error || 0), 0),
   };
   const transitionSource = runtime.elementTransitions || null;
-  if (!transitionSource) { missing.push('runtime.elementTransitions'); }
+  if (!transitionSource) {
+    missing.push('runtime.elementTransitions');
+  } else {
+    for (const k of ['pause', 'resume', 'currentlyPaused', 'firstPauseAt', 'firstResumeAt', 'lastAbnormalAt', 'lastAbnormalReason', 'windowDelta']) {
+      if (!hasKey(transitionSource, k)) missing.push(`runtime.elementTransitions.${k}`);
+    }
+  }
+  const routeCounterSource = runtime.routeCounters || null;
   const routeCounters = runtime.routeCounters ? {
     created: runtime.routeCounters.created ?? null, replaced: runtime.routeCounters.replaced ?? null,
     released: runtime.routeCounters.released ?? null, active: runtime.routeCounters.active ?? null,
@@ -488,8 +629,12 @@ export function readDiagnosticsCompat(bundle) {
     created: app.routesCreated ?? null, replaced: app.routesReplaced ?? null,
     released: app.routesReleased ?? null, active: app.activeRoutes ?? null, windowDelta: null,
   };
-  if (routeCounters.replaced == null) missing.push('routeCounters.replaced');
-  if (routeCounters.windowDelta == null) missing.push('routeCounters.windowDelta');
+  for (const k of ['created', 'replaced', 'released', 'active']) if (routeCounters[k] == null) missing.push(`routeCounters.${k}`);
+  if (!routeCounterSource || !hasKey(routeCounterSource, 'windowDelta') || (routeCounterSource.windowDelta == null && schema < 3)) missing.push('routeCounters.windowDelta');
+  for (const k of ['mic', 'screen', 'sound']) {
+    if (!hasKey(runtime.liveTracks, k)) missing.push(`runtime.liveTracks.${k}`);
+    if (!hasKey(runtime.dormantSendTransceivers, k)) missing.push(`runtime.dormantSendTransceivers.${k}`);
+  }
   const scope = {
     productionTouched: typeof bundle.productionTouched === 'boolean' ? bundle.productionTouched : null,
     realListening: typeof bundle.realListening === 'boolean' ? bundle.realListening : null,
@@ -498,9 +643,12 @@ export function readDiagnosticsCompat(bundle) {
     sampling: bundle.sampling || null,
   };
   for (const k of ['productionTouched', 'realListening', 'privacy', 'unverified', 'sampling']) if (scope[k] == null) missing.push(`scope.${k}`);
+  if (schema >= 3 && bundle.privacy?.sanitized !== true) missing.push('scope.privacy.sanitized');
   if (!rtp.sdp) missing.push('rtp.sdp');
+  else for (const k of ['audioLevelOffered', 'audioLevelNegotiated']) if (typeof rtp.sdp[k] !== 'boolean') missing.push(`rtp.sdp.${k}`);
+  if (bundle.sampling) for (const k of ['sequence', 'firstSample', 'previousCapturedAt', 'capturedAt', 'windowMs']) if (!hasKey(bundle.sampling, k)) missing.push(`sampling.${k}`);
   const routeSignals = (runtime.routeSignals || []).map(s => ({
-    routeId: s.routeId ?? null, peerName: compatMode ? (alias.nameMap.get(s.peerName) || s.peerName || null) : (s.peerName ?? null),
+    routeId: routeAliasFor(s), peerName: peerAlias(s),
     kind: s.kind ?? null, speaking: !!s.speaking, rms: s.rms ?? null, peak: s.peak ?? null, rmsDb: s.rmsDb ?? null,
   }));
   const sinks = appRoutes.map(r => r.playFailures || 0);

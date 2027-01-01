@@ -69,7 +69,17 @@ export default {
 
     // ---- Settings panel: diagnostics UI + beta marker ----
     await callPageFn(page, () => { document.getElementById('settings').click(); return true; });
-    await ctx.delay(250);
+    // The diagnostics text is now rendered from the sanitized schema-3 bundle
+    // asynchronously; wait for the first render instead of a fixed sleep.
+    await callPageFn(page, async () => {
+      for (let i = 0; i < 100; i++) {
+        const text = document.getElementById('audioDiagText')?.textContent || '';
+        const stamp = document.getElementById('audioDiagUpdated')?.textContent || '';
+        if (text.includes('SoundIsle 远端音频诊断') && stamp.includes('已脱敏')) return true;
+        await new Promise(r => setTimeout(r, 50));
+      }
+      return false;
+    });
     const ui = await callPageFn(page, () => {
       const pre = document.getElementById('audioDiagText');
       const section = document.getElementById('audioDiag');
@@ -93,10 +103,19 @@ export default {
     r.include('诊断文本含共享声音信息', ui.text, '共享声音');
     r.include('诊断文本含立体声协商/限制说明', ui.text, '立体声');
     r.ok('诊断刷新/复制/导出按钮存在', ui.buttons.refresh && ui.buttons.copy && ui.buttons.export);
-    const refreshed = await callPageFn(page, () => {
+    await ctx.delay(1100); // ensure the updated-at clock can change on refresh
+    const refreshed = await callPageFn(page, async () => {
       const before = document.getElementById('audioDiagText').textContent.length;
+      const beforeStamp = document.getElementById('audioDiagUpdated')?.textContent || '';
       document.getElementById('audioDiagRefresh').click();
-      return { after: document.getElementById('audioDiagText').textContent.length, before };
+      let after = 0, stamp = '';
+      for (let i = 0; i < 100; i++) {
+        await new Promise(r => setTimeout(r, 50));
+        after = document.getElementById('audioDiagText').textContent.length;
+        stamp = document.getElementById('audioDiagUpdated')?.textContent || '';
+        if (after > 50 && stamp && stamp !== beforeStamp) break;
+      }
+      return { after, before, beforeStamp, stamp };
     });
     r.ok('诊断刷新按钮可重新渲染（文本仍非空）', refreshed.after > 50, JSON.stringify(refreshed));
     const copy = await callPageFn(page, async () => {

@@ -300,7 +300,10 @@ test('diagnostics include copyable human-readable causes and the beta tag', () =
   assert.match(app, /\$\('audioDiagRefresh'\)\.onclick=\(\)=>renderAudioDiagnostics\(\);/);
   assert.match(app, /\$\('audioDiagCopy'\)\.onclick=async\(\)=>\{/);
   assert.match(app, /await navigator\.clipboard\.writeText\(text\);/);
-  assert.match(app, /pre\.textContent=audioDiagnosticsText\(\)/);
+  const renderFn = app.slice(app.indexOf('async function renderAudioDiagnostics(){'), app.indexOf('let diagRenderPending=false;'));
+  assert.match(renderFn, /pre\.textContent=bundle\.diagnosticsText;/);
+  assert.doesNotMatch(renderFn, /audioDiagnosticsText\(\)/, 'refresh must not render raw peer names/device ids');
+  assert.match(app, /完整诊断采集失败，拒绝复制未脱敏文本/);
   assert.match(app, /setInterval\(\(\)=>\{if\(\$\('modal'\)\?\.open&&formKind==='prefs'\)renderAudioDiagnostics\(\)\},1000\);/);
   const modalFn = app.slice(app.indexOf('function modal(kind){'), app.indexOf("\$('tune').onclick="));
   assert.match(modalFn, /\$\('modal'\)\.showModal\(\);\n if\(prefs\)renderAudioDiagnostics\(\)/);
@@ -395,7 +398,7 @@ test('v18 diagnostics expose WebRTC RTP fields and a full JSON export without ch
   assert.match(app, /const name=downloadDiagnosticsBundle\(bundle\);/);
   assert.match(app, /const name='soundisle-'\+\(bundle\.version\|\|'web'\)\+'-diagnostics-'\+stamp\+'\.json';/);
   assert.match(app, /diagnostics:audioDiagnostics,stats:audioRouteStats,diagnosticsFull:buildAudioDiagnosticsBundle/);
-  assert.match(app, /let diagBusy=0;/);
+  assert.match(app, /let diagBusy=0,diagRenderSeq=0;/);
 
   // ---- Format the same shape the browser/E2E bundle produces and check the text ----
   const formatSource = app.slice(app.indexOf('function formatRtpMetric('), app.indexOf('async function buildAudioDiagnosticsBundleInner(){'));

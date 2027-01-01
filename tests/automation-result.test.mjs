@@ -142,8 +142,20 @@ test('privacy gates reject IPs, local paths, bearer tokens and sensitive keys; s
     finalizeResult(bad);
     assert.throws(() => writeResult(bad, path.join(dir, 'bad.json')), /privacy check failed/);
     assert.ok(privacyFindings([{ token: 'x' }]).some(f => f.kind === 'sensitive-key'));
+    assert.ok(privacyFindings([{ secret: 'x' }, { headers: {} }, { access: 'abc' }]).some(f => f.kind === 'sensitive-key'));
+    assert.ok(privacyFindings([{ trackIdentifier: '2ED6041C187806E8-mic' }]).some(f => f.kind === 'track-id'));
+    assert.ok(privacyFindings([{ trackId: '7D768624FD45B240' }]).some(f => f.kind === 'track-id'));
+    assert.ok(privacyFindings([{ routeId: 'peer-alice-mic' }]).some(f => f.kind === 'route-id'));
+    assert.ok(privacyFindings([{ peerId: 'peer-alice' }]).some(f => f.kind === 'peer-id'));
+    assert.ok(privacyFindings([{ usernameFragment: 'TBSpjXPcXVJkirBW' }]).some(f => f.kind === 'ice-ufrag'));
+    assert.equal(privacyFindings([{ routeId: '成员1-mic', trackIdentifier: 'track-1', usernameFragment: '<redacted-ice-ufrag>' }]).length, 0);
+    assert.ok(privacyFindings([{ note: 'addr 2001:db8::1 here' }]).some(f => f.kind === 'ipv6'));
+    assert.equal(privacyFindings([{ generatedAtIso: '2027-01-01T10:06:02.362Z' }]).some(f => f.kind === 'ipv6'), false, 'timestamps are not IPv6');
+    assert.equal(privacyFindings([{ room: { code: 'present' } }]).length, 0, 'presence-only room object is not a room code');
     assert.match(sanitizeErrorText('failed at C:\\Users\\alice\\x.js via 10.0.0.5 Bearer abcdefghijklmnop'), /<local-path>/);
     assert.match(sanitizeErrorText('failed at C:\\Users\\alice\\x.js via 10.0.0.5 Bearer abcdefghijklmnop'), /<ip>/);
+    assert.match(sanitizeErrorText('path C:\\Users\\Alice Smith\\secret.txt stays hidden'), /<local-path>/);
+    assert.match(sanitizeErrorText('peer 2001:db8::1 joined'), /<ip>/);
     assert.match(sanitizeErrorText('Bearer abcdefghijklmnop'), /Bearer <redacted>/);
     assert.throws(() => createResult({ suiteId: 'x', title: 'x', artifacts: [{ kind: 'x', path: 'C:\\temp\\a.json' }] }), /artifact path must be relative/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -172,12 +184,22 @@ function schema3Fixture() {
     rtp: {
       sdp: { audioLevelOffered: true, audioLevelNegotiated: false },
       inbound: [{
-        id: 'in1', ssrc: 123, peerName: '成员1', peerId: '成员1', trackKind: 'mic', trackIdentifier: 'track-a',
-        packetsReceived: 100, packetsLost: 1, bytesReceived: 4000, jitterMs: 5.5, jitterBufferDelay: 500, jitterBufferEmittedCount: 20000,
+        id: 'in1', ssrc: 123, peerName: '成员1', peerId: '成员1', trackKind: 'mic', trackIdentifier: 'track-1',
+        packetsReceived: 100, packetsLost: 1, bytesReceived: 4000, jitter: 0.0055, jitterMs: 5.5, jitterBufferDelay: 500, jitterBufferEmittedCount: 20000,
         jitterBufferDelayAvgMs: 25, concealedSamples: 50, silentConcealedSamples: 10, concealmentEvents: 2, audioLevel: 0.02,
-        windowDelta: { packetsReceived: 40, packetsLost: 1, bytesReceived: 1600, concealedSamples: 30, silentConcealedSamples: 10, jitterBufferDelayAvgMs: 27 },
+        jitterBufferTargetDelay: 510, jitterBufferMinimumDelay: 490, insertedSamplesForDeceleration: 2, removedSamplesForAcceleration: 1,
+        totalProcessingDelay: 520, totalSamplesDuration: 10.5, totalSamplesReceived: 500, totalAudioEnergy: 0.01,
+        fecPacketsReceived: 1, fecPacketsDiscarded: 0,
+        windowDelta: {
+          packetsReceived: 40, packetsLost: 1, bytesReceived: 1600, jitterBufferDelay: 200, jitterBufferEmittedCount: 8000,
+          concealedSamples: 30, silentConcealedSamples: 10, concealmentEvents: 1, jitterBufferDelayAvgMs: 25,
+        },
       }],
-      outbound: [{ senderKind: 'mic', ssrc: 456, mid: '0', packetsSent: 50, bytesSent: 2000, retransmittedPacketsSent: 0, nackCount: 0, targetBitrate: 32000, windowDelta: { packetsSent: 20, bytesSent: 800 } }],
+      outbound: [{
+        senderKind: 'mic', ssrc: 456, mid: '0', packetsSent: 50, bytesSent: 2000,
+        retransmittedPacketsSent: 0, nackCount: 0, targetBitrate: 32000, active: true,
+        windowDelta: { packetsSent: 20, bytesSent: 800 },
+      }],
       raw: { up: [], down: [] }, error: null,
     },
   };
@@ -223,6 +245,8 @@ test('v17 schema 2 diagnostics remain readable: raw fallback for silentConcealed
   assert.equal(d.compatMode, true);
   assert.equal(d.rtp.inbound[0].peerName, '成员1');
   assert.equal(d.rtp.inbound[0].peerId, '成员1');
+  assert.match(d.rtp.inbound[0].trackIdentifier, /^track-\d+$/);
+  assert.match(d.routeSignals[0].routeId, /^成员\d+-mic$/);
   assert.equal(d.rtp.inbound[0].silentConcealedSamples, 7);
   assert.equal(d.fieldSources.silentConcealedSamples, 'raw-fallback');
   assert.equal(d.rtp.inbound[0].jitterBufferDelayAvgMs, 25);
@@ -234,6 +258,8 @@ test('v17 schema 2 diagnostics remain readable: raw fallback for silentConcealed
     assert.ok(d.missingFields.includes(expected), `missingFields should include ${expected}`);
   }
   assert.equal(JSON.stringify(d).includes('Alice'), false, 'legacy peer name must not leak into normalized metrics');
+  assert.equal(JSON.stringify(d).includes('peer-alice'), false, 'legacy peer id must not leak into normalized metrics');
+  assert.equal(JSON.stringify(d).includes('track-a'), false, 'legacy track id must not leak into normalized metrics');
   assert.equal(JSON.stringify(d).includes('192.168.1.5'), false, 'raw IP must not leak into normalized metrics');
   assert.equal(privacyFindings(d).length, 0);
 });
@@ -249,6 +275,100 @@ test('committed v17 schema 2 E2E diagnostics bundle remains readable without lea
   assert.ok(d.rtp.inbound.every(x => /^成员\d+$/.test(x.peerName || '')));
   assert.equal(d.rtp.inbound[0].jitterBufferDelayAvgMs > 0, true);
   assert.ok(d.missingFields.includes('runtime.elementTransitions'));
+  assert.match(d.rtp.inbound[0].trackIdentifier, /^track-\d+$/);
+  assert.ok(d.routeSignals.every(s => /^成员\d+-(?:mic|sound|screen)$/.test(s.routeId || '')));
+  assert.equal(JSON.stringify(d).match(/[0-9A-Fa-f]{8,}-(?:mic|sound|screen)|[0-9a-f]{8}-[0-9a-f]{4}-/), null, 'normalized schema 2 metrics must not leak raw track/route ids');
   assert.equal(JSON.stringify(d).match(/QA-T|192\.168\.|127\.0\.0\.1|198\.18\./), null, 'normalized schema 2 metrics must not leak peer names or IPs');
   assert.equal(privacyFindings(d).length, 0);
+});
+
+test('validateResult rejects forged gate/summary, optional-only pass, and tampered blockers', () => {
+  const forged = baseResult();
+  recordAssertion(forged, { id: 'WEB-X-001', category: 'graph', name: 'required failure', status: 'fail', severity: 'blocker' });
+  finalizeResult(forged);
+  assert.equal(forged.status, 'fail');
+  const tampered = structuredClone(forged);
+  tampered.gate = { required: true, eligible: true, blockers: [] };
+  assert.throws(() => validateResult(tampered), /status pass is inconsistent|gate\.eligible|blockers/);
+
+  const optionalOnly = baseResult();
+  recordAssertion(optionalOnly, { id: 'OPT-001', category: 'info', name: 'optional pass', status: 'pass', severity: 'info', required: false });
+  finalizeResult(optionalOnly);
+  assert.equal(optionalOnly.status, 'error', 'no required assertion means error, never pass');
+  assert.equal(optionalOnly.gate.eligible, false);
+  assert.ok(optionalOnly.gate.blockers.includes('no required assertions recorded'));
+
+  const badSummary = baseResult();
+  recordAssertion(badSummary, { id: 'WEB-X-002', category: 'graph', name: 'pass', status: 'pass', severity: 'blocker' });
+  recordRound(badSummary, { roundId: 'R01', phase: 'baseline', clients: [{ id: 'T1', name: 'T1', role: 'talker' }] });
+  finalizeResult(badSummary);
+  const tamperedCounts = structuredClone(badSummary);
+  tamperedCounts.summary.clients = 5;
+  assert.throws(() => validateResult(tamperedCounts), /summary\.clients/);
+
+  const extraBlocker = structuredClone(badSummary);
+  extraBlocker.gate.blockers = ['made-up blocker'];
+  assert.throws(() => validateResult(extraBlocker), /gate\.blockers|eligible result/);
+});
+
+test('enrichRoundDeltas handles explicit null placeholders on later rounds and flags counter resets', () => {
+  const rounds = [
+    {
+      roundId: 'R01', phase: 'baseline',
+      clients: [{
+        id: 'T1', name: 'T1', role: 'talker',
+        graph: { counters: { sourcesCreated: 4, routesCreated: 4, routesReleased: 0, outputCreateCount: 1, outputCloseCount: 0 } },
+        rtp: { inbound: [{ peerName: '成员1', ssrc: 1, packetsReceived: 100, packetsLost: 0, bytesReceived: 1000, windowDelta: null }] },
+        playback: { elementTransitions: { pause: 0, resume: 0, windowDelta: null } },
+      }],
+    },
+    {
+      roundId: 'R02', phase: 'churn',
+      clients: [{
+        id: 'T1', name: 'T1', role: 'talker',
+        graph: { counters: { sourcesCreated: 6, routesCreated: 6, routesReleased: 2, outputCreateCount: 1, outputCloseCount: 0 }, countersDelta: null },
+        rtp: { inbound: [{ peerName: '成员1', ssrc: 1, packetsReceived: 180, packetsLost: 1, bytesReceived: 1800, windowDelta: null }] },
+        playback: { elementTransitions: { pause: 1, resume: 1, windowDelta: null } },
+      }],
+    },
+    {
+      roundId: 'R03', phase: 'reset',
+      clients: [{
+        id: 'T1', name: 'T1', role: 'talker',
+        graph: { counters: { sourcesCreated: 1, routesCreated: 1, routesReleased: 0, outputCreateCount: 1, outputCloseCount: 0 } },
+        rtp: { inbound: [{ peerName: '成员1', ssrc: 1, packetsReceived: 20, packetsLost: 0, bytesReceived: 200, windowDelta: null }] },
+        playback: { elementTransitions: { pause: 0, resume: 0, windowDelta: null } },
+      }],
+    },
+  ];
+  enrichRoundDeltas(rounds);
+  const [r1, r2, r3] = rounds.map(r => r.clients[0]);
+  assert.equal(r1.rtp.inbound[0].windowDelta, null);
+  assert.equal(r2.rtp.inbound[0].windowDelta.packetsReceived, 80);
+  assert.equal(r2.rtp.inbound[0].windowDelta.bytesReceived, 800);
+  assert.deepEqual(r2.graph.countersDelta, { sourcesCreated: 2, routesCreated: 2, routesReleased: 2, outputCreateCount: 0, outputCloseCount: 0 });
+  assert.deepEqual(r2.playback.elementTransitions.windowDelta, { pause: 1, resume: 1 });
+  assert.equal(r3.rtp.inbound[0].windowDelta, null);
+  assert.equal(r3.rtp.inbound[0].windowReset, true);
+  assert.equal(r3.graph.countersDelta, null);
+  assert.equal(r3.graph.countersReset, true);
+  assert.equal(r3.playback.elementTransitions.windowDelta, null);
+  assert.equal(r3.playback.elementTransitions.windowReset, true);
+});
+
+test('schema 3 completeness reports missing new fields instead of treating them as pass', () => {
+  const incomplete = schema3Fixture();
+  delete incomplete.runtime.liveTracks;
+  delete incomplete.runtime.elementTransitions.firstPauseAt;
+  delete incomplete.rtp.inbound[0].jitterBufferTargetDelay;
+  delete incomplete.rtp.inbound[0].silentConcealedSamples;
+  delete incomplete.rtp.inbound[0].concealmentEvents;
+  delete incomplete.rtp.sdp;
+  const d = readDiagnosticsCompat(incomplete);
+  for (const name of ['runtime.liveTracks.mic', 'runtime.liveTracks.screen', 'runtime.liveTracks.sound', 'runtime.elementTransitions.firstPauseAt', 'inbound.jitterBufferTargetDelay', 'inbound.silentConcealedSamples', 'inbound.concealmentEvents', 'rtp.sdp']) {
+    assert.ok(d.missingFields.includes(name), `missingFields should include ${name}`);
+  }
+  const unsanitized = schema3Fixture();
+  unsanitized.privacy = { sanitized: false };
+  assert.ok(readDiagnosticsCompat(unsanitized).missingFields.includes('scope.privacy.sanitized'));
 });

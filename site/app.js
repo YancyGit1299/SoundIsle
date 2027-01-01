@@ -763,6 +763,9 @@ function releaseAudioRoute(p,k,reason='replace'){
  if(p.audioRoutes)delete p.audioRoutes[k];
  if(p.audios)delete p.audios[k];
  if(a)elementsReleased++;
+ // routesReplaced counts only true replacements: an existing route is released
+ // because a new track for the same peer+kind is being attached. Detach/removal,
+ // track-ended, member-left and self-audio releases are NOT replacements.
  routesReleased++;if(reason==='replace')routesReplaced++;route.released=true;route.releasedAt=Date.now();route.endReason=reason;
  // Drop node/stream/element references from the released route object.
  route.element=null;route.src=null;route.gain=null;route.gainConnected=false;route.stream=null;route.track=null;route.ctx=null;route.speechAnalyser=null;route.trackEnded=false;
@@ -837,8 +840,14 @@ function attach(p,k,t){
   p.share.fps.textContent='';p.share.sample=null;
   let v=p.share.video;v.srcObject=t&&(p!==self||showPreview())?new MediaStream([t]):null;
  }else if(p!==self){
-  if(p.audios[k]||p.audioRoutes[k])releaseAudioRoute(p,k,'replace');
-  if(t)createAudioRoute(p,k,t);
+  if(t){
+   // A new track for an existing peer+kind is a real route replacement.
+   if(p.audios[k]||p.audioRoutes[k])releaseAudioRoute(p,k,'replace');
+   createAudioRoute(p,k,t);
+  }else if(p.audios[k]||p.audioRoutes[k]){
+   // Detach / track-ended / removal is a plain release, not a replacement.
+   releaseAudioRoute(p,k,'removed');
+  }
  }else if(p.audios[k]||p.audioRoutes[k])releaseAudioRoute(p,k,'self-audio');
  // Tap the route/capture graph that is already running; never open a second
  // WebAudio source for the same track. The meter is set up after createAudioRoute
@@ -1157,7 +1166,10 @@ async function collectDiagnosticsRuntime(app=null){
  const elementTransitions={pause:elementTransitionState.pause,resume:elementTransitionState.resume,firstPauseAt:elementTransitionState.firstPauseAt,firstResumeAt:elementTransitionState.firstResumeAt,lastAbnormalAt:elementTransitionState.lastAbnormalAt,lastAbnormalReason:elementTransitionState.lastAbnormalReason,currentlyPaused,activeRoutePauseCount:routePauseCount,activeRouteResumeCount:routeResumeCount,windowDelta:null};
  const routeCounters={created:routesCreated,replaced:routesReplaced,released:routesReleased,active:audioRoutes.size,windowDelta:null};
  const liveTracks={mic:!!tracks?.mic,screen:!!tracks?.screen,sound:!!tracks?.sound};
- const dormantSendTransceivers={};for(const k of slots)dormantSendTransceivers[k]=!!senders?.[k]&&!senders[k].track;
+ // A pre-created empty RTCRtpTransceiver is dormant only when there is neither a
+ // sender track nor a live local track (e.g. an active share waiting for its
+ // first viewer is NOT dormant even though the sender has no track yet).
+ const dormantSendTransceivers={};for(const k of slots)dormantSendTransceivers[k]=!!senders?.[k]&&!senders[k].track&&!liveTracks[k];
  let sendersInfo=null;
  try{sendersInfo={};for(const k of ['mic','sound','screen']){const s=senders?.[k];if(!s)continue;let params=null;try{params=s.getParameters?.()}catch{};sendersInfo[k]={trackSettings:(()=>{try{return s.track?.getSettings?.()||null}catch{return null}})(),encodings:params?.encodings||null}}}catch{}
  return {
@@ -1179,7 +1191,9 @@ function diagnosticsSanitizeBundle(rawBundle){
  const clone=JSON.parse(JSON.stringify(rawBundle)),app=clone.app||{},runtime=clone.runtime||{},rtp=clone.rtp||{};
  const idMap=new Map(),nameMap=new Map(),routeMap=new Map();let peerSeq=0;
  const link=(id,name)=>{
-  let alias=(id&&idMap.get(id))||(name&&nameMap.get(name))||null;
+  // Peer id is the authoritative identity. Names are only a fallback for
+  // records without an id (nicknames are not unique in a room).
+  let alias=id?idMap.get(id):(name?nameMap.get(name):null);
   if(!alias)alias='成员'+(++peerSeq);
   if(id&&!idMap.has(id))idMap.set(id,alias);
   if(name&&!nameMap.has(name))nameMap.set(name,alias);
@@ -1189,15 +1203,15 @@ function diagnosticsSanitizeBundle(rawBundle){
  for(const r of routes){const alias=link(r.peerId,r.peerName),newId=alias+'-'+(r.kind||'audio');routeMap.set(r.routeId||r.id,newId);routeMap.set(r.id,newId)}
  for(const r of rtp.inbound||[])link(r.peerId,r.peerName);
  for(const p of runtime.peers||[])link(p.peerId,p.name);
- for(const p of runtime.peers||[]){if(p.peerId)p.peerId=idMap.get(p.peerId)||'成员?';if(p.name)p.name=nameMap.get(p.name)||'成员?'}
+ for(const p of runtime.peers||[]){const a=(p.peerId&&idMap.get(p.peerId))||(p.name&&nameMap.get(p.name))||'成员?';if(p.peerId)p.peerId=a;if(p.name)p.name=a}
  for(const r of routes){
   const alias=(r.peerId&&idMap.get(r.peerId))||(r.peerName&&nameMap.get(r.peerName))||'成员?';
   const newId=routeMap.get(r.routeId||r.id)||(alias+'-'+(r.kind||'audio'));
   if(r.peerId)r.peerId=alias;if(r.peerName)r.peerName=alias;
   r.id=newId;if('routeId' in r)r.routeId=newId;
  }
- for(const s of runtime.routeSignals||[]){if(s.peerId)s.peerId=idMap.get(s.peerId)||'成员?';if(s.peerName)s.peerName=nameMap.get(s.peerName)||s.peerName;if(s.routeId&&routeMap.has(s.routeId))s.routeId=routeMap.get(s.routeId)}
- for(const r of rtp.inbound||[]){if(r.peerId)r.peerId=idMap.get(r.peerId)||'成员?';if(r.peerName)r.peerName=nameMap.get(r.peerName)||r.peerName}
+ for(const s of runtime.routeSignals||[]){const a=(s.peerId&&idMap.get(s.peerId))||(s.peerName&&nameMap.get(s.peerName))||null;if(s.peerId)s.peerId=a||'成员?';if(s.peerName&&a)s.peerName=a;if(s.routeId&&routeMap.has(s.routeId))s.routeId=routeMap.get(s.routeId)}
+ for(const r of rtp.inbound||[]){const a=(r.peerId&&idMap.get(r.peerId))||(r.peerName&&nameMap.get(r.peerName))||null;if(r.peerId)r.peerId=a||'成员?';if(r.peerName&&a)r.peerName=a}
  // Device labels/ids: keep counts and kind only, never real names or stable ids.
  const devAlias=new Map();let inSeq=0,outSeq=0;
  const aliasDevice=(kind,label)=>{const key=(kind||'audio')+'|'+(label||'');if(!devAlias.has(key))devAlias.set(key,(kind==='audiooutput'?'输出设备':'输入设备')+(kind==='audiooutput'?++outSeq:++inSeq));return devAlias.get(key)};
@@ -1209,21 +1223,33 @@ function diagnosticsSanitizeBundle(rawBundle){
  if(app.output){for(const k of ['sink','requestedSink','appliedSink','sinkId'])if(k in app.output)app.output[k]=redactSink(app.output[k]);if(app.output.sinkError&&app.output.sinkError.sink)app.output.sinkError.sink='<redacted-device-id>';for(const e of app.output.sinkEvents||[])if(e.requested)e.requested='<redacted-device-id>';for(const e of app.output.sinkErrors||[])if(e.sink)e.sink='<redacted-device-id>'}
  for(const r of routes){if(r.sink!==undefined)r.sink=redactSink(r.sink);if(r.sinkError&&r.sinkError.sink)r.sinkError.sink='<redacted-device-id>';for(const e of r.sinkEvents||[])if(e.requested)e.requested='<redacted-device-id>';for(const e of r.sinkErrors||[])if(e.sink)e.sink='<redacted-device-id>'}
  // Generic scrub: IPs, drive/home paths, credentials and room identifiers.
+ // Peer-derived track ids (route.track.id, selfTrack.id, elements.trackIds,
+ // inbound/raw trackIdentifier) are remapped to stable non-identifying aliases
+ // so peer ids cannot be recovered from them; ICE username fragments are
+ // ephemeral credentials and are redacted as well.
+ const trackMap=new Map();let trackSeq=0;
+ const trackAlias=id=>{if(!id)return id;if(!trackMap.has(id))trackMap.set(id,'track-'+(++trackSeq));return trackMap.get(id)};
  const ipv4=/(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/g;
+ const ipv6=/(?<![0-9A-Fa-f:])(?:\[[0-9A-Fa-f:]{2,}\]|(?:[0-9A-Fa-f]{1,4}:){1,7}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?|::[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)(?![0-9A-Fa-f:])/g;
  const sensitive=/^(?:token|access|accesstoken|invite|invitetoken|authorization|password|passwd|secret|privatekey|room|roomcode|roomid|sessiontoken|cookie|headers)$/i;
- const cleanString=s=>{if(typeof s!=='string')return s;let x=s.replace(ipv4,'<redacted-ip>');x=x.replace(/[A-Za-z]:\\[^\s"']*/g,'<redacted-path>').replace(/\\\\[^\s"']+/g,'<redacted-path>').replace(/\/(?:Users|home|root|tmp)\/[^\s"']*/g,'<redacted-path>');return x};
+ const cleanString=s=>{if(typeof s!=='string')return s;let x=s.replace(ipv4,'<redacted-ip>').replace(ipv6,'<redacted-ip>');x=x.replace(/[A-Za-z]:\\[^"'\r\n<]*/g,'<redacted-path>').replace(/\\\\[^"'\r\n<]+/g,'<redacted-path>').replace(/\/(?:Users|home|root|tmp)\/[^"'\r\n<]*/g,'<redacted-path>');return x};
  const walk=(obj,depth=0)=>{
   if(depth>40||!obj||typeof obj!=='object')return;
   if(Array.isArray(obj)){for(let i=0;i<obj.length;i++){const v=obj[i];if(typeof v==='string')obj[i]=cleanString(v);else if(v&&typeof v==='object')walk(v,depth+1)}return}
   for(const k of Object.keys(obj)){
    if(sensitive.test(k)){delete obj[k];continue}
    const v=obj[k];
+   if((k==='usernameFragment'||k==='iceLocalUsernameFragment'||k==='iceRemoteUsernameFragment')&&typeof v==='string'){if(v)obj[k]='<redacted-ice-ufrag>';continue}
+   if(k==='trackIdentifier'&&typeof v==='string'){if(v)obj[k]=trackAlias(v);continue}
+   if(k==='trackIds'&&Array.isArray(v)){obj[k]=v.map(x=>typeof x==='string'&&x?trackAlias(x):x);continue}
    if(['address','ip','relatedAddress','relatedIp'].includes(k)&&typeof v==='string'){if(v!=='')obj[k]='<redacted-ip>';continue}
    if(['deviceId','groupId','sinkId'].includes(k)&&typeof v==='string'){if(v)obj[k]='<redacted-device-id>';continue}
    if(typeof v==='string')obj[k]=cleanString(v);else if(v&&typeof v==='object')walk(v,depth+1)
   }
  };
  walk(clone);
+ for(const r of [...(app.routes||[]),...(app.recentRoutes||[])]){if(r.track&&typeof r.track==='object'&&typeof r.track.id==='string'&&r.track.id)r.track.id=trackAlias(r.track.id)}
+ if(runtime.selfTrack&&typeof runtime.selfTrack.id==='string'&&runtime.selfTrack.id)runtime.selfTrack.id=trackAlias(runtime.selfTrack.id);
  clone.productionTouched=!!fixedClub;clone.realListening=false;
  clone.unverified=[
   {id:'real-device-listening',area:'真实设备与人耳听感',reason:'本诊断由网页运行时生成，不包含真实耳机/扬声器、真机蓝牙、声学回声或 AGC/降噪听感验收。'},
@@ -1315,12 +1341,26 @@ function downloadDiagnosticsBundle(bundle){
  }catch(e){toast('无法下载诊断文件：'+(e?.message||e))}
  return name
 }
-let diagBusy=0;
-function renderAudioDiagnostics(){
+// Every visible/copyable/exported diagnostics text is built from the sanitized
+// schema-3 bundle. Never fall back to raw audioDiagnosticsText() here: it still
+// contains real peer names and device ids, and a periodic refresh could
+// overwrite the sanitized text shown after an export.
+let diagBusy=0,diagRenderSeq=0;
+async function renderAudioDiagnostics(){
  if(diagBusy)return;
  const pre=$('audioDiagText');if(!pre)return;
- try{pre.textContent=audioDiagnosticsText()}catch(e){pre.textContent='诊断生成失败：'+(e?.message||e)}
- const stamp=$('audioDiagUpdated');if(stamp)stamp.textContent='更新于 '+new Date().toLocaleTimeString()+' · 复制/导出诊断会附加实时 RTP 统计';
+ const seq=++diagRenderSeq;
+ try{
+  const bundle=await buildAudioDiagnosticsBundle();
+  if(seq!==diagRenderSeq)return;
+  pre.textContent=bundle.diagnosticsText;
+  const stamp=$('audioDiagUpdated');if(stamp)stamp.textContent='更新于 '+new Date().toLocaleTimeString()+' · 已脱敏；复制/导出包含实时 RTP 统计';
+ }catch(e){
+  if(seq!==diagRenderSeq)return;
+  console.warn('诊断刷新失败，已隐藏未脱敏内容',e);
+  pre.textContent='诊断生成失败（已隐藏未脱敏内容），请稍后重试或使用“导出诊断”。';
+  const stamp=$('audioDiagUpdated');if(stamp)stamp.textContent='生成失败 · 于 '+new Date().toLocaleTimeString();
+ }
 }
 let diagRenderPending=false;
 function scheduleDiagnostics(){
@@ -1345,10 +1385,13 @@ $('audioDiagRefresh').onclick=()=>renderAudioDiagnostics();
 $('audioDiagCopy').onclick=async()=>{
  const btn=$('audioDiagCopy');if(!btn||btn.dataset.busy==='1')return;
  btn.dataset.busy='1';diagBusy++;
- let text=$('audioDiagText')?.textContent||'';
  try{
-  try{const bundle=await buildAudioDiagnosticsBundle();text=bundle.diagnosticsText;$('audioDiagText').textContent=text}
-  catch(e){console.warn('完整诊断采集失败，使用基础文本',e)}
+  let bundle;
+  try{bundle=await buildAudioDiagnosticsBundle()}
+  catch(e){console.warn('完整诊断采集失败，拒绝复制未脱敏文本',e);toast('诊断生成失败，未复制未脱敏文本；请稍后重试或使用“导出诊断”。');return}
+  diagRenderSeq++;
+  const text=bundle.diagnosticsText;
+  $('audioDiagText').textContent=text;
   try{
    await navigator.clipboard.writeText(text);
    btn.textContent='已复制';setTimeout(()=>{if($('audioDiagCopy'))$('audioDiagCopy').textContent='复制'},1600)
@@ -1360,9 +1403,10 @@ $('audioDiagCopy').onclick=async()=>{
 };
 $('audioDiagExport').onclick=async()=>{
  const btn=$('audioDiagExport');if(!btn||btn.dataset.busy==='1')return;
- btn.dataset.busy='1';diagBusy++;const old=btn.textContent;btn.disabled=true;btn.textContent='导出中…';
- try{
+  btn.dataset.busy='1';diagBusy++;const old=btn.textContent;btn.disabled=true;btn.textContent='导出中…';
+  try{
   const bundle=await buildAudioDiagnosticsBundle();
+  diagRenderSeq++;
   const name=downloadDiagnosticsBundle(bundle);
   $('audioDiagText').textContent=bundle.diagnosticsText;
   const stamp=$('audioDiagUpdated');if(stamp)stamp.textContent='已生成 '+name+' · 于 '+new Date().toLocaleTimeString();

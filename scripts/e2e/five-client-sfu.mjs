@@ -448,7 +448,9 @@ async function main() {
             return { ok: true, rms: m.rms, peak: m.peak, gainValue: m.gainValue, contextState: m.contextState };
           } finally { __qa.releaseTap(trackId); }
         }, t.trackId);
-        const record = { trackId: t.trackId, name: t.name, ...m };
+        // Raw page track ids are needed only for tapping within the page; they
+        // are deliberately not written into the committed evidence.
+        const record = { name: t.name, ...m };
         allRouteMeasures.push(record);
         if (t.name.startsWith('QA-T')) routeMeasures.push(record);
       }
@@ -487,8 +489,8 @@ async function main() {
           const t = p.tracks?.mic, id = t?.id || null;
           const sources = id ? a.sourceDetails.filter(s => s.trackIds.includes(id)) : [];
           return {
-            peerId: p.id, name: p.name, mic: !!p.mic, speaking: !!p.speaking, talkClass: p.main?.box?.classList.contains('talk') ?? null,
-            trackId: id, trackState: t?.readyState || 'none', route: !!p.audioRoutes?.mic,
+            name: p.name, mic: !!p.mic, speaking: !!p.speaking, talkClass: p.main?.box?.classList.contains('talk') ?? null,
+            trackState: t?.readyState || 'none', route: !!p.audioRoutes?.mic,
             routeSourceKind: p.audioRoutes?.mic?.src?.constructor?.name || null,
             hasSpeechAnalyser: !!p.audioRoutes?.mic?.speechAnalyser,
             analyserSameCtx: !!p.audioRoutes?.mic?.speechAnalyser && p.audioRoutes.mic.speechAnalyser.context === p.audioRoutes.mic.ctx,
@@ -517,7 +519,7 @@ async function main() {
         } catch (e) { inbound = { error: String(e) }; }
         return {
           activeRoutes: d.activeRoutes, outputState: d.output.state, upState: up?.connectionState, downState: down?.connectionState,
-          peerCount: peers.size, selfId: self.id, selfMic: !!self.mic, selfTrackState: tracks.mic?.readyState || 'none',
+          peerCount: peers.size, selfId: 'self', selfMic: !!self.mic, selfTrackState: tracks.mic?.readyState || 'none',
           selfProcessor: processors.has(tracks.mic), selfTrackSources, selfSpeaking: !!self.speaking,
           remotes, appSourcesCreated: a.appSourcesCreated, appSourceKinds: a.appSourceKinds, nonRouteSources: nonRoute.length,
           mediaElementSources: a.counts.mediaElementSources, auditErrors: a.errors, pageExceptions: [], inbound,
@@ -536,7 +538,7 @@ async function main() {
         const app = bundle.app || {}, runtime = bundle.runtime || {}, rtp = bundle.rtp || {};
         const round = (v, digits = 4) => typeof v === 'number' && Number.isFinite(v) ? +v.toFixed(digits) : v;
         const inbound = (rtp.inbound || []).map(x => ({
-          peerName: x.peerName, peerId: x.peerId, trackKind: x.trackKind,
+          peerName: x.peerName, peerId: x.peerId, trackIdentifier: x.trackIdentifier, trackKind: x.trackKind,
           packetsReceived: x.packetsReceived, packetsLost: x.packetsLost, bytesReceived: x.bytesReceived,
           jitter: round(x.jitter, 6), jitterMs: round(x.jitterMs, 3), jitterBufferDelay: round(x.jitterBufferDelay, 6),
           jitterBufferEmittedCount: x.jitterBufferEmittedCount, jitterBufferDelayAvgMs: round(x.jitterBufferDelayAvgMs, 3),
@@ -691,7 +693,7 @@ async function main() {
 
     // --- v18 schema 3 in-app diagnostics assertions (real RTP through the SFU) ---
     const diags = cs.map(c => c.diagnostics || {});
-    const requiredInboundKeys = ['peerName', 'peerId', 'trackKind', 'packetsReceived', 'packetsLost', 'bytesReceived', 'jitter', 'jitterMs', 'jitterBufferDelay', 'jitterBufferEmittedCount', 'jitterBufferDelayAvgMs', 'concealedSamples', 'silentConcealedSamples', 'concealmentEvents', 'audioLevel', 'windowDelta'];
+    const requiredInboundKeys = ['peerName', 'peerId', 'trackIdentifier', 'trackKind', 'packetsReceived', 'packetsLost', 'bytesReceived', 'jitter', 'jitterMs', 'jitterBufferDelay', 'jitterBufferEmittedCount', 'jitterBufferDelayAvgMs', 'concealedSamples', 'silentConcealedSamples', 'concealmentEvents', 'audioLevel', 'windowDelta'];
     const requiredOutboundKeys = ['senderKind', 'mid', 'packetsSent', 'bytesSent', 'retransmittedPacketsSent', 'nackCount', 'targetBitrate', 'windowDelta'];
     const requiredTextLabels = ['packetsLost=', 'jitter=', 'jitterBufferDelay=', 'jitterBufferDelayAvgMs=', 'concealedSamples=', 'silentConcealedSamples=', 'concealmentEvents=', 'audioLevel=', 'bytesReceived=', 'bytesSent=', 'packetsSent=', 'packetsReceived=', 'Δ窗口:'];
     assert('v18 schema 3 diagnostics bundle present on all five clients (kind, version, cache, scope, privacy, unverified; productionTouched=false, realListening=false)',
@@ -714,10 +716,12 @@ async function main() {
       }))));
     assert('v18 schema 3 transitions/route counters/window sampling are consistent (seeded sample then measured sample with deltas)',
       diags.every(d => d.runtime?.elementTransitions && typeof d.runtime.elementTransitions.pause === 'number' && typeof d.runtime.elementTransitions.resume === 'number'
-        && d.runtime.elementTransitions.currentlyPaused === 0 && typeof d.runtime.elementTransitions.windowDelta?.pause === 'number' && typeof d.runtime.elementTransitions.windowDelta?.resume === 'number'
+        && d.runtime.elementTransitions.pause === 0 && d.runtime.elementTransitions.resume === 0 && d.runtime.elementTransitions.currentlyPaused === 0
+        && d.runtime.elementTransitions.windowDelta?.pause === 0 && d.runtime.elementTransitions.windowDelta?.resume === 0
         && d.runtime?.routeCounters && ['created', 'replaced', 'released', 'active'].every(k => typeof d.runtime.routeCounters[k] === 'number')
         && d.runtime.routeCounters.created - d.runtime.routeCounters.released === d.runtime.routeCounters.active
-        && d.runtime.routeCounters.windowDelta && ['created', 'replaced', 'released', 'active'].every(k => typeof d.runtime.routeCounters.windowDelta[k] === 'number')
+        && d.runtime.routeCounters.replaced === 0
+        && d.runtime.routeCounters.windowDelta && ['created', 'replaced', 'released', 'active'].every(k => typeof d.runtime.routeCounters.windowDelta[k] === 'number' && d.runtime.routeCounters.windowDelta[k] === 0)
         && d.scope?.sampling?.firstSample === false && typeof d.scope.sampling.windowMs === 'number' && d.scope.sampling.windowMs > 0
         && typeof d.rtp?.sdp?.audioLevelOffered === 'boolean' && typeof d.rtp?.sdp?.audioLevelNegotiated === 'boolean'),
       JSON.stringify(diags.map(d => ({ name: d.selfName, transitions: d.runtime?.elementTransitions, routeCounters: d.runtime?.routeCounters, sampling: d.scope?.sampling, sdp: d.rtp?.sdp }))));
@@ -735,7 +739,7 @@ async function main() {
     assert('v18 diagnostics on every client include 4 inbound audio streams with required schema 3 fields (silentConcealedSamples, jitterBufferDelayAvgMs, window deltas), privacy aliases and no read error',
       diags.every(d => d.rtp?.error === null && Array.isArray(d.rtp?.inbound) && d.rtp.inbound.length === 4
         && d.rtp.inbound.every(x => requiredInboundKeys.every(k => Object.prototype.hasOwnProperty.call(x, k))
-          && /^成员\d+$/.test(x.peerName || '') && /^成员\d+$/.test(x.peerId || '') && x.peerName !== d.selfName && x.trackKind === 'mic'
+          && /^成员\d+$/.test(x.peerName || '') && /^成员\d+$/.test(x.peerId || '') && /^track-\d+$/.test(x.trackIdentifier || '') && x.peerName !== d.selfName && x.trackKind === 'mic'
           && typeof x.packetsReceived === 'number' && x.packetsReceived > 0 && typeof x.bytesReceived === 'number' && x.bytesReceived > 0
           && typeof x.packetsLost === 'number' && typeof x.jitter === 'number' && typeof x.jitterMs === 'number'
           && typeof x.jitterBufferDelay === 'number' && x.jitterBufferDelay > 0 && x.jitterBufferEmittedCount > 0 && typeof x.jitterBufferDelayAvgMs === 'number' && x.jitterBufferDelayAvgMs > 0
@@ -772,6 +776,10 @@ async function main() {
         && !fullDiagnosticsText.includes('QA-')
         && !/(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/.test(fullDiagnosticsText)
         && !/[A-Za-z]:\\|\/Users\/|\/home\/|\/tmp\//.test(fullDiagnosticsText)
+        && !/[0-9A-Fa-f]{8,}-(?:mic|sound|screen)/.test(fullDiagnosticsText)
+        && !/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(fullDiagnosticsText)
+        && /"trackIdentifier": "track-\d+"/.test(fullDiagnosticsText)
+        && !/(?:usernameFragment|iceLocalUsernameFragment|iceRemoteUsernameFragment)": "(?!<redacted-ice-ufrag>)/.test(fullDiagnosticsText)
         && (fullDiagnosticsText.includes('<redacted-ip>') || fullDiagnosticsText.includes('<redacted-non-loopback>')),
       JSON.stringify({ ...result.diagnostics, peerNameFound: fullDiagnosticsText.includes('QA-'), rawRows: fullDiagnosticsText.includes('"type": "inbound-rtp"') }));
 

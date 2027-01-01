@@ -26,6 +26,11 @@ test('schema 3 diagnostics source contract: new normalized fields, SDP audioLeve
   assert.match(app, /noteRouteAbnormal\(route,'pause',at\);/);
   assert.match(app, /noteRouteAbnormal\(route,'play-failed',route\.lastPlayError\.at\);/);
   assert.match(app, /routesReleased\+\+;if\(reason==='replace'\)routesReplaced\+\+;/);
+  assert.match(app, /if\(t\)\{\n   \/\/ A new track for an existing peer\+kind is a real route replacement\.\n   if\(p\.audios\[k\]\|\|p\.audioRoutes\[k\]\)releaseAudioRoute\(p,k,'replace'\);\n   createAudioRoute\(p,k,t\);\n  \}else if\(p\.audios\[k\]\|\|p\.audioRoutes\[k\]\)\{\n   \/\/ Detach \/ track-ended \/ removal is a plain release, not a replacement\.\n   releaseAudioRoute\(p,k,'removed'\);/);
+  assert.match(app, /dormantSendTransceivers\[k\]=!!senders\?\.\[k\]&&!senders\[k\]\.track&&!liveTracks\[k\]/);
+  assert.match(app, /async function renderAudioDiagnostics\(\)\{/);
+  assert.match(app, /const bundle=await buildAudioDiagnosticsBundle\(\);\n  if\(seq!==diagRenderSeq\)return;\n  pre\.textContent=bundle\.diagnosticsText/);
+  assert.match(app, /完整诊断采集失败，拒绝复制未脱敏文本/);
   assert.match(app, /const sanitized=diagnosticsSanitizeBundle\(bundle\);/);
   assert.match(app, /diagnosticsApplyWindow\(sanitized\);/);
   assert.match(app, /sanitized\.diagnosticsText=audioDiagnosticsText\(sanitized\.app\)\+'\\n'\+formatRtpDiagnosticsText\(sanitized\);/);
@@ -50,29 +55,29 @@ function rawBundle() {
     app: {
       output: { state: 'running', sink: 'dev-out', requestedSink: 'dev-out', appliedSink: 'dev-out', sinkId: 'dev-out', sinkEvents: [{ requested: 'dev-out', ok: true }], sinkErrors: [{ sink: 'dev-out', name: 'NotFoundError', message: 'missing' }], sinkError: { sink: 'dev-out', name: 'NotFoundError', message: 'missing', reason: 'select' } },
       outputs: [{ deviceId: 'dev-out', label: 'Alice Headset' }],
-      routes: [{ id: 'peerA-mic', routeId: 'peerA-mic', peerId: 'peerA', peerName: 'Alice', kind: 'mic', sink: 'dev-out', sinkError: { sink: 'dev-out' }, sinkEvents: [{ requested: 'dev-out' }], elementEvents: { pause: 0, playing: 1 }, elementTransitions: { pause: 0, resume: 0 }, track: { id: 'track-a' } }],
-      recentRoutes: [{ id: 'peerB-mic', peerId: 'peerB', peerName: 'Bob', kind: 'mic' }],
+      routes: [{ id: 'peerA-mic', routeId: 'peerA-mic', peerId: 'peerA', peerName: '小明', kind: 'mic', sink: 'dev-out', sinkError: { sink: 'dev-out' }, sinkEvents: [{ requested: 'dev-out' }], elementEvents: { pause: 0, playing: 1 }, elementTransitions: { pause: 0, resume: 0 }, track: { id: '00AA11BB22CC33DD-mic' } }],
+      recentRoutes: [{ id: 'peerB-mic', peerId: 'peerB', peerName: '小明', kind: 'mic' }],
       routesCreated: 2, routesReleased: 0, routesReplaced: 0, sourcesCreated: 3, sourcesReleased: 0,
     },
     runtime: {
       inputContextState: 'running', outputContextState: 'running', routeCount: 1,
       selectedOutput: 'dev-out', selectedOutputLabel: 'Alice Headset',
       devices: [{ kind: 'audiooutput', label: 'Alice Headset', deviceId: 'dev-out', groupId: 'grp' }, { kind: 'audioinput', label: 'Built-in Mic', deviceId: 'dev-in', groupId: 'grp2' }],
-      peers: [{ peerId: 'peerA', name: 'Alice', isSelf: false }, { peerId: 'self1', name: 'Me', isSelf: true }],
-      routeSignals: [{ routeId: 'peerA-mic', peerId: 'peerA', peerName: 'Alice', kind: 'mic', speaking: true, rms: 0.1 }],
-      selfTrack: { id: 'self-track', settings: { deviceId: 'dev-in', sampleRate: 48000 } },
+      peers: [{ peerId: 'peerA', name: '小明', isSelf: false }, { peerId: 'peerB', name: '小明', isSelf: false }, { peerId: 'self1', name: 'Me', isSelf: true }],
+      routeSignals: [{ routeId: 'peerA-mic', peerId: 'peerA', peerName: '小明', kind: 'mic', speaking: true, rms: 0.1 }],
+      selfTrack: { id: '382d2e7b-0de5-4ae2-96c0-a077fc7b9790', settings: { deviceId: 'dev-in', sampleRate: 48000 } },
       senders: { mic: { trackSettings: { deviceId: 'dev-in' }, encodings: [] } },
-      elements: [{ index: 0, paused: false, trackIds: ['track-a'] }],
+      elements: [{ index: 0, paused: false, trackIds: ['00AA11BB22CC33DD-mic'] }],
       token: 'secret-token', roomCode: 'ROOM999', password: 'hunter2', privateKey: '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----',
       userAgent: 'Mozilla/5.0 C:\\Users\\Alice\\AppData\\Local\\Chrome',
     },
     rtp: {
       error: null, sdp: { audioLevelOffered: true, audioLevelNegotiated: false },
-      inbound: [{ id: 'in1', ssrc: 1, peerId: 'peerA', peerName: 'Alice', trackKind: 'mic', packetsReceived: 100, bytesReceived: 4000, jitterBufferDelay: 500, jitterBufferEmittedCount: 20000, silentConcealedSamples: 1 }],
+      inbound: [{ id: 'in1', ssrc: 1, peerId: 'peerA', peerName: '小明', trackIdentifier: '00AA11BB22CC33DD-mic', trackKind: 'mic', packetsReceived: 100, bytesReceived: 4000, jitterBufferDelay: 500, jitterBufferEmittedCount: 20000, silentConcealedSamples: 1 }],
       outbound: [{ senderKind: 'mic', mid: '0', packetsSent: 50, bytesSent: 2000 }],
       raw: {
-        up: [{ type: 'local-candidate', id: 'c1', address: '192.168.1.9', ip: '192.168.1.9', relatedAddress: '10.0.0.1', port: 5000 }],
-        down: [{ type: 'remote-candidate', id: 'c2', address: '127.0.0.1', ip: '::1', port: 17838 }],
+        up: [{ type: 'local-candidate', id: 'c1', address: '192.168.1.9', ip: '192.168.1.9', relatedAddress: '10.0.0.1', port: 5000, usernameFragment: 'TBSpjXPcXVJkirBW' }, { type: 'outbound-rtp', id: 'out1', trackIdentifier: '382d2e7b-0de5-4ae2-96c0-a077fc7b9790', iceLocalUsernameFragment: '1TWA' }],
+        down: [{ type: 'remote-candidate', id: 'c2', address: '127.0.0.1', ip: '::1', port: 17838 }, { type: 'inbound-rtp', id: 'in1', trackIdentifier: '00AA11BB22CC33DD-mic' }],
       },
     },
   };
@@ -82,7 +87,7 @@ test('privacy sanitizer aliases peers/devices, redacts IPs and local paths, dele
   const ctx = sanitizerContext(false);
   const out = ctx.__sanitize(rawBundle());
   const json = JSON.stringify(out);
-  for (const forbidden of ['Alice', 'Bob', 'peerA', 'peerB', 'Me', 'self1', 'dev-out', 'dev-in', 'ROOM999', 'hunter2', 'secret-token']) {
+  for (const forbidden of ['小明', 'Alice', 'Bob', 'peerA', 'peerB', 'Me', 'self1', 'dev-out', 'dev-in', 'ROOM999', 'hunter2', 'secret-token', '00AA11BB22CC33DD-mic', '382d2e7b-0de5-4ae2-96c0-a077fc7b9790', 'TBSpjXPcXVJkirBW', '1TWA']) {
     assert.equal(json.includes(`"${forbidden}"`), false, `sanitized bundle must not contain ${forbidden}`);
   }
   for (const pattern of [/192\.168\.1\.9/, /10\.0\.0\.1/, /127\.0\.0\.1/, /::1/, /PRIVATE KEY/, /C:\\\\Users/]) {
@@ -97,7 +102,9 @@ test('privacy sanitizer aliases peers/devices, redacts IPs and local paths, dele
   assert.equal(out.app.routes[0].peerId, '成员1');
   assert.equal(out.app.routes[0].peerName, '成员1');
   assert.equal(out.app.recentRoutes[0].peerName, '成员2');
+  assert.equal(out.app.recentRoutes[0].peerId, '成员2');
   assert.equal(out.runtime.peers.find(p => p.peerId === '成员1').name, '成员1');
+  assert.equal(out.runtime.peers.find(p => p.peerId === '成员2').name, '成员2');
   assert.equal(out.runtime.peers.find(p => p.isSelf).name, '成员3');
   assert.equal(out.runtime.routeSignals[0].routeId, '成员1-mic');
   assert.equal(out.runtime.routeSignals[0].peerName, '成员1');
@@ -116,6 +123,17 @@ test('privacy sanitizer aliases peers/devices, redacts IPs and local paths, dele
   assert.equal(out.rtp.raw.up[0].relatedAddress, '<redacted-ip>');
   assert.equal(out.rtp.raw.down[0].address, '<redacted-ip>');
   assert.equal(out.rtp.raw.down[0].ip, '<redacted-ip>');
+  // Peer-derived track ids are aliased consistently across route/runtime/RTP/raw
+  // rows; ICE username fragments are redacted as ephemeral credentials.
+  assert.match(out.app.routes[0].track.id, /^track-\d+$/);
+  assert.equal(out.app.routes[0].track.id, out.runtime.elements[0].trackIds[0]);
+  assert.equal(out.app.routes[0].track.id, out.rtp.inbound[0].trackIdentifier);
+  assert.equal(out.app.routes[0].track.id, out.rtp.raw.down[1].trackIdentifier);
+  assert.match(out.runtime.selfTrack.id, /^track-\d+$/);
+  assert.equal(out.runtime.selfTrack.id, out.rtp.raw.up[1].trackIdentifier);
+  assert.equal(out.rtp.raw.up[0].usernameFragment, '<redacted-ice-ufrag>');
+  assert.equal(out.rtp.raw.up[1].iceLocalUsernameFragment, '<redacted-ice-ufrag>');
+  assert.notEqual(out.app.routes[0].id, out.app.recentRoutes[0].id);
   assert.equal(out.runtime.token, undefined);
   assert.equal(out.runtime.roomCode, undefined);
   assert.equal(out.runtime.password, undefined);

@@ -271,21 +271,28 @@ export default {
       beforeTransitions: transitionTest.beforeTransitions, transitions: transitionTest.transitions,
       routeCounters: transitionTest.routeCounters, delta: transitionTest.delta, routeCountDelta: transitionTest.routeCountDelta,
     });
-    r.ok('v18 pause→resume 配对：真实 anchor.pause() 后自动恢复，windowDelta.pause≥1、resume≥1，当前 paused 元素回到 0',
+    r.ok('v18 pause→resume 配对：真实 anchor.pause() 后自动恢复，恰好一次 pause/resume（首播不计 resume），当前 paused 元素回到 0',
       transitionTest.afterAnchor && transitionTest.afterAnchor.paused === false
-      && transitionTest.delta && transitionTest.delta.pause >= 1 && transitionTest.delta.resume >= 1
+      && transitionTest.delta && transitionTest.delta.pause === 1 && transitionTest.delta.resume === 1
       && transitionTest.transitions.currentlyPaused === 0
-      && transitionTest.transitions.pause >= transitionTest.beforeTransitions.pause + 1
-      && transitionTest.transitions.resume >= transitionTest.beforeTransitions.resume + 1,
+      && transitionTest.beforeTransitions.resume === 0
+      && transitionTest.transitions.pause === transitionTest.beforeTransitions.pause + 1
+      && transitionTest.transitions.resume === transitionTest.beforeTransitions.resume + 1,
       JSON.stringify({ before: transitionTest.beforeAnchor, after: transitionTest.afterAnchor, delta: transitionTest.delta, beforeT: transitionTest.beforeTransitions, afterT: transitionTest.transitions }));
-    r.ok('v18 首次暂停/首次恢复/最后异常时间已记录（epoch ms），且两次导出带 sampling 窗口与 routeCounters.windowDelta',
+    r.ok('v18 首次暂停/首次恢复/最后异常时间已记录（epoch ms；lastAbnormal 为历史值），两次导出带 sampling 窗口，route 计数对账且暂停期间窗口增量为 0',
       typeof transitionTest.transitions.firstPauseAt === 'number' && typeof transitionTest.transitions.firstResumeAt === 'number'
+      && transitionTest.transitions.firstResumeAt >= transitionTest.transitions.firstPauseAt
       && typeof transitionTest.transitions.lastAbnormalAt === 'number' && transitionTest.transitions.lastAbnormalAt >= transitionTest.transitions.firstPauseAt
-      && transitionTest.firstSample?.firstSample === true && transitionTest.secondSample?.firstSample === false
+      && transitionTest.transitions.lastAbnormalReason === 'pause'
+      && typeof transitionTest.firstSample?.sequence === 'number' && transitionTest.secondSample?.sequence === transitionTest.firstSample.sequence + 1
+      && transitionTest.secondSample?.firstSample === false
+      && transitionTest.secondSample?.previousCapturedAt === transitionTest.firstSample?.capturedAt
       && typeof transitionTest.secondSample?.windowMs === 'number' && transitionTest.secondSample.windowMs > 0
       && transitionTest.routeCounters && transitionTest.routeCounters.windowDelta
       && typeof transitionTest.routeCounters.created === 'number' && typeof transitionTest.routeCounters.released === 'number'
-      && ['created', 'replaced', 'released', 'active'].every(k => typeof transitionTest.routeCounters.windowDelta[k] === 'number'),
+      && transitionTest.routeCounters.created - transitionTest.routeCounters.released === transitionTest.routeCounters.active
+      && transitionTest.routeCounters.replaced === 0
+      && ['created', 'replaced', 'released', 'active'].every(k => typeof transitionTest.routeCounters.windowDelta[k] === 'number' && transitionTest.routeCounters.windowDelta[k] === 0),
       JSON.stringify({ transitions: transitionTest.transitions, firstSample: transitionTest.firstSample, secondSample: transitionTest.secondSample, routeCounters: transitionTest.routeCounters }));
 
     // ---------- v18: full bundle (RTP + runtime) and real JSON download from the settings UI ----------
@@ -386,6 +393,11 @@ export default {
         rtpKeys: Object.keys(downloaded.rtp || {}), textLength: downloaded.diagnosticsText?.length,
         productionTouched: downloaded.productionTouched, realListening: downloaded.realListening,
         unverifiedCount: downloaded.unverified?.length, privacy: downloaded.privacy,
+        routeAliases: (downloaded.app?.routes || []).map(r => ({ routeId: r.routeId, peerId: r.peerId, trackId: r.track?.id })),
+        selfTrackId: downloaded.runtime?.selfTrack?.id,
+        inboundTrackIds: (downloaded.rtp?.inbound || []).map(r => r.trackIdentifier),
+        rawTrackIds: ['up', 'down'].flatMap(side => (downloaded.rtp?.raw?.[side] || []).filter(r => r.trackIdentifier).map(r => r.trackIdentifier)),
+        rawUfrags: ['up', 'down'].flatMap(side => (downloaded.rtp?.raw?.[side] || []).flatMap(r => [r.usernameFragment, r.iceLocalUsernameFragment, r.iceRemoteUsernameFragment].filter(Boolean))),
       } : null,
       ui: {
         done: exportUi?.done, stamp: exportUi?.stamp, toast: exportUi?.toast,
@@ -415,18 +427,30 @@ export default {
       && runtime.routeSignals.every(s => /^成员\d+$/.test(s.peerName || '')),
       JSON.stringify({ routeSignals: runtime.routeSignals, hasLine: exportUi?.text.includes('本机路由实测信号') }));
     const rawCandidates = [...(rtp.raw?.down || []), ...(rtp.raw?.up || [])].filter(row => row.type === 'local-candidate' || row.type === 'remote-candidate');
-    r.ok('v18 schema 3 范围与隐私脱敏：productionTouched=false、realListening=false、unverified/privacy 完整；无真实昵称、设备ID、IP 或本地路径',
+    const rawAllRows = [...(rtp.raw?.down || []), ...(rtp.raw?.up || [])];
+    const rawTrackRows = rawAllRows.filter(row => row.trackIdentifier != null);
+    const rawUfragValues = rawAllRows.flatMap(row => [row.usernameFragment, row.iceLocalUsernameFragment, row.iceRemoteUsernameFragment].filter(Boolean));
+    const downloadedJson = JSON.stringify(downloaded || {});
+    r.ok('v18 schema 3 范围与隐私脱敏：productionTouched=false、realListening=false、unverified/privacy 完整；无真实昵称、设备ID、IP、本地路径、peer 派生 track ID 或 ICE ufrag',
       direct.productionTouched === false && direct.realListening === false
       && Array.isArray(direct.unverified) && direct.unverified.length >= 3 && direct.unverified.every(u => u.id && u.area && u.reason)
       && direct.privacy?.sanitized === true
       && (runtime.devices || []).every(d => /^(输入|输出)设备\d+$/.test(d.label || '') && (!d.deviceId || d.deviceId === '<redacted-device-id>') && (!d.groupId || d.groupId === '<redacted-device-id>'))
       && (appState.routes || []).every(r => /^成员\d+$/.test(r.peerName || '') && /^成员\d+-/.test(r.id || '') && /^成员\d+$/.test(r.peerId || ''))
+      && (appState.routes || []).every(r => /^track-\d+$/.test(r.track?.id || ''))
       && (runtime.peers || []).every(p => /^成员\d+$/.test(p.name || '') && /^成员\d+$/.test(p.peerId || ''))
+      && (runtime.elements || []).every(e => (e.trackIds || []).every(id => /^track-\d+$/.test(id)))
+      && (!runtime.selfTrack?.id || /^track-\d+$/.test(runtime.selfTrack.id))
+      && (rtp.inbound || []).every(row => /^track-\d+$/.test(row.trackIdentifier || ''))
+      && rawTrackRows.every(row => /^track-\d+$/.test(row.trackIdentifier))
+      && rawUfragValues.every(v => v === '<redacted-ice-ufrag>')
+      && !/[0-9A-Fa-f]{8,}-(?:mic|sound|screen)/.test(downloadedJson)
+      && !/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.test(downloadedJson)
       && rawCandidates.every(row => (!row.address || row.address === '<redacted-ip>') && (!row.ip || row.ip === '<redacted-ip>') && (!row.relatedAddress || row.relatedAddress === '<redacted-ip>'))
-      && !JSON.stringify(downloaded || {}).includes('QA诊断') && !(exportUi?.text || '').includes('QA诊断')
-      && !/[A-Za-z]:\\|\/Users\/|\/home\/|\/tmp\//.test(JSON.stringify(downloaded || {}))
+      && !downloadedJson.includes('QA诊断') && !(exportUi?.text || '').includes('QA诊断')
+      && !/[A-Za-z]:\\|\/Users\/|\/home\/|\/tmp\//.test(downloadedJson)
       && !/(?:token|password|privateKey|roomCode|inviteToken)/i.test(Object.keys(downloaded || {}).join(',')),
-      JSON.stringify({ scope: { productionTouched: direct.productionTouched, realListening: direct.realListening, unverified: direct.unverified?.map(u => u.id), privacy: direct.privacy }, devices: runtime.devices?.map(d => d.label), routes: appState.routes?.map(r => `${r.id}/${r.peerName}`), rawCandidates: rawCandidates.slice(0, 2).map(r => ({ address: r.address, ip: r.ip })) }));
+      JSON.stringify({ scope: { productionTouched: direct.productionTouched, realListening: direct.realListening, unverified: direct.unverified?.map(u => u.id), privacy: direct.privacy }, devices: runtime.devices?.map(d => d.label), routes: appState.routes?.map(r => `${r.id}/${r.peerName}/${r.track?.id}`), rawTrackRows: rawTrackRows.slice(0, 4).map(r => r.trackIdentifier), rawUfragCount: rawUfragValues.length, rawCandidates: rawCandidates.slice(0, 2).map(r => ({ address: r.address, ip: r.ip })) }));
     r.ok('v18 RTP 采集返回入站/出站/远端报告/候选对/原始 stats 结构且无读取错误',
       rtp.error === null && Array.isArray(rtp.inbound) && Array.isArray(rtp.outbound) && Array.isArray(rtp.remoteInbound)
       && Array.isArray(rtp.candidatePairs) && Array.isArray(rtp.codecs)

@@ -89,7 +89,7 @@
 - `expected`/`actual` 允许对象/数组/标量；所有数值带单位或在字段名中带单位（见 §7）。
 - `roundId` 使同一检查可跨轮追踪；静态/单元断言可为 `null`。
 - 每条断言必须可被独立重跑/由 `evidence` 定位；不得只写“声音异常”。
-- 当前 Node runner 的 71 项断言均由 TAP 结果映射为 `NODE-<hash>`（见 `scripts/automation/run-node-tests.mjs`）；Chrome/E2E 的断言 ID 在 Phase 2 场景矩阵中统一为 `WEB-*`。
+- 当前 Node runner 的 74 项断言均由 TAP 结果映射为 `NODE-<hash>`（见 `scripts/automation/run-node-tests.mjs`）；Chrome/E2E 的断言 ID 在 Phase 2 场景矩阵中统一为 `WEB-*`。
 
 ## 6. 状态、退出码与 `gate`
 
@@ -308,33 +308,35 @@
 **应用内诊断 bundle（`soundisle-web-audio-diagnostics`，schema 3，已实现）新增：**
 
 - RTP 规范字段：`silentConcealedSamples`、`concealmentEvents`、`jitterBufferDelayAvgMs`、`jitterMs`、`jitterBufferTargetDelay`、`jitterBufferMinimumDelay`、`insertedSamplesForDeceleration`、`removedSamplesForAcceleration`、`totalProcessingDelay`、`totalSamplesDuration`，以及 `rtp.sdp.{audioLevelOffered,audioLevelNegotiated}`。
-- 音频元素暂停/恢复配对：`runtime.elementTransitions` 与每条 route 的 `elementTransitions`：`pause`、`resume`、`currentlyPaused`、`firstPauseAt`、`firstResumeAt`、`lastAbnormalAt`、`lastAbnormalReason`（epoch ms；首次播放不算恢复，暂停后再次 playing 才算；异常含 pause/ended/error/play-failed/track-ended）。
+- 音频元素暂停/恢复配对：`runtime.elementTransitions` 与每条 route 的 `elementTransitions`：`pause`、`resume`、`currentlyPaused`、`firstPauseAt`、`firstResumeAt`、`lastAbnormalAt`、`lastAbnormalReason`（epoch ms；首次播放不算恢复，暂停后再次 playing 才算；异常含 pause/ended/error/play-failed/track-ended）。**`lastAbnormal*` 是“历史上最后一次异常事件”**（健康 pause→resume 后仍保留 `lastAbnormalReason='pause'`），不得单独当作“当前未解决故障”；判断当前健康须用 `currentlyPaused`、`activeRoutePauseCount/ResumeCount` 或 `lastPauseAt/lastResumeAt` 比较。测试对单次暂停要求 `pause/resume` 精确 +1、首播 `resume=0`、`firstResumeAt>=firstPauseAt`。
 - 每轮累计值与窗口增量：每次完整 bundle 生成时计算 `sampling`（sequence、firstSample、previousCapturedAt、capturedAt、windowMs）；`rtp.inbound[].windowDelta` / `rtp.outbound[].windowDelta` 给窗口增量；`runtime.routeCounters.windowDelta` 与 `runtime.elementTransitions.windowDelta` 给对应窗口增量；首样本/无前样本为 null。
-- route 计数：`runtime.routeCounters = {created, replaced, released, active}`；`routesReplaced` 统计以 `replace` 语义释放的旧 route（含 track-ended 后重新 attach 触发的 release）；满足 `created - released = active`（测试断言）。
+- route 计数：`runtime.routeCounters = {created, replaced, released, active}`；`routesReplaced` **只统计真正的替换**（同一 peer+kind 已有旧 route、因新 track attach 而以 `replace` 释放，随后创建新 route）；track-ended/移除/成员离开/self-audio 的释放记为 `removed`/`track-ended` 等，不计入 `replaced`。满足 `created - released = active`（测试断言）；基线 `replaced=0`。
 - 范围与未验证：`productionTouched`（按来源主机判断；本地自动化必须 false）、`realListening`（运行态诊断恒 false）、`unverified[]`（真实设备/听感、RTP audioLevel 限制、生产房间/真实网络），以及 `privacy` 脱敏元数据。
-- 每客户端 route 计数和事件汇总仍在 `app`/`runtime` 保留 v17 字段；`dormantSendTransceivers` 与 `liveTracks` 用于验证“无人共享”的口径。
+- 每客户端 route 计数和事件汇总仍在 `app`/`runtime` 保留 v17 字段；`dormantSendTransceivers` 与 `liveTracks` 用于验证“无人共享”的口径。`dormantSendTransceivers[k] = sender 存在 && sender.track 为空 && liveTracks[k]==false`：已开始共享但等待首个观众（liveTracks 为 true、sender.track 暂无）不算 dormant。
 
-**隐私规则（导出/复制即脱敏，已实现）：**
+**隐私规则（导出/复制/刷新均脱敏，已实现）：**
 
-- peer 名称与 peer/route id 一律替换为 `成员1…N`（同一 peer 的 name/id/route 同步映射）；设备标签替换为 `输入设备N`/`输出设备N`，设备/ sink 标识替换为 `<redacted-device-id>`。
-- `address`/`ip`/`relatedAddress` 等候选地址全部替换为 `<redacted-ip>`（含回环）；JSON 中其他字符串的 IPv4 与本地路径也做清理；Windows 盘符路径、`/Users|/home|/root|/tmp` 路径替换为 `<redacted-path>`。
+- peer 名称与 peer/route id 一律替换为 `成员1…N`，**以 peerId 为主键**（同名昵称的不同 peer 不会合并为同一别名；name 仅在无 id 时回退）；同一 peer 的 name/id/route 同步映射；route id 形如 `成员N-mic`。设备标签替换为 `输入设备N`/`输出设备N`，设备/ sink 标识替换为 `<redacted-device-id>`。
+- **track 标识全部别名化**：`app.routes[].track.id`、`app.recentRoutes[].track.id`、`runtime.selfTrack.id`、`runtime.elements[].trackIds[]`、`rtp.inbound[].trackIdentifier`、`rtp.raw.up/down[].trackIdentifier` 中的原始值统一映射为 `track-1…N`（同一原始 id 跨字段一致）；不能从 track id 还原 peer id。**ICE `usernameFragment`/`iceLocalUsernameFragment`/`iceRemoteUsernameFragment` 替换为 `<redacted-ice-ufrag>`**（临时凭据）。
+- `address`/`ip`/`relatedAddress` 等候选地址全部替换为 `<redacted-ip>`（含回环）；JSON 中其他字符串的 IPv4/IPv6 与本地路径也做清理；Windows 盘符路径（含带空格路径）、`/Users|/home|/root|/tmp` 路径替换为 `<redacted-path>`。
 - 删除/屏蔽 token、access、invite、authorization、password、secret、privateKey、room、roomCode、roomId、cookie、headers 等敏感键；不采集原始音频、不包含房间码或房间标题、不包含本地隐私路径、密码/私钥。
-- 导出文本由脱敏后的 bundle 生成；UI 的“导出诊断”toast 说明“已脱敏：不含昵称/设备标识/IP/本地路径；仅发给项目团队”。本地未导出的实时 debug 对象仍可用于测试，但不作为保存结果。
-- 提交到 Git 的浏览器/E2E 结果与诊断副本还必须通过结果库 `privacyFindings`/`writeResult` 的二次扫描（拒绝 IP、本地路径、Bearer/私钥、敏感键）；Node/Chrome/E2E 汇总不得包含本机 profile/temp 路径。
+- 导出、复制、**实时刷新文本**全部由脱敏后的 bundle 生成（`renderAudioDiagnostics` 使用 `buildAudioDiagnosticsBundle`；不再用原始 `audioDiagnosticsText()`）；复制/导出构建失败时**绝不回退复制未脱敏文本**，只提示失败。UI 的“导出诊断”toast 说明“已脱敏：不含昵称/设备标识/IP/本地路径；仅发给项目团队”。本地未导出的实时 debug 对象仍可用于测试，但不作为保存结果。
+- 提交到 Git 的浏览器/E2E 结果与诊断副本还必须通过结果库 `privacyFindings`/`writeResult` 的二次扫描：拒绝 IPv4/IPv6、本地路径、Bearer/私钥、扩展敏感键（含 `secret`/`headers`/非空 `access`/`invite`/`room`），以及未别名化的 track id（`trackIdentifier`/`trackId`/`trackIds` 仅允许 `track-…`/`<redacted-track-id>`）、route id（仅允许 `成员N-kind`/`route-…`/`<redacted-route-id>`）、原始 hex/UUID `peerId`/`selfId` 和未脱敏 ICE ufrag。Node/Chrome/E2E 汇总不得包含本机 profile/temp 路径。
 
 **v17 schema 2 兼容读取（已实现于 `scripts/automation/lib/result.mjs#readDiagnosticsCompat`）：**
 
-- 接受 schema 2 与 schema 3；schema 2 的 peer name/id 在规范化时自动别名，不把 raw PII 带入结果；`silentConcealedSamples`/`concealmentEvents` 等可从 raw inbound 行回填并标 `fieldSources=raw-fallback`，`jitterBufferDelayAvgMs` 可由累计值/emitted count 推导。
-- schema 2 缺失的 `elementTransitions`、`routeCounters.replaced/windowDelta`、`scope.*`、`sampling`、`rtp.sdp` 等列入 `missingFields`；结果门禁需要 schema 3 字段时不得用 schema 2 兼容数据宣称 pass。
+- 接受 schema 2 与 schema 3；**peer name/id、routeId、trackIdentifier 一律在规范化时别名**（schema 3 已脱敏文件保留 `成员N`/`track-N`；schema 2 或未脱敏输入按 peerId 主键重新生成别名；schema 3 若 `privacy.sanitized!==true` 则 `missingFields` 明列 `scope.privacy.sanitized`，并在规范化时强制别名）；`silentConcealedSamples`/`concealmentEvents` 等可从 raw inbound 行回填并标 `fieldSources=raw-fallback`，`jitterBufferDelayAvgMs` 可由累计值/emitted count 推导；规范化输出新增 `jitter`、`totalSamplesReceived`、`totalAudioEnergy`。
+- schema 2/不完整文件缺失的 schema 3 字段列入 `missingFields`（完整清单）：`runtime.elementTransitions.*`（含 `firstPauseAt/firstResumeAt/lastAbnormalAt/lastAbnormalReason/windowDelta`）、`runtime.routeCounters.{created,replaced,released,active,windowDelta}`、`runtime.liveTracks.*`、`runtime.dormantSendTransceivers.*`、`rtp.sdp.*`、入站 `jitterBufferTargetDelay/jitterBufferMinimumDelay/insertedSamplesForDeceleration/removedSamplesForAcceleration/totalProcessingDelay/totalSamplesDuration/totalSamplesReceived/totalAudioEnergy` 等数值字段、入站 `windowDelta` 及其必需子字段、出站 `retransmittedPacketsSent/targetBitrate/windowDelta`、`scope.*`、`sampling.*`。结果门禁需要 schema 3 字段时不得用 schema 2 兼容数据宣称 pass。
 - 已用仓库中真实 v17 五客户端诊断文件（`tests/browser/results/v17-diagnostics-e2e-QA-T1.json`）验证兼容读取：得到 4 条入站流、别名、无原始 peer/IP 泄漏；缺失字段显式列出（测试见 `tests/automation-result.test.mjs`）。
 
 ## 8. 结果状态、发布汇总与真人抽查
 
 ### 8.1 判定规则
 
-- 单套件 `status` 由断言/基础设施状态自动决定：有必需 fail→`fail`；基础设施/watchdog→`error`；缺必需前提→`blocked`；全部必需 pass→`pass`。
-- `required:true` 的断言 `skip` → `status=blocked`、`gate.eligible=false`（skip 永不计 pass）；`required:false` 的 skip 自动写入 `unverified[]`，不计入通过；无断言运行记 `error`。
-- `summary.assertionsTotal = passed + failed + skipped`；`summary.clients`/`rounds` 从实际数据计数；生成器自检几何一致性，不一致记 `error`。
+- 单套件 `status` 由断言/基础设施状态自动决定：**任一断言 fail（含可选断言）→ `fail`**；必需 skip→`blocked`；无必需断言（含只跑可选断言）→ `error`；基础设施/watchdog 显式 → `error`；全部必需 pass→`pass`。
+- `required:true` 的断言 `skip` → `status=blocked`、`gate.eligible=false`（skip 永不计 pass）；`required:false` 的 skip 自动写入 `unverified[]`，不计入通过；无必需断言运行记 `error`。
+- `summary.assertionsTotal = passed + failed + skipped`；`summary.clients`/`rounds` 从实际 rounds/clients 数据计数；`validateResult` 重算并校验 `summary` 与 assertions/rounds 一致、`gate.eligible` 与 computed blockers 一致（篡改 gate、伪造 `eligible=true`、额外/缺失 blocker 均报错）；`writeResult` 先校验再隐私扫描。
+- 轮次窗口增量：`enrichRoundDeltas` 对后续轮中缺失或显式为 null 的 `windowDelta` 重新计算（首轮保持 null）；累计计数倒退（如重连重置）时输出 `windowDelta=null` + `windowReset=true`（graph 用 `countersReset`），不会给出误导性负增量。
 - 发布汇总器只接受 `schemaVersion + git/package 哈希匹配候选`、且 `dirty=[]`、`gate.eligible=true` 的新结果；**缺任何 required 套件、全部/部分被 skip、状态 error/blocked 均不得发布**。
 - “历史通过”不可复用：必须绑定当前候选 commit 与包哈希；测试/诊断/环境代码变化后重新跑对应门禁。
 
