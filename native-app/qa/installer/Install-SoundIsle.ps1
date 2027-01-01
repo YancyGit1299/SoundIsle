@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   音岛 SoundIsle 按用户安装（无需管理员权限）。
 
