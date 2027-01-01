@@ -8,7 +8,7 @@ import path from 'node:path';
 import {
   RESULT_KIND, RESULT_SCHEMA_VERSION, createResult, recordAssertion, recordRound, finalizeResult,
   validateResult, enrichRoundDeltas, readDiagnosticsCompat, writeResult, privacyFindings,
-  sanitizeErrorText, addUnverified, setTriage, gitSnapshot,
+  sanitizeErrorText, addUnverified, setTriage, gitSnapshot, HUMAN_TEST_POLICY, TRIAGE_BUCKETS, canonicalTriageBucket,
 } from '../scripts/automation/lib/result.mjs';
 
 const scope = {
@@ -371,4 +371,66 @@ test('schema 3 completeness reports missing new fields instead of treating them 
   const unsanitized = schema3Fixture();
   unsanitized.privacy = { sanitized: false };
   assert.ok(readDiagnosticsCompat(unsanitized).missingFields.includes('scope.privacy.sanitized'));
+});
+
+test('zero-human test policy fields and automated-pass / human-listening-unverified gate are always emitted', () => {
+  const pkg = { web: { version: 'web-v18-schema3', sha256: 'a'.repeat(64) }, native: { version: '0.2.0-rc.15', sha256: 'b'.repeat(64) } };
+  const r = baseResult({ package: pkg });
+  assert.equal(r.humanTest, false);
+  assert.equal(r.realListening, false);
+  assert.equal(r.productionTouched, false);
+  assert.equal(r.productionRoomTouched, false);
+  assert.equal(r.humanListening.status, 'unverified');
+  assert.equal(r.humanListening.humanTest, false);
+  assert.equal(r.humanListening.realListening, false);
+  assert.equal(r.humanListening.productionRoomTouched, false);
+  assert.equal(r.gate.automatedPass, false);
+  assert.equal(r.gate.automatedStatus, 'automated-fail');
+  assert.equal(r.gate.humanListening, 'unverified');
+  assert.deepEqual(r.package, pkg);
+  assert.equal(baseResult().package, null);
+  recordAssertion(r, { id: 'FINAL-001', category: 'policy', name: 'automation passes', status: 'pass', severity: 'blocker' });
+  finalizeResult(r, { cleanup: { portsFree: true } });
+  assert.equal(r.status, 'pass');
+  assert.equal(r.gate.eligible, true);
+  assert.equal(r.gate.automatedPass, true);
+  assert.equal(r.gate.automatedStatus, 'automated-pass');
+  assert.equal(r.gate.humanListening, 'unverified', 'automated pass never becomes human listening pass');
+  assert.equal(r.humanListening.status, 'unverified');
+  validateResult(r);
+  // Tampering with the zero-human declarations / gate must be rejected.
+  for (const mutate of [
+    x => { x.humanTest = true; },
+    x => { x.realListening = true; },
+    x => { x.productionRoomTouched = true; },
+    x => { x.humanListening.status = 'pass'; },
+    x => { x.gate.humanListening = 'verified'; },
+    x => { x.gate.automatedStatus = 'human-pass'; },
+    x => { x.gate.automatedPass = false; },
+  ]) {
+    const bad = JSON.parse(JSON.stringify(r));
+    mutate(bad);
+    assert.throws(() => validateResult(bad), /zero-human|human-listening|automated|gate\.|humanListening/);
+  }
+});
+
+test('failure triage uses the canonical final bucket list and normalizes legacy names', () => {
+  assert.deepEqual([...TRIAGE_BUCKETS], ['INFRA', 'FIXTURE', 'FLAKY', 'GRAPH', 'SHARE', 'LIFECYCLE', 'PLAYBACK', 'GAIN', 'RTP', 'DIAG', 'NATIVE-DEVICE', 'NATIVE-AUDIO', 'NATIVE-VIDEO', 'INTEROP', 'FEATURE-GAP', 'EXPECTATION']);
+  assert.equal(canonicalTriageBucket('TRIAGE-TEST-EXPECTATION'), 'EXPECTATION');
+  assert.equal(canonicalTriageBucket('TRIAGE-NATIVE-ROUTE'), 'NATIVE-DEVICE');
+  assert.equal(canonicalTriageBucket('TRIAGE-NATIVE-FPS'), 'NATIVE-VIDEO');
+  assert.equal(canonicalTriageBucket('INTEROP'), 'INTEROP');
+  assert.throws(() => canonicalTriageBucket('NOT-A-BUCKET'), /invalid triage bucket/);
+
+  const r = baseResult();
+  setTriage(r, { performed: true, buckets: [
+    { bucket: 'TRIAGE-TEST-EXPECTATION', owner: 'lead', severity: 'major', assertionIds: ['A-1'], nextAction: 'calibrate test' },
+    { bucket: 'TRIAGE-NATIVE-ROUTE', owner: 'native', severity: 'major', assertionIds: ['B-1'], nextAction: 'investigate route' },
+    { bucket: 'INFRA', owner: 'infra', severity: 'blocker', assertionIds: ['SAFE-1'], nextAction: 'rerun in clean window' },
+  ] });
+  assert.deepEqual(r.triage.buckets.map(b => b.bucket), ['EXPECTATION', 'NATIVE-DEVICE', 'INFRA']);
+  recordAssertion(r, { id: 'A-1', category: 'x', name: 'x', status: 'pass', severity: 'info' });
+  finalizeResult(r);
+  validateResult(r);
+  assert.throws(() => setTriage(baseResult(), { performed: true, buckets: [{ bucket: 'NOPE', owner: 'x', severity: 'minor', assertionIds: [], nextAction: 'x' }] }), /invalid triage bucket/);
 });

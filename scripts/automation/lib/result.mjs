@@ -13,6 +13,35 @@ export const EXIT_CODES = Object.freeze({ pass: 0, fail: 1, error: 2, blocked: 3
 export const STATUSES = ['pass', 'fail', 'error', 'blocked', 'skipped'];
 export const SEVERITIES = ['blocker', 'major', 'minor', 'info'];
 export const TIERS = ['commit', 'release', 'diagnostic'];
+// Zero-human test policy: all automation runs are synthetic/fake/local only.
+// Human listening and production-room access are always false/unverified.
+export const HUMAN_TEST_POLICY = Object.freeze({
+  humanTest: false,
+  realListening: false,
+  productionTouched: false,
+  productionRoomTouched: false,
+  humanListening: 'unverified',
+  note: 'Zero-human test policy: automated local synthetic/fake-device testing only. Real device listening, real hardware, real network and production room are NOT verified.',
+});
+// Canonical failure-triage buckets (final execution requirements). Legacy names
+// used by Phase 1-5 docs/results are normalized on write.
+export const TRIAGE_BUCKETS = Object.freeze([
+  'INFRA', 'FIXTURE', 'FLAKY', 'GRAPH', 'SHARE', 'LIFECYCLE', 'PLAYBACK', 'GAIN',
+  'RTP', 'DIAG', 'NATIVE-DEVICE', 'NATIVE-AUDIO', 'NATIVE-VIDEO', 'INTEROP', 'FEATURE-GAP', 'EXPECTATION',
+]);
+const TRIAGE_ALIASES = Object.freeze({
+  'TEST-EXPECTATION': 'EXPECTATION',
+  'NATIVE-ROUTE': 'NATIVE-DEVICE',
+  'NATIVE-FPS': 'NATIVE-VIDEO',
+  'ERROR': 'INFRA',
+});
+
+export function canonicalTriageBucket(bucket) {
+  let b = String(bucket ?? '').trim().replace(/^TRIAGE-/, '');
+  b = TRIAGE_ALIASES[b] || b;
+  if (!TRIAGE_BUCKETS.includes(b)) throw new Error(`invalid triage bucket: ${bucket} (allowed: ${TRIAGE_BUCKETS.join(', ')})`);
+  return b;
+}
 
 const REQUIRED_SCOPE = [
   'evidenceLevels', 'productionTouched', 'realListening', 'syntheticAudio',
@@ -79,6 +108,9 @@ function validateScope(scope) {
   for (const key of ['syntheticAudio', 'realMicrophone', 'realSpeaker', 'realBluetooth', 'realNetwork']) {
     if (typeof scope[key] !== 'boolean') throw new Error(`result.scope.${key} must be boolean`);
   }
+  for (const key of ['humanTest', 'productionRoomTouched']) {
+    if (key in scope && scope[key] !== false) throw new Error(`result.scope.${key} must be false (zero-human policy)`);
+  }
   if (scope.faultInjection !== undefined && !Array.isArray(scope.faultInjection)) throw new Error('result.scope.faultInjection must be an array');
   return scope;
 }
@@ -93,6 +125,8 @@ function defaultScope(scope = {}) {
     realSpeaker: false,
     realBluetooth: false,
     realNetwork: false,
+    humanTest: false,
+    productionRoomTouched: false,
     faultInjection: [],
     ...scope,
   });
@@ -101,6 +135,7 @@ function defaultScope(scope = {}) {
 export function createResult({
   suiteId, scenarioId = '', title, tier = 'commit', git, environment = {}, scope, criteria = {},
   gateRequired = true, startedAt = new Date(), runId, unverified = [], assertions = [], rounds = [], artifacts = [],
+  package: packageInfo = null, humanListening = null,
 } = {}) {
   if (!suiteId) throw new Error('createResult requires suiteId');
   if (!title) throw new Error('createResult requires title');
@@ -121,14 +156,24 @@ export function createResult({
     status: 'blocked',
     git: git || { branch: 'unknown', head: 'unknown', dirty: [] },
     environment: { ...environment },
+    package: packageInfo || environment.package || environment.webPackage || null,
     scope: defaultScope(scope),
+    humanTest: false,
+    realListening: false,
+    productionTouched: false,
+    productionRoomTouched: false,
+    humanListening: humanListening || {
+      status: 'unverified', humanTest: false, realListening: false,
+      productionTouched: false, productionRoomTouched: false,
+      note: HUMAN_TEST_POLICY.note,
+    },
     criteria: { ...criteria },
     assertions: [...assertions],
     rounds: [...rounds],
     summary: { assertionsTotal: 0, assertionsPassed: 0, assertionsFailed: 0, assertionsSkipped: 0, clients: 0, rounds: 0 },
     artifacts: artifacts.map(normalizeArtifact),
     unverified: unverified.map(normalizeUnverified),
-    gate: { required: !!gateRequired, eligible: false, blockers: [] },
+    gate: { required: !!gateRequired, eligible: false, blockers: [], automatedPass: false, automatedStatus: 'automated-fail', humanListening: 'unverified' },
     triage: null,
   };
   return result;
@@ -205,7 +250,8 @@ export function setTriage(result, triage) {
   if (triage == null) { result.triage = null; return null; }
   if (!triage.performed || !Array.isArray(triage.buckets)) throw new Error('triage requires performed and buckets[]');
   for (const b of triage.buckets) {
-    if (!b.bucket || !/^TRIAGE-[A-Z-]+$/.test(b.bucket)) throw new Error(`invalid triage bucket: ${b?.bucket}`);
+    if (!b.bucket) throw new Error('invalid triage bucket: missing bucket');
+    b.bucket = canonicalTriageBucket(b.bucket);
     if (!b.owner || !b.severity || !Array.isArray(b.assertionIds) || !b.nextAction) throw new Error('triage bucket requires bucket, owner, severity, assertionIds[], nextAction');
   }
   result.triage = triage;
@@ -348,14 +394,38 @@ export function finalizeResult(result, { status, finishedAt = new Date(), durati
     }
   }
   const blockers = gateBlockersFor(result);
-  result.gate = { ...result.gate, required: !!result.gate.required, eligible: result.status === 'pass' && blockers.length === 0, blockers };
+  const automatedPass = result.status === 'pass' && blockers.length === 0;
+  result.gate = {
+    ...result.gate,
+    required: !!result.gate.required,
+    eligible: automatedPass,
+    blockers,
+    automatedPass,
+    automatedStatus: automatedPass ? 'automated-pass' : 'automated-fail',
+    humanListening: 'unverified',
+  };
+  // Zero-human policy is enforced on every envelope; human listening is never
+  // inferred from an automated pass.
+  result.humanTest = false;
+  result.realListening = false;
+  result.productionTouched = false;
+  result.productionRoomTouched = false;
+  result.humanListening = {
+    ...(result.humanListening || {}),
+    status: 'unverified',
+    humanTest: false,
+    realListening: false,
+    productionTouched: false,
+    productionRoomTouched: false,
+    note: result.humanListening?.note || HUMAN_TEST_POLICY.note,
+  };
   validateResult(result);
   return result;
 }
 
 export function validateResult(result) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('result must be an object');
-  for (const key of ['schemaVersion', 'kind', 'runId', 'suiteId', 'title', 'tier', 'startedAt', 'finishedAt', 'durationMs', 'status', 'git', 'environment', 'scope', 'criteria', 'assertions', 'rounds', 'summary', 'artifacts', 'unverified', 'gate']) {
+  for (const key of ['schemaVersion', 'kind', 'runId', 'suiteId', 'title', 'tier', 'startedAt', 'finishedAt', 'durationMs', 'status', 'git', 'environment', 'package', 'scope', 'criteria', 'assertions', 'rounds', 'summary', 'artifacts', 'unverified', 'gate', 'triage', 'productionTouched', 'realListening', 'humanTest', 'productionRoomTouched', 'humanListening']) {
     if (!(key in result)) throw new Error(`result.${key} is required`);
   }
   if (result.schemaVersion !== RESULT_SCHEMA_VERSION) throw new Error(`unsupported result schemaVersion: ${result.schemaVersion}`);
@@ -363,6 +433,13 @@ export function validateResult(result) {
   if (!TIERS.includes(result.tier)) throw new Error(`invalid tier: ${result.tier}`);
   if (!STATUSES.includes(result.status)) throw new Error(`invalid status: ${result.status}`);
   if (!result.git || !result.git.branch || !result.git.head || !Array.isArray(result.git.dirty)) throw new Error('result.git requires branch, head, dirty[]');
+  if (result.package !== null && (typeof result.package !== 'object' || Array.isArray(result.package))) throw new Error('result.package must be null or an object');
+  if (result.productionTouched !== false || result.realListening !== false || result.humanTest !== false || result.productionRoomTouched !== false) {
+    throw new Error('zero-human policy: productionTouched/realListening/humanTest/productionRoomTouched must all be false');
+  }
+  if (!result.humanListening || result.humanListening.status !== 'unverified' || result.humanListening.humanTest !== false || result.humanListening.realListening !== false || result.humanListening.productionRoomTouched !== false) {
+    throw new Error('zero-human policy: humanListening must be status=unverified with humanTest=false and realListening=false');
+  }
   validateScope(result.scope);
   if (!Array.isArray(result.assertions) || !Array.isArray(result.rounds) || !Array.isArray(result.artifacts) || !Array.isArray(result.unverified)) throw new Error('assertions/rounds/artifacts/unverified must be arrays');
   for (const a of result.assertions) {
@@ -392,6 +469,9 @@ export function validateResult(result) {
   if (result.gate.eligible !== expectedEligible) {
     throw new Error(`result.gate.eligible is inconsistent (expected ${expectedEligible})`);
   }
+  if (result.gate.automatedPass !== expectedEligible) throw new Error('result.gate.automatedPass is inconsistent with automated gate state');
+  if (result.gate.automatedStatus !== (expectedEligible ? 'automated-pass' : 'automated-fail')) throw new Error('result.gate.automatedStatus must be automated-pass/automated-fail matching automated gate state');
+  if (result.gate.humanListening !== 'unverified') throw new Error('result.gate.humanListening must be unverified (zero-human policy)');
   if (result.gate.eligible && result.gate.blockers.length) throw new Error('eligible result must not have gate blockers');
   if (!result.gate.eligible) {
     const missingBlockers = expectedBlockers.filter(b => !result.gate.blockers.includes(b));
@@ -402,6 +482,10 @@ export function validateResult(result) {
   }
   if (result.triage !== null && result.triage !== undefined) {
     if (!result.triage.performed || !Array.isArray(result.triage.buckets)) throw new Error('result.triage requires performed and buckets[]');
+    for (const b of result.triage.buckets) {
+      if (!b || !b.bucket) throw new Error('triage bucket requires bucket');
+      if (!TRIAGE_BUCKETS.includes(b.bucket)) throw new Error(`invalid triage bucket: ${b.bucket}`);
+    }
   }
   return true;
 }
@@ -698,6 +782,7 @@ export function readDiagnosticsCompat(bundle) {
 
 export default {
   RESULT_SCHEMA_VERSION, RESULT_KIND, EXIT_CODES, STATUSES, SEVERITIES, TIERS, DEFAULT_UNVERIFIED,
+  HUMAN_TEST_POLICY, TRIAGE_BUCKETS, canonicalTriageBucket,
   makeRunId, gitSnapshot, exitCodeForStatus, createResult, normalizeUnverified, addUnverified, addArtifact,
   recordAssertion, recordRound, setTriage, finalizeResult, validateResult, enrichRoundDeltas,
   sanitizeErrorText, privacyFindings, writeResult, readDiagnosticsCompat,
