@@ -37,7 +37,8 @@
 | 真实 rc.16→rc.17 增量补丁应用 | exit 0；19 目标文件校验通过；VERSION=rc.17；`SoundIsle.team` 与未知文件保留；备份生成 | `real-patch-apply.json` |
 | 界面渲染 | 3 张真实窗口截图（people/settings/chat 含图片气泡）；`--snapshot` 的 DrawToBitmap 对重叠空态标签有已知伪影，故用 PrintWindow 抓图 | `ui-snapshot-*.png` |
 | 应用内真实在线更新（点击确认→下载→退出→替换→重启） | **未执行**；仅合成测试与上述真实补丁应用 | — |
-| 生产服务端图片转发/健康验证 | 见 `docs/native-rc17-ui-image-20270102.md` 部署记录 | — |
+| 生产服务端部署与健康 | 旧二进制 `7d6c2156…` 备份到 `/root/soundisle-backup-before-rc17-img-20270102-061336/`；新服务端 `5c4038f9…` 已安装并重启（重启时 userCount=0）；`soundisle-pc` active，`/stats` uptimeSeconds=1、goroutines=7、rooms=1、userCount=0、queueDrops=0；公网主清单 200 / 6,451 B / `0156a275…`，主源补丁 200 / 5,900,583 B / `517b7f27…` | `deployment-rc17.json` |
+| 生产环境真实图片端到端 | **未执行**（未在生产房间用真实用户收发图片）；协议路径由本地 SFU 真实进程 E2E 覆盖 | — |
 
 ## 复现命令（本机、离线）
 

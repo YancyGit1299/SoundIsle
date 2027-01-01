@@ -84,7 +84,7 @@
 
 发布顺序（客户端与服务端需同时到位）：先部署 rc.17 服务端二进制并验证；再上传补丁与 rc.17 清单到服务器主源、发布 GitHub Release；随后升级本机并重建队友包。**服务端二进制更新需要重启 `soundisle-pc.service`，会断开当前 WebSocket/语音连接（约数秒）**；`/stats` 显示有在线成员时不得擅自重启，需与用户确认窗口。
 
-**部署状态（2027-01-02 06:02 CST 记录时）**：待部署。当前线上仍在运行 `7d6c2156…`（2026-12-30 构建），`/stats` 显示 1 名在线成员（`玩家`，mic=true）；因此服务端二进制重启尚未执行，服务器主源清单仍为 rc.16（`c0ffd5c3…`）。GitHub Release 待发布。将在用户确认重启窗口后完成并更新本节。→ **部署完成后请以本文件末尾“部署结果”与公开 URL 实测为准。**
+**部署结果（2027-01-02 06:13–06:15 CST）**：用户确认现在重启；重启前复查 `/stats` 已为 0 名在线成员（06:13:36）。已将旧二进制与配置备份到 `/root/soundisle-backup-before-rc17-img-20270102-061336/`（旧 `soundisle` 哈希 `7d6c2156…` 校验一致）。安装新服务端 `/usr/local/lib/soundisle-pc/soundisle`（`5c4038f9…`，13,492,384 B，755）并执行 `systemctl restart soundisle-pc`；随后 `systemctl is-active` 为 active，`/stats` 返回 `uptimeSeconds=1, goroutines=7, rooms=1, userCount=0, sources=0, queueDrops=0`（06:13:48）。已安装补丁到 `/var/www/wwryuyin.online/updates/native/0.2.0-rc.17/`，安装新清单到 `/var/www/wwryuyin.online/updates/native/latest.json`，服务器端哈希分别为 `517b7f27…` / `0156a275…`，并删除 `/tmp` 上传临时文件。公网实测（06:14:08）：主清单 200 / 6,451 B / `0156a275…`，主源补丁 200 / 5,900,583 B / `517b7f27…`。GitHub Release `native-0.2.0-rc.17` 随本记录同步发布（tag `native-0.2.0-rc.17`），完整包、清单与补丁资产摘要与本地一致。详细记录：`qa/evidence/native-image-rc17-20270102/deployment-rc17.json`。
 
 ## 5. 验证结果（全部本机/本地测试）
 
@@ -96,7 +96,7 @@
 - **真实增量补丁应用**：用 rc.16 包内 `Update-SoundIsle.ps1` + rc.16 安装副本 + 真实 rc.17 补丁/清单映射（`-Mode patch -NoRestart -NoDialogs`）→ exit 0；19 个目标文件全部校验通过；`VERSION=0.2.0-rc.17`；`SoundIsle.team` 与未知文件保留；生成回滚备份。证据 `real-patch-apply.json`。
 - **打包**：`build_native.py --tests` PASS（Go 全量测试 + 构建 15.6 s）；`verify_package.py` 19 文件 `ok:true`；三个 PS1 的 UTF-8 BOM 保存完好（rc.16 的 BOM 教训）。
 - **界面**：3 张真实窗口截图（`ui-snapshot-people.png`、`ui-snapshot-settings.png`、`ui-snapshot-chat.png`；PrintWindow 抓取真实渲染，含图片气泡/缩略图/滚动）。`--snapshot` 使用 WinForms `DrawToBitmap` 对重叠空态标签存在已知伪影（空聊天占位在 DrawToBitmap 中不显示，真实窗口正常），固以 PrintWindow 为准。
-- **未执行/未验证**：真实应用内更新点击流程（rc.16 客户端 → 下载主源补丁 → 退出 → 替换 → 重启）；生产服务端部署后的 `/stats`/图片端到端；真人点击新 UI 与图片选择/粘贴/查看器；真实多人/弱网图片；网页 v18 图片显示；代码签名；Windows 10/NVIDIA/Intel 真机。
+- **未执行/未验证**：真实应用内更新点击流程（rc.16 客户端 → 下载主源补丁 → 退出 → 替换 → 重启）；生产环境上的真实图片端到端（仅验证了新服务端启动健康、`/stats` 与公网清单/补丁；本地 SFU 真实进程 E2E 10/10 覆盖了协议路径）；真人点击新 UI 与图片选择/粘贴/查看器；真实多人/弱网图片；网页 v18 图片显示；代码签名；Windows 10/NVIDIA/Intel 真机。重启时没有活跃通话（userCount=0），因此“正在语音时被更新中断”的真实体验也未验证。
 
 ## 6. 回退
 

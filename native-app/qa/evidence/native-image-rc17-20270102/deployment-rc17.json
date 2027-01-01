@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "kind": "soundisle.rc17-production-deployment",
+  "when_local": "2027-01-02 06:13:36-06:14:08 +08:00",
+  "authorization": "User selected option 1 ('现在重启服务端') in response to the restart/active-user prompt.",
+  "preconditions": {
+    "active_users_before_restart": 0,
+    "stats_sample_local": "2027-01-02T06:13:36.730017901+08:00",
+    "old_binary_sha256": "7d6c215650bfe6823f2e9634251080f686ea3e38543b15af9c09eb13b47a593f",
+    "old_binary_bytes": 13500576
+  },
+  "backup": {
+    "dir": "/root/soundisle-backup-before-rc17-img-20270102-061336",
+    "files": ["soundisle", "soundisle-pc.conf"],
+    "binary_sha256_verified": "7d6c215650bfe6823f2e9634251080f686ea3e38543b15af9c09eb13b47a593f",
+    "mode": "700"
+  },
+  "server_binary": {
+    "path": "/usr/local/lib/soundisle-pc/soundisle",
+    "sha256": "5c4038f9759e534b824731f4a6084d0aa35ee68adc0a5ce0ff246aab3082c5f3",
+    "bytes": 13492384,
+    "mode": "755",
+    "service": "soundisle-pc.service",
+    "restart_at_local": "2027-01-02 06:13:40 +08:00 (approx)",
+    "is_active_after_restart": true,
+    "stats_after_restart": {
+      "timestamp": "2027-01-02T06:13:48.949875988+08:00",
+      "uptimeSeconds": 1,
+      "goroutines": 7,
+      "rooms": 1,
+      "userCount": 0,
+      "sources": 0,
+      "outputs": 0,
+      "queueDrops": 0
+    }
+  },
+  "update_web": {
+    "patch_path": "/var/www/wwryuyin.online/updates/native/0.2.0-rc.17/SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip",
+    "patch_sha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459",
+    "patch_bytes": 5900583,
+    "manifest_path": "/var/www/wwryuyin.online/updates/native/latest.json",
+    "manifest_sha256": "0156a275fed52048d287eb7b4739b49783a22b89682327afca4b1204cb21d5d3",
+    "manifest_bytes": 6451,
+    "temp_upload_files_removed": true
+  },
+  "public_checks": {
+    "manifest_url": "https://wwryuyin.online/updates/native/latest.json",
+    "manifest_http": 200,
+    "manifest_bytes": 6451,
+    "manifest_sha256": "0156a275fed52048d287eb7b4739b49783a22b89682327afca4b1204cb21d5d3",
+    "patch_url": "https://wwryuyin.online/updates/native/0.2.0-rc.17/SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip",
+    "patch_http": 200,
+    "patch_bytes": 5900583,
+    "patch_sha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459"
+  },
+  "not_done": [
+    "No real call was active during restart (userCount was 0), so the interrupt/reconnect UX for an active call was not exercised.",
+    "Production image relay was not tested with two real users/images; only health/stats after restart and local E2E were verified."
+  ]
+}
