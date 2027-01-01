@@ -541,7 +541,12 @@ async function runMain(args) {
       buildInfo = { version: bi.version ?? null, builtAtUtc: bi.built_at_utc ?? null, sourceCommit: bi.source?.git?.commit ?? null, sourceTrackedDirty: bi.source?.git?.native_app_tracked_dirty ?? null, sourceTreeSha256: bi.source?.tree_sha256 ?? null };
     } catch {}
     const webFiles = {};
-    for (const n of ['index.html', 'app.js', 'performance.js', 'gate.js', 'style.css', 'servers.js', 'isle.svg', 'logo.svg', 'download.html']) {
+    // Candidate release packages (scripts/build_web_release.py FILES whitelist) contain
+    // the 8 app/site files below; the legacy download.html helper page is NOT part of
+    // the release package (nor of prior v17 packages) and is not referenced by site/app
+    // or used by this interop flow. Requiring it here was a FIXTURE mismatch against
+    // --web-dir release/web-v18-schema3/web; see PHASE4 interop doc retry history.
+    for (const n of ['index.html', 'app.js', 'performance.js', 'gate.js', 'style.css', 'servers.js', 'isle.svg', 'logo.svg']) {
       if (!existsSync(path.join(webDir, n))) throw new I.InteropError('FIXTURE', `web dir is missing ${n}`);
       const info = await I.fileInfo(path.join(webDir, n));
       webFiles[n] = { bytes: info.bytes, sha256: info.sha256 };
