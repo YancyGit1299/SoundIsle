@@ -393,6 +393,8 @@ export default {
         rtpKeys: Object.keys(downloaded.rtp || {}), textLength: downloaded.diagnosticsText?.length,
         productionTouched: downloaded.productionTouched, realListening: downloaded.realListening,
         unverifiedCount: downloaded.unverified?.length, privacy: downloaded.privacy,
+        elementTransitions: downloaded.runtime?.elementTransitions,
+        routeCounters: downloaded.runtime?.routeCounters,
         routeAliases: (downloaded.app?.routes || []).map(r => ({ routeId: r.routeId, peerId: r.peerId, trackId: r.track?.id })),
         selfTrackId: downloaded.runtime?.selfTrack?.id,
         inboundTrackIds: (downloaded.rtp?.inbound || []).map(r => r.trackIdentifier),

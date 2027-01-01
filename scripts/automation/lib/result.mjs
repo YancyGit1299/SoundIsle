@@ -598,9 +598,12 @@ export function readDiagnosticsCompat(bundle) {
       targetBitrate: row.targetBitrate ?? null, active: row.active ?? null,
       windowDelta: row.windowDelta ?? null,
     };
-    for (const f of ['packetsSent', 'bytesSent', 'retransmittedPacketsSent', 'nackCount', 'targetBitrate']) {
+    for (const f of ['packetsSent', 'bytesSent', 'retransmittedPacketsSent', 'nackCount']) {
       if (typeof out[f] !== 'number') missing.push(`outbound.${f}`);
     }
+    // An idle/dormant pre-created sender (no packets sent yet) legitimately has
+    // no targetBitrate; only require it once that sender has actually sent.
+    if ((out.packetsSent > 0 || out.senderKind === 'mic') && typeof out.targetBitrate !== 'number') missing.push('outbound.targetBitrate');
     for (const f of ['senderKind', 'mid']) if (!hasKey(row, f)) missing.push(`outbound.${f}`);
     if (!hasKey(row, 'windowDelta') || (row.windowDelta == null && schema < 3)) missing.push('outbound.windowDelta');
     return out;
