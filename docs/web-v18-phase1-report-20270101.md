@@ -159,3 +159,12 @@ node scripts/automation/scan-privacy.mjs tests/browser/results/phase1/node-tests
 ## 10. 下一步（Phase 2 入口）
 
 Phase 2 按计划重构五客户端 runner：统一结果 schema、WEB-E2E-01–07/11 场景矩阵（加入/离开/开麦停麦/静音、麦克风切换与 AudioContext 恢复、自动播放拦截/解锁、输出设备失效/回退、共享屏幕/停止、route 重建与释放、每轮真实按钮导出），并保留首次失败证据与清理验证。Phase 2 代码与结果必须基于包含 `fa8d44b`/`10c6280` 修正的提交运行；复审前运行不采用。Phase 2 结果、分流与未验证范围另行提交后，才进入 Phase 3。
+
+---
+
+> **零真人测试口径（2027-01-02 最终执行要求，适用于本报告）**
+>
+> - `humanTest=false`；`realListening=false`；`productionTouched=false`；`productionRoomTouched=false`
+> - **自动化通过，真实设备听感待验证**（真实设备听感未验证）；自动化通过不得描述为真人听感通过
+> - 真实 WAN、NAT、TURN、蓝牙、USB、AEC、AGC、系统声音采集和物理输出设备未验证
+> - 真人测试不属于发布门禁（详见 `docs/automation/ZERO-HUMAN-TEST-POLICY-20270102.md`）

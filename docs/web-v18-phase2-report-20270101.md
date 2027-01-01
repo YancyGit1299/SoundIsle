@@ -114,3 +114,12 @@ node scripts/automation/scan-privacy.mjs <results + diagnostics + node-tests + p
 ## 7. 下一步（Phase 3 入口）
 
 Phase 3 在 Phase 2 基础上实现：测试专用 WS/SDP/ICE 候选改写 + 本机逐客户端 UDP relay PoC（延迟/丢包/乱序/抖动、ICE/DTLS/STUN 透传、自动清理，不改生产 SFU/UDP）；WEB-E2E-08/09/10（全链路损伤、单观众下行丢包、单发布者上行损伤）；以及 WEB-SMOKE-MINI / WEB-SOAK-30M（30 分钟长稳与资源趋势）。Phase 3 结果、分流与未验证范围另行提交后进入 Phase 4。
+
+---
+
+> **零真人测试口径（2027-01-02 最终执行要求，适用于本报告）**
+>
+> - `humanTest=false`；`realListening=false`；`productionTouched=false`；`productionRoomTouched=false`
+> - **自动化通过，真实设备听感待验证**（真实设备听感未验证）；自动化通过不得描述为真人听感通过
+> - 真实 WAN、NAT、TURN、蓝牙、USB、AEC、AGC、系统声音采集和物理输出设备未验证
+> - 真人测试不属于发布门禁（详见 `docs/automation/ZERO-HUMAN-TEST-POLICY-20270102.md`）

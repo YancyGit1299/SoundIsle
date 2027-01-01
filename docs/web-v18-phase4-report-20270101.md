@@ -129,3 +129,12 @@
 ## 6. 下一步（Phase 5 入口）
 
 Phase 5 已完成干净提交上的发布门禁重跑、web `web-v18-schema3` 与原生 `0.2.0-rc.15` 候选包构建/审计及最终报告；线上仍为 v17，**未部署**，**未做真人抽查**。自动化结论保留“**自动化通过，真实设备听感待验证**”；真人抽查需另行安排（每个发布候选最多一次约 10 分钟单真人）。详见 `docs/web-v18-phase5-release-report-20270101.md`。
+
+---
+
+> **零真人测试口径（2027-01-02 最终执行要求，适用于本报告）**
+>
+> - `humanTest=false`；`realListening=false`；`productionTouched=false`；`productionRoomTouched=false`
+> - **自动化通过，真实设备听感待验证**（真实设备听感未验证）；自动化通过不得描述为真人听感通过
+> - 真实 WAN、NAT、TURN、蓝牙、USB、AEC、AGC、系统声音采集和物理输出设备未验证
+> - 真人测试不属于发布门禁（详见 `docs/automation/ZERO-HUMAN-TEST-POLICY-20270102.md`）

@@ -174,3 +174,12 @@ Set-Location "$wt\tests\browser\results\phase5"; & $node "$wt\scripts\automation
 4. 若负责人要求“单一最终 commit 全量重跑”：在最终 clean commit 上按 §9 命令重跑（约 65 分钟，含两项 30 分钟长稳）；当前报告已如实说明证据提交推进 HEAD 与包哈希绑定关系。
 
 *本报告由 lead 撰写；数据来自 clean-gate 结果与结构化汇总 `release-gate-summary.json`。所有自动化结论仅覆盖本地回环 + 合成音频/测试替身；真实设备听感待验证。*
+
+---
+
+> **零真人测试口径（2027-01-02 最终执行要求，适用于本报告）**
+>
+> - `humanTest=false`；`realListening=false`；`productionTouched=false`；`productionRoomTouched=false`
+> - **自动化通过，真实设备听感待验证**（真实设备听感未验证）；自动化通过不得描述为真人听感通过
+> - 真实 WAN、NAT、TURN、蓝牙、USB、AEC、AGC、系统声音采集和物理输出设备未验证
+> - 真人测试不属于发布门禁（详见 `docs/automation/ZERO-HUMAN-TEST-POLICY-20270102.md`）

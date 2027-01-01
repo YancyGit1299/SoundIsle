@@ -226,3 +226,12 @@ node scripts/automation/scan-privacy.mjs <phase3 JSON 列表> --out tests/browse
 3. 其它 clean-gate 分流（interop fixture/瞬态、native SFU smoke TEMP 限制）见 Phase 4/Phase 5 报告；**未发现产品缺陷，未修改产品/生产配置，未放宽基础音频/结构/释放门禁**。
 
 **自动化通过，真实设备听感待验证。** 发布候选包已构建/审计但**未部署**（线上仍为 v17）；**真人抽查未做**。
+
+---
+
+> **零真人测试口径（2027-01-02 最终执行要求，适用于本报告）**
+>
+> - `humanTest=false`；`realListening=false`；`productionTouched=false`；`productionRoomTouched=false`
+> - **自动化通过，真实设备听感待验证**（真实设备听感未验证）；自动化通过不得描述为真人听感通过
+> - 真实 WAN、NAT、TURN、蓝牙、USB、AEC、AGC、系统声音采集和物理输出设备未验证
+> - 真人测试不属于发布门禁（详见 `docs/automation/ZERO-HUMAN-TEST-POLICY-20270102.md`）
