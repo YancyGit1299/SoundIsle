@@ -1,0 +1,12 @@
+{
+  "kind": "soundisle.privacy-scan.jsonl",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T18:18:39.998Z",
+  "file": "tests/browser/results/final/evidence/native-go-test.jsonl",
+  "bytes": 293629,
+  "lines": 1504,
+  "jsonEvents": 1504,
+  "findings": [],
+  "ok": true,
+  "note": "Raw go test -json event stream is JSON Lines (not one JSON document), scanned line-by-line with the same privacyFindings rules; excluded from single-document *.json scan."
+}

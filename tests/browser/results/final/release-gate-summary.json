@@ -1,0 +1,2165 @@
+{
+  "kind": "soundisle.final-release-gate-summary",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T18:18:35.551Z",
+  "mode": "automated-only zero-human final gate aggregation",
+  "overall": {
+    "status": "blocked",
+    "automatedPass": false,
+    "automatedStatus": "automated-fail",
+    "humanListening": "unverified",
+    "requiredGates": 16,
+    "gatesPassed": 14,
+    "gatesNotPass": [
+      {
+        "key": "interop5mix2w3n",
+        "status": "missing",
+        "automatedPass": false
+      },
+      {
+        "key": "interop5mix3w2n",
+        "status": "missing",
+        "automatedPass": false
+      }
+    ],
+    "blockers": [
+      "interop5mix2w3n: missing envelope",
+      "interop5mix3w2n: missing envelope"
+    ],
+    "note": "Not all required automated gates pass. Blocked/missing/failing gates are listed in blockers; this aggregate is NOT a release pass.",
+    "realPersonSpotCheck": {
+      "performed": false,
+      "requiredSentence": "自动化通过，真实设备听感待验证"
+    }
+  },
+  "zeroHumanPolicy": {
+    "humanTest": false,
+    "realListening": false,
+    "productionTouched": false,
+    "productionRoomTouched": false,
+    "humanListening": {
+      "status": "unverified",
+      "humanTest": false,
+      "realListening": false,
+      "productionTouched": false,
+      "productionRoomTouched": false,
+      "note": "Zero-human test policy: automated local synthetic/fake-device testing only. Real device listening, real hardware, real network and production room are NOT verified."
+    },
+    "note": "Automated gates are local/synthetic/fake-device only. Passing automation never establishes real device listening, real usability, real network behavior or production-room readiness; human listening remains unverified."
+  },
+  "gates": {
+    "node": {
+      "key": "node",
+      "label": "Node regression tests",
+      "evidenceClass": "accepted-clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 100,
+        "assertionsPassed": 100,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "100/100",
+      "head": "cdf26f7cf555d9ef00f87e81e75fad84758981b1",
+      "branch": "test/web-audio-v18",
+      "dirty": [],
+      "git": {
+        "branch": "test/web-audio-v18",
+        "head": "cdf26f7cf555d9ef00f87e81e75fad84758981b1",
+        "dirty": []
+      },
+      "runId": "run-20270101T174723Z-release-web.node-cdf26f7cf555",
+      "suiteId": "web.node",
+      "scenarioId": null,
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/web.node.json",
+      "sha256": "fcdd5509ae81496dee74b142ee98f6c022797bc737dce56b49c70fd18f2aa9ab",
+      "source": [
+        {
+          "file": "tests/browser/results/phase5/node-tests.json",
+          "sha256": "e0bb2865ad9efdbf090fd69c145d4dfa42c255c53644ac7d6851bcd852c3e8d9",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "Accepted phase5 node-tests.json (100/100 at head cdf26f7, dirty=[]); copied without rerun."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/web.node.json",
+        "sha256": "fcdd5509ae81496dee74b142ee98f6c022797bc737dce56b49c70fd18f2aa9ab"
+      }
+    },
+    "chrome": {
+      "key": "chrome",
+      "label": "Chrome headless acceptance (clean summary)",
+      "evidenceClass": "clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 472,
+        "assertionsPassed": 472,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "458/458",
+      "head": "b61eed2",
+      "branch": "test/web-audio-v18",
+      "dirty": [],
+      "git": {
+        "branch": "test/web-audio-v18",
+        "head": "b61eed2",
+        "dirty": []
+      },
+      "runId": "run-20270101T170629Z-release-web.chrome-b61eed2",
+      "suiteId": "web.chrome",
+      "scenarioId": null,
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/web.chrome.json",
+      "sha256": "af07457ac3077811e92d5fee0a7c03fb8ec9d03c65b7abeede946a80d88b6c26",
+      "source": [
+        {
+          "file": "tests/browser/results/summary.json",
+          "sha256": "1b39ee81913c7e09b20ccf70516ac5562a9b202fce194e86bdcbe742c2cb59ca",
+          "present": true
+        },
+        {
+          "file": "tests/browser/results/summary.md",
+          "sha256": "6ba9a3fef401ca784ffc259ddd6fcd5edd3c68ee317c5de70cecabcfa9a655cf",
+          "present": true
+        },
+        {
+          "file": "tests/browser/results/phase5/web-package-audit.json",
+          "sha256": "1373929c7c4dc50d2cd4930785fc0b39f1be585d1144ac5c54f8feb8aa984c18",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "Envelope assertions = raw suite assertions (458) + safety assertions (14) = 472. Raw names/details sanitized (IP/local path/UUID redacted); privacyFindings=0."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "suites": "12/12",
+      "rawAssertions": "458/458",
+      "safety": "14/14",
+      "envAssertions": "472/472",
+      "artifacts": [
+        {
+          "kind": "chrome-summary",
+          "path": "tests/browser/results/summary.json",
+          "sha256": "1b39ee81913c7e09b20ccf70516ac5562a9b202fce194e86bdcbe742c2cb59ca",
+          "description": "Sanitized Chrome acceptance summary (suite + safety assertions, environment, scope)."
+        },
+        {
+          "kind": "chrome-report",
+          "path": "tests/browser/results/summary.md",
+          "sha256": "6ba9a3fef401ca784ffc259ddd6fcd5edd3c68ee317c5de70cecabcfa9a655cf",
+          "description": "Human-readable sanitized Chrome acceptance report (summary.md)."
+        },
+        {
+          "kind": "web-package-audit",
+          "path": "tests/browser/results/phase5/web-package-audit.json",
+          "sha256": "1373929c7c4dc50d2cd4930785fc0b39f1be585d1144ac5c54f8feb8aa984c18",
+          "description": "Web release candidate package audit binding package hashes to the clean tree and 30m soak web files."
+        }
+      ],
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/web.chrome.json",
+        "sha256": "af07457ac3077811e92d5fee0a7c03fb8ec9d03c65b7abeede946a80d88b6c26"
+      }
+    },
+    "e2e": {
+      "key": "e2e",
+      "label": "Web E2E 11 scenarios aggregate",
+      "evidenceClass": "accepted-clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 616,
+        "assertionsPassed": 616,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 57,
+        "clients": 5
+      },
+      "assertions": "616/616",
+      "head": "a88d7ad7dd2d9f241d4758f9d7841fd10febfbd5",
+      "branch": "test/web-audio-v18",
+      "dirty": [],
+      "git": {
+        "branch": "test/web-audio-v18",
+        "head": "a88d7ad7dd2d9f241d4758f9d7841fd10febfbd5",
+        "dirty": []
+      },
+      "runId": "run-20270101T171256Z-release-web.e2e-ALL-11-a88d7ad7dd2d",
+      "suiteId": "web.e2e",
+      "scenarioId": "ALL-11",
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/web.e2e.json",
+      "sha256": "195cb4ff2bf82a15127a7a0dd4720c21b9b19ae13e4be46a62db07c04ab790fc",
+      "source": [
+        {
+          "file": "tests/browser/results/phase5/e2e/summary.json",
+          "sha256": "df0952c4018935af91947b7ad846023a7f6d1c74629226081bd858420ecff3fc",
+          "present": true
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-01.json",
+          "sha256": "95c5ebb7950048c34364a7ca089e6336c255e35f9d61f7be7eabca5d5c9a01d8",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-02.json",
+          "sha256": "e9b0f00000a7d894c34a5d2eb0c4444edad2ea9c4fef4d037d14c63f58722bd1",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-03.json",
+          "sha256": "2cf1920328ff0a75071013a9d7fb12e339d378aee32ba36d6fba3b0a742833e8",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-04.json",
+          "sha256": "e3e1607cad0bce5e3d648e62c894aa2426fbfae0b95c08ec76edece856f078d7",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-05.json",
+          "sha256": "a6b69947f978f179af312907f57b93fcb856b80ff9ebb3f7173fbc4b70f5f7cc",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-06.json",
+          "sha256": "49a2aa2188515b42b3535b853fc88cf6041d0439b3e47bbce802b31948f80f14",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-07.json",
+          "sha256": "ec0148025f7126a5f6f0188f896768cd2d22de8bb113e6366f4a065124a0a064",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-08.json",
+          "sha256": "b2c2fa6423c9135cef25cde4b7b247310657f961a4084b5e495e01a70acb8b38",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-09.json",
+          "sha256": "22011e3326c789e46b7e936e65a27e86bd998bce78ed8df40b6c9962a5081143",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-10.json",
+          "sha256": "fc3374c9963d9ee0b6beacf4569b574f9dc55aa0b8b5a4f5ef285b19cfc46389",
+          "present": true,
+          "kind": "source-result"
+        },
+        {
+          "file": "tests/browser/results/phase5/e2e/WEB-E2E-11.json",
+          "sha256": "1733a095952eb1a080b350ebcf9a56e3dd1f34956fe2635fe7a83eeb0616ba91",
+          "present": true,
+          "kind": "source-result"
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "Aggregate of accepted WEB-E2E-01..11 with 616/616 assertions, 57 rounds, 286 diagnostics export artifacts; assertion ids prefixed with \"<scenarioId>:\" and rounds compacted (full data in source result artifacts)."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "scenarios": "11/11",
+      "rounds": 57,
+      "exports": 286,
+      "perScenario": [
+        {
+          "scenarioId": "WEB-E2E-01",
+          "status": "pass",
+          "assertions": "61/61",
+          "rounds": 4,
+          "exports": 20,
+          "head": "437acb8da17f1f60b5717ac14b11cd7c758baba8",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-02",
+          "status": "pass",
+          "assertions": "77/77",
+          "rounds": 9,
+          "exports": 44,
+          "head": "968027a0b3f6a8edbfa2d116f791fc688d0df9a1",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-03",
+          "status": "pass",
+          "assertions": "57/57",
+          "rounds": 6,
+          "exports": 32,
+          "head": "cea14e0feaf3998a60ba94616ae0f270f1161fa5",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-04",
+          "status": "pass",
+          "assertions": "54/54",
+          "rounds": 6,
+          "exports": 30,
+          "head": "8616a745c8f3ec3e86b195e3dd68840ef97765f1",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-05",
+          "status": "pass",
+          "assertions": "79/79",
+          "rounds": 7,
+          "exports": 35,
+          "head": "0d0263d7d62abd3470bc2d73d5e35641d3172ccd",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-06",
+          "status": "pass",
+          "assertions": "56/56",
+          "rounds": 6,
+          "exports": 30,
+          "head": "ddc9b58518220393cba714801e3e06e0d3c8da77",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-07",
+          "status": "pass",
+          "assertions": "78/78",
+          "rounds": 5,
+          "exports": 25,
+          "head": "b9e50701a53708664b82ae9ae44dbf6d95312406",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-08",
+          "status": "pass",
+          "assertions": "36/36",
+          "rounds": 4,
+          "exports": 20,
+          "head": "45f6f331466955de038268c1580925f147ce07b0",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-09",
+          "status": "pass",
+          "assertions": "36/36",
+          "rounds": 4,
+          "exports": 20,
+          "head": "952ee537027db4b4cb00d6d156cf14b7b19dbe1e",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-10",
+          "status": "pass",
+          "assertions": "37/37",
+          "rounds": 4,
+          "exports": 20,
+          "head": "199992a3b52c01ee166bcd40eab4c630e9816672",
+          "dirty": []
+        },
+        {
+          "scenarioId": "WEB-E2E-11",
+          "status": "pass",
+          "assertions": "45/45",
+          "rounds": 2,
+          "exports": 10,
+          "head": "370f8893d62ba5c585521c45f3b4cfd0335daf23",
+          "dirty": []
+        }
+      ],
+      "artifactsCount": 298,
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/web.e2e.json",
+        "sha256": "195cb4ff2bf82a15127a7a0dd4720c21b9b19ae13e4be46a62db07c04ab790fc"
+      }
+    },
+    "relayPoc": {
+      "key": "relayPoc",
+      "label": "Relay PoC (WEB-E2E-08/09/10 PoC)",
+      "evidenceClass": "accepted-clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 14,
+        "assertionsPassed": 14,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "14/14",
+      "head": "930db2060ed2b0fe546f6b2817e35dc3b45594ea",
+      "branch": "test/web-audio-v18",
+      "dirty": [],
+      "git": {
+        "branch": "test/web-audio-v18",
+        "head": "930db2060ed2b0fe546f6b2817e35dc3b45594ea",
+        "dirty": []
+      },
+      "runId": "run-20270101T174805Z-release-web.e2e-RELAY-POC-930db2060ed2",
+      "suiteId": "web.e2e",
+      "scenarioId": "RELAY-POC",
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/web.relay-poc.json",
+      "sha256": "2b821cc643370bb93188519956d73b5aa16c46fa063ba92ae8afb7dfb90dc4d0",
+      "source": [
+        {
+          "file": "tests/browser/results/phase5/poc-clean/RELAY-POC.json",
+          "sha256": "ac320b57a9f7d6e47bf91a3c6c284d449e1f1b6a04fd16b05619ed88e75c35fa",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "Accepted Phase 3 relay PoC at diagnostic tier (source tier recorded as sourceTier=diagnostic); envelope tier is release for final-gate aggregation."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/web.relay-poc.json",
+        "sha256": "2b821cc643370bb93188519956d73b5aa16c46fa063ba92ae8afb7dfb90dc4d0"
+      }
+    },
+    "webSoak": {
+      "key": "webSoak",
+      "label": "Web 30-minute soak",
+      "evidenceClass": "accepted-clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 379,
+        "assertionsPassed": 379,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 63,
+        "clients": 5
+      },
+      "assertions": "379/379",
+      "head": "69cf255e39764f549b1be23d595b3ad3d0b490a8",
+      "branch": "test/web-audio-v18",
+      "dirty": [],
+      "git": {
+        "branch": "test/web-audio-v18",
+        "head": "69cf255e39764f549b1be23d595b3ad3d0b490a8",
+        "dirty": []
+      },
+      "runId": "run-20270101T155709Z-release-web.soak-WEB-SOAK-30M-69cf255e3976",
+      "suiteId": "web.soak",
+      "scenarioId": "WEB-SOAK-30M",
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/web.soak-30m.json",
+      "sha256": "64ea2ff2eb0000d06c749dc92483f23aae3f7e42319d700c280f5d2a51c9c9c7",
+      "source": [
+        {
+          "file": "tests/browser/results/phase3/WEB-SOAK-30M.json",
+          "sha256": "740cd8c136b0ff762a56dc2cf12b1523f9ee4b7ff29f5f69b5bb4918a80f5524",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "Accepted Phase 3 30-minute web soak; 63 compact rounds + 15 diagnostics artifacts copied; full rounds remain in source result artifact."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "rounds": 63,
+      "exports": 15,
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/web.soak-30m.json",
+        "sha256": "64ea2ff2eb0000d06c749dc92483f23aae3f7e42319d700c280f5d2a51c9c9c7"
+      }
+    },
+    "mini": {
+      "key": "mini",
+      "label": "Web smoke mini",
+      "evidenceClass": "accepted-clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 123,
+        "assertionsPassed": 123,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 16,
+        "clients": 5
+      },
+      "assertions": "123/123",
+      "head": "58b722b7d37263d57d637997de7823de9ff39088",
+      "branch": "test/web-audio-v18",
+      "dirty": [],
+      "git": {
+        "branch": "test/web-audio-v18",
+        "head": "58b722b7d37263d57d637997de7823de9ff39088",
+        "dirty": []
+      },
+      "runId": "run-20270101T170800Z-release-web.soak-WEB-SMOKE-MINI-58b722b7d372",
+      "suiteId": "web.soak",
+      "scenarioId": "WEB-SMOKE-MINI",
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/web.mini.json",
+      "sha256": "59194200fcf78b26b8e6e7cf2caf7aea40fd13c322d85c96e6b16cbf2500c3f8",
+      "source": [
+        {
+          "file": "tests/browser/results/phase5/mini/WEB-SMOKE-MINI.json",
+          "sha256": "3f637358a98ccae06bc4738ad5061e0f949b67b01f6fc22090905cb4a1e34d47",
+          "present": true
+        },
+        {
+          "file": "tests/browser/results/phase5/mini/summary.json",
+          "sha256": "e1bdaed1145cff6193e90091e2e5ec7c5574e2c6b0b2dfd249d12bdc9af59121",
+          "present": true,
+          "kind": "mini-summary"
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "Accepted WEB-SMOKE-MINI (123/123, 16 rounds, 15 diagnostics). Source result git dirty=[], mini summary workspace dirty recorded separately in small summary artifact."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "rounds": 16,
+      "exports": 15,
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/web.mini.json",
+        "sha256": "59194200fcf78b26b8e6e7cf2caf7aea40fd13c322d85c96e6b16cbf2500c3f8"
+      }
+    },
+    "interopLegacy": {
+      "key": "interopLegacy",
+      "label": "Web<->native interop (legacy 1 native + 2 web)",
+      "evidenceClass": "accepted-clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 34,
+        "assertionsPassed": 34,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 5,
+        "clients": 3
+      },
+      "assertions": "34/34",
+      "head": "3a27776c42076eacb73dbe01357f74a504d50b8a",
+      "branch": "test/web-audio-v18",
+      "dirty": [],
+      "git": {
+        "branch": "test/web-audio-v18",
+        "head": "3a27776c42076eacb73dbe01357f74a504d50b8a",
+        "dirty": []
+      },
+      "runId": "run-20270101T170547Z-release-interop.web-native-INTEROP-01-3a27776c4207",
+      "suiteId": "interop.web-native",
+      "scenarioId": "INTEROP-01",
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/web.interop-legacy.json",
+      "sha256": "96880b44fbdb8bc0132a9b017729e3160e6d276c0c1909e957f4fe1b02faea3a",
+      "source": [
+        {
+          "file": "tests/browser/results/phase5/interop-clean/web-native-interop.json",
+          "sha256": "0044ab4980addc448f876153bb7782277af647e49bf906db95f8c8e3429a9a1c",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "Accepted Phase 4 legacy web<->native interop (1 native --simulate + 2 headless Chrome); native package info included in package.native."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "rounds": 5,
+      "clients": 3,
+      "nativeHead": "13063fb392663e460f8f91c144fa765e821e2a09",
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/web.interop-legacy.json",
+        "sha256": "96880b44fbdb8bc0132a9b017729e3160e6d276c0c1909e957f4fe1b02faea3a"
+      }
+    },
+    "nativeGo": {
+      "key": "nativeGo",
+      "label": "Native Go tests (go test -json, top-level only)",
+      "evidenceClass": "clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 205,
+        "assertionsPassed": 186,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 19,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "186/205",
+      "head": "3c9470f",
+      "branch": "test/native-audio-rc14",
+      "dirty": [],
+      "git": {
+        "branch": "test/native-audio-rc14",
+        "head": "3c9470f",
+        "dirty": []
+      },
+      "runId": "run-20270101T181607Z-release-native.go-3c9470f",
+      "suiteId": "native.go",
+      "scenarioId": null,
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/native.go.json",
+      "sha256": "0e77e6f0e19f3d6007dc3974a3390a1e3fa5e3e399502b01db18e0cf97af3c11",
+      "source": [
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json",
+          "sha256": "9dfb8276e2b41c9f0a7c5abfc78aca1c76d3013b9e861acc743f6a8341a203e3",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+          "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "Structured go test -json: one assertion per top-level test, subtests excluded; skipped tests are required:false and recorded in unverified[]."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "evidenceGap": null,
+      "checks": {
+        "parsed": 205,
+        "expected": 205,
+        "subtestsExcluded": 92,
+        "passed": 186,
+        "failed": 0,
+        "skipped": 19,
+        "requiredSkipped": 0
+      },
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/native.go.json",
+        "sha256": "0e77e6f0e19f3d6007dc3974a3390a1e3fa5e3e399502b01db18e0cf97af3c11"
+      }
+    },
+    "csharp": {
+      "key": "csharp",
+      "label": "Native C# pure-rules tests",
+      "evidenceClass": "accepted-clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 159,
+        "assertionsPassed": 159,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "159/159",
+      "head": "3c9470f",
+      "branch": "test/native-audio-rc14",
+      "dirty": [],
+      "git": {
+        "branch": "test/native-audio-rc14",
+        "head": "3c9470f",
+        "dirty": []
+      },
+      "runId": "run-20270101T181834Z-release-native.csharp-3c9470f",
+      "suiteId": "native.csharp",
+      "scenarioId": null,
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/native.csharp.json",
+      "sha256": "c6c35366758ce7f9be5f705ccba3bc63bb3aa6f9a33ab8c31de5fc21c6fe90cf",
+      "source": [
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+          "sha256": "e219a6c0f1df2a9996a68ad6fb21209aa70279a2fb25133eeb3deb47e361ed9a",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+          "sha256": "4e1b04896f25aefbeddbdc83469536a624dcbf0bec9b5eae30cef913fb2a3a60",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json",
+          "sha256": "9dfb8276e2b41c9f0a7c5abfc78aca1c76d3013b9e861acc743f6a8341a203e3",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+          "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "One assertion per raw counted check: 120 volume + 39 device = 159. Names are source-derived only when parsed Check() count exactly matched raw counts and raw failures=0/exit_code=0; provenance recorded in each assertion evidence[] and environment.namesProvenance."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "namesProvenance": {
+        "volume": {
+          "namesSource": "source-derived",
+          "parsedCheckCalls": 120,
+          "rawChecks": 120,
+          "expectedChecks": 120
+        },
+        "device": {
+          "namesSource": "source-derived",
+          "parsedCheckCalls": 39,
+          "rawChecks": 39,
+          "expectedChecks": 39
+        }
+      },
+      "checks": {
+        "volume": 120,
+        "device": 39,
+        "rawFailures": {
+          "volume": 0,
+          "device": 0
+        }
+      },
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/native.csharp.json",
+        "sha256": "c6c35366758ce7f9be5f705ccba3bc63bb3aa6f9a33ab8c31de5fc21c6fe90cf"
+      }
+    },
+    "nativeSoak": {
+      "key": "nativeSoak",
+      "label": "Native 30-minute soak (NATIVE-SOAK-30M)",
+      "evidenceClass": "clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 60,
+        "assertionsPassed": 60,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "60/60",
+      "head": "3c9470f",
+      "branch": "test/native-audio-rc14",
+      "dirty": [],
+      "git": {
+        "branch": "test/native-audio-rc14",
+        "head": "3c9470f",
+        "dirty": []
+      },
+      "runId": "run-20270101T163210Z-release-native.soak-NATIVE-SOAK-30M-3c9470f",
+      "suiteId": "native.soak",
+      "scenarioId": "NATIVE-SOAK-30M",
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/native.soak.json",
+      "sha256": "04b413e9b3c910ebb9419236db72dd1fa991b0ea907c7c15260532af6c659b7b",
+      "source": [
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+          "sha256": "7a0415e9b49e5b8f7e6c3b7c7dfa7a701b88d4857d004b7d37c5fb4138a5414f",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json",
+          "sha256": "9150471f6fe74839a474e37092b8448139377dba07d55a7795fee555bd0802cc",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+          "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "46 raw summary checks + 14 raw fake-engine fault checks = 60 assertions. Telemetry checks (57) are not double counted; any telemetry failure would be surfaced explicitly. Rounds intentionally [] (181 stats + 181 process samples remain in artifacts)."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "checks": {
+        "summaryChecks": 46,
+        "faultChecks": 14,
+        "faultChecksPassed": 14,
+        "telemetryChecksNotMapped": 57
+      },
+      "window": {
+        "requestedSeconds": 1800,
+        "measuredSeconds": 1800,
+        "startedAtUtc": "2027-01-01T16:32:10Z",
+        "endedAtUtc": "2027-01-01T17:02:14Z"
+      },
+      "cleanup": {
+        "tempRemoved": true,
+        "ownPidsExited": true,
+        "residualPids": [],
+        "portsStateAfter": {
+          "udp/17838": "free",
+          "tcp/17839": "free",
+          "tcp/18081": "free"
+        },
+        "portsFreeAfter": true,
+        "fakeEngineExitCode": 0,
+        "note": "cleanup block copied from native-soak-30m-summary.json; the adapter itself started no process/device/port and did not rerun the soak."
+      },
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/native.soak.json",
+        "sha256": "04b413e9b3c910ebb9419236db72dd1fa991b0ea907c7c15260532af6c659b7b"
+      }
+    },
+    "nativeSfuSmoke": {
+      "key": "nativeSfuSmoke",
+      "label": "Native SFU mic-only smoke (3 functional + 1 explicit skip)",
+      "evidenceClass": "clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 4,
+        "assertionsPassed": 3,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 1,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "3/4",
+      "head": "3c9470f",
+      "branch": "test/native-audio-rc14",
+      "dirty": [],
+      "git": {
+        "branch": "test/native-audio-rc14",
+        "head": "3c9470f",
+        "dirty": []
+      },
+      "runId": "run-20270101T181834Z-release-native.sfu-smoke-MIC-ONLY-3c9470f",
+      "suiteId": "native.sfu-smoke",
+      "scenarioId": "MIC-ONLY",
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/native.sfu-smoke.json",
+      "sha256": "3c2c93eceaa9db13dd301c17957f34cfd2778de9a98ae18148cd3dffa0a81ee4",
+      "source": [
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/native-sfu-smoke-mic-only.json",
+          "sha256": "4cd7c22cd4951e850583469bd7f82e26b71c00b4ac5ade013312424946b5b463",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json",
+          "sha256": "9dfb8276e2b41c9f0a7c5abfc78aca1c76d3013b9e861acc743f6a8341a203e3",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+          "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "Raw JSON marks the system-sound skip check ok:true, but it is emitted as status=skip required:false and recorded in unverified[] (assertion:NATIVE-SFU-SMOKE-004 + system-sound-capture). Skip never counts as pass; the 3 functional checks pass and gate is eligible (3/4 assertions passed, 1 optional skip)."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "functionalPass": 3,
+      "explicitSkip": 1,
+      "systemSoundCapture": "unverified-skip",
+      "cleanup": {
+        "portsAfterSmoke": {
+          "udp/17838": "free",
+          "tcp/17839": "free",
+          "tcp/18081": "free"
+        },
+        "portsFinal": {
+          "udp/17838": "free",
+          "tcp/17839": "free",
+          "tcp/18081": "free"
+        },
+        "portsFreeAfterSmoke": true,
+        "portsFreeFinal": true,
+        "nativeTreeCleanBefore": "",
+        "nativeTreeCleanAfter": "",
+        "note": "Port/tree cleanup copied from clean-post-gate-summary.json (native_sfu_smoke + final ports). The adapter started no process, port or device and did not rerun the smoke."
+      },
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/native.sfu-smoke.json",
+        "sha256": "3c2c93eceaa9db13dd301c17957f34cfd2778de9a98ae18148cd3dffa0a81ee4"
+      }
+    },
+    "webPackageAudit": {
+      "key": "webPackageAudit",
+      "label": "Web package audit",
+      "evidenceClass": "clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 6,
+        "assertionsPassed": 6,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "6/6",
+      "head": "074ccd2e5522c41935b7f28cbb14a37bae3c68cc",
+      "branch": "test/web-audio-v18",
+      "dirty": [],
+      "git": {
+        "branch": "test/web-audio-v18",
+        "head": "074ccd2e5522c41935b7f28cbb14a37bae3c68cc",
+        "dirty": []
+      },
+      "runId": "run-20270101T163459Z-release-web.package-audit-074ccd2e5522",
+      "suiteId": "web.package-audit",
+      "scenarioId": null,
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/web.package-audit.json",
+      "sha256": "e9d71fa3ebedc700362fb5657aac1569c73f971b246639515e115d4c71a327e2",
+      "source": [
+        {
+          "file": "tests/browser/results/phase5/web-package-audit.json",
+          "sha256": "1373929c7c4dc50d2cd4930785fc0b39f1be585d1144ac5c54f8feb8aa984c18",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "6 raw audit.checks booleans mapped; no deployment performed; package tgz sha256 and clean-tree head recorded."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "package": {
+        "version": "web-v18-schema3",
+        "archive": {
+          "kind": "tgz",
+          "path": "release/SoundIsle-Web-v18-schema3.tgz",
+          "bytes": 79630,
+          "sha256": "c81c9f0a29318b89d48b9fe36c6a5bb9f6539002ba2ba35514cc162af3cb7d52"
+        },
+        "builtFrom": {
+          "branch": "test/web-audio-v18",
+          "head": "074ccd2e5522c41935b7f28cbb14a37bae3c68cc",
+          "dirty": []
+        },
+        "deploymentPerformed": false
+      },
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/web.package-audit.json",
+        "sha256": "e9d71fa3ebedc700362fb5657aac1569c73f971b246639515e115d4c71a327e2"
+      }
+    },
+    "nativePackageAudit": {
+      "key": "nativePackageAudit",
+      "label": "Native package audit",
+      "evidenceClass": "clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "envelopeGateEligible": true,
+      "blockers": [],
+      "counts": {
+        "assertionsTotal": 13,
+        "assertionsPassed": 13,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "13/13",
+      "head": "3c9470f",
+      "branch": "test/native-audio-rc14",
+      "dirty": [],
+      "git": {
+        "branch": "test/native-audio-rc14",
+        "head": "3c9470f",
+        "dirty": []
+      },
+      "runId": "run-20270101T171212Z-release-native.package-audit-3c9470f",
+      "suiteId": "native.package-audit",
+      "scenarioId": null,
+      "tier": "release",
+      "file": "tests/browser/results/final/envelopes/native.package-audit.json",
+      "sha256": "d4a106eb28122dcabef7fc1447c2a8dfc301e967e4e117a37c3b1e313f83f8b5",
+      "source": [
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+          "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-verify.json",
+          "sha256": "0c53087bb4d2374851a784f1bdd0a58496caa16f7731454fd3040888583be846",
+          "present": true
+        },
+        {
+          "file": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+          "sha256": "7a0415e9b49e5b8f7e6c3b7c7dfa7a701b88d4857d004b7d37c5fb4138a5414f",
+          "present": true
+        }
+      ],
+      "notes": [
+        "Automated pass only; human listening is unverified (zero-human policy).",
+        "13 hash-chain/verification checks mapped across final-package-audit.json + final-package-verify.json (+ soak package binding): verify ok, ZIP/release-copy equality, clean build/commit/source tree, per-binary sha256sums chain, clean-gate SoundCore identity, non-deployment."
+      ],
+      "rawGate": {
+        "required": true,
+        "eligible": true,
+        "blockers": [],
+        "automatedPass": true,
+        "automatedStatus": "automated-pass",
+        "humanListening": "unverified"
+      },
+      "zeroHuman": {
+        "humanTest": false,
+        "realListening": false,
+        "productionTouched": false,
+        "productionRoomTouched": false,
+        "humanListening": "unverified"
+      },
+      "package": {
+        "version": "0.2.0-rc.15",
+        "archive": {
+          "kind": "zip",
+          "path": "release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+          "bytes": 87664631,
+          "sha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d"
+        },
+        "binaries": {
+          "SoundCore": {
+            "bytes": 14266368,
+            "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+          },
+          "SoundIsle": {
+            "bytes": 68608,
+            "sha256": "5e6b1a022c30e0fc6e765f6aea454d867fd0eb100dc1dcda94e7588131f8211d"
+          },
+          "LoopbackCapture": {
+            "bytes": 48128,
+            "sha256": "cf3e21cd5277b9889d1b3948452ba7371ffaecfe81cf187362181b89ecf401ba"
+          }
+        },
+        "build": {
+          "sourceCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+          "builtAtUtc": "2027-01-01T17:11:38Z",
+          "sourceTrackedDirty": false,
+          "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3"
+        },
+        "deploymentPerformed": false
+      },
+      "envelope": {
+        "file": "tests/browser/results/final/envelopes/native.package-audit.json",
+        "sha256": "d4a106eb28122dcabef7fc1447c2a8dfc301e967e4e117a37c3b1e313f83f8b5"
+      }
+    },
+    "interop5mix2w3n": {
+      "key": "interop5mix2w3n",
+      "label": "Interop mixed 5 clients 2W+3N",
+      "evidenceClass": "clean-gate (interop-5mix)",
+      "required": true,
+      "status": "missing",
+      "automatedPass": false,
+      "automatedStatus": "automated-fail",
+      "humanListening": "unverified",
+      "envelopeGateEligible": false,
+      "blockers": [
+        "envelope missing: tests/browser/results/final/envelopes/interop-5mix-2w3n.json"
+      ],
+      "counts": {
+        "assertionsTotal": 0,
+        "assertionsPassed": 0,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "0/0",
+      "head": null,
+      "branch": null,
+      "dirty": [],
+      "git": null,
+      "runId": null,
+      "suiteId": null,
+      "scenarioId": null,
+      "tier": null,
+      "file": "tests/browser/results/final/envelopes/interop-5mix-2w3n.json",
+      "sha256": null,
+      "source": [],
+      "notes": [
+        "Not-yet-produced evidence is treated as not-yet-run; never synthesized and never pass.",
+        "Searched tests/browser/results/final/envelopes/interop-5mix-2w3n.json and tests/browser/results/final/interop-5mix-2w3n.json. Phase4-interop envelopes were not present; treated as not-yet-run and never synthesized."
+      ]
+    },
+    "interop5mix3w2n": {
+      "key": "interop5mix3w2n",
+      "label": "Interop mixed 5 clients 3W+2N",
+      "evidenceClass": "clean-gate (interop-5mix)",
+      "required": true,
+      "status": "missing",
+      "automatedPass": false,
+      "automatedStatus": "automated-fail",
+      "humanListening": "unverified",
+      "envelopeGateEligible": false,
+      "blockers": [
+        "envelope missing: tests/browser/results/final/envelopes/interop-5mix-3w2n.json"
+      ],
+      "counts": {
+        "assertionsTotal": 0,
+        "assertionsPassed": 0,
+        "assertionsFailed": 0,
+        "assertionsSkipped": 0,
+        "rounds": 0,
+        "clients": 0
+      },
+      "assertions": "0/0",
+      "head": null,
+      "branch": null,
+      "dirty": [],
+      "git": null,
+      "runId": null,
+      "suiteId": null,
+      "scenarioId": null,
+      "tier": null,
+      "file": "tests/browser/results/final/envelopes/interop-5mix-3w2n.json",
+      "sha256": null,
+      "source": [],
+      "notes": [
+        "Not-yet-produced evidence is treated as not-yet-run; never synthesized and never pass.",
+        "Searched tests/browser/results/final/envelopes/interop-5mix-3w2n.json and tests/browser/results/final/interop-5mix-3w2n.json. Phase4-interop envelopes were not present; treated as not-yet-run and never synthesized."
+      ]
+    },
+    "privacy": {
+      "key": "privacy",
+      "label": "Privacy scan (phase5 + final envelopes)",
+      "evidenceClass": "clean-gate",
+      "required": true,
+      "status": "pass",
+      "automatedPass": true,
+      "automatedStatus": "automated-pass",
+      "humanListening": "unverified",
+      "counts": {
+        "phase5Files": 351,
+        "phase5Findings": 0,
+        "finalEnvelopeFiles": 13,
+        "finalEnvelopeFindings": 0,
+        "interopScanFiles": null,
+        "interopScanFindings": null
+      },
+      "assertions": null,
+      "head": null,
+      "branch": null,
+      "dirty": [],
+      "git": null,
+      "runId": null,
+      "suiteId": "privacy-scan",
+      "scenarioId": null,
+      "tier": null,
+      "file": "tests/browser/results/phase5/privacy-scan.json",
+      "sha256": "eb860bd9923573161e8a5a9795e4072d197b6d86246a0009fd75786a74d00da2",
+      "source": [
+        {
+          "file": "tests/browser/results/phase5/privacy-scan.json",
+          "sha256": "eb860bd9923573161e8a5a9795e4072d197b6d86246a0009fd75786a74d00da2",
+          "present": true
+        }
+      ],
+      "envelopeFiles": [
+        {
+          "file": "tests/browser/results/final/envelopes/native.csharp.json",
+          "sha256": "c6c35366758ce7f9be5f705ccba3bc63bb3aa6f9a33ab8c31de5fc21c6fe90cf"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/native.go.json",
+          "sha256": "0e77e6f0e19f3d6007dc3974a3390a1e3fa5e3e399502b01db18e0cf97af3c11"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/native.package-audit.json",
+          "sha256": "d4a106eb28122dcabef7fc1447c2a8dfc301e967e4e117a37c3b1e313f83f8b5"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/native.sfu-smoke.json",
+          "sha256": "3c2c93eceaa9db13dd301c17957f34cfd2778de9a98ae18148cd3dffa0a81ee4"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/native.soak.json",
+          "sha256": "04b413e9b3c910ebb9419236db72dd1fa991b0ea907c7c15260532af6c659b7b"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/web.chrome.json",
+          "sha256": "af07457ac3077811e92d5fee0a7c03fb8ec9d03c65b7abeede946a80d88b6c26"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/web.e2e.json",
+          "sha256": "195cb4ff2bf82a15127a7a0dd4720c21b9b19ae13e4be46a62db07c04ab790fc"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/web.interop-legacy.json",
+          "sha256": "96880b44fbdb8bc0132a9b017729e3160e6d276c0c1909e957f4fe1b02faea3a"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/web.mini.json",
+          "sha256": "59194200fcf78b26b8e6e7cf2caf7aea40fd13c322d85c96e6b16cbf2500c3f8"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/web.node.json",
+          "sha256": "fcdd5509ae81496dee74b142ee98f6c022797bc737dce56b49c70fd18f2aa9ab"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/web.package-audit.json",
+          "sha256": "e9d71fa3ebedc700362fb5657aac1569c73f971b246639515e115d4c71a327e2"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/web.relay-poc.json",
+          "sha256": "2b821cc643370bb93188519956d73b5aa16c46fa063ba92ae8afb7dfb90dc4d0"
+        },
+        {
+          "file": "tests/browser/results/final/envelopes/web.soak-30m.json",
+          "sha256": "64ea2ff2eb0000d06c749dc92483f23aae3f7e42319d700c280f5d2a51c9c9c7"
+        }
+      ],
+      "phase5Scan": {
+        "file": "tests/browser/results/phase5/privacy-scan.json",
+        "sha256": "eb860bd9923573161e8a5a9795e4072d197b6d86246a0009fd75786a74d00da2",
+        "ok": true,
+        "files": 351,
+        "rules": "see scripts/automation/lib/result.mjs privacyFindings + local OS account name"
+      },
+      "interopScan": {
+        "present": false,
+        "note": "interop-5mix privacy scan not present; final envelopes are scanned directly by this aggregator"
+      },
+      "finalEnvelopeScan": {
+        "files": 13,
+        "findings": [],
+        "ok": true
+      },
+      "blockers": [],
+      "notes": [
+        "Private-data gate: phase5 privacy-scan.json (351 files, 0 findings) + direct privacyFindings scan of every final envelope (0 findings required).",
+        "interop-5mix privacy scan file not present at baseline; interop envelopes themselves are scanned directly when present."
+      ]
+    }
+  },
+  "evidenceGaps": [
+    {
+      "id": "interop-5mix-2w3n.json",
+      "gate": "interop5mix2w3n",
+      "blocking": true,
+      "code": "INTEROP_5MIX_NOT_PRODUCED",
+      "detail": "interop-5mix-2w3n.json was not present under final/envelopes or final/ when this aggregate was generated.",
+      "resolution": "Wait for phase4-interop (task-24) to land the unified envelope; rerun accepted-gate-to-result and the aggregator. Missing evidence is never synthesized."
+    },
+    {
+      "id": "interop-5mix-3w2n.json",
+      "gate": "interop5mix3w2n",
+      "blocking": true,
+      "code": "INTEROP_5MIX_NOT_PRODUCED",
+      "detail": "interop-5mix-3w2n.json was not present under final/envelopes or final/ when this aggregate was generated.",
+      "resolution": "Wait for phase4-interop (task-24) to land the unified envelope; rerun accepted-gate-to-result and the aggregator. Missing evidence is never synthesized."
+    }
+  ],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    },
+    {
+      "id": "real-winforms-ui",
+      "area": "真实 WinForms UI 点击/布局/视觉",
+      "reason": "C# 测试仅编译并运行纯规则控制台测试，不创建窗口、不点击 UI；真实 WinForms 界面未验证。"
+    },
+    {
+      "id": "real-devices-and-hardware",
+      "area": "真实麦克风/扬声器/蓝牙/USB/声卡与混音器",
+      "reason": "测试使用 --simulate、fake capture/WAV、fake engine 与注入设备；真实声卡、USB/蓝牙热插拔与硬件混音路径未验证。"
+    },
+    {
+      "id": "real-system-sound-capture",
+      "area": "真实系统声音捕获/LoopbackCapture helper",
+      "reason": "未运行真实系统声音采集；mic-only smoke 明确跳过，soak 仅覆盖 fake-engine/设备注入，真实系统声音捕获未验证。"
+    },
+    {
+      "id": "production-deployment",
+      "area": "生产部署/上线/安装器执行",
+      "reason": "候选包只构建与审计，未部署、未打标签、未执行安装器；生产保持原版本。"
+    },
+    {
+      "id": "csharp-no-audio-path",
+      "area": "C# 测试不经过音频/系统声音路径",
+      "reason": "C# 规则测试只补充播放/设备规则逻辑，不启动 SoundCore、不捕获系统声音、不打开音频设备；系统声音捕获的跳过记录见 native.sfu-smoke envelope。"
+    },
+    {
+      "id": "real-network-wan",
+      "area": "真实公网/WAN/NAT/TURN/防火墙",
+      "reason": "本地回环 SFU + 本机回环网络；真实公网丢包/抖动、NAT/TURN 与防火墙未验证。"
+    },
+    {
+      "id": "go-tests-loading-gear",
+      "area": "Go 测试不覆盖真实硬件/真实听感",
+      "reason": "Go 测试（-tags soundnative）以纯函数/合成、模拟设备及本地 SFU 为主；未验证真实声卡/麦克风/扬声器/蓝牙/USB、AEC/降噪听感、真实公网与生产房间。"
+    },
+    {
+      "id": "assertion:GO-C434BA0EDF8E",
+      "area": "TestOpusEncoderFECLossDTXConfiguration",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusEncoderFECLossDTXConfiguration (0.00s)"
+    },
+    {
+      "id": "assertion:GO-6A6EDCE90D12",
+      "area": "TestOpusSystemSoundSilenceIsNotDTXSuppressed",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusSystemSoundSilenceIsNotDTXSuppressed (0.00s)"
+    },
+    {
+      "id": "assertion:GO-A0348975DB6A",
+      "area": "TestOpusVoiceDTXSilenceToSpeechThroughJitter",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusVoiceDTXSilenceToSpeechThroughJitter (0.00s)"
+    },
+    {
+      "id": "assertion:GO-A66ABC8E9B9E",
+      "area": "TestOpusInbandFECRecoversLostVoiceFrameBetterThanPLC",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusInbandFECRecoversLostVoiceFrameBetterThanPLC (0.00s)"
+    },
+    {
+      "id": "assertion:GO-A4B3238557D8",
+      "area": "TestOpusFECThroughJitterRecoversOnceAndPlaysNextPacket",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusFECThroughJitterRecoversOnceAndPlaysNextPacket (0.00s)"
+    },
+    {
+      "id": "assertion:GO-B9C9B29E0CAE",
+      "area": "TestOpusJitterTailLossDecodesPLCWithoutFEC",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusJitterTailLossDecodesPLCWithoutFEC (0.00s)"
+    },
+    {
+      "id": "assertion:GO-13D45175696E",
+      "area": "TestDecodeJitterFrameFECDecodeFailureFallsBackToPLC",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestDecodeJitterFrameFECDecodeFailureFallsBackToPLC (0.00s)"
+    },
+    {
+      "id": "assertion:GO-C3D97D466D48",
+      "area": "TestOpusPLCRespectsRequestedFrameSize",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusPLCRespectsRequestedFrameSize (0.00s)"
+    },
+    {
+      "id": "assertion:GO-AD9861AAF928",
+      "area": "TestNativeSoakFakeEngine",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestNativeSoakFakeEngine (0.00s)"
+    },
+    {
+      "id": "assertion:GO-EAB8E040C66C",
+      "area": "TestSystemSoundOpusBitrate",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestSystemSoundOpusBitrate (0.00s)"
+    },
+    {
+      "id": "assertion:GO-47E458705AE3",
+      "area": "TestSystemAudioCaptureLoopLive",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestSystemAudioCaptureLoopLive (0.00s)"
+    },
+    {
+      "id": "assertion:GO-56AF39E2D3B9",
+      "area": "TestBrowserMedia",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestBrowserMedia (0.00s)"
+    },
+    {
+      "id": "assertion:GO-267647CA4A9D",
+      "area": "TestNativeLoop",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestNativeLoop (0.00s)"
+    },
+    {
+      "id": "assertion:GO-CFC16746BFED",
+      "area": "TestInvitedCall",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestInvitedCall (0.00s)"
+    },
+    {
+      "id": "assertion:GO-BF6448DF6C5F",
+      "area": "TestClubCapability",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestClubCapability (0.00s)"
+    },
+    {
+      "id": "assertion:GO-B5B0C76DAA1E",
+      "area": "TestNativeTiming",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestNativeTiming (0.00s)"
+    },
+    {
+      "id": "assertion:GO-313D64EFB281",
+      "area": "TestEncodeStreamTelemetryLive",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestEncodeStreamTelemetryLive (0.00s)"
+    },
+    {
+      "id": "assertion:GO-BF8844A24B68",
+      "area": "TestWindowCaptureLive",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestWindowCaptureLive (0.00s)"
+    },
+    {
+      "id": "assertion:GO-ACB87611F702",
+      "area": "TestStartVideoEventsLive",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestStartVideoEventsLive (0.00s)"
+    },
+    {
+      "id": "system-sound-capture",
+      "area": "真实系统声音捕获/helper",
+      "reason": "mic-only 冒烟中 system-sound capture/helper 被明确跳过（raw JSON 的 ok:true 只表示该检查按计划跳过，不代表系统声音捕获通过）；真实系统声音捕获与回声排除未验证。"
+    },
+    {
+      "id": "sfu-smoke-mic-only-scope",
+      "area": "原生 SFU 仅麦克风链路冒烟",
+      "reason": "该冒烟仅验证两个 headless 客户端加入本地 SFU、模拟麦克风源启用、viewer 从 mic 轨道解码 30 帧音频；未覆盖系统声音、screen、真实设备、真实网络或真实听感。"
+    },
+    {
+      "id": "assertion:NATIVE-SFU-SMOKE-004",
+      "area": "mic-only mode: system-sound capture/helper intentionally skipped",
+      "reason": "Raw check reports ok=true but its name states the system-sound capture/helper was intentionally skipped; mapped to skip (required:false), never pass. Real system-sound capture is NOT verified."
+    },
+    {
+      "id": "soak-fake-engine-not-real-hardware",
+      "area": "真实设备故障/欠载/路由时序",
+      "reason": "30 分钟长稳中的设备故障、欠载、预缓冲、路由切换与回退由 test-only fake engine 注入；真实声卡/蓝牙/USB 热插拔、真实系统声音采集与真实硬件时序未验证。"
+    },
+    {
+      "id": "soak-simulated-native-clients",
+      "area": "原生客户端真实音频链路",
+      "reason": "两个原生客户端以 SoundCore.exe --simulate 运行（仅模拟麦克风、不启动真实 LoopbackCapture、跳过真实混音器）；真实麦克风/扬声器/系统声音与真实听感未验证。"
+    },
+    {
+      "id": "real-bluetooth-usb-output",
+      "area": "真实蓝牙/USB/耳机设备与热插拔",
+      "reason": "真实蓝牙/USB/耳机设备与热插拔未验证；输出设备仅做 API 级故障注入与 Chrome Fake Audio Output。"
+    },
+    {
+      "id": "real-30-humans-sfu",
+      "area": "真人 30 人与真实 SFU/真实网络",
+      "reason": "30 个远端成员为合成音轨 + 页面内 attach/removePerson；真人 30 人、真实 SFU 转发与真实网络未验证。"
+    },
+    {
+      "id": "real-sfu-bitrate-stereo",
+      "area": "真实 SFU 码率/立体声协商与实际线上流量",
+      "reason": "共享声音 maxBitrate 在真实 RTCRtpSender 上验证，但真实 SFU 服务端是否执行 96000bps 与立体声协商未验证；未修改 SFU。 共享声音/麦克风码率为发送端参数，实际编码码率受浏览器/网络影响；未测量线上流量。"
+    },
+    {
+      "id": "real-screen-system-sound-capture",
+      "area": "真实屏幕/系统声音采集",
+      "reason": "真实屏幕/系统声音采集未验证（如涉共享启动路径，使用故障注入的 getDisplayMedia 或直接调用 limit）。"
+    },
+    {
+      "id": "real-visible-window-and-audio-hardware",
+      "area": "真实用户 Chrome 配置/真实声卡/可见窗口",
+      "reason": "真实用户 Chrome 配置、真实声卡、可见窗口场景未验证；所有测试在 headless + 隔离 profile + Fake 设备下完成。"
+    },
+    {
+      "id": "real-autoplay-policy",
+      "area": "真实浏览器自动播放策略",
+      "reason": "验收 Chrome 使用 --autoplay-policy=no-user-gesture-required（headless）；真实浏览器自动播放策略与用户手势解锁未验证。"
+    },
+    {
+      "id": "visible-window-opened",
+      "area": "可见窗口/真实用户交互",
+      "reason": "全部验收为 headless 无可见窗口（raw scope.visibleWindowOpened=false）；可见窗口与真实用户交互未验证。"
+    },
+    {
+      "id": "phase2-baseline-envelope",
+      "area": "基线 jitter/jitterBufferDelay/concealedSamples 包络阈值",
+      "reason": "Phase 2 如实记录每轮流值并以 packetsLost=0、字段/单调/窗口连续性为硬判据；jitter/JB 仅设宽松 sanity cap，隐藏指标不硬编码为 0。Phase 3 用至少 3 次基线运行标定包络后再收紧。"
+    },
+    {
+      "id": "synthetic-stimulus",
+      "area": "真实人声/噪声、真实自动播放策略、真实网络损伤",
+      "reason": "本场景使用确定性合成 WAV、本地回环 SFU 与隔离 headless Chrome；真实音频内容/真实网络/真实设备行为未验证。"
+    },
+    {
+      "id": "chrome-audioworklet-gc-retention",
+      "area": "Chrome 159 关闭后的 AudioWorklet 输入 AudioContext 包装对象堆保留",
+      "reason": "Chrome 对曾承载 AudioWorkletNode 的已关闭 AudioContext 保留 JS 包装对象/Worklet 节点（最小非应用页面可复现，见 chrome-audioworklet-gc-probe.json）。自动化以 0 个非 closed 上下文、0 个 Source/Gain/输出链节点/锚点/路由，以及 retained closed wrappers <= 已创建输入上下文数为释放判据；未修改产品输入处理或 Chrome。"
+    },
+    {
+      "id": "real-mic-hardware-switch",
+      "area": "real USB/Bluetooth/built-in microphone hardware switching and real AudioWorklet input chain",
+      "reason": "This scenario uses a test capture provider returning a synthetic track (oscillator -> MediaStreamDestination) through the real #inDevice switch / replaceTrack / input-context rebuild paths; real hardware switching and listening are not verified."
+    },
+    {
+      "id": "real-output-device-suspend",
+      "area": "real system/Bluetooth output interruption causing AudioContext suspended/interrupted",
+      "reason": "Output suspend is a real browser AudioContext.suspend() plus an injected blocked resume; real device interruption/Bluetooth disconnect is not verified."
+    },
+    {
+      "id": "audible-silence-during-play-injection",
+      "area": "real output silence caused by an autoplay block",
+      "reason": "A real autoplay block silences audio because the AudioContext is suspended; this scenario keeps the context running (headless policy) and injects play() NotAllowedError. Real output-context suspension and clock-frozen silence are verified separately in WEB-E2E-03; this scenario verifies classification/unlock/transition/recovery and records audio during the injected block without requiring it to be silent."
+    },
+    {
+      "id": "real-device-playback",
+      "area": "real speaker/headphone playback and listening",
+      "reason": "headless Chrome + --mute-audio + synthetic WAV; output is checked only via QA Analyser master RMS/peak."
+    },
+    {
+      "id": "real-output-hardware",
+      "area": "real speaker/headphone/HDMI/Bluetooth output hot-plug, default fallback and real listening",
+      "reason": "This scenario uses only Chrome Fake Audio Output (test fake device) and injected setSinkId rejection/device-list disappearance; no physical device is touched; real hardware disconnect/switch/listening is not verified."
+    },
+    {
+      "id": "physical-devicechange",
+      "area": "OS-level devicechange event and real device-list refresh",
+      "reason": "devicechange is a synthetic in-page event and enumerateDevices is hidden at page level; this is not a real Windows device-manager hot-plug."
+    },
+    {
+      "id": "real-screen-capture",
+      "area": "real full-screen/window/game capture and real system audio loopback",
+      "reason": "Share video/audio come from a synthetic canvas.captureStream() + oscillator stand-in; real screen/system audio capture is not verified."
+    },
+    {
+      "id": "real-share-watching",
+      "area": "real multi-person watching, real display/codec/GPU behavior and real listening",
+      "reason": "headless Chrome + synthetic display track + local SFU; real 5-person watching/listening and real hardware/GPU encoding are not verified."
+    },
+    {
+      "id": "route-rebuild-trigger-scope",
+      "area": "真实 track-ended 事件（MediaStreamTrack.stop）与 switchSquad 触发的 route replace",
+      "reason": "本场景用真实 remot peer leave/rejoin（removePerson → member-left）触发释放与重建，并验证新轨道别名与计数；track-ended 的 replace 语义与 switchSquad 场景不在本场景范围内（Chrome 单机套件/其他场景覆盖）。"
+    },
+    {
+      "id": "real-network-impairment",
+      "area": "真实广域网/无线网络损伤",
+      "reason": "本场景仅在回环上用用户态 relay 注入固定种子 RTP 延迟/抖动/乱序；真实运营商/无线/跨地域网络与真实丢包分布未验证。"
+    },
+    {
+      "id": "real-listening-impairment",
+      "area": "真实设备听感与主观可懂度",
+      "reason": "合成语音样刺激 + headless Chrome --mute-audio，不存在真实耳机/扬声器听感；自动化证明链路/指标/恢复，不代表真人听感。"
+    },
+    {
+      "id": "udp-impairment-single-mux",
+      "area": "音视频同 PC 同时受损",
+      "reason": "本地 SFU 为单 UDP mux + SRTP；relay 按 RTP 包损伤，无法区分音视频 SSRC。本场景无人共享屏幕；若共享，同一 PeerConnection 的视频 RTP 也会被同样损伤（未触发）。"
+    },
+    {
+      "id": "relay-single-host",
+      "area": "多机/真实 NAT 与 TURN",
+      "reason": "候选改写与 relay 只在单机回环验证（每客户端×PC 一个 UDP hairpin，远端端口=relay 端口）；真实 NAT/TURN/防火墙未验证，未修改生产 SFU/Nginx/防火墙/UDP 缓冲。"
+    },
+    {
+      "id": "real-network-loss",
+      "area": "真实网络随机丢包与 FEC/NACK 行为",
+      "reason": "回环用户态 relay 的固定种子 RTP 丢包只覆盖本地链路；真实 Wi-Fi/蜂窝丢包突发、抖动与真实 FEC/NACK 交互未验证。"
+    },
+    {
+      "id": "real-listening-loss",
+      "area": "真实设备听感（丢包/隐藏后的可懂度）",
+      "reason": "合成语音样刺激 + headless Chrome --mute-audio；自动化证明 relay 计数、RTP 指标方向与恢复，不代表真人听感。"
+    },
+    {
+      "id": "loss-fec-nack-masking",
+      "area": "FEC/NACK 掩盖后的主观损伤",
+      "reason": "Opus in-band FEC 与 NACK 可能修复一部分丢包，因此不把 packetsLost>0 作为唯一证据；本场景同时要求 relay drop 计数与至少 2 条目标流的多指标变化。"
+    },
+    {
+      "id": "real-network-uplink",
+      "area": "真实上行网络丢包/拥塞",
+      "reason": "回环用户态 relay 的固定种子 RTP 丢包只覆盖本地链路；真实移动/宽带上行拥塞、抖动与真实 FEC/NACK 交互未验证。"
+    },
+    {
+      "id": "real-listening-uplink",
+      "area": "真实设备听感（单发布者上行损伤后的可懂度）",
+      "reason": "合成语音样刺激 + headless Chrome --mute-audio；自动化证明方向/计数/指标/恢复，不代表真人听感。"
+    },
+    {
+      "id": "publisher-outbound-visibility",
+      "area": "发布者本机出站 getStats 对发送后丢包的可见性",
+      "reason": "relay 位于发送端之后，浏览器 outbound 统计不会显示 packetsLost；本场景记录 nack/retransmit 但不伪造出站丢包。真实 SFU RTCP/NACK 统计未接入（未启用生产 /stats）。"
+    },
+    {
+      "id": "clipboard-os-semantics",
+      "area": "真实操作系统剪贴板跨应用粘贴行为",
+      "reason": "headless Chrome 通过测试授予的 clipboard 权限读取回验复制文本；真实桌面剪贴板/其他应用粘贴行为未验证（文本区内容与核心数据已强制核对）。"
+    },
+    {
+      "id": "native-simulate-limits",
+      "area": "原生 --simulate 不覆盖真实播放/混音/设备/AEC/NS",
+      "reason": "SoundCore.exe --simulate 不创建输入/输出引擎，audioMix.run 直接返回并跳过 AEC/NS；本次只证明信令、合成 500Hz 麦克风、Opus 编解码、本地 SFU 转发与网页路由解码/RTP。真实播放/混音/underrun、设备路由重建、声学回声与降噪未验证。"
+    },
+    {
+      "id": "native-simulate-dtx-tone",
+      "area": "原生 --simulate 500Hz 激励被 Opus DTX 大幅衰减",
+      "reason": "native --simulate 的 500Hz/2400 正弦被 libopus voice DTX=1 大部分按 1 字节 DTX 帧编码（离线复现 63/100 帧 1 字节，解码 RMS 均值约 0.015、范围 0.002-0.052）；网页端 native 路由实测 mean RMS≈0.010 / peak≈0.031，非静音但电平低且间歇。本轮以 routeSignals 非静音 + RTP 增长证明解码，不代表响度/听感；原生真实麦克风/真实语音内容与 DTX 交互未在本次验证。"
+    },
+    {
+      "id": "web-headless-muted",
+      "area": "网页端无头/静音输出与真实听感",
+      "reason": "Chrome 以 --headless=new --mute-audio 运行并使用 fake WAV 采集；routeSignals/RTP 只证明路由与统计，不是可听输出或人耳听感。"
+    },
+    {
+      "id": "audio-only-no-screen-sound",
+      "area": "原生屏幕共享/系统共享声音互通",
+      "reason": "本次默认纯音频（sound=false、无屏幕共享）；原生 lavfi 屏幕、LoopbackCapture 系统声音与网页观看/共享声音互通未验证。"
+    },
+    {
+      "id": "real-network",
+      "area": "真实网络/生产固定房间",
+      "reason": "仅本机 loopback；无真实公网、丢包/延迟/抖动、Nginx、生产固定房间或防火墙路径。"
+    },
+    {
+      "id": "hardware-codec",
+      "area": "真实硬件编解码",
+      "reason": "无真实硬件编码器/声卡；Opus 为 libopus/Chrome 软件编解码；视频 H.264/VP8 未在本次互通断言。"
+    },
+    {
+      "id": "native-gotAudio-one-shot",
+      "area": "原生 gotAudio 为单次阈值事件",
+      "reason": "native --simulate 仅在每条远端轨第 30 个可听帧时发出一次 gotAudio{frames:30}；不能据此持续计数或单独证明静音后无音频，静音断言依赖网页入站 RTP/routeSignals 与 SFU /stats。"
+    },
+    {
+      "id": "two-web-only",
+      "area": "多方互通规模",
+      "reason": "本次为 1 native + 2 web 的互通冒烟（上限 2）；5 web + 多 native 或 30 分钟互通长稳未验证。"
+    },
+    {
+      "id": "mini-not-soak",
+      "area": "30-minute steady-state / long-term drift",
+      "reason": "WEB-SMOKE-MINI is a ~2–4 min scaled smoke; it does not replace WEB-SOAK-30M or establish long-run resource/GC trends."
+    },
+    {
+      "id": "physical-output-hardware",
+      "area": "真实输出设备热插拔/失效",
+      "reason": "仅 Chrome Fake Audio Output + 注入 setSinkId 拒绝/设备列表消失 + 合成 devicechange；未触碰物理设备。"
+    },
+    {
+      "id": "real-screen-system-audio",
+      "area": "真实整屏/系统声音采集与观看",
+      "reason": "canvas 合成视频 + 合成 oscillator 音轨 + 假 getDisplayMedia；非真实屏幕/系统声音/GPU 编解码。"
+    },
+    {
+      "id": "real-microphone-switch",
+      "area": "真实 USB/蓝牙/内置麦克风硬件切换",
+      "reason": "合成采集提供器 + 真实 #inDevice/replaceTrack 路径；未触碰真实麦克风硬件。"
+    },
+    {
+      "id": "real-network-production",
+      "area": "真实网络/生产 SFU/固定生产房间",
+      "reason": "全部本机回环；未访问生产域名/凭据/房间；productionTouched=false、realListening=false；UDP 损伤为测试专用 loopback relay。"
+    },
+    {
+      "id": "memory-thresholds",
+      "area": "RSS/heap 增长硬阈值",
+      "reason": "按计划需 ≥3 次基线标定后才写入 criteria；本次仅报告实际值/趋势/单调标记，不设硬阈值；活跃 route/source/context/DOM 增长另按硬失败检查。"
+    },
+    {
+      "id": "real-5-person-room",
+      "area": "真实 5 人房间",
+      "reason": "包审计只绑定包哈希与已记录的 clean-gate soak/e2e 证据；未额外运行真实 5 人房间或生产部署。"
+    },
+    {
+      "id": "relay-poc-scope",
+      "area": "生产网络/真实时延/丢包与真实听感",
+      "reason": "PoC 仅验证本地回环候选改写与用户态 relay 转发/延迟/重排；不代表真实网络损伤或听感验收。"
+    },
+    {
+      "id": "baseline-calibration",
+      "area": "jitter/jitterBufferDelay/concealedSamples 基线包络阈值",
+      "reason": "本次长稳提供 1 条 15 分钟稳态基线（30 轮）的实际包络数据；按计划需 ≥3 次基线运行后才写入隐藏指标硬阈值；本次仅记录+宽松 sanity cap，不把历史 concealed 值写死为 0。"
+    },
+    {
+      "id": "single-run-30min",
+      "area": ">30 分钟长期漂移/多轮基线统计",
+      "reason": "本次为单次 30 分钟运行（15min 稳态 + 10min 扰动 + 5min 恢复）；更长时长、跨机器/跨 Chrome 版本行为未验证。"
+    }
+  ],
+  "acceptedEvidence": {
+    "note": "clean-gate: produced directly from clean evidence in this final pass (Chrome summary, native rc.15 evidence, package audits). accepted-clean-gate: earlier Phase 1-5 results accepted as gate evidence and copied into final envelopes without rerun (original git heads preserved). Missing/blocked evidence is called out in evidenceGaps and never counted as pass.",
+    "cleanGate": [
+      "chrome",
+      "nativeGo",
+      "nativeSoak",
+      "nativeSfuSmoke",
+      "webPackageAudit",
+      "nativePackageAudit",
+      "privacy"
+    ],
+    "acceptedCleanGate": [
+      "node",
+      "e2e",
+      "relayPoc",
+      "webSoak",
+      "mini",
+      "interopLegacy",
+      "csharp"
+    ],
+    "finalEnvelopes": [
+      {
+        "file": "tests/browser/results/final/envelopes/native.csharp.json",
+        "sha256": "c6c35366758ce7f9be5f705ccba3bc63bb3aa6f9a33ab8c31de5fc21c6fe90cf"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/native.go.json",
+        "sha256": "0e77e6f0e19f3d6007dc3974a3390a1e3fa5e3e399502b01db18e0cf97af3c11"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/native.package-audit.json",
+        "sha256": "d4a106eb28122dcabef7fc1447c2a8dfc301e967e4e117a37c3b1e313f83f8b5"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/native.sfu-smoke.json",
+        "sha256": "3c2c93eceaa9db13dd301c17957f34cfd2778de9a98ae18148cd3dffa0a81ee4"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/native.soak.json",
+        "sha256": "04b413e9b3c910ebb9419236db72dd1fa991b0ea907c7c15260532af6c659b7b"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/web.chrome.json",
+        "sha256": "af07457ac3077811e92d5fee0a7c03fb8ec9d03c65b7abeede946a80d88b6c26"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/web.e2e.json",
+        "sha256": "195cb4ff2bf82a15127a7a0dd4720c21b9b19ae13e4be46a62db07c04ab790fc"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/web.interop-legacy.json",
+        "sha256": "96880b44fbdb8bc0132a9b017729e3160e6d276c0c1909e957f4fe1b02faea3a"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/web.mini.json",
+        "sha256": "59194200fcf78b26b8e6e7cf2caf7aea40fd13c322d85c96e6b16cbf2500c3f8"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/web.node.json",
+        "sha256": "fcdd5509ae81496dee74b142ee98f6c022797bc737dce56b49c70fd18f2aa9ab"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/web.package-audit.json",
+        "sha256": "e9d71fa3ebedc700362fb5657aac1569c73f971b246639515e115d4c71a327e2"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/web.relay-poc.json",
+        "sha256": "2b821cc643370bb93188519956d73b5aa16c46fa063ba92ae8afb7dfb90dc4d0"
+      },
+      {
+        "file": "tests/browser/results/final/envelopes/web.soak-30m.json",
+        "sha256": "64ea2ff2eb0000d06c749dc92483f23aae3f7e42319d700c280f5d2a51c9c9c7"
+      }
+    ]
+  },
+  "acceptedTriage": [
+    {
+      "id": "interop-fixture-download-html",
+      "status": "fixed-test-only",
+      "evidence": "tests/browser/results/phase5/web-native-interop*.json (archived prior)",
+      "fixCommit": "14958cc"
+    },
+    {
+      "id": "interop-web2-pre-r01-silent-capture",
+      "status": "transient-fixture-flake-rerun-pass",
+      "evidence": "tests/browser/results/phase5/interop/web-native-interop.json + failure",
+      "cleanPass": "tests/browser/results/phase5/interop-clean/web-native-interop.json"
+    },
+    {
+      "id": "e2e08-negative-cumulative-packetslost",
+      "status": "fixed-test-contract",
+      "evidence": "tests/browser/results/phase5/triage/WEB-E2E-08-r02-negative-packetsLost/",
+      "fixCommit": "689a418"
+    },
+    {
+      "id": "e2e10-nontarget-jb-glitch",
+      "status": "fixed-test-expectation",
+      "evidence": "tests/browser/results/phase5/triage/WEB-E2E-10-r02-baseline-jb-glitch/",
+      "fixCommit": "199992a"
+    },
+    {
+      "id": "native-sfu-smoke-temp-write",
+      "status": "triage-temp-redirect-then-pass",
+      "evidence": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json"
+    },
+    {
+      "id": "soak-r63-r90-metadata",
+      "status": "cosmetic-documented",
+      "evidence": "docs/automation/PHASE3-SOAK-RESULTS-20270101.md §8"
+    }
+  ],
+  "sources": {
+    "phase5ReleaseGateSummary": {
+      "file": "tests/browser/results/phase5/release-gate-summary.json",
+      "sha256": "9d349f5948817691e6ef650724c5282b02b88ccbbacdbc459baa14a967db585b",
+      "present": true
+    },
+    "privacyScan": {
+      "file": "tests/browser/results/phase5/privacy-scan.json",
+      "sha256": "eb860bd9923573161e8a5a9795e4072d197b6d86246a0009fd75786a74d00da2",
+      "present": true
+    },
+    "webPackageAudit": {
+      "file": "tests/browser/results/phase5/web-package-audit.json",
+      "sha256": "1373929c7c4dc50d2cd4930785fc0b39f1be585d1144ac5c54f8feb8aa984c18",
+      "present": true
+    },
+    "nativePackageAudit": {
+      "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+      "present": true
+    },
+    "nativePackageVerify": {
+      "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-verify.json",
+      "sha256": "0c53087bb4d2374851a784f1bdd0a58496caa16f7731454fd3040888583be846",
+      "present": true
+    },
+    "nativeSoakSummary": {
+      "file": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+      "sha256": "7a0415e9b49e5b8f7e6c3b7c7dfa7a701b88d4857d004b7d37c5fb4138a5414f",
+      "present": true
+    },
+    "nativeFakeEngineTelemetry": {
+      "file": "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json",
+      "sha256": "9150471f6fe74839a474e37092b8448139377dba07d55a7795fee555bd0802cc",
+      "present": true
+    },
+    "nativeCleanPostGate": {
+      "file": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json",
+      "sha256": "9dfb8276e2b41c9f0a7c5abfc78aca1c76d3013b9e861acc743f6a8341a203e3",
+      "present": true
+    },
+    "chromeSummary": {
+      "file": "tests/browser/results/summary.json",
+      "sha256": "1b39ee81913c7e09b20ccf70516ac5562a9b202fce194e86bdcbe742c2cb59ca",
+      "present": true
+    },
+    "chromeReport": {
+      "file": "tests/browser/results/summary.md",
+      "sha256": "6ba9a3fef401ca784ffc259ddd6fcd5edd3c68ee317c5de70cecabcfa9a655cf",
+      "present": true
+    },
+    "nodeTests": {
+      "file": "tests/browser/results/phase5/node-tests.json",
+      "sha256": "e0bb2865ad9efdbf090fd69c145d4dfa42c255c53644ac7d6851bcd852c3e8d9",
+      "present": true
+    },
+    "e2eSummary": {
+      "file": "tests/browser/results/phase5/e2e/summary.json",
+      "sha256": "df0952c4018935af91947b7ad846023a7f6d1c74629226081bd858420ecff3fc",
+      "present": true
+    },
+    "webSoak": {
+      "file": "tests/browser/results/phase3/WEB-SOAK-30M.json",
+      "sha256": "740cd8c136b0ff762a56dc2cf12b1523f9ee4b7ff29f5f69b5bb4918a80f5524",
+      "present": true
+    },
+    "mini": {
+      "file": "tests/browser/results/phase5/mini/WEB-SMOKE-MINI.json",
+      "sha256": "3f637358a98ccae06bc4738ad5061e0f949b67b01f6fc22090905cb4a1e34d47",
+      "present": true
+    },
+    "relayPoc": {
+      "file": "tests/browser/results/phase5/poc-clean/RELAY-POC.json",
+      "sha256": "ac320b57a9f7d6e47bf91a3c6c284d449e1f1b6a04fd16b05619ed88e75c35fa",
+      "present": true
+    },
+    "interopLegacy": {
+      "file": "tests/browser/results/phase5/interop-clean/web-native-interop.json",
+      "sha256": "0044ab4980addc448f876153bb7782277af647e49bf906db95f8c8e3429a9a1c",
+      "present": true
+    },
+    "interop5mix2w3n": {
+      "file": "tests/browser/results/final/interop-5mix-2w3n.json",
+      "sha256": null,
+      "present": false
+    },
+    "interop5mix3w2n": {
+      "file": "tests/browser/results/final/interop-5mix-3w2n.json",
+      "sha256": null,
+      "present": false
+    },
+    "interop5mixPrivacyScan": {
+      "file": "tests/browser/results/final/interop-5mix-privacy-scan.json",
+      "sha256": null,
+      "present": false
+    }
+  },
+  "triage": {
+    "open": [
+      {
+        "gate": "interop5mix2w3n",
+        "status": "missing",
+        "blockers": [
+          "envelope missing: tests/browser/results/final/envelopes/interop-5mix-2w3n.json"
+        ]
+      },
+      {
+        "gate": "interop5mix3w2n",
+        "status": "missing",
+        "blockers": [
+          "envelope missing: tests/browser/results/final/envelopes/interop-5mix-3w2n.json"
+        ]
+      }
+    ],
+    "acceptedHistorical": [
+      {
+        "id": "interop-fixture-download-html",
+        "status": "fixed-test-only",
+        "evidence": "tests/browser/results/phase5/web-native-interop*.json (archived prior)",
+        "fixCommit": "14958cc"
+      },
+      {
+        "id": "interop-web2-pre-r01-silent-capture",
+        "status": "transient-fixture-flake-rerun-pass",
+        "evidence": "tests/browser/results/phase5/interop/web-native-interop.json + failure",
+        "cleanPass": "tests/browser/results/phase5/interop-clean/web-native-interop.json"
+      },
+      {
+        "id": "e2e08-negative-cumulative-packetslost",
+        "status": "fixed-test-contract",
+        "evidence": "tests/browser/results/phase5/triage/WEB-E2E-08-r02-negative-packetsLost/",
+        "fixCommit": "689a418"
+      },
+      {
+        "id": "e2e10-nontarget-jb-glitch",
+        "status": "fixed-test-expectation",
+        "evidence": "tests/browser/results/phase5/triage/WEB-E2E-10-r02-baseline-jb-glitch/",
+        "fixCommit": "199992a"
+      },
+      {
+        "id": "native-sfu-smoke-temp-write",
+        "status": "triage-temp-redirect-then-pass",
+        "evidence": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json"
+      },
+      {
+        "id": "soak-r63-r90-metadata",
+        "status": "cosmetic-documented",
+        "evidence": "docs/automation/PHASE3-SOAK-RESULTS-20270101.md §8"
+      }
+    ]
+  },
+  "deployment": {
+    "performed": false,
+    "note": "Final gate aggregation only; no deployment, install, tag, push or production change is performed by these adapters."
+  }
+}

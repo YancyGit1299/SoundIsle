@@ -1,0 +1,3035 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T181607Z-release-native.go-3c9470f",
+  "suiteId": "native.go",
+  "title": "SoundIsle Native Go tests (go test -json, top-level only) — 205 top-level tests",
+  "tier": "release",
+  "startedAt": "2027-01-01T18:16:07.693Z",
+  "finishedAt": "2027-01-01T18:16:11.294Z",
+  "durationMs": 3601,
+  "status": "pass",
+  "git": {
+    "branch": "test/native-audio-rc14",
+    "head": "3c9470f",
+    "dirty": []
+  },
+  "environment": {
+    "testFramework": "go test -json -tags soundnative -count=1 ./...",
+    "structuredGoTestJson": true,
+    "goJsonEvidence": "tests/browser/results/final/evidence/native-go-test.jsonl",
+    "jsonEventCount": 1504,
+    "outputEventCount": 705,
+    "nonJsonLineCount": 0,
+    "topLevelTestsParsed": 205,
+    "subtestsExcluded": 92,
+    "packages": [
+      {
+        "package": "soundisle",
+        "terminal": "pass",
+        "actionCount": 2
+      },
+      {
+        "package": "soundisle/cmd/cloudtest",
+        "terminal": "skip",
+        "actionCount": 2
+      }
+    ],
+    "packageBuildFails": [],
+    "postGate": {
+      "head": "13063fb392663e460f8f91c144fa765e821e2a09",
+      "ok": true,
+      "statusPorcelainBefore": "",
+      "statusPorcelainAfter": "",
+      "topLevelTestCount": 205,
+      "goTestFull": {
+        "ok": true,
+        "detail": "rc=0 dur=10.08s log=ok  \tsoundisle\t4.196s\n?   \tsoundisle/cmd/cloudtest\t[no test files]"
+      },
+      "goTopLevelCountStep": {
+        "ok": true,
+        "detail": "count=205 (expected 205 = 201 + 4 new)"
+      },
+      "portsAfterGoTest": {
+        "udp/17838": "free",
+        "tcp/17839": "free",
+        "tcp/18081": "free"
+      }
+    }
+  },
+  "package": {
+    "ecosystem": "native",
+    "name": "SoundIsle Windows portable",
+    "version": "0.2.0-rc.15",
+    "archive": {
+      "kind": "zip",
+      "path": "release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+      "bytes": 87664631,
+      "sha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d"
+    },
+    "binaries": {
+      "SoundCore": {
+        "bytes": 14266368,
+        "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+      },
+      "SoundIsle": {
+        "bytes": 68608,
+        "sha256": "5e6b1a022c30e0fc6e765f6aea454d867fd0eb100dc1dcda94e7588131f8211d"
+      },
+      "LoopbackCapture": {
+        "bytes": 48128,
+        "sha256": "cf3e21cd5277b9889d1b3948452ba7371ffaecfe81cf187362181b89ecf401ba"
+      }
+    },
+    "build": {
+      "sourceCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+      "builtAtUtc": "2027-01-01T17:11:38Z",
+      "sourceTrackedDirty": false,
+      "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3"
+    },
+    "verifyPackage": {
+      "ok": true,
+      "errors": [],
+      "bytes": 87664631,
+      "files": 18,
+      "version": "0.2.0-rc.15"
+    },
+    "cleanGateRelationship": {
+      "cleanGatePackage": "qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 (built from 13063fb, dirty=false)",
+      "cleanGateSoundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "sameSourceTree": true,
+      "soundCoreIdentical": true,
+      "note": "Final ZIP built from clean HEAD after the docs/evidence commit; Go source tree and SoundCore.exe hash are identical to the clean-gate package (SoundIsle.exe/LoopbackCapture.exe are rebuilt by csc and non-deterministic as known). NATIVE-SOAK-30M and interop clean-gate ran on the 13063fb clean package; final ZIP is the audited release artifact."
+    },
+    "deploymentPerformed": false,
+    "deploymentNote": "ZIP copied to repo release/ for delivery only; no tag, no installer run, no deploy.",
+    "audit": {
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17"
+    },
+    "soakRun": {
+      "version": "0.2.0-rc.15",
+      "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "serverSha256": "3e01be7732b8e54f9a1f89edb4109dc90beae192c8403c126341872fcc912b7c",
+      "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+      "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+    }
+  },
+  "scope": {
+    "evidenceLevels": [
+      "unit",
+      "real-native"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": true,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "humanTest": false,
+    "productionRoomTouched": false,
+    "faultInjection": [],
+    "notes": "Go tests run with -tags soundnative: unit/pure-logic tests plus simulated/fake-device and local-SFU test paths. No real devices, real network, production room or human listening are exercised by this envelope."
+  },
+  "humanTest": false,
+  "realListening": false,
+  "productionTouched": false,
+  "productionRoomTouched": false,
+  "humanListening": {
+    "status": "unverified",
+    "humanTest": false,
+    "realListening": false,
+    "productionTouched": false,
+    "productionRoomTouched": false,
+    "note": "Zero-human test policy: automated local synthetic/fake-device testing only. Real device listening, real hardware, real network and production room are NOT verified."
+  },
+  "criteria": {
+    "command": "go test -json -tags soundnative -count=1 ./...",
+    "mapping": "one envelope assertion per top-level Go test (Test field without \"/\"); every subtest is excluded. pass -> pass, fail -> fail, skip -> skip (required:false + unverified), started-without-terminal-event -> fail. Package/build failures without a mapped failing test add a required fail assertion; a package pass with zero top-level tests is not accepted as pass.",
+    "perTestEvidenceSource": "go test -json event stream",
+    "topLevelTests": 205,
+    "subtestsExcluded": 92,
+    "jsonEvents": 1504,
+    "outputEvents": 705,
+    "nonJsonLines": 0,
+    "packages": [
+      {
+        "package": "soundisle",
+        "terminal": "pass"
+      },
+      {
+        "package": "soundisle/cmd/cloudtest",
+        "terminal": "skip"
+      }
+    ],
+    "buildFails": [],
+    "expectedTopLevelTests": 205,
+    "note": "Derived from raw go test -json output. No test name, count or status is synthesized by the adapter; skipped top-level tests are never counted as pass and appear in unverified[].",
+    "topLevelTestCounts": {
+      "parsed": 205,
+      "expected": 205,
+      "subtestsExcluded": 92,
+      "passed": 186,
+      "failed": 0,
+      "skipped": 19,
+      "requiredSkipped": 0
+    }
+  },
+  "assertions": [
+    {
+      "id": "GO-1A084FD129E4",
+      "category": "go-test",
+      "name": "TestOutputDefaultFollowsPreferredEndpoint",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputDefaultFollowsPreferredEndpoint"
+      ]
+    },
+    {
+      "id": "GO-5916BF03F8C6",
+      "category": "go-test",
+      "name": "TestOutputExplicitSelectionIgnoresDefaultChanges",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputExplicitSelectionIgnoresDefaultChanges"
+      ]
+    },
+    {
+      "id": "GO-E6EB3579E5BD",
+      "category": "go-test",
+      "name": "TestOutputExplicitMappingFallbackAnnouncesOnceAndRecovers",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputExplicitMappingFallbackAnnouncesOnceAndRecovers"
+      ]
+    },
+    {
+      "id": "GO-62F1C0FC861B",
+      "category": "go-test",
+      "name": "TestOutputExplicitMappingEmptyFallsBack",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputExplicitMappingEmptyFallsBack"
+      ]
+    },
+    {
+      "id": "GO-F05B3C811583",
+      "category": "go-test",
+      "name": "TestOutputOpenFailureBackoffSequenceAndRecovery",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputOpenFailureBackoffSequenceAndRecovery"
+      ]
+    },
+    {
+      "id": "GO-481F440E3B63",
+      "category": "go-test",
+      "name": "TestOutputWriteFailureAfterOpenKeepsBackoff",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputWriteFailureAfterOpenKeepsBackoff"
+      ]
+    },
+    {
+      "id": "GO-C0874CD73A3E",
+      "category": "go-test",
+      "name": "TestOutputRetryWakesOnSelectionOrPreferredChange",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputRetryWakesOnSelectionOrPreferredChange"
+      ]
+    },
+    {
+      "id": "GO-3B9454522C30",
+      "category": "go-test",
+      "name": "TestOutputQueueStallWatchdog",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputQueueStallWatchdog"
+      ]
+    },
+    {
+      "id": "GO-C40BA2727CF3",
+      "category": "go-test",
+      "name": "TestOutputIdleReleaseAndLazyReopen",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputIdleReleaseAndLazyReopen"
+      ]
+    },
+    {
+      "id": "GO-065F5D0EFB3D",
+      "category": "go-test",
+      "name": "TestOutputPreferredUnavailableWaitsThenRecovers",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputPreferredUnavailableWaitsThenRecovers"
+      ]
+    },
+    {
+      "id": "GO-01D149A0AF57",
+      "category": "go-test",
+      "name": "TestOutputDefaultUnavailableWhilePlayingReleasesAndRecovers",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputDefaultUnavailableWhilePlayingReleasesAndRecovers"
+      ]
+    },
+    {
+      "id": "GO-C5A12F7C3D25",
+      "category": "go-test",
+      "name": "TestOutputExplicitMappingFallsBackWhileIdle",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputExplicitMappingFallsBackWhileIdle"
+      ]
+    },
+    {
+      "id": "GO-5F9C5E35ADAD",
+      "category": "go-test",
+      "name": "TestOutputIdleFallbackSelectionClearsWaiting",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputIdleFallbackSelectionClearsWaiting"
+      ]
+    },
+    {
+      "id": "GO-59BE2040930A",
+      "category": "go-test",
+      "name": "TestOutputRetryRouteAction",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputRetryRouteAction"
+      ]
+    },
+    {
+      "id": "GO-6561965EF97E",
+      "category": "go-test",
+      "name": "TestOutputRetryRejectsReusedExplicitIndex",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputRetryRejectsReusedExplicitIndex"
+      ]
+    },
+    {
+      "id": "GO-094BA086697F",
+      "category": "go-test",
+      "name": "TestOutputRetryIdleDoesNotDeferSelectionNotice",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputRetryIdleDoesNotDeferSelectionNotice"
+      ]
+    },
+    {
+      "id": "GO-AD4F423322F3",
+      "category": "go-test",
+      "name": "TestFallbackDefaultSelectionReusesHandle",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestFallbackDefaultSelectionReusesHandle"
+      ]
+    },
+    {
+      "id": "GO-900CC0B6C74C",
+      "category": "go-test",
+      "name": "TestRetryAfterListResetRestoresExplicitSelection",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestRetryAfterListResetRestoresExplicitSelection"
+      ]
+    },
+    {
+      "id": "GO-84FD77EFBD72",
+      "category": "go-test",
+      "name": "TestOutputReleaseResetsEchoReference",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputReleaseResetsEchoReference"
+      ]
+    },
+    {
+      "id": "GO-E1EF89C63C3F",
+      "category": "go-test",
+      "name": "TestOutputIdleClearsStaleFailureEpisode",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputIdleClearsStaleFailureEpisode"
+      ]
+    },
+    {
+      "id": "GO-4BBA6516A206",
+      "category": "go-test",
+      "name": "TestInputDefaultFollowsPreferredEndpoint",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputDefaultFollowsPreferredEndpoint"
+      ]
+    },
+    {
+      "id": "GO-31CA64FE735B",
+      "category": "go-test",
+      "name": "TestInputExplicitSelectionIgnoresDefaultChanges",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputExplicitSelectionIgnoresDefaultChanges"
+      ]
+    },
+    {
+      "id": "GO-79BE42A0A331",
+      "category": "go-test",
+      "name": "TestInputExplicitMappingFallback",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputExplicitMappingFallback"
+      ]
+    },
+    {
+      "id": "GO-0FA0CD43DE76",
+      "category": "go-test",
+      "name": "TestInputOpenFailureBackoffSequenceAndRecovery",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputOpenFailureBackoffSequenceAndRecovery"
+      ]
+    },
+    {
+      "id": "GO-FF66134D44F1",
+      "category": "go-test",
+      "name": "TestInputMissingDoneWatchdog",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputMissingDoneWatchdog"
+      ]
+    },
+    {
+      "id": "GO-A9C1ABF27840",
+      "category": "go-test",
+      "name": "TestInputAddBufferFailureReopensWithBackoffAndResetsOnSuccess",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputAddBufferFailureReopensWithBackoffAndResetsOnSuccess"
+      ]
+    },
+    {
+      "id": "GO-6FA0307A22CB",
+      "category": "go-test",
+      "name": "TestInputReaddFailureAfterOpenKeepsBackoff",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputReaddFailureAfterOpenKeepsBackoff"
+      ]
+    },
+    {
+      "id": "GO-1D26FC2D2946",
+      "category": "go-test",
+      "name": "TestInputMonitorUsesMonitorNotices",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputMonitorUsesMonitorNotices"
+      ]
+    },
+    {
+      "id": "GO-9D8D16963920",
+      "category": "go-test",
+      "name": "TestInputRetryWakesOnSelectionOrPreferredChange",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputRetryWakesOnSelectionOrPreferredChange"
+      ]
+    },
+    {
+      "id": "GO-CF9F0200C67C",
+      "category": "go-test",
+      "name": "TestInputPreferredUnavailableWaitsThenRecovers",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputPreferredUnavailableWaitsThenRecovers"
+      ]
+    },
+    {
+      "id": "GO-EA0D7DDDAD6E",
+      "category": "go-test",
+      "name": "TestInputRetryRouteAction",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputRetryRouteAction"
+      ]
+    },
+    {
+      "id": "GO-CF886B2C229F",
+      "category": "go-test",
+      "name": "TestInputRetryRejectsReusedExplicitIndex",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputRetryRejectsReusedExplicitIndex"
+      ]
+    },
+    {
+      "id": "GO-80E280DC42F2",
+      "category": "go-test",
+      "name": "TestInputFallbackDefaultSelectionReusesHandle",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputFallbackDefaultSelectionReusesHandle"
+      ]
+    },
+    {
+      "id": "GO-B543A6A31EA5",
+      "category": "go-test",
+      "name": "TestInputCancelStopsImmediatelyAndNeverReopens",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInputCancelStopsImmediatelyAndNeverReopens"
+      ]
+    },
+    {
+      "id": "GO-F64C6D968D28",
+      "category": "go-test",
+      "name": "TestRecordRebuildsPipelineOnDeviceFailureAndPreservesSettings",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.26s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestRecordRebuildsPipelineOnDeviceFailureAndPreservesSettings"
+      ]
+    },
+    {
+      "id": "GO-D927F0AB9316",
+      "category": "go-test",
+      "name": "TestRecordAppliesInitialAndLiveAGCToggle",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.01s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestRecordAppliesInitialAndLiveAGCToggle"
+      ]
+    },
+    {
+      "id": "GO-ECB3A6CE598D",
+      "category": "go-test",
+      "name": "TestRecordMonitorRebuildsWithoutAEC",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.26s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestRecordMonitorRebuildsWithoutAEC"
+      ]
+    },
+    {
+      "id": "GO-51D1CA53A30E",
+      "category": "go-test",
+      "name": "TestRecordCancelWhileWaitingStopsWithoutReopen",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.36s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestRecordCancelWhileWaitingStopsWithoutReopen"
+      ]
+    },
+    {
+      "id": "GO-3EFF542ACCF8",
+      "category": "go-test",
+      "name": "TestStartInputShowsOpeningThenFailureThenReady",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.26s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestStartInputShowsOpeningThenFailureThenReady"
+      ]
+    },
+    {
+      "id": "GO-C4EF42E4A939",
+      "category": "go-test",
+      "name": "TestAudioRetryDelaySequence",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioRetryDelaySequence"
+      ]
+    },
+    {
+      "id": "GO-5591BE052194",
+      "category": "go-test",
+      "name": "TestMicTransmitOnRequiresReadyAndRespectsPTT",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicTransmitOnRequiresReadyAndRespectsPTT"
+      ]
+    },
+    {
+      "id": "GO-F19746AB46CE",
+      "category": "go-test",
+      "name": "TestControlsExposeOptionalCaptureHealth",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestControlsExposeOptionalCaptureHealth"
+      ]
+    },
+    {
+      "id": "GO-32043E7B07F1",
+      "category": "go-test",
+      "name": "TestHealthSnapshotTracksDirectStatePublishes",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestHealthSnapshotTracksDirectStatePublishes"
+      ]
+    },
+    {
+      "id": "GO-AB705CA6DBDC",
+      "category": "go-test",
+      "name": "TestDeviceRecoveryPolicyConstants",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestDeviceRecoveryPolicyConstants"
+      ]
+    },
+    {
+      "id": "GO-1A74BA0CE2AE",
+      "category": "go-test",
+      "name": "TestDeviceSnapshotEventAndEquality",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestDeviceSnapshotEventAndEquality"
+      ]
+    },
+    {
+      "id": "GO-0C600639730C",
+      "category": "go-test",
+      "name": "TestWinMMDeviceListReadOnly",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.03s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestWinMMDeviceListReadOnly"
+      ]
+    },
+    {
+      "id": "GO-843BDFCB8AD0",
+      "category": "go-test",
+      "name": "TestWinMMPreferredReadOnly",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestWinMMPreferredReadOnly"
+      ]
+    },
+    {
+      "id": "GO-21CB4C66A96D",
+      "category": "go-test",
+      "name": "TestEchoReferenceEmptyAndStale",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoReferenceEmptyAndStale"
+      ]
+    },
+    {
+      "id": "GO-B36E9EB60E1F",
+      "category": "go-test",
+      "name": "TestEchoReferenceDelayMapping",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoReferenceDelayMapping"
+      ]
+    },
+    {
+      "id": "GO-C9B1CD29A687",
+      "category": "go-test",
+      "name": "TestEchoReferenceRingBoundsAndOrdering",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoReferenceRingBoundsAndOrdering"
+      ]
+    },
+    {
+      "id": "GO-BA5A134AF3E9",
+      "category": "go-test",
+      "name": "TestEchoReferenceInvalidPushAndNil",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoReferenceInvalidPushAndNil"
+      ]
+    },
+    {
+      "id": "GO-EA30F8C7E948",
+      "category": "go-test",
+      "name": "TestEchoReferenceReset",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoReferenceReset"
+      ]
+    },
+    {
+      "id": "GO-7865DFE7458B",
+      "category": "go-test",
+      "name": "TestEchoReferenceConcurrent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.3s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoReferenceConcurrent"
+      ]
+    },
+    {
+      "id": "GO-4C517A808E5C",
+      "category": "go-test",
+      "name": "TestEchoProcessorInvalidInputsKeepState",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.09s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoProcessorInvalidInputsKeepState"
+      ]
+    },
+    {
+      "id": "GO-025B30234E75",
+      "category": "go-test",
+      "name": "TestEchoProcessorLatency",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoProcessorLatency"
+      ]
+    },
+    {
+      "id": "GO-734BE736D096",
+      "category": "go-test",
+      "name": "TestEchoProcessorERLE",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.57s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoProcessorERLE"
+      ]
+    },
+    {
+      "id": "GO-C05BEA209FBE",
+      "category": "go-test",
+      "name": "TestEchoProcessorNearEndOnlyPreserved",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.23s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoProcessorNearEndOnlyPreserved"
+      ]
+    },
+    {
+      "id": "GO-0FA9CA02DAB5",
+      "category": "go-test",
+      "name": "TestEchoProcessorAGCDefaultOff",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.11s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoProcessorAGCDefaultOff"
+      ]
+    },
+    {
+      "id": "GO-0DB079711183",
+      "category": "go-test",
+      "name": "TestEchoProcessorReferenceEndToEnd",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.41s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoProcessorReferenceEndToEnd"
+      ]
+    },
+    {
+      "id": "GO-25754327EFBD",
+      "category": "go-test",
+      "name": "TestEchoProcessorCloseAndGoroutines",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoProcessorCloseAndGoroutines"
+      ]
+    },
+    {
+      "id": "GO-A43C916D15A0",
+      "category": "go-test",
+      "name": "TestEchoProcessorConcurrentUse",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.02s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoProcessorConcurrentUse"
+      ]
+    },
+    {
+      "id": "GO-8FF421D0BB41",
+      "category": "go-test",
+      "name": "TestEchoProcessorPerformanceBudget",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.15s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoProcessorPerformanceBudget"
+      ]
+    },
+    {
+      "id": "GO-C434BA0EDF8E",
+      "category": "go-test",
+      "name": "TestOpusEncoderFECLossDTXConfiguration",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusEncoderFECLossDTXConfiguration (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOpusEncoderFECLossDTXConfiguration"
+      ]
+    },
+    {
+      "id": "GO-6A6EDCE90D12",
+      "category": "go-test",
+      "name": "TestOpusSystemSoundSilenceIsNotDTXSuppressed",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusSystemSoundSilenceIsNotDTXSuppressed (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOpusSystemSoundSilenceIsNotDTXSuppressed"
+      ]
+    },
+    {
+      "id": "GO-C87690FADB1E",
+      "category": "go-test",
+      "name": "TestSendVoicePacketHandlesEmptyAndDTXPayloads",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSendVoicePacketHandlesEmptyAndDTXPayloads"
+      ]
+    },
+    {
+      "id": "GO-A0348975DB6A",
+      "category": "go-test",
+      "name": "TestOpusVoiceDTXSilenceToSpeechThroughJitter",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusVoiceDTXSilenceToSpeechThroughJitter (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOpusVoiceDTXSilenceToSpeechThroughJitter"
+      ]
+    },
+    {
+      "id": "GO-A66ABC8E9B9E",
+      "category": "go-test",
+      "name": "TestOpusInbandFECRecoversLostVoiceFrameBetterThanPLC",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusInbandFECRecoversLostVoiceFrameBetterThanPLC (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOpusInbandFECRecoversLostVoiceFrameBetterThanPLC"
+      ]
+    },
+    {
+      "id": "GO-A4B3238557D8",
+      "category": "go-test",
+      "name": "TestOpusFECThroughJitterRecoversOnceAndPlaysNextPacket",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusFECThroughJitterRecoversOnceAndPlaysNextPacket (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOpusFECThroughJitterRecoversOnceAndPlaysNextPacket"
+      ]
+    },
+    {
+      "id": "GO-B9C9B29E0CAE",
+      "category": "go-test",
+      "name": "TestOpusJitterTailLossDecodesPLCWithoutFEC",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusJitterTailLossDecodesPLCWithoutFEC (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOpusJitterTailLossDecodesPLCWithoutFEC"
+      ]
+    },
+    {
+      "id": "GO-13D45175696E",
+      "category": "go-test",
+      "name": "TestDecodeJitterFrameFECDecodeFailureFallsBackToPLC",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestDecodeJitterFrameFECDecodeFailureFallsBackToPLC (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestDecodeJitterFrameFECDecodeFailureFallsBackToPLC"
+      ]
+    },
+    {
+      "id": "GO-FDCCE233C11F",
+      "category": "go-test",
+      "name": "TestAudioJitterBuffersAndReorders",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterBuffersAndReorders"
+      ]
+    },
+    {
+      "id": "GO-5805BA954CEF",
+      "category": "go-test",
+      "name": "TestAudioJitterConcealsLossAndDropsLatePacket",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterConcealsLossAndDropsLatePacket"
+      ]
+    },
+    {
+      "id": "GO-5ED1B5D3DBB6",
+      "category": "go-test",
+      "name": "TestAudioJitterAbsorbsJitterWithinDelay",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterAbsorbsJitterWithinDelay"
+      ]
+    },
+    {
+      "id": "GO-998E9E43FC88",
+      "category": "go-test",
+      "name": "TestAudioJitterLongLossBurstSkipsRemainder",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterLongLossBurstSkipsRemainder"
+      ]
+    },
+    {
+      "id": "GO-A7FE4A837598",
+      "category": "go-test",
+      "name": "TestAudioJitterIdleAndFreshEpoch",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterIdleAndFreshEpoch"
+      ]
+    },
+    {
+      "id": "GO-3214FAB751CF",
+      "category": "go-test",
+      "name": "TestAudioJitterVariableFrameDuration",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterVariableFrameDuration"
+      ]
+    },
+    {
+      "id": "GO-DB74E95C5650",
+      "category": "go-test",
+      "name": "TestAudioJitterPLCFrameLengthMatchesLastFrame",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterPLCFrameLengthMatchesLastFrame"
+      ]
+    },
+    {
+      "id": "GO-F8E24D4CC1F1",
+      "category": "go-test",
+      "name": "TestAudioJitterDoesNotRetainPlayedPackets",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterDoesNotRetainPlayedPackets"
+      ]
+    },
+    {
+      "id": "GO-C3A2AF4C90FD",
+      "category": "go-test",
+      "name": "TestAudioJitterSequenceWrapAndResync",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterSequenceWrapAndResync"
+      ]
+    },
+    {
+      "id": "GO-C60C83460A1B",
+      "category": "go-test",
+      "name": "TestAudioJitterDuplicatesAreIgnored",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterDuplicatesAreIgnored"
+      ]
+    },
+    {
+      "id": "GO-291BA71938E2",
+      "category": "go-test",
+      "name": "TestAudioJitterReanchorsOutOfOrderStart",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterReanchorsOutOfOrderStart"
+      ]
+    },
+    {
+      "id": "GO-859C4D2D6FCE",
+      "category": "go-test",
+      "name": "TestAudioJitterAdaptiveStartsAtSixtyMilliseconds",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterAdaptiveStartsAtSixtyMilliseconds"
+      ]
+    },
+    {
+      "id": "GO-5A2540875187",
+      "category": "go-test",
+      "name": "TestAudioJitterAdaptiveRaisesOnInstabilityAndCapsAt140",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterAdaptiveRaisesOnInstabilityAndCapsAt140"
+      ]
+    },
+    {
+      "id": "GO-3BDECA6CFDD4",
+      "category": "go-test",
+      "name": "TestAudioJitterAdaptiveDecaysOnStableStreamWithoutLoss",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterAdaptiveDecaysOnStableStreamWithoutLoss"
+      ]
+    },
+    {
+      "id": "GO-7FABD22EFB08",
+      "category": "go-test",
+      "name": "TestAudioJitterAdaptivePLCExpansionPreservesFrameLength",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterAdaptivePLCExpansionPreservesFrameLength"
+      ]
+    },
+    {
+      "id": "GO-C0A0AF8029C3",
+      "category": "go-test",
+      "name": "TestAudioJitterAdaptiveSequenceWrapAndDuplicates",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterAdaptiveSequenceWrapAndDuplicates"
+      ]
+    },
+    {
+      "id": "GO-DB68363167AF",
+      "category": "go-test",
+      "name": "TestAudioJitterAdaptiveLongLossBurstAndResync",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterAdaptiveLongLossBurstAndResync"
+      ]
+    },
+    {
+      "id": "GO-D8A076E90BFE",
+      "category": "go-test",
+      "name": "TestAudioJitterAdaptiveDownCooldown",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterAdaptiveDownCooldown"
+      ]
+    },
+    {
+      "id": "GO-1A329535B4F2",
+      "category": "go-test",
+      "name": "TestAudioJitterSnapshotString",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterSnapshotString"
+      ]
+    },
+    {
+      "id": "GO-F16CAFB18A1D",
+      "category": "go-test",
+      "name": "TestAudioJitterFECRecoversIsolatedLossWithoutConsumingNext",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterFECRecoversIsolatedLossWithoutConsumingNext"
+      ]
+    },
+    {
+      "id": "GO-347D59D5C54E",
+      "category": "go-test",
+      "name": "TestAudioJitterFECMixedStreamOrdering",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterFECMixedStreamOrdering"
+      ]
+    },
+    {
+      "id": "GO-EF4EE0A5B5DB",
+      "category": "go-test",
+      "name": "TestAudioJitterFECConsecutiveLossFallsBackToPLC",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterFECConsecutiveLossFallsBackToPLC"
+      ]
+    },
+    {
+      "id": "GO-764BC9BCAC47",
+      "category": "go-test",
+      "name": "TestAudioJitterFECLongLossKeepsResync",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterFECLongLossKeepsResync"
+      ]
+    },
+    {
+      "id": "GO-4B0FAF0113D4",
+      "category": "go-test",
+      "name": "TestAudioJitterFECDecodeFailureFallsBackToPLC",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterFECDecodeFailureFallsBackToPLC"
+      ]
+    },
+    {
+      "id": "GO-636743061FFD",
+      "category": "go-test",
+      "name": "TestAudioJitterAdaptiveFECRecoveryAndFallback",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterAdaptiveFECRecoveryAndFallback"
+      ]
+    },
+    {
+      "id": "GO-C35455ABCBC4",
+      "category": "go-test",
+      "name": "TestAudioJitterFECVariableFrameLengths",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterFECVariableFrameLengths"
+      ]
+    },
+    {
+      "id": "GO-2A4FD39D1E64",
+      "category": "go-test",
+      "name": "TestAudioJitterFECSequenceWrapLateAndDuplicate",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterFECSequenceWrapLateAndDuplicate"
+      ]
+    },
+    {
+      "id": "GO-9FC064621E1A",
+      "category": "go-test",
+      "name": "TestAudioJitterSnapshotFECString",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioJitterSnapshotFECString"
+      ]
+    },
+    {
+      "id": "GO-10653CFFF4BB",
+      "category": "go-test",
+      "name": "TestMicHighpassRemovesDCAndLowRumble",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicHighpassRemovesDCAndLowRumble"
+      ]
+    },
+    {
+      "id": "GO-1AC315189291",
+      "category": "go-test",
+      "name": "TestMicPregainScalesZeroTo400Percent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicPregainScalesZeroTo400Percent"
+      ]
+    },
+    {
+      "id": "GO-E88D780A1E80",
+      "category": "go-test",
+      "name": "TestMicCompressorStaticCurve",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicCompressorStaticCurve"
+      ]
+    },
+    {
+      "id": "GO-0C80967680BD",
+      "category": "go-test",
+      "name": "TestMicCompressorAttackAndReleaseTimes",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicCompressorAttackAndReleaseTimes"
+      ]
+    },
+    {
+      "id": "GO-3A881B41975C",
+      "category": "go-test",
+      "name": "TestMicChainCompressorReducesLoudSpeechLevel",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicChainCompressorReducesLoudSpeechLevel"
+      ]
+    },
+    {
+      "id": "GO-FDBAA90EC36D",
+      "category": "go-test",
+      "name": "TestMicSoftLimiterCurveAndContinuity",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicSoftLimiterCurveAndContinuity"
+      ]
+    },
+    {
+      "id": "GO-CA909C02866F",
+      "category": "go-test",
+      "name": "TestMicLimiterHoldsCeilingAt400PercentWithZeroHardClips",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicLimiterHoldsCeilingAt400PercentWithZeroHardClips"
+      ]
+    },
+    {
+      "id": "GO-68500EF27E48",
+      "category": "go-test",
+      "name": "TestMicGateDetectsBeforePreGain",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicGateDetectsBeforePreGain"
+      ]
+    },
+    {
+      "id": "GO-67093FC567A2",
+      "category": "go-test",
+      "name": "TestMicGateHoldKeepsElevenFrameTail",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicGateHoldKeepsElevenFrameTail"
+      ]
+    },
+    {
+      "id": "GO-6A84F73E352A",
+      "category": "go-test",
+      "name": "TestSimulateToneSurvivesMicChain",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSimulateToneSurvivesMicChain"
+      ]
+    },
+    {
+      "id": "GO-685E0FE76A68",
+      "category": "go-test",
+      "name": "TestMicChainRemovesEchoThroughInjectedProcessor",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicChainRemovesEchoThroughInjectedProcessor"
+      ]
+    },
+    {
+      "id": "GO-FAC0AF641DCF",
+      "category": "go-test",
+      "name": "TestMicChainFallsBackToRawWhenEchoFails",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicChainFallsBackToRawWhenEchoFails"
+      ]
+    },
+    {
+      "id": "GO-D04C36F4DF40",
+      "category": "go-test",
+      "name": "TestMicChainSuppliesZeroReferenceWhenNoneAvailable",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicChainSuppliesZeroReferenceWhenNoneAvailable"
+      ]
+    },
+    {
+      "id": "GO-234C3111AA1A",
+      "category": "go-test",
+      "name": "TestMicChainWithRealEchoProcessorReducesSyntheticEcho",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.05s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMicChainWithRealEchoProcessorReducesSyntheticEcho"
+      ]
+    },
+    {
+      "id": "GO-6CD181F37F31",
+      "category": "go-test",
+      "name": "TestMonitorFrameKeepsRawThirdGain",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMonitorFrameKeepsRawThirdGain"
+      ]
+    },
+    {
+      "id": "GO-C3EB8097C72A",
+      "category": "go-test",
+      "name": "TestMonitorRecordPathBypassesMicChain",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.02s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMonitorRecordPathBypassesMicChain"
+      ]
+    },
+    {
+      "id": "GO-5421C6822AC1",
+      "category": "go-test",
+      "name": "TestAGCFullTransmitChainSpeechAndNoise",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.19s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAGCFullTransmitChainSpeechAndNoise"
+      ]
+    },
+    {
+      "id": "GO-AB1856965EC0",
+      "category": "go-test",
+      "name": "TestAudioMixWaitsForCompleteOutputFrame",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixWaitsForCompleteOutputFrame"
+      ]
+    },
+    {
+      "id": "GO-0D7242FFC574",
+      "category": "go-test",
+      "name": "TestAudioMixMixesFullFramesAndKeepsPartialSources",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixMixesFullFramesAndKeepsPartialSources"
+      ]
+    },
+    {
+      "id": "GO-1110B38EC224",
+      "category": "go-test",
+      "name": "TestAudioMixRespectsMuteExceptMonitor",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixRespectsMuteExceptMonitor"
+      ]
+    },
+    {
+      "id": "GO-79B22FF55A16",
+      "category": "go-test",
+      "name": "TestAudioMixEnqueueTrimsRunawayBacklog",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixEnqueueTrimsRunawayBacklog"
+      ]
+    },
+    {
+      "id": "GO-21713B4F034E",
+      "category": "go-test",
+      "name": "TestWaveBufferRingCoversAllDeviceSlots",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestWaveBufferRingCoversAllDeviceSlots"
+      ]
+    },
+    {
+      "id": "GO-E9F5062E4E91",
+      "category": "go-test",
+      "name": "TestAudioMixBufferStateNeedsPrebuffer",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixBufferStateNeedsPrebuffer"
+      ]
+    },
+    {
+      "id": "GO-B9C4E7EECCB8",
+      "category": "go-test",
+      "name": "TestPlayoutGovernorPrimesAndRecoversFromEmptyQueue",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestPlayoutGovernorPrimesAndRecoversFromEmptyQueue"
+      ]
+    },
+    {
+      "id": "GO-F36C12ACABD9",
+      "category": "go-test",
+      "name": "TestDeviceQueuedCountsInFlightBlocks",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestDeviceQueuedCountsInFlightBlocks"
+      ]
+    },
+    {
+      "id": "GO-EF784DD6077E",
+      "category": "go-test",
+      "name": "TestPlayoutGovernorStartsSingleFrameAfterTimeout",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestPlayoutGovernorStartsSingleFrameAfterTimeout"
+      ]
+    },
+    {
+      "id": "GO-495CAD374AF1",
+      "category": "go-test",
+      "name": "TestMasterSoftLimiterCurveAndContinuity",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestMasterSoftLimiterCurveAndContinuity"
+      ]
+    },
+    {
+      "id": "GO-76B5128AD5A4",
+      "category": "go-test",
+      "name": "TestAudioMixTakeFrameFloatMixesInFloatAndClampsVolume",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixTakeFrameFloatMixesInFloatAndClampsVolume"
+      ]
+    },
+    {
+      "id": "GO-D9F25A9EED9C",
+      "category": "go-test",
+      "name": "TestAudioMixSingleNormalSourceIsTransparent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixSingleNormalSourceIsTransparent"
+      ]
+    },
+    {
+      "id": "GO-58669EA0E98A",
+      "category": "go-test",
+      "name": "TestPCM16FloatRoundTripAndConversion",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestPCM16FloatRoundTripAndConversion"
+      ]
+    },
+    {
+      "id": "GO-B525B4F10AA2",
+      "category": "go-test",
+      "name": "TestAudioMixQuietAndHotSourcesNeverHardClip",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixQuietAndHotSourcesNeverHardClip"
+      ]
+    },
+    {
+      "id": "GO-5F9FAF968A39",
+      "category": "go-test",
+      "name": "TestAudioMixEightLoudSourcesAt200PercentStayUnderCeiling",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixEightLoudSourcesAt200PercentStayUnderCeiling"
+      ]
+    },
+    {
+      "id": "GO-E50F9E5EC75A",
+      "category": "go-test",
+      "name": "TestAudioMixBusStatisticsAccumulateAcrossFrames",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixBusStatisticsAccumulateAcrossFrames"
+      ]
+    },
+    {
+      "id": "GO-4B69C6ED5E2B",
+      "category": "go-test",
+      "name": "TestAudioMixTakeFramePCMDoesNotCountEmptyFrames",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixTakeFramePCMDoesNotCountEmptyFrames"
+      ]
+    },
+    {
+      "id": "GO-0B924618B6D6",
+      "category": "go-test",
+      "name": "TestAudioMixEchoReferenceRoundTrip",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixEchoReferenceRoundTrip"
+      ]
+    },
+    {
+      "id": "GO-E471F4106D96",
+      "category": "go-test",
+      "name": "TestEchoReferenceHelpersAreNilSafe",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEchoReferenceHelpersAreNilSafe"
+      ]
+    },
+    {
+      "id": "GO-C3D97D466D48",
+      "category": "go-test",
+      "name": "TestOpusPLCRespectsRequestedFrameSize",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusPLCRespectsRequestedFrameSize (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOpusPLCRespectsRequestedFrameSize"
+      ]
+    },
+    {
+      "id": "GO-AD9861AAF928",
+      "category": "go-test",
+      "name": "TestNativeSoakFakeEngine",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestNativeSoakFakeEngine (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeSoakFakeEngine"
+      ]
+    },
+    {
+      "id": "GO-9B0FF88C3DA5",
+      "category": "go-test",
+      "name": "TestSoakBandMeterMeasuresSyntheticTones",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSoakBandMeterMeasuresSyntheticTones"
+      ]
+    },
+    {
+      "id": "GO-09000994CC97",
+      "category": "go-test",
+      "name": "TestSoakTelemetryClassifiesEvents",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSoakTelemetryClassifiesEvents"
+      ]
+    },
+    {
+      "id": "GO-278D1F706864",
+      "category": "go-test",
+      "name": "TestOutputEngineTelemetryObserver",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestOutputEngineTelemetryObserver"
+      ]
+    },
+    {
+      "id": "GO-3B2545D95598",
+      "category": "go-test",
+      "name": "TestSystemSoundRetryPolicy",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemSoundRetryPolicy"
+      ]
+    },
+    {
+      "id": "GO-3B98ABA090EE",
+      "category": "go-test",
+      "name": "TestSystemSoundLoopBackoffAndExhaustion",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemSoundLoopBackoffAndExhaustion"
+      ]
+    },
+    {
+      "id": "GO-1383B3BFCBCF",
+      "category": "go-test",
+      "name": "TestSystemSoundLoopHealthyAttemptAndCleanStop",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemSoundLoopHealthyAttemptAndCleanStop"
+      ]
+    },
+    {
+      "id": "GO-5E529CF49F3E",
+      "category": "go-test",
+      "name": "TestSystemSoundLoopCancelDuringRetryWait",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemSoundLoopCancelDuringRetryWait"
+      ]
+    },
+    {
+      "id": "GO-8ECE1B6EE61E",
+      "category": "go-test",
+      "name": "TestSystemSoundLoopCancelDuringCapture",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemSoundLoopCancelDuringCapture"
+      ]
+    },
+    {
+      "id": "GO-47A210551471",
+      "category": "go-test",
+      "name": "TestWaitSystemSoundCancelIsImmediate",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.02s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestWaitSystemSoundCancelIsImmediate"
+      ]
+    },
+    {
+      "id": "GO-0AFD754E9D2E",
+      "category": "go-test",
+      "name": "TestSystemSoundLoopRecoveryResetsBackoff",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemSoundLoopRecoveryResetsBackoff"
+      ]
+    },
+    {
+      "id": "GO-954D34A4C7A5",
+      "category": "go-test",
+      "name": "TestFinishSystemSound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestFinishSystemSound"
+      ]
+    },
+    {
+      "id": "GO-493E7A5A55AF",
+      "category": "go-test",
+      "name": "TestNativeGainAndMemberVolumeClamp",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeGainAndMemberVolumeClamp"
+      ]
+    },
+    {
+      "id": "GO-B7B9A48CC7C3",
+      "category": "go-test",
+      "name": "TestNativeSettingsAGC",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeSettingsAGC"
+      ]
+    },
+    {
+      "id": "GO-21A05B30D6D0",
+      "category": "go-test",
+      "name": "TestNativeRetryRouteCommand",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeRetryRouteCommand"
+      ]
+    },
+    {
+      "id": "GO-E428F517669B",
+      "category": "go-test",
+      "name": "TestNativeControlJSONDecoding",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeControlJSONDecoding"
+      ]
+    },
+    {
+      "id": "GO-EAB8E040C66C",
+      "category": "go-test",
+      "name": "TestSystemSoundOpusBitrate",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestSystemSoundOpusBitrate (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemSoundOpusBitrate"
+      ]
+    },
+    {
+      "id": "GO-AC8B07E50FA3",
+      "category": "go-test",
+      "name": "TestSystemSoundWarnedResetOnReShare",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemSoundWarnedResetOnReShare"
+      ]
+    },
+    {
+      "id": "GO-2616368A24BC",
+      "category": "go-test",
+      "name": "TestSystemSoundUnsupportedKeepsPreferenceOff",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemSoundUnsupportedKeepsPreferenceOff"
+      ]
+    },
+    {
+      "id": "GO-47E458705AE3",
+      "category": "go-test",
+      "name": "TestSystemAudioCaptureLoopLive",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestSystemAudioCaptureLoopLive (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSystemAudioCaptureLoopLive"
+      ]
+    },
+    {
+      "id": "GO-E1BF307D39F1",
+      "category": "go-test",
+      "name": "TestAudioMixIndependentMicAndSoundGains",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixIndependentMicAndSoundGains"
+      ]
+    },
+    {
+      "id": "GO-0EF35BD837A5",
+      "category": "go-test",
+      "name": "TestAudioMixSoundMuteZeroesOnlySound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixSoundMuteZeroesOnlySound"
+      ]
+    },
+    {
+      "id": "GO-B0EA8FBF2D6C",
+      "category": "go-test",
+      "name": "TestAudioMixMicMuteIsIndependentOfSound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixMicMuteIsIndependentOfSound"
+      ]
+    },
+    {
+      "id": "GO-52F99D94E132",
+      "category": "go-test",
+      "name": "TestAudioMixGainClampsAndMonitorBypass",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixGainClampsAndMonitorBypass"
+      ]
+    },
+    {
+      "id": "GO-B2CA89B34632",
+      "category": "go-test",
+      "name": "TestAudioMixGlobalDeafStillZeroesBothKinds",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAudioMixGlobalDeafStillZeroesBothKinds"
+      ]
+    },
+    {
+      "id": "GO-F21E8AF60CF7",
+      "category": "go-test",
+      "name": "TestNativeVolumeProtocolByKind",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeVolumeProtocolByKind"
+      ]
+    },
+    {
+      "id": "GO-7615EDB146FF",
+      "category": "go-test",
+      "name": "TestNativeMuteProtocolAndRestore",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeMuteProtocolAndRestore"
+      ]
+    },
+    {
+      "id": "GO-F0C35BBD9ADB",
+      "category": "go-test",
+      "name": "TestNativeVolumeMuteJSONDecoding",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeVolumeMuteJSONDecoding"
+      ]
+    },
+    {
+      "id": "GO-D6B78BC5F296",
+      "category": "go-test",
+      "name": "TestVolumeMuteConfirmationEvents",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestVolumeMuteConfirmationEvents"
+      ]
+    },
+    {
+      "id": "GO-5F66A3C89078",
+      "category": "go-test",
+      "name": "TestPeerAudioStateClearedOnLeftAndOffline",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestPeerAudioStateClearedOnLeftAndOffline"
+      ]
+    },
+    {
+      "id": "GO-EE2DE3FB3FF1",
+      "category": "go-test",
+      "name": "TestPeerAudioStateConcurrentMixAndControl",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestPeerAudioStateConcurrentMixAndControl"
+      ]
+    },
+    {
+      "id": "GO-56AF39E2D3B9",
+      "category": "go-test",
+      "name": "TestBrowserMedia",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestBrowserMedia (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestBrowserMedia"
+      ]
+    },
+    {
+      "id": "GO-FA592CB314C9",
+      "category": "go-test",
+      "name": "TestDirectoryPrivacy",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.02s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestDirectoryPrivacy"
+      ]
+    },
+    {
+      "id": "GO-267647CA4A9D",
+      "category": "go-test",
+      "name": "TestNativeLoop",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestNativeLoop (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeLoop"
+      ]
+    },
+    {
+      "id": "GO-CFC16746BFED",
+      "category": "go-test",
+      "name": "TestInvitedCall",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestInvitedCall (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestInvitedCall"
+      ]
+    },
+    {
+      "id": "GO-BF6448DF6C5F",
+      "category": "go-test",
+      "name": "TestClubCapability",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestClubCapability (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestClubCapability"
+      ]
+    },
+    {
+      "id": "GO-0E9E897EE096",
+      "category": "go-test",
+      "name": "TestServerLifetime",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestServerLifetime"
+      ]
+    },
+    {
+      "id": "GO-3AB67CE6B273",
+      "category": "go-test",
+      "name": "TestPublicAddress",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0.03s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestPublicAddress"
+      ]
+    },
+    {
+      "id": "GO-F5CB57C9AD1B",
+      "category": "go-test",
+      "name": "TestHostAndInvite",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestHostAndInvite"
+      ]
+    },
+    {
+      "id": "GO-3D100D345B62",
+      "category": "go-test",
+      "name": "TestSquadNames",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSquadNames"
+      ]
+    },
+    {
+      "id": "GO-DB6C965533D0",
+      "category": "go-test",
+      "name": "TestViewerFeedbackNackCounts",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestViewerFeedbackNackCounts"
+      ]
+    },
+    {
+      "id": "GO-A43D1E676B4D",
+      "category": "go-test",
+      "name": "TestViewerFeedbackReportsAndRequests",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestViewerFeedbackReportsAndRequests"
+      ]
+    },
+    {
+      "id": "GO-0E9F8EAE25F8",
+      "category": "go-test",
+      "name": "TestRTCPCounterCountsOutgoingNack",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestRTCPCounterCountsOutgoingNack"
+      ]
+    },
+    {
+      "id": "GO-C6CA13FEA169",
+      "category": "go-test",
+      "name": "TestPickCandidateRTT",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestPickCandidateRTT"
+      ]
+    },
+    {
+      "id": "GO-EBF699A1F4C2",
+      "category": "go-test",
+      "name": "TestBuildSFUStatsSnapshotEmpty",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestBuildSFUStatsSnapshotEmpty"
+      ]
+    },
+    {
+      "id": "GO-6AA0DC47687E",
+      "category": "go-test",
+      "name": "TestSFUStatsHandlerMethods",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSFUStatsHandlerMethods"
+      ]
+    },
+    {
+      "id": "GO-62A021055676",
+      "category": "go-test",
+      "name": "TestStartSFUStatsRejectsNonLoopback",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestStartSFUStatsRejectsNonLoopback"
+      ]
+    },
+    {
+      "id": "GO-B5B0C76DAA1E",
+      "category": "go-test",
+      "name": "TestNativeTiming",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestNativeTiming (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNativeTiming"
+      ]
+    },
+    {
+      "id": "GO-7FFDC56EDC15",
+      "category": "go-test",
+      "name": "TestQualityMode",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestQualityMode"
+      ]
+    },
+    {
+      "id": "GO-4C81D6927CD3",
+      "category": "go-test",
+      "name": "TestCaptureSource",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestCaptureSource"
+      ]
+    },
+    {
+      "id": "GO-EC7C943E05D2",
+      "category": "go-test",
+      "name": "TestNormalizeEncoderRequest",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestNormalizeEncoderRequest"
+      ]
+    },
+    {
+      "id": "GO-F44C2EE1D6FE",
+      "category": "go-test",
+      "name": "TestEncoderPlan",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEncoderPlan"
+      ]
+    },
+    {
+      "id": "GO-FCAD2F5E6DDE",
+      "category": "go-test",
+      "name": "TestEncoderFallbackAndNotice",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEncoderFallbackAndNotice"
+      ]
+    },
+    {
+      "id": "GO-907EDC451B30",
+      "category": "go-test",
+      "name": "TestBuildEncodeArgsWindowX264",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestBuildEncodeArgsWindowX264"
+      ]
+    },
+    {
+      "id": "GO-F5C4F4A463AE",
+      "category": "go-test",
+      "name": "TestBuildEncodeArgsWindowAMF",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestBuildEncodeArgsWindowAMF"
+      ]
+    },
+    {
+      "id": "GO-A7019A88CD74",
+      "category": "go-test",
+      "name": "TestAMFRateControlArgs",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestAMFRateControlArgs"
+      ]
+    },
+    {
+      "id": "GO-2A9BA2E9B73A",
+      "category": "go-test",
+      "name": "TestBuildEncodeArgsFullScreen",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestBuildEncodeArgsFullScreen"
+      ]
+    },
+    {
+      "id": "GO-8F684A1238C2",
+      "category": "go-test",
+      "name": "TestBuildEncodeArgsWindowNonAMF",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestBuildEncodeArgsWindowNonAMF"
+      ]
+    },
+    {
+      "id": "GO-85E521A8846C",
+      "category": "go-test",
+      "name": "TestBuildEncodeArgsFakeAndBench",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestBuildEncodeArgsFakeAndBench"
+      ]
+    },
+    {
+      "id": "GO-487EAA1D1BE8",
+      "category": "go-test",
+      "name": "TestVideoSourceWiring",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestVideoSourceWiring"
+      ]
+    },
+    {
+      "id": "GO-32D26655DD35",
+      "category": "go-test",
+      "name": "TestCaptureMeter",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestCaptureMeter"
+      ]
+    },
+    {
+      "id": "GO-FF83BCEA46A0",
+      "category": "go-test",
+      "name": "TestIsShowinfoFrame",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestIsShowinfoFrame"
+      ]
+    },
+    {
+      "id": "GO-5A5CE6977205",
+      "category": "go-test",
+      "name": "TestParseProgressLine",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestParseProgressLine"
+      ]
+    },
+    {
+      "id": "GO-B1C4BAE1FFE4",
+      "category": "go-test",
+      "name": "TestUsableProgress",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestUsableProgress"
+      ]
+    },
+    {
+      "id": "GO-313D64EFB281",
+      "category": "go-test",
+      "name": "TestEncodeStreamTelemetryLive",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestEncodeStreamTelemetryLive (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestEncodeStreamTelemetryLive"
+      ]
+    },
+    {
+      "id": "GO-BF8844A24B68",
+      "category": "go-test",
+      "name": "TestWindowCaptureLive",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestWindowCaptureLive (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestWindowCaptureLive"
+      ]
+    },
+    {
+      "id": "GO-ACB87611F702",
+      "category": "go-test",
+      "name": "TestStartVideoEventsLive",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "go test -json: package=soundisle action=skip; --- SKIP: TestStartVideoEventsLive (0.00s)",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestStartVideoEventsLive"
+      ]
+    },
+    {
+      "id": "GO-E21404DABE5E",
+      "category": "go-test",
+      "name": "TestRTPDeltaMillisHandlesWrap",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestRTPDeltaMillisHandlesWrap"
+      ]
+    },
+    {
+      "id": "GO-9A358549B07C",
+      "category": "go-test",
+      "name": "TestSplitDiagLinesHandlesCRLFStatus",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSplitDiagLinesHandlesCRLFStatus"
+      ]
+    },
+    {
+      "id": "GO-772265F9D7DD",
+      "category": "go-test",
+      "name": "TestSampleBuilderLargeFrameNeedsMoreThan96Packets",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "go test -json: package=soundisle action=pass elapsed=0s",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/final/evidence/native-go-test.jsonl#soundisle.TestSampleBuilderLargeFrameNeedsMoreThan96Packets"
+      ]
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 205,
+    "assertionsPassed": 186,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 19,
+    "clients": 0,
+    "rounds": 0
+  },
+  "artifacts": [
+    {
+      "kind": "go-test-json",
+      "path": "tests/browser/results/final/evidence/native-go-test.jsonl",
+      "sha256": "b3d497167a0123b599ac4fed8d7ca7facae21c487dc33c53b0cb1cb91a749264",
+      "description": "Raw `go test -json -tags soundnative -count=1 ./...` event stream (one JSON object per line); source for one assertion per top-level test."
+    },
+    {
+      "kind": "go-test-log",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/go-test-full.txt",
+      "sha256": "399d431c9cfb83ca942550c8f39d01b667e91dd152f99f4e67808d1a2fadbf03",
+      "description": "Plain-text `go test` output (package-level ok only); not sufficient for per-top-level-test assertions."
+    },
+    {
+      "kind": "go-test-name-list",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/go-test-list-full.txt",
+      "sha256": "29a8548bd080fcf47cfb5aa0d4c38fcf1d8ea22d50ef0ab5922975594ff41174",
+      "description": "Go top-level test NAME list only (no pass/fail status per test); kept as context, never mapped to passes."
+    },
+    {
+      "kind": "clean-post-gate-summary",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json",
+      "sha256": "9dfb8276e2b41c9f0a7c5abfc78aca1c76d3013b9e861acc743f6a8341a203e3",
+      "description": "Native clean post-gate summary: Go/csharp/smoke steps, top-level test count, ports after each step, clean tree before/after."
+    },
+    {
+      "kind": "native-package-audit",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+      "description": "Final rc.15 native package audit (ZIP/SoundCore hashes and clean-source relationship)."
+    },
+    {
+      "kind": "native-soak-summary",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+      "sha256": "7a0415e9b49e5b8f7e6c3b7c7dfa7a701b88d4857d004b7d37c5fb4138a5414f",
+      "description": "Native 30m soak summary used for server/soak test binary hashes in package info."
+    }
+  ],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    },
+    {
+      "id": "real-devices-and-hardware",
+      "area": "真实麦克风/扬声器/蓝牙/USB/声卡与混音器",
+      "reason": "测试使用 --simulate、fake capture/WAV、fake engine 与注入设备；真实声卡、USB/蓝牙热插拔与硬件混音路径未验证。"
+    },
+    {
+      "id": "real-network-wan",
+      "area": "真实公网/WAN/NAT/TURN/防火墙",
+      "reason": "本地回环 SFU + 本机回环网络；真实公网丢包/抖动、NAT/TURN 与防火墙未验证。"
+    },
+    {
+      "id": "go-tests-loading-gear",
+      "area": "Go 测试不覆盖真实硬件/真实听感",
+      "reason": "Go 测试（-tags soundnative）以纯函数/合成、模拟设备及本地 SFU 为主；未验证真实声卡/麦克风/扬声器/蓝牙/USB、AEC/降噪听感、真实公网与生产房间。"
+    },
+    {
+      "id": "assertion:GO-C434BA0EDF8E",
+      "area": "TestOpusEncoderFECLossDTXConfiguration",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusEncoderFECLossDTXConfiguration (0.00s)"
+    },
+    {
+      "id": "assertion:GO-6A6EDCE90D12",
+      "area": "TestOpusSystemSoundSilenceIsNotDTXSuppressed",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusSystemSoundSilenceIsNotDTXSuppressed (0.00s)"
+    },
+    {
+      "id": "assertion:GO-A0348975DB6A",
+      "area": "TestOpusVoiceDTXSilenceToSpeechThroughJitter",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusVoiceDTXSilenceToSpeechThroughJitter (0.00s)"
+    },
+    {
+      "id": "assertion:GO-A66ABC8E9B9E",
+      "area": "TestOpusInbandFECRecoversLostVoiceFrameBetterThanPLC",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusInbandFECRecoversLostVoiceFrameBetterThanPLC (0.00s)"
+    },
+    {
+      "id": "assertion:GO-A4B3238557D8",
+      "area": "TestOpusFECThroughJitterRecoversOnceAndPlaysNextPacket",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusFECThroughJitterRecoversOnceAndPlaysNextPacket (0.00s)"
+    },
+    {
+      "id": "assertion:GO-B9C9B29E0CAE",
+      "area": "TestOpusJitterTailLossDecodesPLCWithoutFEC",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusJitterTailLossDecodesPLCWithoutFEC (0.00s)"
+    },
+    {
+      "id": "assertion:GO-13D45175696E",
+      "area": "TestDecodeJitterFrameFECDecodeFailureFallsBackToPLC",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestDecodeJitterFrameFECDecodeFailureFallsBackToPLC (0.00s)"
+    },
+    {
+      "id": "assertion:GO-C3D97D466D48",
+      "area": "TestOpusPLCRespectsRequestedFrameSize",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestOpusPLCRespectsRequestedFrameSize (0.00s)"
+    },
+    {
+      "id": "assertion:GO-AD9861AAF928",
+      "area": "TestNativeSoakFakeEngine",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestNativeSoakFakeEngine (0.00s)"
+    },
+    {
+      "id": "assertion:GO-EAB8E040C66C",
+      "area": "TestSystemSoundOpusBitrate",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestSystemSoundOpusBitrate (0.00s)"
+    },
+    {
+      "id": "assertion:GO-47E458705AE3",
+      "area": "TestSystemAudioCaptureLoopLive",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestSystemAudioCaptureLoopLive (0.00s)"
+    },
+    {
+      "id": "assertion:GO-56AF39E2D3B9",
+      "area": "TestBrowserMedia",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestBrowserMedia (0.00s)"
+    },
+    {
+      "id": "assertion:GO-267647CA4A9D",
+      "area": "TestNativeLoop",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestNativeLoop (0.00s)"
+    },
+    {
+      "id": "assertion:GO-CFC16746BFED",
+      "area": "TestInvitedCall",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestInvitedCall (0.00s)"
+    },
+    {
+      "id": "assertion:GO-BF6448DF6C5F",
+      "area": "TestClubCapability",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestClubCapability (0.00s)"
+    },
+    {
+      "id": "assertion:GO-B5B0C76DAA1E",
+      "area": "TestNativeTiming",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestNativeTiming (0.00s)"
+    },
+    {
+      "id": "assertion:GO-313D64EFB281",
+      "area": "TestEncodeStreamTelemetryLive",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestEncodeStreamTelemetryLive (0.00s)"
+    },
+    {
+      "id": "assertion:GO-BF8844A24B68",
+      "area": "TestWindowCaptureLive",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestWindowCaptureLive (0.00s)"
+    },
+    {
+      "id": "assertion:GO-ACB87611F702",
+      "area": "TestStartVideoEventsLive",
+      "reason": "go test -json: package=soundisle action=skip; --- SKIP: TestStartVideoEventsLive (0.00s)"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": [],
+    "automatedPass": true,
+    "automatedStatus": "automated-pass",
+    "humanListening": "unverified"
+  },
+  "triage": null,
+  "cleanup": {
+    "applicable": false,
+    "note": "The Go test run is a unit/synthetic/local-SFU test process; the adapter itself starts no browser, service, device or long-running process. Port state is only reported when the clean post-gate summary recorded it.",
+    "portsAfterGoTest": {
+      "udp/17838": "free",
+      "tcp/17839": "free",
+      "tcp/18081": "free"
+    },
+    "statusPorcelainBefore": "",
+    "statusPorcelainAfter": ""
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "kind": "soundisle.automation.privacy-scan",
+  "rules": "see scripts/automation/lib/result.mjs privacyFindings + local OS account name",
+  "files": [
+    {
+      "file": "release-gate-summary.json",
+      "bytes": 86940,
+      "sha256": "18497b4e85b54748af4f549058d360e9c605cd6eb233f62d106fd20c3de71ba9",
+      "findings": []
+    },
+    {
+      "file": "native.csharp.json",
+      "bytes": 103365,
+      "sha256": "c6c35366758ce7f9be5f705ccba3bc63bb3aa6f9a33ab8c31de5fc21c6fe90cf",
+      "findings": []
+    },
+    {
+      "file": "native.go.json",
+      "bytes": 107254,
+      "sha256": "0e77e6f0e19f3d6007dc3974a3390a1e3fa5e3e399502b01db18e0cf97af3c11",
+      "findings": []
+    },
+    {
+      "file": "native.package-audit.json",
+      "bytes": 19185,
+      "sha256": "d4a106eb28122dcabef7fc1447c2a8dfc301e967e4e117a37c3b1e313f83f8b5",
+      "findings": []
+    },
+    {
+      "file": "native.sfu-smoke.json",
+      "bytes": 15866,
+      "sha256": "3c2c93eceaa9db13dd301c17957f34cfd2778de9a98ae18148cd3dffa0a81ee4",
+      "findings": []
+    },
+    {
+      "file": "native.soak.json",
+      "bytes": 47210,
+      "sha256": "04b413e9b3c910ebb9419236db72dd1fa991b0ea907c7c15260532af6c659b7b",
+      "findings": []
+    },
+    {
+      "file": "web.chrome.json",
+      "bytes": 249209,
+      "sha256": "af07457ac3077811e92d5fee0a7c03fb8ec9d03c65b7abeede946a80d88b6c26",
+      "findings": []
+    },
+    {
+      "file": "web.e2e.json",
+      "bytes": 4663004,
+      "sha256": "195cb4ff2bf82a15127a7a0dd4720c21b9b19ae13e4be46a62db07c04ab790fc",
+      "findings": []
+    },
+    {
+      "file": "web.interop-legacy.json",
+      "bytes": 112022,
+      "sha256": "96880b44fbdb8bc0132a9b017729e3160e6d276c0c1909e957f4fe1b02faea3a",
+      "findings": []
+    },
+    {
+      "file": "web.mini.json",
+      "bytes": 882062,
+      "sha256": "59194200fcf78b26b8e6e7cf2caf7aea40fd13c322d85c96e6b16cbf2500c3f8",
+      "findings": []
+    },
+    {
+      "file": "web.node.json",
+      "bytes": 34564,
+      "sha256": "fcdd5509ae81496dee74b142ee98f6c022797bc737dce56b49c70fd18f2aa9ab",
+      "findings": []
+    },
+    {
+      "file": "web.package-audit.json",
+      "bytes": 8914,
+      "sha256": "e9d71fa3ebedc700362fb5657aac1569c73f971b246639515e115d4c71a327e2",
+      "findings": []
+    },
+    {
+      "file": "web.relay-poc.json",
+      "bytes": 148117,
+      "sha256": "2b821cc643370bb93188519956d73b5aa16c46fa063ba92ae8afb7dfb90dc4d0",
+      "findings": []
+    },
+    {
+      "file": "web.soak-30m.json",
+      "bytes": 2574515,
+      "sha256": "64ea2ff2eb0000d06c749dc92483f23aae3f7e42319d700c280f5d2a51c9c9c7",
+      "findings": []
+    },
+    {
+      "file": "native-go-test-privacy-scan.json",
+      "bytes": 461,
+      "sha256": "d46bc2b07bb9e76e8c1eafddf825c90afaed0e8b513430956b9cca6afa25ef34",
+      "findings": []
+    },
+    {
+      "file": "audio-sfu-smoke-full-fake-helper.json",
+      "bytes": 933,
+      "sha256": "e22764935f694bda8dbc1117a5b00b06fa4a1366e22f8bbf9fa836a546539754",
+      "findings": []
+    },
+    {
+      "file": "native-screen-sound-result.json",
+      "bytes": 24760,
+      "sha256": "0fff9b65456f3fe3c401d7cc54310a745e4791ed5973af128428c91be9c9e774",
+      "findings": []
+    }
+  ],
+  "ok": true
+}

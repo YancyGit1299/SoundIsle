@@ -1,0 +1,260 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T163459Z-release-web.package-audit-074ccd2e5522",
+  "suiteId": "web.package-audit",
+  "title": "SoundIsle Web package audit — web-v18-schema3 (hash/content checks mapped)",
+  "tier": "release",
+  "startedAt": "2027-01-01T16:34:59.279Z",
+  "finishedAt": "2027-01-01T16:34:59.279Z",
+  "durationMs": 0,
+  "status": "pass",
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "074ccd2e5522c41935b7f28cbb14a37bae3c68cc",
+    "dirty": []
+  },
+  "environment": {
+    "evidenceKind": "web package audit (build/audit only; not deployed)",
+    "kind": "soundisle.web.package-audit",
+    "schemaVersion": "1.0",
+    "generatedAt": "2027-01-01T16:34:59.279Z",
+    "version": "web-v18-schema3",
+    "packageDir": "release/web-v18-schema3",
+    "pythonBuild": "scripts/build_web_release.py --version web-v18-schema3 --cache 20270101-schema3 --title 网页音频诊断版 --include-beta",
+    "packageFiles": 8,
+    "tarMembers": 12,
+    "aggregates": {
+      "sha256sums": {
+        "entries": 11,
+        "allOk": true
+      },
+      "siteMatch": {
+        "entries": 8,
+        "allOk": true
+      },
+      "soak30mBinding": {
+        "entries": 6,
+        "allOk": true
+      }
+    },
+    "deployment": {
+      "performed": false,
+      "note": "Package built/audited only; not copied to any server; online remains v17."
+    },
+    "rawUnverified": [
+      "real-device-listening",
+      "production-deployment",
+      "real-5-person-room"
+    ]
+  },
+  "package": {
+    "ecosystem": "web",
+    "name": "SoundIsle Web",
+    "version": "web-v18-schema3",
+    "packageDir": "release/web-v18-schema3",
+    "archive": {
+      "kind": "tgz",
+      "path": "release/SoundIsle-Web-v18-schema3.tgz",
+      "bytes": 79630,
+      "sha256": "c81c9f0a29318b89d48b9fe36c6a5bb9f6539002ba2ba35514cc162af3cb7d52"
+    },
+    "builtFrom": {
+      "branch": "test/web-audio-v18",
+      "head": "074ccd2e5522c41935b7f28cbb14a37bae3c68cc",
+      "dirty": []
+    },
+    "auditChecks": {
+      "sha256sumsVerify": true,
+      "siteMatchesPackage": true,
+      "soakRunWebFilesMatch": true,
+      "containsUpdateScript": true,
+      "containsInstallBeta": true,
+      "noDeployPerformed": true
+    },
+    "deploymentPerformed": false,
+    "deploymentNote": "Package built/audited only; not copied to any server; online remains v17.",
+    "audit": {
+      "path": "tests/browser/results/phase5/web-package-audit.json",
+      "sha256": "1373929c7c4dc50d2cd4930785fc0b39f1be585d1144ac5c54f8feb8aa984c18"
+    }
+  },
+  "scope": {
+    "evidenceLevels": [
+      "unit"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": false,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "humanTest": false,
+    "productionRoomTouched": false,
+    "faultInjection": [],
+    "notes": "Read-only package hash/content audit. No browser, audio device, network, deployment or installation is performed."
+  },
+  "humanTest": false,
+  "realListening": false,
+  "productionTouched": false,
+  "productionRoomTouched": false,
+  "humanListening": {
+    "status": "unverified",
+    "humanTest": false,
+    "realListening": false,
+    "productionTouched": false,
+    "productionRoomTouched": false,
+    "note": "Zero-human test policy: automated local synthetic/fake-device testing only. Real device listening, real hardware, real network and production room are NOT verified."
+  },
+  "criteria": {
+    "rawEvidence": {
+      "file": "tests/browser/results/phase5/web-package-audit.json",
+      "checks": 6,
+      "version": "web-v18-schema3"
+    },
+    "aggregates": {
+      "sha256sumsAllOk": true,
+      "siteMatchAllOk": true,
+      "soak30mBindingAllOk": true
+    },
+    "deployment": {
+      "performed": false,
+      "note": "Package built/audited only; not copied to any server; online remains v17."
+    },
+    "mapping": "one assertion per raw audit.checks boolean (6 on clean evidence) plus explicit failure assertions only when aggregate/raw-state integrity is inconsistent or the git tree is dirty. Aggregate flags are cross-checked against the corresponding per-check booleans.",
+    "note": "Derived from tests/browser/results/phase5/web-package-audit.json; package built/audited only and not deployed. No audit check was rerun by the adapter."
+  },
+  "assertions": [
+    {
+      "id": "WEB-PKG-SHA256SUMS-VERIFY",
+      "category": "web-package-audit",
+      "name": "SHA256SUMS inside the web package verifies",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw audit.checks.sha256sumsVerify=true; sha256sums.entries=11 allOk=true",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/phase5/web-package-audit.json#checks.sha256sumsVerify"
+      ]
+    },
+    {
+      "id": "WEB-PKG-SITE-MATCHES-PACKAGE",
+      "category": "web-package-audit",
+      "name": "site/ files match the packaged web files",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw audit.checks.siteMatchesPackage=true; siteMatch.entries=8 allOk=true",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/phase5/web-package-audit.json#checks.siteMatchesPackage"
+      ]
+    },
+    {
+      "id": "WEB-PKG-SOAK-RUN-WEB-FILES-MATCH",
+      "category": "web-package-audit",
+      "name": "30m soak run webFiles match the packaged web files",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw audit.checks.soakRunWebFilesMatch=true; soak30mBinding.entries=6 allOk=true",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/phase5/web-package-audit.json#checks.soakRunWebFilesMatch"
+      ]
+    },
+    {
+      "id": "WEB-PKG-CONTAINS-UPDATE-SCRIPT",
+      "category": "web-package-audit",
+      "name": "package contains the update script",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw audit.checks.containsUpdateScript=true; tarMembers=12",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/phase5/web-package-audit.json#checks.containsUpdateScript"
+      ]
+    },
+    {
+      "id": "WEB-PKG-CONTAINS-INSTALL-BETA",
+      "category": "web-package-audit",
+      "name": "package contains install-beta script",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw audit.checks.containsInstallBeta=true; tarMembers=12",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/phase5/web-package-audit.json#checks.containsInstallBeta"
+      ]
+    },
+    {
+      "id": "WEB-PKG-NO-DEPLOY-PERFORMED",
+      "category": "web-package-audit",
+      "name": "no deployment was performed",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw audit.checks.noDeployPerformed=true; deployment.performed=false",
+      "roundId": null,
+      "evidence": [
+        "tests/browser/results/phase5/web-package-audit.json#checks.noDeployPerformed"
+      ]
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 6,
+    "assertionsPassed": 6,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 0,
+    "clients": 0,
+    "rounds": 0
+  },
+  "artifacts": [
+    {
+      "kind": "web-package-audit",
+      "path": "tests/browser/results/phase5/web-package-audit.json",
+      "sha256": "1373929c7c4dc50d2cd4930785fc0b39f1be585d1144ac5c54f8feb8aa984c18",
+      "description": "Raw web package audit: checks, aggregate hashes/site/soak bindings, deployment state."
+    }
+  ],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    },
+    {
+      "id": "production-deployment",
+      "area": "生产部署/上线/安装器执行",
+      "reason": "候选包只构建与审计，未部署、未打标签、未执行安装器；生产保持原版本。"
+    },
+    {
+      "id": "real-5-person-room",
+      "area": "真实 5 人房间",
+      "reason": "包审计只绑定包哈希与已记录的 clean-gate soak/e2e 证据；未额外运行真实 5 人房间或生产部署。"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": [],
+    "automatedPass": true,
+    "automatedStatus": "automated-pass",
+    "humanListening": "unverified"
+  },
+  "triage": null,
+  "cleanup": {
+    "applicable": false,
+    "note": "Read-only hash/content audit; no service, process, browser or device was started by the adapter."
+  }
+}

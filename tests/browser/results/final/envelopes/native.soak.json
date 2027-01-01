@@ -1,0 +1,1410 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T163210Z-release-native.soak-NATIVE-SOAK-30M-3c9470f",
+  "suiteId": "native.soak",
+  "scenarioId": "NATIVE-SOAK-30M",
+  "title": "SoundIsle Native Soak 30m (NATIVE-SOAK-30M) — 46 checks + 14 fake-engine fault checks",
+  "tier": "release",
+  "startedAt": "2027-01-01T16:32:10.000Z",
+  "finishedAt": "2027-01-01T17:02:14.000Z",
+  "durationMs": 1804000,
+  "status": "pass",
+  "git": {
+    "branch": "test/native-audio-rc14",
+    "head": "3c9470f",
+    "dirty": []
+  },
+  "environment": {
+    "evidenceKind": "native 30-minute soak (real-time, local SFU + fake engine / --simulate native clients)",
+    "test": "NATIVE-SOAK-30M",
+    "mode": "full",
+    "startedAtUtc": "2027-01-01T16:32:10Z",
+    "endedAtUtc": "2027-01-01T17:02:14Z",
+    "requestedSeconds": 1800,
+    "measuredSeconds": 1800,
+    "scopeText": "two real SoundCore.exe --simulate native clients on a local SFU (signaling/RTP/Opus, no mixer) PLUS the real audioMix/outputEngine/inputEngine/record paths with fake device IO and synthetic Opus-fed sources. NOT covered: real audio devices/listening, shared system-sound capture, real network loss, real hotplug, AEC/AGC subjective quality.",
+    "sfu": {
+      "enabled": true,
+      "clients": 2,
+      "simulate": true,
+      "measuredSeconds": 1800,
+      "abortedEarly": false,
+      "summary": {
+        "packetsInDelta": 180000,
+        "bytesInDelta": 3136140,
+        "packetsSentDelta": 180000,
+        "bytesSentDelta": 3136140,
+        "maxQueueDrops": 0,
+        "maxOutputDropped": 0,
+        "maxOutputTotalLost": 0,
+        "maxUpstreamPacketsLost": 0,
+        "maxGoroutines": 109,
+        "firstGoroutines": 109,
+        "lastGoroutines": 109
+      },
+      "clientA": {
+        "connection": [
+          "connecting",
+          "connected"
+        ],
+        "connectedCount": 1,
+        "gotAudio": [
+          {
+            "frames": 30,
+            "kind": "mic"
+          }
+        ],
+        "notices": [],
+        "bad": [],
+        "errors": [],
+        "counts": {
+          "capabilities": 1,
+          "devices": 1,
+          "servers": 1,
+          "controls": 4,
+          "hello": 1,
+          "joined": 1,
+          "transport": 1,
+          "connection": 2,
+          "peer": 1,
+          "state": 4,
+          "level": 11256,
+          "gotAudio": 1
+        }
+      },
+      "clientB": {
+        "connection": [
+          "connecting",
+          "connected"
+        ],
+        "connectedCount": 1,
+        "gotAudio": [
+          {
+            "frames": 30,
+            "kind": "mic"
+          }
+        ],
+        "notices": [],
+        "bad": [],
+        "errors": [],
+        "counts": {
+          "capabilities": 1,
+          "devices": 1,
+          "servers": 1,
+          "controls": 4,
+          "hello": 1,
+          "joined": 1,
+          "transport": 1,
+          "connection": 2,
+          "state": 2,
+          "level": 11255,
+          "gotAudio": 1
+        }
+      },
+      "statsSamplesCount": 181
+    },
+    "fakeEngine": {
+      "enabled": true,
+      "wallSeconds": 1802.516,
+      "exitCode": 0,
+      "durationRequestedSeconds": 1800,
+      "durationMeasuredSeconds": 1802.0065557,
+      "shortMode": false,
+      "ok": true,
+      "failures": [],
+      "failedChecks": [],
+      "faultsExecuted": 14,
+      "faultsPassed": 14,
+      "bandChecks": 181,
+      "telemetryChecks": 57,
+      "telemetryChecksPassed": 57,
+      "runtime": {
+        "goroutinesBaseline": 2,
+        "goroutinesAfterShutdown": 3,
+        "goroutinesMax": 7,
+        "heapAllocMBFinal": 1.2243576049804688,
+        "heapInuseMBFinal": 2.2109375,
+        "heapSysMBFinal": 11.6875,
+        "stackInuseMBFinal": 0.3125,
+        "numGcFinal": 1117,
+        "mixRunGoroutinePersistent": true,
+        "maxSourceBufferedSamples": 7680,
+        "maxQueuedBlocks": 4
+      },
+      "bus": {
+        "frames": 88137,
+        "samples": 84611520,
+        "mixPeak": 0.1900177001953125,
+        "peak": 0.190032958984375,
+        "rms": 0.07294906069417571,
+        "peakDbfs": -14.42342138476636,
+        "rmsDbfs": -22.739605915839004,
+        "limitedSamples": 0,
+        "hardClip": 0
+      },
+      "sink": {
+        "PreferredID": 3,
+        "PreferredEndpoint": "EP-SPK3",
+        "PreferredOK": true,
+        "OpenedDevices": 9,
+        "OpenFailures": 2,
+        "Releases": 8,
+        "SubmitAttempts": 88137,
+        "SubmitOK": 88135,
+        "WriteFailures": 2,
+        "MaxQueue": 4,
+        "CurrentOpen": true,
+        "CurrentSubmits": 79459,
+        "CurrentWriteFails": 0,
+        "CurrentReleased": false
+      },
+      "outputCounters": {
+        "ticks": 225250,
+        "readyTicks": 179466,
+        "notReadyTicks": 45784,
+        "emptyTicks": 671,
+        "queuedZeroTicks": 1032,
+        "queuedSum": 790740,
+        "queuedMax": 4,
+        "waitingPrimeTicks": 688,
+        "prebufferWaitTicks": 19,
+        "underrunEvents": 2,
+        "routeResetEvents": 6,
+        "prebufferResumeEvents": 9,
+        "primeTimeoutEvents": 0,
+        "deviceOpenTicks": 224887,
+        "deviceOpenTransitions": 13,
+        "deviceOpensObserved": 7,
+        "deviceReleasesObserved": 6,
+        "failingTicks": 350,
+        "maxFailures": 2,
+        "retryPendingTicks": 222,
+        "waitingTicks": 350,
+        "fallbackTicks": 3,
+        "failureEpisodes": 5,
+        "recoveryEpisodes": 5,
+        "fallbackEpisodes": 1,
+        "selectionChanges": 2,
+        "openedEndpointChanges": 14,
+        "endpoints": [
+          "EP-SPK1",
+          "EP-SPK2",
+          "EP-USB",
+          "EP-SPK3"
+        ]
+      },
+      "inputCounters": {
+        "mic": {
+          "ticks": 450477,
+          "readyTicks": 450071,
+          "waitingTicks": 375,
+          "failingTicks": 394,
+          "retryPendingTicks": 125,
+          "fallbackTicks": 0,
+          "openedTicks": 450102,
+          "maxFailures": 1,
+          "failureEpisodes": 3,
+          "recoveryEpisodes": 3,
+          "fallbackEpisodes": 0,
+          "selectionChanges": 0,
+          "deviceOpenChanges": 6,
+          "endpoints": [
+            "EP-MIC",
+            "EP-MIC2",
+            "EP-MIC3"
+          ]
+        },
+        "monitor": {
+          "ticks": 450491,
+          "readyTicks": 450416,
+          "waitingTicks": 63,
+          "failingTicks": 69,
+          "retryPendingTicks": 63,
+          "fallbackTicks": 0,
+          "openedTicks": 450428,
+          "maxFailures": 1,
+          "failureEpisodes": 1,
+          "recoveryEpisodes": 1,
+          "fallbackEpisodes": 0,
+          "selectionChanges": 0,
+          "deviceOpenChanges": 2,
+          "endpoints": [
+            "EP-MON"
+          ]
+        }
+      }
+    },
+    "resources": {
+      "server": {
+        "samples": 181,
+        "aliveSamples": 181,
+        "rssMB": {
+          "first": 66.05,
+          "baseline": 66.9,
+          "last": 28.3,
+          "max": 67.93
+        },
+        "privateMB": {
+          "first": 53.74,
+          "last": 56.26
+        },
+        "handles": {
+          "first": 206,
+          "baseline": 212,
+          "last": 270,
+          "max": 270
+        },
+        "cpuPercent": {
+          "avg": 1.52,
+          "max": 3.59
+        }
+      },
+      "clientA": {
+        "samples": 181,
+        "aliveSamples": 181,
+        "rssMB": {
+          "first": 25.99,
+          "baseline": 65.41,
+          "last": 48.02,
+          "max": 66.95
+        },
+        "privateMB": {
+          "first": 53.16,
+          "last": 57.18
+        },
+        "handles": {
+          "first": 303,
+          "baseline": 321,
+          "last": 404,
+          "max": 406
+        },
+        "cpuPercent": {
+          "avg": 3.06,
+          "max": 5.16
+        }
+      },
+      "clientB": {
+        "samples": 181,
+        "aliveSamples": 181,
+        "rssMB": {
+          "first": 25.9,
+          "baseline": 65.34,
+          "last": 57.34,
+          "max": 67.27
+        },
+        "privateMB": {
+          "first": 52.68,
+          "last": 55.62
+        },
+        "handles": {
+          "first": 313,
+          "baseline": 339,
+          "last": 404,
+          "max": 406
+        },
+        "cpuPercent": {
+          "avg": 3.03,
+          "max": 5.15
+        }
+      },
+      "fakeEngine": {
+        "samples": 181,
+        "aliveSamples": 181,
+        "rssMB": {
+          "first": 2.44,
+          "baseline": 66.79,
+          "last": 62.02,
+          "max": 67.54
+        },
+        "privateMB": {
+          "first": 33.3,
+          "last": 55.23
+        },
+        "handles": {
+          "first": 3,
+          "baseline": 137,
+          "last": 167,
+          "max": 167
+        },
+        "cpuPercent": {
+          "avg": 5.67,
+          "max": 9.53
+        }
+      }
+    },
+    "cleanupEvidence": {
+      "tempRemoved": true,
+      "ownPidsExited": true,
+      "residualPids": 0,
+      "portsStateAfter": {
+        "udp/17838": "free",
+        "tcp/17839": "free",
+        "tcp/18081": "free"
+      }
+    },
+    "packageAtRun": {
+      "version": "0.2.0-rc.15",
+      "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "serverSha256": "3e01be7732b8e54f9a1f89edb4109dc90beae192c8403c126341872fcc912b7c",
+      "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+      "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+    },
+    "postGate": {
+      "head": "13063fb392663e460f8f91c144fa765e821e2a09",
+      "ok": true,
+      "portsFinal": {
+        "udp/17838": "free",
+        "tcp/17839": "free",
+        "tcp/18081": "free"
+      }
+    }
+  },
+  "package": {
+    "ecosystem": "native",
+    "name": "SoundIsle Windows portable",
+    "version": "0.2.0-rc.15",
+    "archive": {
+      "kind": "zip",
+      "path": "release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+      "bytes": 87664631,
+      "sha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d"
+    },
+    "binaries": {
+      "SoundCore": {
+        "bytes": 14266368,
+        "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+      },
+      "SoundIsle": {
+        "bytes": 68608,
+        "sha256": "5e6b1a022c30e0fc6e765f6aea454d867fd0eb100dc1dcda94e7588131f8211d"
+      },
+      "LoopbackCapture": {
+        "bytes": 48128,
+        "sha256": "cf3e21cd5277b9889d1b3948452ba7371ffaecfe81cf187362181b89ecf401ba"
+      }
+    },
+    "build": {
+      "sourceCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+      "builtAtUtc": "2027-01-01T17:11:38Z",
+      "sourceTrackedDirty": false,
+      "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3"
+    },
+    "verifyPackage": {
+      "ok": true,
+      "errors": [],
+      "bytes": 87664631,
+      "files": 18,
+      "version": "0.2.0-rc.15"
+    },
+    "cleanGateRelationship": {
+      "cleanGatePackage": "qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 (built from 13063fb, dirty=false)",
+      "cleanGateSoundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "sameSourceTree": true,
+      "soundCoreIdentical": true,
+      "note": "Final ZIP built from clean HEAD after the docs/evidence commit; Go source tree and SoundCore.exe hash are identical to the clean-gate package (SoundIsle.exe/LoopbackCapture.exe are rebuilt by csc and non-deterministic as known). NATIVE-SOAK-30M and interop clean-gate ran on the 13063fb clean package; final ZIP is the audited release artifact."
+    },
+    "deploymentPerformed": false,
+    "deploymentNote": "ZIP copied to repo release/ for delivery only; no tag, no installer run, no deploy.",
+    "audit": {
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17"
+    },
+    "soakRun": {
+      "version": "0.2.0-rc.15",
+      "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "serverSha256": "3e01be7732b8e54f9a1f89edb4109dc90beae192c8403c126341872fcc912b7c",
+      "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+      "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+    }
+  },
+  "scope": {
+    "evidenceLevels": [
+      "real-native",
+      "local-sfu",
+      "synthetic-audio",
+      "soak",
+      "fault-injection"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": true,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "humanTest": false,
+    "productionRoomTouched": false,
+    "faultInjection": [
+      "output_write_failure_backoff",
+      "output_queue_stall_watchdog",
+      "output_default_disappears_and_changes",
+      "output_explicit_fallback_and_adopt",
+      "output_open_failures_backoff",
+      "input_addbuffer_failure_pipeline_rebuild",
+      "input_default_change_follow",
+      "input_no_done_watchdog",
+      "input_device_disappears_and_changes",
+      "monitor_no_done_watchdog",
+      "underrun_empty_ticks_prebuffer_recovery",
+      "source_starvation_independence",
+      "backlog_burst_bounded",
+      "idle_release_then_resume"
+    ],
+    "notes": "2× real SoundCore.exe --simulate native clients on local loopback SFU (signaling/RTP/Opus, no real mixer) + test-only fake engine driving real audioMix/outputEngine/inputEngine/micChain/Opus paths. Local only; no real devices, system-sound capture, WAN, production room or human listening."
+  },
+  "humanTest": false,
+  "realListening": false,
+  "productionTouched": false,
+  "productionRoomTouched": false,
+  "humanListening": {
+    "status": "unverified",
+    "humanTest": false,
+    "realListening": false,
+    "productionTouched": false,
+    "productionRoomTouched": false,
+    "note": "Zero-human test policy: automated local synthetic/fake-device testing only. Real device listening, real hardware, real network and production room are NOT verified."
+  },
+  "criteria": {
+    "rawEvidence": {
+      "summary": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+        "checks": 46,
+        "ok": true,
+        "failures": 0,
+        "firstFailure": null
+      },
+      "telemetry": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json",
+        "faults": 14,
+        "telemetryChecks": 57,
+        "telemetryChecksPassed": 57,
+        "failedChecks": 0,
+        "faultsInSummary": 14,
+        "ok": true,
+        "failures": 0
+      }
+    },
+    "expectedCounts": {
+      "checks": 46,
+      "faults": 14
+    },
+    "startedAtUtc": "2027-01-01T16:32:10Z",
+    "endedAtUtc": "2027-01-01T17:02:14Z",
+    "requestedSeconds": 1800,
+    "measuredSeconds": 1800,
+    "fakeEngineWallSeconds": 1802.516,
+    "mapping": "assertions = one per raw summary check (46) + one per raw telemetry fault window (14) = 60 on clean evidence. Telemetry checks (57) are NOT mapped as assertions to avoid double counting; any telemetry failure without a mapped failing assertion is added as an explicit required failure. Rounds are intentionally left [] in the envelope; 181 stats samples and 181 process samples remain in the raw summary/telemetry artifacts.",
+    "roundsPolicy": "rounds=[] (compact raw samples stay in artifacts; no round data is invented)",
+    "cleanup": {
+      "tempRemoved": true,
+      "ownPidsExited": true,
+      "residualPids": [],
+      "portsStateAfter": {
+        "udp/17838": "free",
+        "tcp/17839": "free",
+        "tcp/18081": "free"
+      },
+      "portsFreeAfter": true,
+      "fakeEngineExitCode": 0,
+      "note": "cleanup block copied from native-soak-30m-summary.json; the adapter itself started no process/device/port and did not rerun the soak."
+    },
+    "note": "Derived from native soak summary + fake-engine telemetry. The adapter did not rerun the 30-minute soak, start processes, bind ports or touch audio devices. Human listening and real devices remain unverified.",
+    "assertionBreakdown": {
+      "summaryChecks": 46,
+      "faultChecks": 14,
+      "faultChecksPassed": 14,
+      "telemetryChecksNotMapped": 57,
+      "telemetryChecksFailed": 0,
+      "integrityAssertions": 0,
+      "totalEnvelopeAssertions": 60
+    }
+  },
+  "assertions": [
+    {
+      "id": "NATIVE-SOAK-001",
+      "category": "native-sfu",
+      "name": "sfu.window_completed",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "measured=1800.0s requested=1800s",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.0"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-002",
+      "category": "native-sfu",
+      "name": "sfu.two_clients_mic_tracks_ready",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "ready={'tSec': 0.0, 'userCount': 2, 'sources': 2, 'outputs': 2, 'queueDrops': 0, 'outputDropped': 0, 'outputTotalLost': 0, 'upstreamPacketsLost': 0, 'slots': ['mic', 'mic']}",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.1"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-003",
+      "category": "native-fake-engine",
+      "name": "fake_engine.part_duration",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-process wall=1802.516s requested=1800s",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.2"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-004",
+      "category": "native-fake-engine",
+      "name": "soak.fake_engine_ok",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.3"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-005",
+      "category": "native-fake-engine",
+      "name": "soak.fake_engine_duration",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "measured=1802.01s requested=1800s",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.4"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-006",
+      "category": "native-fake-engine",
+      "name": "soak.fake_engine_faults",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "executed=14 expected=14 failed=[]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.5"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-007",
+      "category": "native-fake-engine",
+      "name": "soak.fake_engine_full_mode",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "shortMode=False",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.6"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-008",
+      "category": "native-fake-engine",
+      "name": "soak.fake_engine_goroutines_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "baseline=2 afterShutdown=3 max=7 (one persistent audioMix.run)",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.7"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-009",
+      "category": "native-fake-engine",
+      "name": "soak.fake_engine_no_hard_clip",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "hardClip=0 limitedSamples=0",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.8"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-010",
+      "category": "native-fake-engine",
+      "name": "soak.fake_engine_checks",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "failedChecks=[]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.9"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-011",
+      "category": "native-sfu",
+      "name": "sfu.clientA.no_bad_events",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "bad=[] connection=['connecting', 'connected']",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.10"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-012",
+      "category": "native-sfu",
+      "name": "sfu.clientA.connected_once",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "connection=['connecting', 'connected']",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.11"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-013",
+      "category": "native-sfu",
+      "name": "sfu.clientA.got_mic_audio",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "gotAudio=[{'frames': 30, 'kind': 'mic'}]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.12"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-014",
+      "category": "native-sfu",
+      "name": "sfu.clientA.no_notices",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "notices=[]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.13"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-015",
+      "category": "native-sfu",
+      "name": "sfu.clientA.mic_stayed_on",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "controls=[{'mic': False, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': False, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': True, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': True, 'active': True, 'micReady': True, 'outputWaiting': False}]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.14"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-016",
+      "category": "native-sfu",
+      "name": "sfu.clientB.no_bad_events",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "bad=[] connection=['connecting', 'connected']",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.15"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-017",
+      "category": "native-sfu",
+      "name": "sfu.clientB.connected_once",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "connection=['connecting', 'connected']",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.16"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-018",
+      "category": "native-sfu",
+      "name": "sfu.clientB.got_mic_audio",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "gotAudio=[{'frames': 30, 'kind': 'mic'}]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.17"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-019",
+      "category": "native-sfu",
+      "name": "sfu.clientB.no_notices",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "notices=[]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.18"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-020",
+      "category": "native-sfu",
+      "name": "sfu.clientB.mic_stayed_on",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "controls=[{'mic': False, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': False, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': True, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': True, 'active': True, 'micReady': True, 'outputWaiting': False}]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.19"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-021",
+      "category": "native-sfu",
+      "name": "sfu.stats_samples_present",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "samples=181",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.20"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-022",
+      "category": "native-sfu",
+      "name": "sfu.users_stable_2",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "minUserCount=2",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.21"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-023",
+      "category": "native-sfu",
+      "name": "sfu.sources_outputs_stable",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "badShapes=[]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.22"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-024",
+      "category": "native-sfu",
+      "name": "sfu.queue_drops_zero",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "maxQueueDrops=0",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.23"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-025",
+      "category": "native-sfu",
+      "name": "sfu.output_dropped_zero",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "maxOutputDropped=0",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.24"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-026",
+      "category": "native-sfu",
+      "name": "sfu.output_total_lost_zero",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "maxOutputTotalLost=0",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.25"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-027",
+      "category": "native-sfu",
+      "name": "sfu.upstream_packets_lost_zero",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "maxUpstreamPacketsLost=0",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.26"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-028",
+      "category": "native-sfu",
+      "name": "sfu.goroutines_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "first=109 last=109 max=109",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.27"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-029",
+      "category": "native-sfu",
+      "name": "sfu.rtp_in_growth",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "packetsInDelta=180000 (min 72000) bytesInDelta=3136140",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.28"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-030",
+      "category": "native-sfu",
+      "name": "sfu.rtp_out_growth",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "packetsSentDelta=180000 (min 72000) bytesSentDelta=3136140",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.29"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-031",
+      "category": "native-sfu",
+      "name": "sfu.rtp_counters_monotonic",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "packetsIn/packetsSent never decrease",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.30"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-032",
+      "category": "resources",
+      "name": "resources.server.alive_all_samples",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "alive=181/181",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.31"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-033",
+      "category": "resources",
+      "name": "resources.server.rss_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "first=66.05MB baseline=66.9MB last=28.3MB max=67.93MB",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.32"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-034",
+      "category": "resources",
+      "name": "resources.server.handles_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "first=206 baseline=212 last=270 max=270",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.33"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-035",
+      "category": "resources",
+      "name": "resources.clientA.alive_all_samples",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "alive=181/181",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.34"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-036",
+      "category": "resources",
+      "name": "resources.clientA.rss_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "first=25.99MB baseline=65.41MB last=48.02MB max=66.95MB",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.35"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-037",
+      "category": "resources",
+      "name": "resources.clientA.handles_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "first=303 baseline=321 last=404 max=406",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.36"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-038",
+      "category": "resources",
+      "name": "resources.clientB.alive_all_samples",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "alive=181/181",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.37"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-039",
+      "category": "resources",
+      "name": "resources.clientB.rss_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "first=25.9MB baseline=65.34MB last=57.34MB max=67.27MB",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.38"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-040",
+      "category": "resources",
+      "name": "resources.clientB.handles_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "first=313 baseline=339 last=404 max=406",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.39"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-041",
+      "category": "resources",
+      "name": "resources.fakeEngine.alive_all_samples",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "alive=181/181",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.40"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-042",
+      "category": "resources",
+      "name": "resources.fakeEngine.rss_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "first=2.44MB baseline=66.79MB last=62.02MB max=67.54MB",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.41"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-043",
+      "category": "resources",
+      "name": "resources.fakeEngine.handles_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "first=3 baseline=137 last=167 max=167",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.42"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-044",
+      "category": "cleanup",
+      "name": "cleanup.own_processes_exited",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "residual=[]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.43"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-045",
+      "category": "cleanup",
+      "name": "cleanup.ports_free_after",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "ports={'udp/17838': 'free', 'tcp/17839': 'free', 'tcp/18081': 'free'}",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.44"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-046",
+      "category": "cleanup",
+      "name": "cleanup.temp_removed",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "tempRemoved=True",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json#checks.45"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-001",
+      "category": "fault-injection",
+      "name": "fault: output_write_failure_backoff",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=60.9025848 endSec=61.6742446 durationSec=0.7716598; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.0"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-002",
+      "category": "fault-injection",
+      "name": "fault: output_queue_stall_watchdog",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=61.6742446 endSec=63.441707 durationSec=1.7674623999999999; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.1"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-003",
+      "category": "fault-injection",
+      "name": "fault: output_default_disappears_and_changes",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=63.441707 endSec=64.5385889 durationSec=1.0968819; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.2"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-004",
+      "category": "fault-injection",
+      "name": "fault: output_explicit_fallback_and_adopt",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=64.5385889 endSec=65.087865 durationSec=0.5492761; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.3"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-005",
+      "category": "fault-injection",
+      "name": "fault: output_open_failures_backoff",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=65.087865 endSec=66.3842802 durationSec=1.2964152; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.4"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-006",
+      "category": "fault-injection",
+      "name": "fault: input_addbuffer_failure_pipeline_rebuild",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=66.3842802 endSec=66.6882078 durationSec=0.3039276; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.5"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-007",
+      "category": "fault-injection",
+      "name": "fault: input_default_change_follow",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=66.6882078 endSec=67.0322388 durationSec=0.344031; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.6"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-008",
+      "category": "fault-injection",
+      "name": "fault: input_no_done_watchdog",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=67.0322388 endSec=68.5139139 durationSec=1.4816751; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.7"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-009",
+      "category": "fault-injection",
+      "name": "fault: input_device_disappears_and_changes",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=120.9158809 endSec=122.0315776 durationSec=1.1156967; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.8"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-010",
+      "category": "fault-injection",
+      "name": "fault: monitor_no_done_watchdog",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=122.0315776 endSec=123.51276060000001 durationSec=1.4811830000000001; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.9"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-011",
+      "category": "fault-injection",
+      "name": "fault: underrun_empty_ticks_prebuffer_recovery",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=123.51276060000001 endSec=124.8923522 durationSec=1.3795916; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.10"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-012",
+      "category": "fault-injection",
+      "name": "fault: source_starvation_independence",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=124.8923522 endSec=127.3273374 durationSec=2.4349852; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.11"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-013",
+      "category": "fault-injection",
+      "name": "fault: backlog_burst_bounded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=127.3273374 endSec=128.8079083 durationSec=1.4805709; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.12"
+      ]
+    },
+    {
+      "id": "NATIVE-SOAK-FAULT-014",
+      "category": "fault-injection",
+      "name": "fault: idle_release_then_resume",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "fake-engine injected fault window startSec=180.9029831 endSec=186.8366921 durationSec=5.933709; raw telemetry ok=true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json#faults.13"
+      ]
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 60,
+    "assertionsPassed": 60,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 0,
+    "clients": 0,
+    "rounds": 0
+  },
+  "artifacts": [
+    {
+      "kind": "native-soak-summary",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+      "sha256": "7a0415e9b49e5b8f7e6c3b7c7dfa7a701b88d4857d004b7d37c5fb4138a5414f",
+      "description": "Raw NATIVE-SOAK-30M summary: 46 checks, fakeEngine 14 faults, cleanup, package hashes, stats/process samples."
+    },
+    {
+      "kind": "fake-engine-telemetry",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/fake-engine-telemetry.json",
+      "sha256": "9150471f6fe74839a474e37092b8448139377dba07d55a7795fee555bd0802cc",
+      "description": "Raw fake-engine telemetry: 14 fault windows (startSec/endSec/durationSec), 57 telemetry checks, band checks, counters, samples."
+    },
+    {
+      "kind": "soak-driver-log",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-driver.txt",
+      "sha256": "8885991cb4a7ceb09b395acc63d753b734f18b8d858f6ad8248e38668e1b6ba2",
+      "description": "Soak driver console log (raw run diagnostics; may contain local paths)."
+    },
+    {
+      "kind": "soak-report",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/summary.md",
+      "sha256": "5fed81d5b364507778b27d86884ca94757c65ce778c2ecccf71cef1d7e92ba24",
+      "description": "Native soak evidence summary document."
+    },
+    {
+      "kind": "clean-post-gate-summary",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json",
+      "sha256": "9dfb8276e2b41c9f0a7c5abfc78aca1c76d3013b9e861acc743f6a8341a203e3",
+      "description": "Native clean post-gate summary."
+    },
+    {
+      "kind": "native-package-audit",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+      "description": "Final rc.15 native package audit (ZIP/SoundCore hashes, clean source relationship)."
+    }
+  ],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    },
+    {
+      "id": "real-devices-and-hardware",
+      "area": "真实麦克风/扬声器/蓝牙/USB/声卡与混音器",
+      "reason": "测试使用 --simulate、fake capture/WAV、fake engine 与注入设备；真实声卡、USB/蓝牙热插拔与硬件混音路径未验证。"
+    },
+    {
+      "id": "real-system-sound-capture",
+      "area": "真实系统声音捕获/LoopbackCapture helper",
+      "reason": "未运行真实系统声音采集；mic-only smoke 明确跳过，soak 仅覆盖 fake-engine/设备注入，真实系统声音捕获未验证。"
+    },
+    {
+      "id": "real-network-wan",
+      "area": "真实公网/WAN/NAT/TURN/防火墙",
+      "reason": "本地回环 SFU + 本机回环网络；真实公网丢包/抖动、NAT/TURN 与防火墙未验证。"
+    },
+    {
+      "id": "soak-fake-engine-not-real-hardware",
+      "area": "真实设备故障/欠载/路由时序",
+      "reason": "30 分钟长稳中的设备故障、欠载、预缓冲、路由切换与回退由 test-only fake engine 注入；真实声卡/蓝牙/USB 热插拔、真实系统声音采集与真实硬件时序未验证。"
+    },
+    {
+      "id": "soak-simulated-native-clients",
+      "area": "原生客户端真实音频链路",
+      "reason": "两个原生客户端以 SoundCore.exe --simulate 运行（仅模拟麦克风、不启动真实 LoopbackCapture、跳过真实混音器）；真实麦克风/扬声器/系统声音与真实听感未验证。"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": [],
+    "automatedPass": true,
+    "automatedStatus": "automated-pass",
+    "humanListening": "unverified"
+  },
+  "triage": null,
+  "cleanup": {
+    "tempRemoved": true,
+    "ownPidsExited": true,
+    "residualPids": [],
+    "portsStateAfter": {
+      "udp/17838": "free",
+      "tcp/17839": "free",
+      "tcp/18081": "free"
+    },
+    "portsFreeAfter": true,
+    "fakeEngineExitCode": 0,
+    "note": "cleanup block copied from native-soak-30m-summary.json; the adapter itself started no process/device/port and did not rerun the soak."
+  }
+}

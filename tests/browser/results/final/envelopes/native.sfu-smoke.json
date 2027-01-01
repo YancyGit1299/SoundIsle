@@ -1,0 +1,367 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T181834Z-release-native.sfu-smoke-MIC-ONLY-3c9470f",
+  "suiteId": "native.sfu-smoke",
+  "scenarioId": "MIC-ONLY",
+  "title": "SoundIsle Native SFU mic-only smoke — 3 functional PASS + 1 explicit skip (system-sound capture NOT verified)",
+  "tier": "release",
+  "startedAt": "2027-01-01T18:18:34.958Z",
+  "finishedAt": "2027-01-01T18:18:34.958Z",
+  "durationMs": 0,
+  "status": "pass",
+  "git": {
+    "branch": "test/native-audio-rc14",
+    "head": "3c9470f",
+    "dirty": []
+  },
+  "environment": {
+    "evidenceKind": "native SFU mic-only smoke (2 headless clients + local SFU + simulated mic)",
+    "rawSmokeOk": true,
+    "rawCheckCount": 4,
+    "classified": {
+      "functionalPass": 3,
+      "functionalFail": 0,
+      "explicitSkip": 1
+    },
+    "postGate": {
+      "head": "13063fb392663e460f8f91c144fa765e821e2a09",
+      "ok": true,
+      "sfuSmoke": {
+        "ok": true,
+        "functionalPass": 3,
+        "functionalTotal": 3,
+        "explicitSkip": 1,
+        "note": "system-sound capture/helper intentionally skipped and NOT verified"
+      },
+      "sfuSmokeFinal": {
+        "ok": true,
+        "checkCount": 4
+      },
+      "portsFinal": {
+        "udp/17838": "free",
+        "tcp/17839": "free",
+        "tcp/18081": "free"
+      }
+    },
+    "firstAttemptTriage": {
+      "attempts": [
+        "initial",
+        "retry1"
+      ],
+      "error": "local server did not produce team.json (exit 2)",
+      "cause": "audio_sfu_smoke.py creates temp state under %TEMP%; child exe writes there are denied in this session (known sandbox constraint; server works when STATE_DIRECTORY is inside the workspace)",
+      "resolution": "rerun with TEMP/TMP redirected to gitignored qa/sandbox/phase4-soak/tmp-smoke",
+      "finalResult": "PASS: 3 functional checks (two clients joined; simulated mic; viewer decoded 30 mic frames) + 1 explicit skip (system-sound capture/helper intentionally skipped; NOT verified)",
+      "note": "First smoke attempt failed on a temporary-directory write denial (test fixture/infra issue) and was rerun with TEMP redirected; the saved final smoke JSON + sfuSmokeFinal are the accepted evidence. This resolved attempt is recorded for triage and is not a final failure."
+    }
+  },
+  "package": {
+    "ecosystem": "native",
+    "name": "SoundIsle Windows portable",
+    "version": "0.2.0-rc.15",
+    "archive": {
+      "kind": "zip",
+      "path": "release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+      "bytes": 87664631,
+      "sha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d"
+    },
+    "binaries": {
+      "SoundCore": {
+        "bytes": 14266368,
+        "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+      },
+      "SoundIsle": {
+        "bytes": 68608,
+        "sha256": "5e6b1a022c30e0fc6e765f6aea454d867fd0eb100dc1dcda94e7588131f8211d"
+      },
+      "LoopbackCapture": {
+        "bytes": 48128,
+        "sha256": "cf3e21cd5277b9889d1b3948452ba7371ffaecfe81cf187362181b89ecf401ba"
+      }
+    },
+    "build": {
+      "sourceCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+      "builtAtUtc": "2027-01-01T17:11:38Z",
+      "sourceTrackedDirty": false,
+      "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3"
+    },
+    "verifyPackage": {
+      "ok": true,
+      "errors": [],
+      "bytes": 87664631,
+      "files": 18,
+      "version": "0.2.0-rc.15"
+    },
+    "cleanGateRelationship": {
+      "cleanGatePackage": "qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 (built from 13063fb, dirty=false)",
+      "cleanGateSoundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "sameSourceTree": true,
+      "soundCoreIdentical": true,
+      "note": "Final ZIP built from clean HEAD after the docs/evidence commit; Go source tree and SoundCore.exe hash are identical to the clean-gate package (SoundIsle.exe/LoopbackCapture.exe are rebuilt by csc and non-deterministic as known). NATIVE-SOAK-30M and interop clean-gate ran on the 13063fb clean package; final ZIP is the audited release artifact."
+    },
+    "deploymentPerformed": false,
+    "deploymentNote": "ZIP copied to repo release/ for delivery only; no tag, no installer run, no deploy.",
+    "audit": {
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17"
+    },
+    "soakRun": {
+      "version": "0.2.0-rc.15",
+      "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "serverSha256": "3e01be7732b8e54f9a1f89edb4109dc90beae192c8403c126341872fcc912b7c",
+      "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+      "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+    }
+  },
+  "scope": {
+    "evidenceLevels": [
+      "real-native",
+      "local-sfu"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": true,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "humanTest": false,
+    "productionRoomTouched": false,
+    "faultInjection": [],
+    "notes": "Two headless native clients joined a local loopback SFU; simulated microphone source enabled; viewer decoded 30 mic frames. system-sound capture/helper was intentionally skipped and is NOT verified. No real microphone/speaker/Bluetooth/USB, real system-sound capture, real network or production room."
+  },
+  "humanTest": false,
+  "realListening": false,
+  "productionTouched": false,
+  "productionRoomTouched": false,
+  "humanListening": {
+    "status": "unverified",
+    "humanTest": false,
+    "realListening": false,
+    "productionTouched": false,
+    "productionRoomTouched": false,
+    "note": "Zero-human test policy: automated local synthetic/fake-device testing only. Real device listening, real hardware, real network and production room are NOT verified."
+  },
+  "criteria": {
+    "rawEvidence": {
+      "smoke": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/native-sfu-smoke-mic-only.json",
+        "ok": true,
+        "checks": 4
+      },
+      "cleanPostGate": {
+        "head": "13063fb392663e460f8f91c144fa765e821e2a09",
+        "ok": true,
+        "sfuSmoke": {
+          "ok": true,
+          "functionalPass": 3,
+          "functionalTotal": 3,
+          "explicitSkip": 1,
+          "note": "system-sound capture/helper intentionally skipped and NOT verified"
+        },
+        "sfuSmokeFinalOk": true,
+        "portsFinal": {
+          "udp/17838": "free",
+          "tcp/17839": "free",
+          "tcp/18081": "free"
+        }
+      }
+    },
+    "expectedCounts": {
+      "functionalPass": 3,
+      "explicitSkip": 1
+    },
+    "mappedCounts": {
+      "functionalPass": 3,
+      "functionalFail": 0,
+      "explicitSkip": 1,
+      "totalAssertions": 4
+    },
+    "skipSemantics": "A check whose name states \"intentionally skipped\" (raw ok:true) is emitted as status=skip, required:false. It is never counted as pass; finalizeResult adds unverified `assertion:<id>` and this adapter adds unverified `system-sound-capture`.",
+    "mapping": "one assertion per raw smoke check. Functional checks: ok:true -> pass, otherwise fail (required:true). Intentional-skip check -> skip (required:false, unverified). Gate is eligible only when all required checks pass and no required check is skipped.",
+    "rawTimestampRecorded": false,
+    "firstAttemptTriage": {
+      "attempts": [
+        "initial",
+        "retry1"
+      ],
+      "error": "local server did not produce team.json (exit 2)",
+      "cause": "audio_sfu_smoke.py creates temp state under %TEMP%; child exe writes there are denied in this session (known sandbox constraint; server works when STATE_DIRECTORY is inside the workspace)",
+      "resolution": "rerun with TEMP/TMP redirected to gitignored qa/sandbox/phase4-soak/tmp-smoke",
+      "finalResult": "PASS: 3 functional checks (two clients joined; simulated mic; viewer decoded 30 mic frames) + 1 explicit skip (system-sound capture/helper intentionally skipped; NOT verified)",
+      "note": "First smoke attempt failed on a temporary-directory write denial (test fixture/infra issue) and was rerun with TEMP redirected; the saved final smoke JSON + sfuSmokeFinal are the accepted evidence. This resolved attempt is recorded for triage and is not a final failure."
+    },
+    "note": "Derived from saved mic-only smoke JSON + clean-post-gate final rerun. The adapter did not rerun the smoke, start processes, bind ports or capture audio. System-sound capture is NOT verified.",
+    "assertionBreakdown": {
+      "total": 4,
+      "functionalPass": 3,
+      "functionalFail": 0,
+      "explicitSkip": 1,
+      "integrityAssertions": 0
+    }
+  },
+  "assertions": [
+    {
+      "id": "NATIVE-SFU-SMOKE-001",
+      "category": "smoke-functional",
+      "name": "two headless clients joined local SFU",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "Raw functional smoke check ok:true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-sfu-smoke-mic-only.json#checks.0"
+      ]
+    },
+    {
+      "id": "NATIVE-SFU-SMOKE-002",
+      "category": "smoke-functional",
+      "name": "source enabled simulated microphone",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "Raw functional smoke check ok:true",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-sfu-smoke-mic-only.json#checks.1"
+      ]
+    },
+    {
+      "id": "NATIVE-SFU-SMOKE-003",
+      "category": "smoke-functional",
+      "name": "viewer decoded audio frames from the mic track",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "Raw functional smoke check ok:true; detail={'frames': 30, 'kind': 'mic', 't': 'gotAudio'}",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-sfu-smoke-mic-only.json#checks.2"
+      ]
+    },
+    {
+      "id": "NATIVE-SFU-SMOKE-004",
+      "category": "explicit-skip",
+      "name": "mic-only mode: system-sound capture/helper intentionally skipped",
+      "status": "skip",
+      "severity": "info",
+      "required": false,
+      "detail": "Raw check reports ok=true but its name states the system-sound capture/helper was intentionally skipped; mapped to skip (required:false), never pass. Real system-sound capture is NOT verified.",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-sfu-smoke-mic-only.json#checks.3"
+      ]
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 4,
+    "assertionsPassed": 3,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 1,
+    "clients": 0,
+    "rounds": 0
+  },
+  "artifacts": [
+    {
+      "kind": "sfu-smoke-json",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/native-sfu-smoke-mic-only.json",
+      "sha256": "4cd7c22cd4951e850583469bd7f82e26b71c00b4ac5ade013312424946b5b463",
+      "description": "Raw mic-only SFU smoke JSON (3 functional ok:true + 1 intentional-skip check whose raw ok is also true)."
+    },
+    {
+      "kind": "sfu-smoke-log",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/native-sfu-smoke-mic-only.log",
+      "sha256": "fe28a4f7645a897140758c25487ae5cb10372851573b86b8dbcf1e4bfd97fd34",
+      "description": "Raw smoke console output; the skip check is printed as PASS in the log, which is why the envelope treats it as skip by name semantics and never pass."
+    },
+    {
+      "kind": "clean-post-gate-summary",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json",
+      "sha256": "9dfb8276e2b41c9f0a7c5abfc78aca1c76d3013b9e861acc743f6a8341a203e3",
+      "description": "Clean post-gate summary: final smoke rerun (3 functional + 1 explicit skip), ports free, first-attempt triage."
+    },
+    {
+      "kind": "native-package-audit",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+      "description": "Final rc.15 native package audit (ZIP/SoundCore hashes)."
+    },
+    {
+      "kind": "native-soak-summary",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+      "sha256": "7a0415e9b49e5b8f7e6c3b7c7dfa7a701b88d4857d004b7d37c5fb4138a5414f",
+      "description": "Native 30m soak summary used for server/soak binary hashes."
+    }
+  ],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    },
+    {
+      "id": "real-system-sound-capture",
+      "area": "真实系统声音捕获/LoopbackCapture helper",
+      "reason": "未运行真实系统声音采集；mic-only smoke 明确跳过，soak 仅覆盖 fake-engine/设备注入，真实系统声音捕获未验证。"
+    },
+    {
+      "id": "real-devices-and-hardware",
+      "area": "真实麦克风/扬声器/蓝牙/USB/声卡与混音器",
+      "reason": "测试使用 --simulate、fake capture/WAV、fake engine 与注入设备；真实声卡、USB/蓝牙热插拔与硬件混音路径未验证。"
+    },
+    {
+      "id": "real-network-wan",
+      "area": "真实公网/WAN/NAT/TURN/防火墙",
+      "reason": "本地回环 SFU + 本机回环网络；真实公网丢包/抖动、NAT/TURN 与防火墙未验证。"
+    },
+    {
+      "id": "system-sound-capture",
+      "area": "真实系统声音捕获/helper",
+      "reason": "mic-only 冒烟中 system-sound capture/helper 被明确跳过（raw JSON 的 ok:true 只表示该检查按计划跳过，不代表系统声音捕获通过）；真实系统声音捕获与回声排除未验证。"
+    },
+    {
+      "id": "sfu-smoke-mic-only-scope",
+      "area": "原生 SFU 仅麦克风链路冒烟",
+      "reason": "该冒烟仅验证两个 headless 客户端加入本地 SFU、模拟麦克风源启用、viewer 从 mic 轨道解码 30 帧音频；未覆盖系统声音、screen、真实设备、真实网络或真实听感。"
+    },
+    {
+      "id": "assertion:NATIVE-SFU-SMOKE-004",
+      "area": "mic-only mode: system-sound capture/helper intentionally skipped",
+      "reason": "Raw check reports ok=true but its name states the system-sound capture/helper was intentionally skipped; mapped to skip (required:false), never pass. Real system-sound capture is NOT verified."
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": [],
+    "automatedPass": true,
+    "automatedStatus": "automated-pass",
+    "humanListening": "unverified"
+  },
+  "triage": null,
+  "cleanup": {
+    "portsAfterSmoke": {
+      "udp/17838": "free",
+      "tcp/17839": "free",
+      "tcp/18081": "free"
+    },
+    "portsFinal": {
+      "udp/17838": "free",
+      "tcp/17839": "free",
+      "tcp/18081": "free"
+    },
+    "portsFreeAfterSmoke": true,
+    "portsFreeFinal": true,
+    "nativeTreeCleanBefore": "",
+    "nativeTreeCleanAfter": "",
+    "note": "Port/tree cleanup copied from clean-post-gate-summary.json (native_sfu_smoke + final ports). The adapter started no process, port or device and did not rerun the smoke."
+  }
+}

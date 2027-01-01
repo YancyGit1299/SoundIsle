@@ -1,0 +1,450 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T171212Z-release-native.package-audit-3c9470f",
+  "suiteId": "native.package-audit",
+  "title": "SoundIsle Native package audit — 0.2.0-rc.15 (ZIP/SoundCore hash-chain and verification mapped)",
+  "tier": "release",
+  "startedAt": "2027-01-01T17:12:12.685Z",
+  "finishedAt": "2027-01-01T17:12:12.685Z",
+  "durationMs": 0,
+  "status": "pass",
+  "git": {
+    "branch": "test/native-audio-rc14",
+    "head": "3c9470f",
+    "dirty": []
+  },
+  "environment": {
+    "evidenceKind": "native final package audit + verification (built/audited only; not deployed)",
+    "version": "0.2.0-rc.15",
+    "build": {
+      "sourceCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+      "builtAtUtc": "2027-01-01T17:11:38Z",
+      "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3",
+      "nativeAppTrackedDirty": false
+    },
+    "zip": {
+      "path": "release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+      "bytes": 87664631,
+      "sha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d",
+      "releaseCopySha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d",
+      "files": 18,
+      "verifiedSha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d",
+      "verifiedBytes": 87664631,
+      "verifiedVersion": "0.2.0-rc.15"
+    },
+    "directory": {
+      "files": 18,
+      "version": "0.2.0-rc.15",
+      "path": "qa/dist/SoundIsle-Windows-x64"
+    },
+    "verify": {
+      "ok": true,
+      "errors": 0,
+      "checks": 0
+    },
+    "buildInfoInPackage": {
+      "version": "0.2.0-rc.15",
+      "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3",
+      "gitCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+      "nativeAppTrackedDirty": false
+    },
+    "binaries": {
+      "SoundCore": {
+        "bytes": 14266368,
+        "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+      },
+      "SoundIsle": {
+        "bytes": 68608,
+        "sha256": "5e6b1a022c30e0fc6e765f6aea454d867fd0eb100dc1dcda94e7588131f8211d"
+      },
+      "LoopbackCapture": {
+        "bytes": 48128,
+        "sha256": "cf3e21cd5277b9889d1b3948452ba7371ffaecfe81cf187362181b89ecf401ba"
+      }
+    },
+    "cleanGateRelationship": {
+      "cleanGatePackage": "qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 (built from 13063fb, dirty=false)",
+      "cleanGateSoundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "sameSourceTree": true,
+      "soundCoreIdentical": true,
+      "note": "Final ZIP built from clean HEAD after the docs/evidence commit; Go source tree and SoundCore.exe hash are identical to the clean-gate package (SoundIsle.exe/LoopbackCapture.exe are rebuilt by csc and non-deterministic as known). NATIVE-SOAK-30M and interop clean-gate ran on the 13063fb clean package; final ZIP is the audited release artifact."
+    },
+    "deployment": {
+      "performed": false,
+      "note": "ZIP copied to repo release/ for delivery only; no tag, no installer run, no deploy."
+    },
+    "soakPackage": {
+      "version": "0.2.0-rc.15",
+      "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "serverSha256": "3e01be7732b8e54f9a1f89edb4109dc90beae192c8403c126341872fcc912b7c",
+      "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+      "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+    },
+    "testsDuringBuild": "build_native.py --tests executed Go tests successfully (build exit 0)."
+  },
+  "package": {
+    "ecosystem": "native",
+    "name": "SoundIsle Windows portable",
+    "version": "0.2.0-rc.15",
+    "archive": {
+      "kind": "zip",
+      "path": "release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+      "bytes": 87664631,
+      "sha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d"
+    },
+    "binaries": {
+      "SoundCore": {
+        "bytes": 14266368,
+        "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+      },
+      "SoundIsle": {
+        "bytes": 68608,
+        "sha256": "5e6b1a022c30e0fc6e765f6aea454d867fd0eb100dc1dcda94e7588131f8211d"
+      },
+      "LoopbackCapture": {
+        "bytes": 48128,
+        "sha256": "cf3e21cd5277b9889d1b3948452ba7371ffaecfe81cf187362181b89ecf401ba"
+      }
+    },
+    "build": {
+      "sourceCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+      "builtAtUtc": "2027-01-01T17:11:38Z",
+      "sourceTrackedDirty": false,
+      "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3"
+    },
+    "verifyPackage": {
+      "ok": true,
+      "errors": [],
+      "bytes": 87664631,
+      "files": 18,
+      "version": "0.2.0-rc.15"
+    },
+    "cleanGateRelationship": {
+      "cleanGatePackage": "qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 (built from 13063fb, dirty=false)",
+      "cleanGateSoundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "sameSourceTree": true,
+      "soundCoreIdentical": true,
+      "note": "Final ZIP built from clean HEAD after the docs/evidence commit; Go source tree and SoundCore.exe hash are identical to the clean-gate package (SoundIsle.exe/LoopbackCapture.exe are rebuilt by csc and non-deterministic as known). NATIVE-SOAK-30M and interop clean-gate ran on the 13063fb clean package; final ZIP is the audited release artifact."
+    },
+    "deploymentPerformed": false,
+    "deploymentNote": "ZIP copied to repo release/ for delivery only; no tag, no installer run, no deploy.",
+    "audit": {
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17"
+    },
+    "verification": {
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-verify.json",
+      "sha256": "0c53087bb4d2374851a784f1bdd0a58496caa16f7731454fd3040888583be846"
+    },
+    "soakRun": {
+      "version": "0.2.0-rc.15",
+      "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "serverSha256": "3e01be7732b8e54f9a1f89edb4109dc90beae192c8403c126341872fcc912b7c",
+      "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+      "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+    }
+  },
+  "scope": {
+    "evidenceLevels": [
+      "unit"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": false,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "humanTest": false,
+    "productionRoomTouched": false,
+    "faultInjection": [],
+    "notes": "Read-only native package hash/verification audit. No native binary, installer, audio device, network, deployment or installation is executed by the adapter."
+  },
+  "humanTest": false,
+  "realListening": false,
+  "productionTouched": false,
+  "productionRoomTouched": false,
+  "humanListening": {
+    "status": "unverified",
+    "humanTest": false,
+    "realListening": false,
+    "productionTouched": false,
+    "productionRoomTouched": false,
+    "note": "Zero-human test policy: automated local synthetic/fake-device testing only. Real device listening, real hardware, real network and production room are NOT verified."
+  },
+  "criteria": {
+    "rawEvidence": {
+      "audit": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+        "version": "0.2.0-rc.15",
+        "zipSha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d",
+        "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+        "files": 19
+      },
+      "verify": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/final-package-verify.json",
+        "ok": true,
+        "errors": 0,
+        "checks": 0,
+        "zipSha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d"
+      },
+      "soakSummary": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+        "version": "0.2.0-rc.15",
+        "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+      }
+    },
+    "expectedHashes": {
+      "zipSha256": null,
+      "soundCoreSha256": null
+    },
+    "mapping": "each assertion is a raw field/hash-chain check from final-package-audit.json + final-package-verify.json: verify status, zip bytes/sha equality, release-copy equality, clean build/commit/source-tree, per-binary hashes in directory+zip sha256sums, clean-gate source/SoundCore identity, soak package binding (when soak summary is supplied), version equality, non-deployment, and optional explicitly supplied expected hashes. No audit check was rerun.",
+    "note": "Derived from native final-package-audit.json + final-package-verify.json (+ native-soak-30m-summary.json for package binding). ZIP built from clean HEAD and audited; no deploy/install/installer execution is claimed. Real devices, WinForms UI, system-sound capture and listening remain unverified."
+  },
+  "assertions": [
+    {
+      "id": "NATIVE-PKG-VERIFY-OK",
+      "category": "native-package-audit",
+      "name": "final-package-verify.json reports ok with no errors",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "verify.ok=true errors=[]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-verify.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-AUDIT-VERIFY-OK",
+      "category": "native-package-audit",
+      "name": "Audit verifyPackage reports ok with no errors",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "audit.verifyPackage.ok=true errors=[]",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-VERIFY-ZIP",
+      "category": "native-package-audit",
+      "name": "Verified ZIP bytes and sha256 match the audit ZIP",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "verify.zip=87664631 bytes/\"<redacted-id>\" audit.zip=87664631 bytes/\"<redacted-id>\"",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-verify.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-RELEASE-COPY",
+      "category": "native-package-audit",
+      "name": "Audit release-copy sha256 equals the audited ZIP sha256",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "releaseCopySha256=\"<redacted-id>\" zip.sha256=\"<redacted-id>\"",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-VERSION-MATCH",
+      "category": "native-package-audit",
+      "name": "Audit, verify ZIP, verify directory and in-package BUILD-INFO versions agree",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "audit=\"0.2.0-rc.15\" verify.zip=\"0.2.0-rc.15\" verify.directory=\"0.2.0-rc.15\" build_info=\"0.2.0-rc.15\"",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-verify.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-CLEAN-BUILD",
+      "category": "native-package-audit",
+      "name": "Audit build tree was not tracked-dirty and in-package BUILD-INFO agrees",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "audit.build.nativeAppTrackedDirty=false build_info.source.git.native_app_tracked_dirty=false",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-BUILD-COMMIT",
+      "category": "native-package-audit",
+      "name": "Audit build commit equals gitHeadAtCommit and in-package BUILD-INFO commit",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "build.sourceCommit=\"<redacted-id>\" gitHeadAtCommit=\"<redacted-id>\" build_info.source.git.commit=\"<redacted-id>\"",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-SOURCE-TREE",
+      "category": "native-package-audit",
+      "name": "Audit source-tree sha256 equals in-package BUILD-INFO source tree sha256",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "audit.build.sourceTreeSha256=\"<redacted-id>\" build_info.source.tree_sha256=\"<redacted-id>\"",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-BINARY-HASH-CHAIN",
+      "category": "native-package-audit",
+      "name": "SoundCore/SoundIsle/LoopbackCapture hashes agree across audit binaries, ZIP sha256sums and directory sha256sums",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "SoundCore: audit=e6c2a8bbe7a5 zip=e6c2a8bbe7a5 dir=e6c2a8bbe7a5; SoundIsle: audit=5e6b1a022c30 zip=5e6b1a022c30 dir=5e6b1a022c30; LoopbackCapture: audit=cf3e21cd5277 zip=cf3e21cd5277 dir=cf3e21cd5277",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-verify.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-CLEAN-GATE-SOURCE-TREE",
+      "category": "native-package-audit",
+      "name": "cleanGateRelationship.sameSourceTree is true",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "cleanGateRelationship.sameSourceTree=true cleanGatePackage=\"qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 (built from 13063fb, dirty=false)\"",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-CLEAN-GATE-SOUNDCORE",
+      "category": "native-package-audit",
+      "name": "cleanGateRelationship SoundCore hash is identical to the audited SoundCore binary",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "soundCoreIdentical=true cleanGateSoundCore=\"<redacted-id>\" binaries.SoundCore=\"<redacted-id>\"",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-NO-DEPLOY",
+      "category": "native-package-audit",
+      "name": "Audit deployment.performed is false (delivery copy only)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "deployment.performed=false note=ZIP copied to repo release/ for delivery only; no tag, no installer run, no deploy.",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json"
+      ]
+    },
+    {
+      "id": "NATIVE-PKG-SOAK-PACKAGE",
+      "category": "native-package-audit",
+      "name": "Soak run package version and SoundCore hash match the audited package; server/soak binary hashes present",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "soak.version=\"0.2.0-rc.15\" soak.soundCore=\"<redacted-id>\" audit.SoundCore=\"<redacted-id>\" soak.server=\"<redacted-id>\" soak.testBinary=\"<redacted-id>\"",
+      "roundId": null,
+      "evidence": [
+        "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json"
+      ]
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 13,
+    "assertionsPassed": 13,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 0,
+    "clients": 0,
+    "rounds": 0
+  },
+  "artifacts": [
+    {
+      "kind": "native-package-audit",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+      "description": "Raw native final package audit: ZIP/SoundCore hashes, build/source provenance, verifyPackage, cleanGateRelationship, deployment."
+    },
+    {
+      "kind": "native-package-verify",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-verify.json",
+      "sha256": "0c53087bb4d2374851a784f1bdd0a58496caa16f7731454fd3040888583be846",
+      "description": "Raw native package verification: directory + ZIP hashes, per-file sha256sums, BUILD-INFO, ok/errors."
+    },
+    {
+      "kind": "native-soak-summary",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+      "sha256": "7a0415e9b49e5b8f7e6c3b7c7dfa7a701b88d4857d004b7d37c5fb4138a5414f",
+      "description": "Native 30m soak summary; package server/soak binary hashes and SoundCore hash binding."
+    }
+  ],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    },
+    {
+      "id": "real-system-sound-capture",
+      "area": "真实系统声音捕获/LoopbackCapture helper",
+      "reason": "未运行真实系统声音采集；mic-only smoke 明确跳过，soak 仅覆盖 fake-engine/设备注入，真实系统声音捕获未验证。"
+    },
+    {
+      "id": "real-winforms-ui",
+      "area": "真实 WinForms UI 点击/布局/视觉",
+      "reason": "C# 测试仅编译并运行纯规则控制台测试，不创建窗口、不点击 UI；真实 WinForms 界面未验证。"
+    },
+    {
+      "id": "real-network-wan",
+      "area": "真实公网/WAN/NAT/TURN/防火墙",
+      "reason": "本地回环 SFU + 本机回环网络；真实公网丢包/抖动、NAT/TURN 与防火墙未验证。"
+    },
+    {
+      "id": "production-deployment",
+      "area": "生产部署/上线/安装器执行",
+      "reason": "候选包只构建与审计，未部署、未打标签、未执行安装器；生产保持原版本。"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": [],
+    "automatedPass": true,
+    "automatedStatus": "automated-pass",
+    "humanListening": "unverified"
+  },
+  "triage": null,
+  "cleanup": {
+    "applicable": false,
+    "note": "Read-only native package hash/verification audit; no binary, installer, service or device was executed by the adapter."
+  }
+}

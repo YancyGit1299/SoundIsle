@@ -1,0 +1,2560 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T181834Z-release-native.csharp-3c9470f",
+  "suiteId": "native.csharp",
+  "title": "SoundIsle Native C# pure-rules tests — volume routing 120 checks + device routing 39 checks (aggregate evidence mapped per check)",
+  "tier": "release",
+  "startedAt": "2027-01-01T18:18:34.934Z",
+  "finishedAt": "2027-01-01T18:18:34.934Z",
+  "durationMs": 0,
+  "status": "pass",
+  "git": {
+    "branch": "test/native-audio-rc14",
+    "head": "3c9470f",
+    "dirty": []
+  },
+  "environment": {
+    "language": "C# (.NET Framework 4.x, csc compiled console tests)",
+    "compilerNote": "compiled with .NET Framework 4.x csc (path omitted)",
+    "rawEvidence": {
+      "volume": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "present": true,
+        "checks": 120,
+        "failures": 0,
+        "exitCode": 0,
+        "note": "compiled with .NET Framework 4.x csc (path omitted)"
+      },
+      "device": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "present": true,
+        "checks": 39,
+        "failures": 0,
+        "exitCode": 0,
+        "note": "compiled with .NET Framework 4.x csc (path omitted)"
+      }
+    },
+    "namesProvenance": {
+      "volume": {
+        "namesSource": "source-derived",
+        "parsedCheckCalls": 120,
+        "cleanNames": 120,
+        "rawChecks": 120,
+        "expectedChecks": 120,
+        "detail": "names parsed from native-app/qa/VolumeRoutingTests.cs; parsed Check() count 120 exactly matched raw checks=120 and expected=120; raw failures=0 / exit_code=0"
+      },
+      "device": {
+        "namesSource": "source-derived",
+        "parsedCheckCalls": 39,
+        "cleanNames": 39,
+        "rawChecks": 39,
+        "expectedChecks": 39,
+        "detail": "names parsed from native-app/qa/DeviceRoutingTests.cs; parsed Check() count 39 exactly matched raw checks=39 and expected=39; raw failures=0 / exit_code=0"
+      }
+    },
+    "postGate": {
+      "head": "13063fb392663e460f8f91c144fa765e821e2a09",
+      "ok": true,
+      "portsAfterCsharpTests": {
+        "udp/17838": "free",
+        "tcp/17839": "free",
+        "tcp/18081": "free"
+      }
+    }
+  },
+  "package": {
+    "ecosystem": "native",
+    "name": "SoundIsle Windows portable",
+    "version": "0.2.0-rc.15",
+    "archive": {
+      "kind": "zip",
+      "path": "release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+      "bytes": 87664631,
+      "sha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d"
+    },
+    "binaries": {
+      "SoundCore": {
+        "bytes": 14266368,
+        "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+      },
+      "SoundIsle": {
+        "bytes": 68608,
+        "sha256": "5e6b1a022c30e0fc6e765f6aea454d867fd0eb100dc1dcda94e7588131f8211d"
+      },
+      "LoopbackCapture": {
+        "bytes": 48128,
+        "sha256": "cf3e21cd5277b9889d1b3948452ba7371ffaecfe81cf187362181b89ecf401ba"
+      }
+    },
+    "build": {
+      "sourceCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+      "builtAtUtc": "2027-01-01T17:11:38Z",
+      "sourceTrackedDirty": false,
+      "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3"
+    },
+    "verifyPackage": {
+      "ok": true,
+      "errors": [],
+      "bytes": 87664631,
+      "files": 18,
+      "version": "0.2.0-rc.15"
+    },
+    "cleanGateRelationship": {
+      "cleanGatePackage": "qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 (built from 13063fb, dirty=false)",
+      "cleanGateSoundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "sameSourceTree": true,
+      "soundCoreIdentical": true,
+      "note": "Final ZIP built from clean HEAD after the docs/evidence commit; Go source tree and SoundCore.exe hash are identical to the clean-gate package (SoundIsle.exe/LoopbackCapture.exe are rebuilt by csc and non-deterministic as known). NATIVE-SOAK-30M and interop clean-gate ran on the 13063fb clean package; final ZIP is the audited release artifact."
+    },
+    "deploymentPerformed": false,
+    "deploymentNote": "ZIP copied to repo release/ for delivery only; no tag, no installer run, no deploy.",
+    "audit": {
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17"
+    },
+    "soakRun": {
+      "version": "0.2.0-rc.15",
+      "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "serverSha256": "3e01be7732b8e54f9a1f89edb4109dc90beae192c8403c126341872fcc912b7c",
+      "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+      "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+    }
+  },
+  "scope": {
+    "evidenceLevels": [
+      "unit",
+      "real-native"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": false,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "humanTest": false,
+    "productionRoomTouched": false,
+    "faultInjection": [],
+    "notes": "C# pure playback-volume/shared-sound and device-routing rule tests compiled with csc and executed as a console process. No WinForms window, audio device, real hardware, network, SFU or human listening is exercised."
+  },
+  "humanTest": false,
+  "realListening": false,
+  "productionTouched": false,
+  "productionRoomTouched": false,
+  "humanListening": {
+    "status": "unverified",
+    "humanTest": false,
+    "realListening": false,
+    "productionTouched": false,
+    "productionRoomTouched": false,
+    "note": "Zero-human test policy: automated local synthetic/fake-device testing only. Real device listening, real hardware, real network and production room are NOT verified."
+  },
+  "criteria": {
+    "rawEvidence": {
+      "volume": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "present": true,
+        "checks": 120,
+        "failures": 0,
+        "exitCode": 0,
+        "note": "compiled with .NET Framework 4.x csc (path omitted)"
+      },
+      "device": {
+        "file": "native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "present": true,
+        "checks": 39,
+        "failures": 0,
+        "exitCode": 0,
+        "note": "compiled with .NET Framework 4.x csc (path omitted)"
+      }
+    },
+    "expectedCounts": {
+      "volume": 120,
+      "device": 39
+    },
+    "countsMatchRaw": {
+      "volume": true,
+      "device": true
+    },
+    "namesProvenance": {
+      "volume": {
+        "namesSource": "source-derived",
+        "provenance": "names parsed from native-app/qa/VolumeRoutingTests.cs; parsed Check() count 120 exactly matched raw checks=120 and expected=120; raw failures=0 / exit_code=0",
+        "rawFile": "native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "source": "native-app/qa/VolumeRoutingTests.cs"
+      },
+      "device": {
+        "namesSource": "source-derived",
+        "provenance": "names parsed from native-app/qa/DeviceRoutingTests.cs; parsed Check() count 39 exactly matched raw checks=39 and expected=39; raw failures=0 / exit_code=0",
+        "rawFile": "native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "source": "native-app/qa/DeviceRoutingTests.cs"
+      }
+    },
+    "mapping": "one envelope assertion per raw counted check (120 volume + 39 device = 159 on clean evidence). Aggregate pass (failures=0, exit_code=0) means every counted check passed; a non-zero aggregate failure is mapped to a required fail assertion, and per-check assertions are never upgraded to pass when the raw aggregate reports failures. C# Check() names are source-derived only when parsed count exactly matches raw checks and expected counts and raw failures=0/exit_code=0; otherwise ordinal aggregate-derived names are used and marked.",
+    "rawTimestampRecorded": false,
+    "note": "Derived from raw C# aggregate JSON evidence plus optional Check() names parsed from the C# test sources. No C# test was recompiled or rerun by the adapter; no count or name was invented.",
+    "assertionCounts": {
+      "volumeChecks": 120,
+      "deviceChecks": 39,
+      "rawChecksTotal": 159,
+      "envelopeAssertions": 159
+    }
+  },
+  "assertions": [
+    {
+      "id": "CS-VOL-001",
+      "category": "csharp-volume-routing",
+      "name": "voice default is 100%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-002",
+      "category": "csharp-volume-routing",
+      "name": "sound default is 100%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-003",
+      "category": "csharp-volume-routing",
+      "name": "sound default is unmuted",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-004",
+      "category": "csharp-volume-routing",
+      "name": "voice default for null id",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-005",
+      "category": "csharp-volume-routing",
+      "name": "voice default for null map",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-006",
+      "category": "csharp-volume-routing",
+      "name": "unknown peer sound default is 100%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-007",
+      "category": "csharp-volume-routing",
+      "name": "null mute map reads unmuted",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-008",
+      "category": "csharp-volume-routing",
+      "name": "effective sound default is 100%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-009",
+      "category": "csharp-volume-routing",
+      "name": "clamp lower bound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-010",
+      "category": "csharp-volume-routing",
+      "name": "clamp inside range",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-011",
+      "category": "csharp-volume-routing",
+      "name": "clamp upper bound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-012",
+      "category": "csharp-volume-routing",
+      "name": "SetVolume clamps high values to 200",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-013",
+      "category": "csharp-volume-routing",
+      "name": "SetVolume clamps low values to 0",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-014",
+      "category": "csharp-volume-routing",
+      "name": "SetVolume clamps even when no map is supplied",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-015",
+      "category": "csharp-volume-routing",
+      "name": "kind sound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-016",
+      "category": "csharp-volume-routing",
+      "name": "kind sound is case-insensitive",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-017",
+      "category": "csharp-volume-routing",
+      "name": "kind mic",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-018",
+      "category": "csharp-volume-routing",
+      "name": "missing kind defaults to mic (legacy)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-019",
+      "category": "csharp-volume-routing",
+      "name": "null kind defaults to mic",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-020",
+      "category": "csharp-volume-routing",
+      "name": "unknown kind stays on the voice path",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-021",
+      "category": "csharp-volume-routing",
+      "name": "kind match is exact apart from case",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-022",
+      "category": "csharp-volume-routing",
+      "name": "SaveVoice stores voice 150%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-023",
+      "category": "csharp-volume-routing",
+      "name": "voice save leaves sound at default",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-024",
+      "category": "csharp-volume-routing",
+      "name": "voice save leaves effective sound at 100%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-025",
+      "category": "csharp-volume-routing",
+      "name": "SaveSound stores sound 60%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-026",
+      "category": "csharp-volume-routing",
+      "name": "sound save leaves voice at 150%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-027",
+      "category": "csharp-volume-routing",
+      "name": "effective sound after save is 60%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-028",
+      "category": "csharp-volume-routing",
+      "name": "later voice change does not touch sound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-029",
+      "category": "csharp-volume-routing",
+      "name": "sound mute flag set",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-030",
+      "category": "csharp-volume-routing",
+      "name": "muted sound effective gain is 0",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-031",
+      "category": "csharp-volume-routing",
+      "name": "muting keeps remembered sound volume 60%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-032",
+      "category": "csharp-volume-routing",
+      "name": "muting sound does not touch voice",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-033",
+      "category": "csharp-volume-routing",
+      "name": "sound mute flag cleared",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-034",
+      "category": "csharp-volume-routing",
+      "name": "unmuting restores remembered 60%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-035",
+      "category": "csharp-volume-routing",
+      "name": "SetSound stores muted 80%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-036",
+      "category": "csharp-volume-routing",
+      "name": "SetSound muted effective 0",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-037",
+      "category": "csharp-volume-routing",
+      "name": "SetSound muted leaves voice at 150%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-038",
+      "category": "csharp-volume-routing",
+      "name": "volume change while muted keeps mute flag",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-039",
+      "category": "csharp-volume-routing",
+      "name": "volume change while muted stays silent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-040",
+      "category": "csharp-volume-routing",
+      "name": "unmute restores the updated remembered 40%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-041",
+      "category": "csharp-volume-routing",
+      "name": "muting untouched peer keeps 100% remembered",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-042",
+      "category": "csharp-volume-routing",
+      "name": "unmuting untouched peer restores 100%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-043",
+      "category": "csharp-volume-routing",
+      "name": "0% without mute stays unmuted",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-044",
+      "category": "csharp-volume-routing",
+      "name": "0% without mute is silent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-045",
+      "category": "csharp-volume-routing",
+      "name": "unmuting a 0% peer stays silent at 0%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-046",
+      "category": "csharp-volume-routing",
+      "name": "ForgetPeer removes voice/sound/mute entries for the departed member",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-047",
+      "category": "csharp-volume-routing",
+      "name": "departed member returns to 100% / unmuted defaults",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-048",
+      "category": "csharp-volume-routing",
+      "name": "ForgetPeer leaves other members and their mute state alone",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-049",
+      "category": "csharp-volume-routing",
+      "name": "ForgetPeer(null id) is harmless",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-050",
+      "category": "csharp-volume-routing",
+      "name": "ClearAll (offline/join) empties all per-peer maps",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-051",
+      "category": "csharp-volume-routing",
+      "name": "offline reset restores defaults",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-052",
+      "category": "csharp-volume-routing",
+      "name": "ClearAll(null maps) is safe",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-053",
+      "category": "csharp-volume-routing",
+      "name": "no badge for default non-casting peer",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-054",
+      "category": "csharp-volume-routing",
+      "name": "casting peer shows default sound 100%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-055",
+      "category": "csharp-volume-routing",
+      "name": "non-default sound shows even when not casting",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-056",
+      "category": "csharp-volume-routing",
+      "name": "muted sound shows 静音 badge",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-057",
+      "category": "csharp-volume-routing",
+      "name": "rc.14 voice label unchanged for default non-casting peer",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-058",
+      "category": "csharp-volume-routing",
+      "name": "casting row keeps rc.14 voice fields and adds default sound badge",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-059",
+      "category": "csharp-volume-routing",
+      "name": "rc.14 mic/deaf labels unchanged",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-060",
+      "category": "csharp-volume-routing",
+      "name": "casting row adds shared-sound 100%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-061",
+      "category": "csharp-volume-routing",
+      "name": "casting row shows custom sound 60%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-062",
+      "category": "csharp-volume-routing",
+      "name": "casting row shows muted sound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-063",
+      "category": "csharp-volume-routing",
+      "name": "non-casting row shows remembered mute badge and keeps old labels",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-064",
+      "category": "csharp-volume-routing",
+      "name": "null name is handled",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-065",
+      "category": "csharp-volume-routing",
+      "name": "roster clamps an out-of-range voice value",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-066",
+      "category": "csharp-volume-routing",
+      "name": "dialog label default",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-067",
+      "category": "csharp-volume-routing",
+      "name": "dialog label 0% unmuted",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-068",
+      "category": "csharp-volume-routing",
+      "name": "dialog label muted keeps remembered volume",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-069",
+      "category": "csharp-volume-routing",
+      "name": "dialog label clamps high values",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-070",
+      "category": "csharp-volume-routing",
+      "name": "dialog label clamps low values",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-071",
+      "category": "csharp-volume-routing",
+      "name": "shared-sound button enabled for a selected casting peer",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-072",
+      "category": "csharp-volume-routing",
+      "name": "shared-sound button disabled offline",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-073",
+      "category": "csharp-volume-routing",
+      "name": "shared-sound button disabled without selection",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-074",
+      "category": "csharp-volume-routing",
+      "name": "shared-sound button disabled for self",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-075",
+      "category": "csharp-volume-routing",
+      "name": "shared-sound button disabled for a non-casting peer",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-076",
+      "category": "csharp-volume-routing",
+      "name": "voice message fields are t/id/kind/volume",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-077",
+      "category": "csharp-volume-routing",
+      "name": "voice JSON is {t,id,kind:mic,volume}",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-078",
+      "category": "csharp-volume-routing",
+      "name": "sound JSON is {t,id,kind:sound,volume}",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-079",
+      "category": "csharp-volume-routing",
+      "name": "volume message without kind emits kind:mic",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-080",
+      "category": "csharp-volume-routing",
+      "name": "volume message clamps high value to 200",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-081",
+      "category": "csharp-volume-routing",
+      "name": "volume message clamps low value to 0",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-082",
+      "category": "csharp-volume-routing",
+      "name": "mute message fields are t/id/kind/muted",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-083",
+      "category": "csharp-volume-routing",
+      "name": "sound mute JSON is {t,id,kind:sound,muted:true}",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-084",
+      "category": "csharp-volume-routing",
+      "name": "sound unmute JSON is {t,id,kind:sound,muted:false}",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-085",
+      "category": "csharp-volume-routing",
+      "name": "mute message without kind emits kind:mic",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-086",
+      "category": "csharp-volume-routing",
+      "name": "volume message round-trips as a JSON object",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-087",
+      "category": "csharp-volume-routing",
+      "name": "mute message round-trips as a JSON object",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-088",
+      "category": "csharp-volume-routing",
+      "name": "SaveSound emits exactly volume + mute",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-089",
+      "category": "csharp-volume-routing",
+      "name": "SaveSound first message is sound volume",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-090",
+      "category": "csharp-volume-routing",
+      "name": "SaveSound second message is sound mute",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-091",
+      "category": "csharp-volume-routing",
+      "name": "SaveSound remembers 85% + muted",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-092",
+      "category": "csharp-volume-routing",
+      "name": "SaveSound result is effectively muted",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-093",
+      "category": "csharp-volume-routing",
+      "name": "SaveSound leaves voice default",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-094",
+      "category": "csharp-volume-routing",
+      "name": "SaveVoice emits kind:mic volume JSON",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-095",
+      "category": "csharp-volume-routing",
+      "name": "SaveVoice stores voice 120%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-096",
+      "category": "csharp-volume-routing",
+      "name": "SaveVoice does not change sound state",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-097",
+      "category": "csharp-volume-routing",
+      "name": "SaveVoice clamps to 200",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-098",
+      "category": "csharp-volume-routing",
+      "name": "ApplyEvent reports a handled sound volume event",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-099",
+      "category": "csharp-volume-routing",
+      "name": "sound volume event updates only sound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-100",
+      "category": "csharp-volume-routing",
+      "name": "ApplyEvent handles a mic volume event",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-101",
+      "category": "csharp-volume-routing",
+      "name": "mic volume event updates only voice",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-102",
+      "category": "csharp-volume-routing",
+      "name": "ApplyEvent handles a legacy event without kind",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-103",
+      "category": "csharp-volume-routing",
+      "name": "legacy event updates only voice",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-104",
+      "category": "csharp-volume-routing",
+      "name": "ApplyEvent handles a sound mute event",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-105",
+      "category": "csharp-volume-routing",
+      "name": "mute event keeps remembered sound volume",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-106",
+      "category": "csharp-volume-routing",
+      "name": "mute event makes sound effective 0",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-107",
+      "category": "csharp-volume-routing",
+      "name": "ApplyEvent handles sound volume + unmute confirmation",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-108",
+      "category": "csharp-volume-routing",
+      "name": "unmute confirmation restores remembered sound volume",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-109",
+      "category": "csharp-volume-routing",
+      "name": "sound confirmations never touch voice",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-110",
+      "category": "csharp-volume-routing",
+      "name": "ApplyEvent ignores an empty id",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-111",
+      "category": "csharp-volume-routing",
+      "name": "ignored event leaves state at defaults",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-112",
+      "category": "csharp-volume-routing",
+      "name": "ApplyEvent handles legacy value-only event",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-113",
+      "category": "csharp-volume-routing",
+      "name": "legacy value-only event leaves sound untouched",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-114",
+      "category": "csharp-volume-routing",
+      "name": "flow: sound muted keeps picture, voice 130%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-115",
+      "category": "csharp-volume-routing",
+      "name": "flow: muting shared sound leaves voice 130%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-116",
+      "category": "csharp-volume-routing",
+      "name": "flow: unmute restores 75%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-117",
+      "category": "csharp-volume-routing",
+      "name": "flow: unmute leaves voice 130%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-118",
+      "category": "csharp-volume-routing",
+      "name": "flow: echo of volume/mute event handled",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-119",
+      "category": "csharp-volume-routing",
+      "name": "flow: echoed events are idempotent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-VOL-120",
+      "category": "csharp-volume-routing",
+      "name": "flow: peer leaving resets both kinds",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=120 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+        "names parsed from native-app/qa/VolumeRoutingTests.cs, counts matched (120/120)"
+      ]
+    },
+    {
+      "id": "CS-DEV-001",
+      "category": "csharp-device-routing",
+      "name": "stable ep:b moves from old index 2 to new index 1",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-002",
+      "category": "csharp-device-routing",
+      "name": "stable ep:a moves from old index 1 to new index 2",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-003",
+      "category": "csharp-device-routing",
+      "name": "moved selection must not keep the stale index",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-004",
+      "category": "csharp-device-routing",
+      "name": "vanished explicit device selects system default",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-005",
+      "category": "csharp-device-routing",
+      "name": "idx: fallback key is never matched across a refresh, even if identical",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-006",
+      "category": "csharp-device-routing",
+      "name": "system default stays default",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-007",
+      "category": "csharp-device-routing",
+      "name": "initial empty selection resolves to default",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-008",
+      "category": "csharp-device-routing",
+      "name": "missing old keys default to system default",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-009",
+      "category": "csharp-device-routing",
+      "name": "empty new list is reported as no selection",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-010",
+      "category": "csharp-device-routing",
+      "name": "old core without keys keeps the old index when still in range",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-011",
+      "category": "csharp-device-routing",
+      "name": "old core without keys falls back to 0 when the old index is out of range",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-012",
+      "category": "csharp-device-routing",
+      "name": "old core without keys starts at 0",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-013",
+      "category": "csharp-device-routing",
+      "name": "KeyIndex finds stable ep:a at new index 2",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-014",
+      "category": "csharp-device-routing",
+      "name": "KeyIndex reports missing stable key",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-015",
+      "category": "csharp-device-routing",
+      "name": "KeyIndex refuses idx: keys",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-016",
+      "category": "csharp-device-routing",
+      "name": "KeyIndex refuses the default empty key",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-017",
+      "category": "csharp-device-routing",
+      "name": "KeyIndex refuses null",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-018",
+      "category": "csharp-device-routing",
+      "name": "KeyIndex is null-safe",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-019",
+      "category": "csharp-device-routing",
+      "name": "ep:abc is stable",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-020",
+      "category": "csharp-device-routing",
+      "name": "idx:1 is not stable",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-021",
+      "category": "csharp-device-routing",
+      "name": "empty key is not stable",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-022",
+      "category": "csharp-device-routing",
+      "name": "null key is not stable",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-023",
+      "category": "csharp-device-routing",
+      "name": "uppercase prefix is not accepted",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-024",
+      "category": "csharp-device-routing",
+      "name": "remember explicit ep:a",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-025",
+      "category": "csharp-device-routing",
+      "name": "choosing default clears pending intent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-026",
+      "category": "csharp-device-routing",
+      "name": "idx: choice cannot be remembered as stable intent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-027",
+      "category": "csharp-device-routing",
+      "name": "no selection yields no intent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-028",
+      "category": "csharp-device-routing",
+      "name": "out-of-range selection yields no intent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-029",
+      "category": "csharp-device-routing",
+      "name": "missing keys yield no intent",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-030",
+      "category": "csharp-device-routing",
+      "name": "retry target finds restored ep:a",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-031",
+      "category": "csharp-device-routing",
+      "name": "retry target missing",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-032",
+      "category": "csharp-device-routing",
+      "name": "empty pending intent has no target",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-033",
+      "category": "csharp-device-routing",
+      "name": "idx: pending key is never a retry target",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-034",
+      "category": "csharp-device-routing",
+      "name": "null pending intent has no target",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-035",
+      "category": "csharp-device-routing",
+      "name": "retry target is null-safe",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-036",
+      "category": "csharp-device-routing",
+      "name": "unplug resets the selection to default",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-037",
+      "category": "csharp-device-routing",
+      "name": "pending intent survives the list reset",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-038",
+      "category": "csharp-device-routing",
+      "name": "retry button finds the replugged ep:b at its new index",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    },
+    {
+      "id": "CS-DEV-039",
+      "category": "csharp-device-routing",
+      "name": "without the retry button the UI stays on the default",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "detail": "raw aggregate reports checks=39 failures=0 exit_code=0; namesSource=source-derived",
+      "roundId": null,
+      "evidence": [
+        "raw counts from native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+        "names parsed from native-app/qa/DeviceRoutingTests.cs, counts matched (39/39)"
+      ]
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 159,
+    "assertionsPassed": 159,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 0,
+    "clients": 0,
+    "rounds": 0
+  },
+  "artifacts": [
+    {
+      "kind": "csharp-raw-json",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.json",
+      "sha256": "e219a6c0f1df2a9996a68ad6fb21209aa70279a2fb25133eeb3deb47e361ed9a",
+      "description": "Raw C# volume-routing aggregate evidence (checks/failures/exit_code)."
+    },
+    {
+      "kind": "csharp-raw-json",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.json",
+      "sha256": "4e1b04896f25aefbeddbdc83469536a624dcbf0bec9b5eae30cef913fb2a3a60",
+      "description": "Raw C# device-routing aggregate evidence (checks/failures/exit_code)."
+    },
+    {
+      "kind": "csharp-log",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/csharp-volume-routing.log",
+      "sha256": "46bb5f314ac208a525a1cfb0662f5826cda3623278250df9a229decb99460827",
+      "description": "Raw volume-routing console output (JSON summary line)."
+    },
+    {
+      "kind": "csharp-log",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/csharp-device-routing.log",
+      "sha256": "67f0b288b6eecf24d76e1d542ba1741abdf3d9a6ac52ba711418f4c99150605a",
+      "description": "Raw device-routing console output (JSON summary line)."
+    },
+    {
+      "kind": "csharp-regressions",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/csharp-regressions.txt",
+      "sha256": "0eb87357e2549ba3ab9a2e8594b3b7d61c4acc298e17f933e2f20c78dfcb3174",
+      "description": "Combined C# regression summary (volume_routing + device_routing)."
+    },
+    {
+      "kind": "csharp-test-source",
+      "path": "native-app/qa/VolumeRoutingTests.cs",
+      "sha256": "7c4d41a60c6e93e3242507718113f4c6d3af04daf4ed3f860a72dc1ef7d67f5d",
+      "description": "C# volume-routing test source; per-check names parsed from Check(...) calls when counts matched raw evidence."
+    },
+    {
+      "kind": "csharp-test-source",
+      "path": "native-app/qa/DeviceRoutingTests.cs",
+      "sha256": "a5b906177d1cce8b53a35db8cda48b7e34f8e0fcd46f2ddd9c4803019b572e6b",
+      "description": "C# device-routing test source; per-check names parsed from Check(...) calls when counts matched raw evidence."
+    },
+    {
+      "kind": "clean-post-gate-summary",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json",
+      "sha256": "9dfb8276e2b41c9f0a7c5abfc78aca1c76d3013b9e861acc743f6a8341a203e3",
+      "description": "Native clean post-gate summary (csharp steps, ports, clean tree)."
+    },
+    {
+      "kind": "native-package-audit",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "sha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+      "description": "Final rc.15 native package audit."
+    },
+    {
+      "kind": "native-soak-summary",
+      "path": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+      "sha256": "7a0415e9b49e5b8f7e6c3b7c7dfa7a701b88d4857d004b7d37c5fb4138a5414f",
+      "description": "Native 30m soak summary used for server/soak binary hashes."
+    }
+  ],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    },
+    {
+      "id": "real-winforms-ui",
+      "area": "真实 WinForms UI 点击/布局/视觉",
+      "reason": "C# 测试仅编译并运行纯规则控制台测试，不创建窗口、不点击 UI；真实 WinForms 界面未验证。"
+    },
+    {
+      "id": "real-devices-and-hardware",
+      "area": "真实麦克风/扬声器/蓝牙/USB/声卡与混音器",
+      "reason": "测试使用 --simulate、fake capture/WAV、fake engine 与注入设备；真实声卡、USB/蓝牙热插拔与硬件混音路径未验证。"
+    },
+    {
+      "id": "real-system-sound-capture",
+      "area": "真实系统声音捕获/LoopbackCapture helper",
+      "reason": "未运行真实系统声音采集；mic-only smoke 明确跳过，soak 仅覆盖 fake-engine/设备注入，真实系统声音捕获未验证。"
+    },
+    {
+      "id": "production-deployment",
+      "area": "生产部署/上线/安装器执行",
+      "reason": "候选包只构建与审计，未部署、未打标签、未执行安装器；生产保持原版本。"
+    },
+    {
+      "id": "csharp-no-audio-path",
+      "area": "C# 测试不经过音频/系统声音路径",
+      "reason": "C# 规则测试只补充播放/设备规则逻辑，不启动 SoundCore、不捕获系统声音、不打开音频设备；系统声音捕获的跳过记录见 native.sfu-smoke envelope。"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": [],
+    "automatedPass": true,
+    "automatedStatus": "automated-pass",
+    "humanListening": "unverified"
+  },
+  "triage": null,
+  "cleanup": {
+    "applicable": false,
+    "note": "C# checks compile and run a short pure-rules console process: no WinForms window, audio device, network, server or persistent process is created by the adapter or the C# tests.",
+    "portsAfterCsharpTests": {
+      "udp/17838": "free",
+      "tcp/17839": "free",
+      "tcp/18081": "free"
+    },
+    "statusPorcelainBefore": "",
+    "statusPorcelainAfter": ""
+  }
+}
