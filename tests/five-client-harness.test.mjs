@@ -4,12 +4,13 @@
 // diagnostics contract constants and threshold provenance.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { wavBuffer, isWavBuffer, WAV_SAMPLE_RATE } from '../scripts/e2e/lib/fake-audio.mjs';
 import {
   sanitizeEvidenceDeep, sanitizeArtifactDeep, assessGcAudit, aliasTrackId, aliasRouteId, aliasPeerId,
 } from '../scripts/e2e/lib/five-client-harness.mjs';
 import {
-  DOWNLOAD_NAME_RE, findRawNames, V17_COMPAT_KEYS, EXPECTED_VERSION, EXPECTED_CACHE,
+  DOWNLOAD_NAME_RE, findRawNames, V17_COMPAT_KEYS, EXPECTED_VERSION, EXPECTED_CACHE, validateExportedDiagnostics,
 } from '../scripts/e2e/lib/diagnostics-contract.mjs';
 import { DEFAULT_THRESHOLDS, THRESHOLD_PROVENANCE } from '../scripts/e2e/lib/round-checks.mjs';
 import { privacyFindings } from '../scripts/automation/lib/result.mjs';
@@ -196,4 +197,15 @@ test('baseline thresholds are explicit and carry calibration provenance (no hidd
   }
   assert.match(THRESHOLD_PROVENANCE.concealment, /NOT hard-coded/);
   assert.match(THRESHOLD_PROVENANCE.inboundLostMax, /packetsLost=0/);
+});
+
+test('diagnostics contract accepts negative cumulative packetsLost (WebRTC late/reordered reclassification)', () => {
+  // Evidence from clean release-gate WEB-E2E-08 R02 (delay+jitter+reorder):
+  // QA-Q3 exported packetsLost=-2 on one inbound stream while windowDelta.packetsLost=0.
+  const bundle = JSON.parse(readFileSync(new URL('./browser/results/phase5/triage/WEB-E2E-08-r02-negative-packetsLost/WEB-E2E-08-R02-QA-Q3.json', import.meta.url), 'utf8').replace(/^\uFEFF/, ''));
+  assert.ok(bundle.rtp.inbound.some(r => r.packetsLost === -2), 'fixture has negative cumulative packetsLost');
+  assert.ok(bundle.rtp.inbound.every(r => r.windowDelta && r.windowDelta.packetsLost === 0), 'window lost is still 0');
+  const contract = validateExportedDiagnostics(bundle, { downloadName: 'soundisle-web-v18-schema3-diagnostics-20270102-013320.json', expectRoutes: 4 });
+  assert.equal(contract.required.ok, true, JSON.stringify(contract.required.missing));
+  assert.ok(!contract.failures.includes('requiredFields'));
 });
