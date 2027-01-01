@@ -267,3 +267,32 @@ severity:                      confidence:
 3. **已批准**：原生 30 分钟使用仅测试环境 fake device/engine 注入覆盖播放/混音/underrun/设备 route 状态，不改变生产行为；真实硬件/听感仍列未验证。
 4. **已确认**：真实自动播放策略、真实屏幕/系统声音采集、真实设备/声学/听感、真实网络和生产固定房间听感不在无头/本地 SFU 自动化的真实覆盖内；不得将注入/合成结果写成真实通过。
 5. **已确认**：Phase 1–5 顺序执行；每阶段先提交结果、分流和未验证范围；任何自动化运行不得进入生产固定 club 房间。
+
+---
+
+## 最终 bucket 规范与重跑规则（2027-01-02，覆盖前文旧表）
+
+正式 bucket（`triage.buckets[].bucket` 写入规范名）：
+
+| bucket | 含义 |
+|---|---|
+| `INFRA` | 宿主/端口/进程/环境/启动失败、watchdog、外部干扰 |
+| `FIXTURE` | 测试夹具/替身/注入未生效或未命中、fixture 文件/路径/临时环境问题 |
+| `FLAKY` | 无代码/夹具变化、同条件复跑结果不一致（须保留首失败并记录复跑） |
+| `GRAPH` | 音频图/Source/meter/Analyser 复用/路由链结构 |
+| `SHARE` | 共享屏幕/共享声音节点、独立增益/静音、语音连续性 |
+| `LIFECYCLE` | join/leave/rejoin、route 重建/释放、GC/DOM/进程/端口残留 |
+| `PLAYBACK` | 播放/暂停/恢复、输出上下文、playFailure/sinkError、auto-play 解锁 |
+| `GAIN` | 成员/共享声音增益、静音、削波/限幅 |
+| `RTP` | packetsLost/jitter/JB/concealed/bytes/bitrate/方向性/relay 损伤 |
+| `DIAG` | 诊断导出按钮/下载/schema 3/v17 兼容/文本/隐私提示/契约 |
+| `NATIVE-DEVICE` | 原生设备失败/默认回退/重试/endpoint 复用/route 创建替换释放 |
+| `NATIVE-AUDIO` | 原生 Opus/FEC/DTX/jitter/PLC/underrun/混音增益/静音/HardClip |
+| `NATIVE-VIDEO` | 原生屏幕采集/编码/发送/接收/fps |
+| `INTEROP` | 网页↔原生（含 5 客户端混合）拓扑/双向音频/屏幕声音/静音/退出 |
+| `FEATURE-GAP` | 需求要求但当前产品未实现的功能缺口 |
+| `EXPECTATION` | 测试期望/阈值/契约假设与真实语义或文档不符（须基线/校准证据，不得为变绿放宽） |
+
+- 兼容别名（写入时规范化）：`TEST-EXPECTATION→EXPECTATION`、`NATIVE-ROUTE→NATIVE-DEVICE`、`NATIVE-FPS→NATIVE-VIDEO`、`ERROR→INFRA`；旧的 `TRIAGE-` 前缀在读取时兼容，新结果写入 canonical 名称。
+- **只有 `INFRA` 或 `FIXTURE` 允许限定次数重跑**；`FLAKY` 必须保留首次失败与复跑证据；断言失败（GRAPH/SHARE/LIFECYCLE/PLAYBACK/GAIN/RTP/DIAG/NATIVE-*/INTEROP/EXPECTATION）不得以重跑掩盖。
+- 处理顺序：① 保存首次失败证据；② 判断测试基础设施/测试替身/客户端链路/真实统计；③ 仅 INFRA/FIXTURE 可限定重跑；④ 断言失败不得重跑到绿；⑤ 没有诊断证据不修改 SFU/码率/UDP/AEC/AGC/降噪；⑥ 产品缺陷与测试契约缺陷分开提交。

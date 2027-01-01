@@ -429,3 +429,45 @@
 ```
 
 > 示例中只列 1 个 round / 1 个客户端以节省篇幅；实际基线运行必须 5 客户端、全部 rounds；断言/摘要由生成器按真实数据填充。示例数值仅说明单位与结构，不作为固定阈值；历史观测中的 `concealedSamples` 可为非零（如 576/661/649）。真实运行如导出字段缺失，`WEB-DIAG-*` 必须 fail，不能照示例写 pass。
+
+---
+
+## 11. 最终执行要求补丁（2027-01-02，权威）
+
+本节覆盖前文与之冲突的部分；实现见 `scripts/automation/lib/result.mjs`（commit `93dcf02`）与 `docs/automation/ZERO-HUMAN-TEST-POLICY-20270102.md`。
+
+### 11.1 统一信封必填字段（最终）
+
+除既有字段外，所有新写出的结果必须包含：
+
+| 字段 | 值/说明 |
+|---|---|
+| `package` | 对象或 `null`；发布门禁结果应写候选包版本/SHA-256/构建提交（web 包与原生 ZIP） |
+| `productionTouched` | 强制 `false` |
+| `productionRoomTouched` | 强制 `false` |
+| `realListening` | 强制 `false` |
+| `humanTest` | 强制 `false`（零真人测试） |
+| `humanListening` | `{status:"unverified", humanTest:false, realListening:false, productionTouched:false, productionRoomTouched:false, note}` |
+| `triage` | 必须存在；无分流时为 `null`；否则 `{performed:true, buckets:[...]}`，bucket 用规范列表 |
+| `gate.required/eligible/blockers` | 保持既有单套件自动化资格语义 |
+| `gate.automatedPass` | 布尔；等于 `status==="pass" && blockers.length===0` |
+| `gate.automatedStatus` | `"automated-pass"` 或 `"automated-fail"` |
+| `gate.humanListening` | 恒为 `"unverified"`；自动化通过永不等于真人听感通过 |
+| `scope.humanTest` / `scope.productionRoomTouched` | 可选但若存在必须为 `false`；新结果默认写入 `false` |
+
+校验器会拒绝任何 `humanTest`/`realListening`/`productionTouched`/`productionRoomTouched` 非 false、`humanListening.status!=="unverified"` 或 `gate.humanListening` 非 unverified 的篡改。
+
+### 11.2 判定与 gate
+
+- 自动化全绿且无 required skip：`status="pass"`、`gate.eligible=true`、`gate.automatedStatus="automated-pass"`；同时 `humanListening=`{`status:"unverified"`}。
+- `skip` 永不计入 pass：required skip → `blocked`；optional skip → 计入 `summary.assertionsSkipped` 并写入 `unverified[]`（如 `assertion:NATIVE-LIVE-001`）。
+- 断言失败不得靠重跑变绿；只有 `INFRA`/`FIXTURE` 允许限定次数重跑并保留首失败证据；产品缺陷与测试契约缺陷分开提交。
+- 发布汇总必须同时检查：结果 schema、`git.head`/`dirty=[]`、`package` 哈希、`gate.automatedStatus="automated-pass"`、全部 required 套件、隐私扫描 0 findings；**human-listening 独立保持 unverified，不参与自动化 gate 的通过判定**。
+
+### 11.3 失败分流 bucket（规范列表）
+
+`INFRA, FIXTURE, FLAKY, GRAPH, SHARE, LIFECYCLE, PLAYBACK, GAIN, RTP, DIAG, NATIVE-DEVICE, NATIVE-AUDIO, NATIVE-VIDEO, INTEROP, FEATURE-GAP, EXPECTATION`。旧名 `TEST-EXPECTATION→EXPECTATION`、`NATIVE-ROUTE→NATIVE-DEVICE`、`NATIVE-FPS→NATIVE-VIDEO`、`ERROR→INFRA` 在写入时规范化；legacy `TRIAGE-*` 前缀兼容读取。
+
+### 11.4 统一信封覆盖范围
+
+Node、无头 Chrome、网页 E2E、UDP relay（PoC 与 08/09/10）、网页长稳、原生 Go、原生 C#、原生 SFU 冒烟、原生 fake-engine 长稳、网页↔原生互通（含 5 客户端混合）与包审计均输出/由适配器生成统一信封；原始专用输出保留为 artifact/证据，不删除。Phase 1–5 已验收的 clean-gate 结果通过 `docs/automation/UNIFIED-RESULT-ENVELOPES-20270102.md` 的适配器转为最终信封（不重写原始证据；标注 derivedFrom）。

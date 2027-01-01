@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://soundisle.local/schemas/automation-result.v1.schema.json",
   "title": "SoundIsle automation test result v1 (proposal)",
-  "description": "Proposal only (2027-01-01). Common machine-readable result envelope for web, native, interop and soak automation. No product code emits this schema yet.",
+  "description": "Unified automation result envelope v1 (proposal 2027-01-01; final zero-human policy patch 2027-01-02).",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -24,7 +24,14 @@
     "summary",
     "artifacts",
     "unverified",
-    "gate"
+    "gate",
+    "package",
+    "triage",
+    "productionTouched",
+    "realListening",
+    "humanTest",
+    "productionRoomTouched",
+    "humanListening"
   ],
   "properties": {
     "schemaVersion": {
@@ -150,14 +157,59 @@
       "$ref": "#/$defs/gate"
     },
     "triage": {
-      "oneOf": [
-        {
-          "type": "null"
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Failure triage; null when none. Buckets use canonical final list."
+    },
+    "package": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Candidate package metadata (version, sha256, build commit) or null"
+    },
+    "productionTouched": {
+      "const": false
+    },
+    "realListening": {
+      "const": false
+    },
+    "humanTest": {
+      "const": false
+    },
+    "productionRoomTouched": {
+      "const": false
+    },
+    "humanListening": {
+      "type": "object",
+      "required": [
+        "status",
+        "humanTest",
+        "realListening",
+        "productionRoomTouched"
+      ],
+      "properties": {
+        "status": {
+          "const": "unverified"
         },
-        {
-          "$ref": "#/$defs/triage"
+        "humanTest": {
+          "const": false
+        },
+        "realListening": {
+          "const": false
+        },
+        "productionTouched": {
+          "const": false
+        },
+        "productionRoomTouched": {
+          "const": false
+        },
+        "note": {
+          "type": "string"
         }
-      ]
+      }
     }
   },
   "additionalProperties": true,
