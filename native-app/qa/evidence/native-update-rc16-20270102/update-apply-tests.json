@@ -1,0 +1,36 @@
+{
+  "kind": "soundisle.update-apply-tests",
+  "passed": 5,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "patch success preserves .team/user/unknown files",
+      "ok": true,
+      "exit": 0,
+      "rollback_dirs": 1,
+      "stdout": ""
+    },
+    {
+      "name": "full package success preserves .team",
+      "ok": true,
+      "exit": 0,
+      "stdout": ""
+    },
+    {
+      "name": "tampered patch rejected without modification",
+      "ok": true,
+      "exit": 1
+    },
+    {
+      "name": "patch missing changed file rejected",
+      "ok": true,
+      "exit": 1
+    },
+    {
+      "name": "copy failure rolls back already-replaced files",
+      "ok": true,
+      "locked": true,
+      "exit": 1
+    }
+  ]
+}

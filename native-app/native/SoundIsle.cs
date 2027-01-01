@@ -6,6 +6,7 @@ using System.Drawing.Drawing2D;
 using System.Text;
 using System.Linq;
 using System.Collections.Generic;
+using System.Threading;
 using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using System.Runtime.InteropServices;
@@ -49,7 +50,8 @@ class Island : Form {
  List<Obj> servers=new List<Obj>();
  string[] rooms={"第一小队","第二小队","第三小队","第四小队","第五小队"};
  Button[] squad=new Button[5];int ch;
- Button join,rename,mic,listen,share,watch,monitor,send,manage,import;
+ Button join,rename,mic,listen,share,watch,monitor,send,manage,import,update;
+ UpdateManifest pendingUpdate;bool updateBusy;
   ComboBox profiles,quality,encoder,input,output;
   object[] inputKeys=new object[0],outputKeys=new object[0];
   string pendingInKey="",pendingOutKey="";
@@ -367,6 +369,86 @@ class Island : Form {
    core.BeginOutputReadLine();Post(new{t="list"});
   }catch(Exception){Tell("未能启动 SoundCore.exe，请完整解压所有文件");join.Enabled=false;}
  }
+ string CurrentVersion(){return UpdateClient.ReadCurrentVersion(AppDomain.CurrentDomain.BaseDirectory);}
+ void CheckForUpdates(bool manual){
+  if(updateBusy||closing)return;
+  updateBusy=true;update.Enabled=false;update.Text="检查中…";Accent(update,chip);
+  string current=CurrentVersion();
+  ThreadPool.QueueUserWorkItem(delegate(object ignored){
+   UpdateManifest found=null;string error=null;
+   try{found=UpdateClient.CheckForUpdate(current);}catch(Exception ex){error=ex.Message;}
+   try{BeginInvoke((Action)delegate{OnUpdateChecked(manual,current,found,error);});}catch{}
+  });
+ }
+ void OnUpdateChecked(bool manual,string current,UpdateManifest found,string error){
+  updateBusy=false;
+  if(closing)return;
+  if(error!=null){
+   pendingUpdate=null;update.Enabled=true;update.Text="检查更新";Accent(update,chip);
+   if(manual)MessageBox.Show(this,error,"检查更新",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+   return;
+  }
+  if(found!=null&&found.IsNewerThan(current)){
+   pendingUpdate=found;update.Enabled=true;update.Text="发现更新";Accent(update,mint);
+   hint.ForeColor=sub;hint.Text="发现新版本 "+found.Version+"，点击右上角“发现更新”。";
+   if(manual)ConfirmUpdate(found);
+  }else{
+   pendingUpdate=null;update.Enabled=true;update.Text="检查更新";Accent(update,chip);
+   if(manual)MessageBox.Show(this,"当前已是最新版本（"+current+"）。","检查更新",MessageBoxButtons.OK,MessageBoxIcon.Information);
+  }
+ }
+ void UpdateButtonClick(){
+  if(updateBusy||closing)return;
+  if(pendingUpdate!=null&&pendingUpdate.IsNewerThan(CurrentVersion())){ConfirmUpdate(pendingUpdate);return;}
+  CheckForUpdates(true);
+ }
+ void ConfirmUpdate(UpdateManifest m){
+  if(updateBusy||closing)return;
+  string current=CurrentVersion();UpdateAsset asset;bool isPatch;
+  try{asset=UpdateClient.SelectAsset(m,current,out isPatch);}
+  catch(Exception ex){MessageBox.Show(this,ex.Message,"检查更新",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;}
+  if(asset==null){pendingUpdate=null;CheckForUpdates(true);return;}
+  string notes=(m.Notes??"").Trim();if(notes.Length>1400)notes=notes.Substring(0,1400)+"…";
+  string msg="发现新版本 "+m.Version+"（当前 "+current+"）\n\n"+notes+"\n\n"+(isPatch?"将下载增量更新（只替换有变化的文件）。":"将下载完整更新包。")+(online?"\n\n你正在语音小队或共享中，更新会关闭音岛并中断当前通话/共享。":"")+"\n\n现在下载并安装？";
+  if(MessageBox.Show(this,msg,"检查更新",MessageBoxButtons.YesNo,MessageBoxIcon.Information)!=DialogResult.Yes)return;
+  DownloadAndInstallUpdate(m,current,asset,isPatch);
+ }
+ void DownloadAndInstallUpdate(UpdateManifest m,string current,UpdateAsset asset,bool isPatch){
+  updateBusy=true;update.Enabled=false;update.Text="准备下载…";Accent(update,chip);
+  hint.ForeColor=sub;hint.Text="正在准备下载更新…";
+  string root=AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+  string updatesDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SoundIsle","updates");
+  string suffix=m.Version+"-"+DateTime.UtcNow.ToString("yyyyMMddHHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6);
+  string zipPath=Path.Combine(updatesDir,"pending-"+suffix+".zip");
+  string metaPath=Path.Combine(updatesDir,"pending-"+suffix+".json");
+  string scriptPath=Path.Combine(updatesDir,"Update-SoundIsle-"+suffix+".ps1");
+  string logPath=Path.Combine(updatesDir,"update-"+suffix+".log");
+  ThreadPool.QueueUserWorkItem(delegate(object ignored){
+   string error=null;bool started=false;
+   try{
+    Directory.CreateDirectory(updatesDir);
+    UpdateClient.DownloadVerified(asset,zipPath,delegate(long done,long total){
+     int pct=total>0?(int)(done*100/total):-1;
+     string t=pct>=0?("下载 "+pct+"%"):"下载中…";
+     try{BeginInvoke((Action)delegate{if(closing)return;update.Text=t;hint.ForeColor=sub;hint.Text="正在下载 "+m.Version+" 更新…";});}catch{}
+    });
+    if(closing)throw new UpdateException("音岛已关闭，更新已取消");
+    UpdateClient.WriteApplyMetadata(m,current,isPatch,metaPath);
+    string sourceScript=Path.Combine(root,"Update-SoundIsle.ps1");
+    if(!File.Exists(sourceScript))throw new UpdateException("安装目录缺少 Update-SoundIsle.ps1，请使用完整包重新安装");
+    File.Copy(sourceScript,scriptPath,true);
+    try{BeginInvoke((Action)delegate{if(closing)return;update.Text="等待重启…";hint.ForeColor=sub;hint.Text="下载并校验完成，正在重启更新…";});}catch{}
+    int coreId=0;try{if(core!=null&&!core.HasExited)coreId=core.Id;}catch{}
+    string args="-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File \""+scriptPath+"\" -InstallDir \""+root+"\" -PackageZip \""+zipPath+"\" -FilesJson \""+metaPath+"\" -TargetVersion \""+m.Version+"\" -OldVersion \""+current+"\" -Mode \""+(isPatch?"patch":"full")+"\" -ParentPid "+Process.GetCurrentProcess().Id+" -CorePid "+coreId+" -LogPath \""+logPath+"\"";
+    var psi=new ProcessStartInfo{FileName="powershell.exe",Arguments=args,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden,WorkingDirectory=updatesDir};
+    Process.Start(psi);started=true;
+    try{BeginInvoke((Action)delegate{if(!closing){closing=true;Close();}});}catch{}
+   }catch(Exception ex){error=ex.Message;}
+   if(!started){
+    try{BeginInvoke((Action)delegate{if(closing)return;updateBusy=false;update.Enabled=true;update.Text="发现更新";Accent(update,mint);hint.ForeColor=rose;hint.Text="更新失败："+error;MessageBox.Show(this,"更新失败：\n"+error,"检查更新",MessageBoxButtons.OK,MessageBoxIcon.Error);});}catch{}
+   }
+  });
+ }
  void ShowSettings(bool yes){
   if(!yes&&testing)Post(new{t="monitor"});
   main.Visible=!yes;settings.Visible=yes;
@@ -374,7 +456,8 @@ class Island : Form {
  }
  void BuildSettings(){
   var p=settings;
-  L(p,"语音与画面",26,20,330,40,text,23,true);
+  L(p,"语音与画面",26,20,140,40,text,23,true);
+  L(p,"版本 "+CurrentVersion(),170,25,200,30,sub,13);
   Btn(p,"重试设备",380,22,130,36,delegate{
    // If the previously selected explicit device is back in the refreshed list,
    // select it first so the retry targets it instead of the fallback default.
@@ -411,8 +494,9 @@ class Island : Form {
     int[] heights={7,17,30,13,22,8};for(int i=0;i<6;i++)g.DrawLine(pen,3+6*i,19-heights[i]/2,3+6*i,19+heights[i]/2);
    }};
   L(this,"音岛",74,15,68,42,text,24,true);L(this,"SOUNDISLE    /    PC",144,21,240,34,sub,13,true);
-  status=L(this,"●  未连接",660,17,124,40,sub,15,true);
-  Btn(this,"语音与画面设置",788,18,152,38,delegate{ShowSettings(!settings.Visible);});
+  status=L(this,"●  未连接",560,17,100,40,sub,15,true);
+  Btn(this,"语音与画面设置",668,18,140,38,delegate{ShowSettings(!settings.Visible);});
+  update=Btn(this,"检查更新",818,18,122,38,UpdateButtonClick);
   var left=Box(this,22,74,244,454,pane);
   L(left,"我的服务器",16,11,105,30,sub,13,true);
   import=Btn(left,"导入",124,10,50,28,Import);manage=Btn(left,"管理",180,10,48,28,Manage);
@@ -455,8 +539,12 @@ class Island : Form {
   hint=L(this,"选择小队并加入，麦克风和屏幕共享默认关闭。",24,622,770,36,sub,13);
   codec=L(this,"",800,622,138,36,purple,13,true);codec.TextAlign=ContentAlignment.MiddleRight;
   hearing=true;UpdateUI();
-  Shown+=delegate{Start();if(snapshot!=""){
-    var timer=new Timer{Interval=1050};timer.Tick+=delegate{timer.Stop();using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save(snapshot);}Close();};timer.Start();
+  Shown+=delegate{Start();
+   if(snapshot==""&&Environment.GetEnvironmentVariable("SOUNDISLE_UPDATE_AUTOCHECK")!="0"){
+    var updateTimer=new System.Windows.Forms.Timer{Interval=1500};updateTimer.Tick+=delegate{updateTimer.Stop();updateTimer.Dispose();if(!closing)CheckForUpdates(false);};updateTimer.Start();
+   }
+   if(snapshot!=""){
+    var timer=new System.Windows.Forms.Timer{Interval=1050};timer.Tick+=delegate{timer.Stop();using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save(snapshot);}Close();};timer.Start();
   }};
   FormClosing+=delegate{closing=true;try{if(writer!=null)writer.Close();if(core!=null&&!core.WaitForExit(1800))core.Kill();}catch{}};
  }

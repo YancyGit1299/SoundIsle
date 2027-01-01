@@ -289,7 +289,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Uninstall-SoundIsle.ps1 -D
 
 - **升级**：退出音岛 → 新包解压到新目录，或运行新包 `Install-SoundIsle.ps1` 覆盖安装（保留 `%LOCALAPPDATA%\SoundIsle` 与用户另行放入的 `.team`；安装不会自动迁移 `.team`，覆盖安装时旧 `.team` 仍在安装目录原处）。
 - **回退**：退出音岛 → 用旧版包（如 `qa/dist/previous-0.2.0-rc.2/…zip` 或 `previous-0.2.0-rc.1/…zip`）覆盖解压/重新运行旧包 `Install-SoundIsle.ps1`；用户数据与 `.team` 保留。跨版本回退前建议备份 `%LOCALAPPDATA%\SoundIsle` 与 `SoundIsle.team`。注意 rc.1 不含系统声音 helper；rc.2 保留系统声音但 AMF 码率控制为旧的 `ultralowlatency`（码率偏高）；回退后对应行为回到旧版。
-- 没有独立数据迁移步骤；未做跨版本实测。本包不含自动更新、不回连更新服务器。
+- 没有独立数据迁移步骤；未做跨版本实测。rc.16+ 含应用内更新（需用户确认，增量优先、SHA-256、失败回滚，详见 `docs/native-auto-update-rc16-20270102.md`）；本包仍不含遥测、崩溃上报或代码签名。
 
 ### 5.6 沙箱验证证据
 
@@ -433,7 +433,7 @@ capture 成员新增门控测试 `app/video_capture_test.go::TestWindowCaptureLi
 5. **gdigrab 基线只覆盖 60fps 合成窗**：60fps 可见/遮挡已测（遮挡不丢画面）；90fps 仅得到不一致的部分数据（合成窗绘制 90.11fps，但 gdigrab 输出 ~71–73fps、画面近静态、动作分析超时、遮挡未测），不能作为 90fps 可用依据；需要干净桌面/无外部窗口干扰、独立复核。测试期间出现外部窗口变化（前台 hwnd 在采集期间改变，90fps 遮挡场景被外部窗口 0x130410 置顶而中止），结果带环境噪声；bench 的 90fps 动作分析子进程 120s 超时使整轮耗时 ~3.5 分钟（原计划 1 分钟内），后续应缩短分析超时或对 90fps 跳过动作分析。
 6. **构建可复现性限制**：`SoundIsle.exe` 与 `LoopbackCapture.exe`（csc）非逐字节确定；ZIP 哈希每次重建不同；本机依赖已预热 Go 模块缓存与固定 `native/runtime`；换机器需准备工具链/模块缓存或离线归档。
 7. **安装器限制**：无签名、无 EXE/MSI 安装器；HKCU 卸载项/「设置→应用」/默认开始菜单路径未在真实环境执行；PowerShell 5.1 已验证，PowerShell 7 未测；依赖 `-ExecutionPolicy Bypass` 或相应策略；中文 ZIP 条目名依赖 Win10+ 资源管理器 UTF-8 支持（本机 Win11 已验证）。rc.3 未重复验证 `-DryRun`/无标记拒绝/`-RemoveUserData`（逻辑同 rc.1/rc.2，已有证据）。
-8. **没有自动更新、崩溃上报、遥测或回滚安装器**；升级/回退是手工替换目录。
+8. **自动更新仅覆盖 rc.16+**（rc.15 及更早需最后一次手动升级；成功/失败回滚见 `docs/native-auto-update-rc16-20270102.md`）；没有崩溃上报或遥测。
 9. **未做代码签名**：首次运行可能触发 SmartScreen/杀毒误报；不应通过关闭防护规避。
 10. **应用版本**：`0.2.0-rc.3` 是 QA 候选包版本，不是线上发布版本；与网页 v12/v14 无自动版本绑定。
 11. **`LoopbackCapture.exe` 版本/日志**：helper 的 `spike_version` 为 `1.0.0`；它不联网、只写显式指定文件或 stdout。集成后未做长时间（>10 分钟）稳定性与多观众/频繁切换共享压力测试。

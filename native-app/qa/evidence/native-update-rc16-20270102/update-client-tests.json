@@ -1,0 +1,46 @@
+{
+  "kind": "soundisle.update-client-tests",
+  "passed": 6,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "pure unit checks",
+      "ok": true,
+      "detail": {
+        "passed": 28,
+        "failed": 0
+      },
+      "exit": 0
+    },
+    {
+      "name": "manifest primary failure falls back",
+      "ok": true,
+      "exit": 0,
+      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:65455/latest.json"
+    },
+    {
+      "name": "plain HTTP rejected by default",
+      "ok": true,
+      "exit": 2,
+      "stdout": "CHECK_ERR 检查更新失败：主源 不允许的更新地址：http://127.0.0.1:65455/latest.json"
+    },
+    {
+      "name": "asset primary failure falls back to second URL",
+      "ok": true,
+      "exit": 0,
+      "stdout": "DOWNLOAD_OK bytes=2112 progressCalls=2 expectedBytes=2112"
+    },
+    {
+      "name": "tampered asset rejected by SHA-256",
+      "ok": true,
+      "exit": 3,
+      "stdout": "DOWNLOAD_ERR 下载更新失败：主源 SHA-256 校验失败"
+    },
+    {
+      "name": "all manifest sources failing reports error",
+      "ok": true,
+      "exit": 2,
+      "stdout": "CHECK_ERR 检查更新失败：主源 基础连接已经关闭: 发送时发生错误。；备用源 远程服务器返回错误: (404) 未找到。"
+    }
+  ]
+}

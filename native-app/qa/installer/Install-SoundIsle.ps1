@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   音岛 SoundIsle 按用户安装（无需管理员权限）。
 
@@ -60,7 +60,7 @@ $UserDataDir = Get-FullPath $UserDataDir
 if (-not $StartMenuDir) { $StartMenuDir = [Environment]::GetFolderPath('Programs') }
 $StartMenuDir = Get-FullPath $StartMenuDir
 
-$required = @('SoundCore.exe', 'SoundIsle.exe', 'LoopbackCapture.exe', 'ffmpeg.exe', 'ffplay.exe', 'libopus.dll', 'Uninstall-SoundIsle.ps1', 'VERSION')
+$required = @('SoundCore.exe', 'SoundIsle.exe', 'LoopbackCapture.exe', 'ffmpeg.exe', 'ffplay.exe', 'libopus.dll', 'Install-SoundIsle.ps1', 'Uninstall-SoundIsle.ps1', 'Update-SoundIsle.ps1', 'VERSION')
 foreach ($name in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $SourceDir $name) -PathType Leaf)) {
         throw "便携包不完整，缺少 $name：$SourceDir"

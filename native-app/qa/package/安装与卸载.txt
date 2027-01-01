@@ -28,13 +28,16 @@
 - 请勿把含邀请权限的 SoundIsle.team 发给不受信任的人。
 
 五、升级与回退
-- 升级：退出音岛；把新版本便携包解压到新目录，或运行新包的 Install-SoundIsle.ps1 覆盖安装（保留用户数据与 .team）。
-- 回退：退出音岛；用旧版本便携包替换安装目录，或运行旧包 Install-SoundIsle.ps1；用户数据仍保留在 %LOCALAPPDATA%\SoundIsle。跨版本回退前建议备份该目录与 SoundIsle.team。
-- 本包不含自动更新，也不会连接更新服务器。
+- 应用内更新（rc.16+）：点击右上角“检查更新”或“发现更新”，确认后客户端会自动下载（增量优先，必要时完整包）、校验 SHA-256、退出音岛和核心、备份被替换文件、替换并重启。更新主源为 `https://wwryuyin.online/updates/native/latest.json`，备用源为 GitHub Releases；更新只访问清单中的 HTTPS 地址。更新过程会中断当前语音/共享，界面会先提示。
+- 应用内更新只替换更新清单列出的文件，不会删除或覆盖 `SoundIsle.team`、用户数据或安装目录里的未知文件；任一步骤失败会自动恢复旧版并重启。日志/结果/备份位于 `%LOCALAPPDATA%\SoundIsle\updates\`（`last-update.log`、`last-update.json`、`rollback-*/backup`）。
+- 手动升级：退出音岛；把新版本便携包解压到新目录，或运行新包的 Install-SoundIsle.ps1 覆盖安装（保留用户数据与 .team；安装脚本只复制包内校验过的文件，不删除未知文件）。
+- 回退：退出音岛；用旧版本便携包替换安装目录，或运行旧包 Install-SoundIsle.ps1；用户数据仍保留在 `%LOCALAPPDATA%\SoundIsle`。若刚在应用内更新失败，更新器会自动回滚；若成功后发现兼容问题，可退出音岛，把 `%LOCALAPPDATA%\SoundIsle\updates\rollback-*\backup` 中对应文件复制回安装目录，或重新使用旧版完整包。跨版本回退前建议备份用户数据与 SoundIsle.team。
+- rc.15 及更早版本没有内置更新器，需最后一次手动升级到 rc.16+；之后可用应用内更新。本包未做商业代码签名，首次运行仍可能有 SmartScreen 提示；更新使用 SHA-256 校验完整性。
 
 六、组件与许可
 - SoundCore.exe：本应用 Go 核心；SoundIsle.exe：本应用 Windows 界面。
 - LoopbackCapture.exe：系统共享声音采集辅助程序（Windows 11 进程回环；仅共享且有人观看时由 SoundCore.exe 启动，排除 SoundCore 自身播放的队友语音；无驱动、无第三方依赖、不联网）。详细行为与限制见《使用说明.txt》。
+- Update-SoundIsle.ps1：自动更新替换/回滚脚本；只在用户确认更新且客户端退出后由更新流程启动，校验清单文件和更新包后备份、替换并重启；不联网、不上传数据。
 - ffmpeg.exe / ffplay.exe：FFmpeg 9.1 essentials（GPLv3，许可证见 LICENSE，构建与源码信息见 README.txt）。
 - libopus.dll：libopus 1.6.1.4（见 OPUS-LICENSE.txt）。
 - Go 运行时与模块许可见 THIRD_PARTY.txt。

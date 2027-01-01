@@ -17,7 +17,16 @@
 
 房间、成员、聊天和音频继续复用现有 SFU 协议；不修改服务端转发、Nginx 或端口，不增加服务器转码。
 
-## 当前状态（候选包 0.2.0-rc.15，待最终打包）
+## 自动更新（rc.16）
+
+- `SoundIsle.exe` 右上角“检查更新”：启动后约 1.5 秒静默检查一次；发现新版本时按钮变为“发现更新”，经用户确认后才下载安装。
+- 更新包优先使用增量补丁（只包含与当前版本不同的文件），无匹配增量时回退完整包；每个下载 URL 和文件都有 SHA-256 校验。
+- 双源：主源 `https://wwryuyin.online/updates/native/latest.json`；备用源 `https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json`。清单内的下载 URL 先试主源、再试 GitHub。只允许 HTTPS（本地测试可显式启用回环 HTTP）。
+- 客户端退出后由 `Update-SoundIsle.ps1` 等进程退出、备份、替换、逐个校验；失败自动回滚并重启旧版。保留 `SoundIsle.team`、用户数据与安装目录未知文件；不删除未知文件。
+- rc.15 及更早无更新器，需最后一次手动升级到 rc.16；之后走应用内更新。当前包仍未做代码签名，首次运行仍有 SmartScreen 提示。
+- 发布工具：`native/make_update.py` 生成清单与增量补丁；发布步骤、清单 schema、测试记录见 [自动更新记录](docs/native-auto-update-rc16-20270102.md)。
+
+## 当前状态（候选包 0.2.0-rc.16）
 
 已实现并有本机证据：
 
@@ -28,7 +37,7 @@
 - **系统共享声音**：Win11 上用 `LoopbackCapture.exe` 进程回环，`--exclude <SoundCore PID>` 排除音岛自身播放的队友语音；48kHz 单声道 20ms 帧 → **96kbps Opus** → 现有 `sound` 轨道。共享且有观众时才启动；失败时按 3s/10s/30s 自动重启 helper（保持画面），超过 3 次才提示最终不可用；取消/停止立即终止重试。Win10 不支持进程回环时禁用并明确提示，绝不回退默认设备回环。
 - **远端语音播放（rc.4/rc.7/rc.8）**：每路远端音频独立自适应抖动/重排缓冲（初始 60ms，乱序/迟到/PLC 时升至最高 140ms，稳定后回落）；**孤立单包丢失优先用下一包 Opus 带内 FEC 恢复，连续/尾部丢包用 PLC**；语音启用 DTX（静音时 1 字节 TOC 包保持 RTP 时序，系统声音不启用）；混音只消费完整 20ms 帧；waveOut 增至 8 缓冲并加入约 40ms 预缓冲/欠载恢复。本地 SFU 冒烟通过。
 - **AMF 码率控制**：`-usage lowlatency` 替代 `ultralowlatency` 后，合成测试由超标约 12%–14% 收敛到目标 -1.1%～-0.7%；见验证文档。
-- **构建与打包**：一条命令离线构建 `SoundCore.exe`、`SoundIsle.exe`、`LoopbackCapture.exe` 并生成 18 文件便携包、安装/卸载脚本、校验和与构建报告。Go 依赖已 vendor，`GOPROXY=off` 可重复离线构建。
+- **构建与打包**：一条命令离线构建 `SoundCore.exe`、`SoundIsle.exe`、`LoopbackCapture.exe` 并生成 19 文件便携包（含 `Update-SoundIsle.ps1`）、安装/卸载脚本、校验和与构建报告。Go 依赖已 vendor，`GOPROXY=off` 可重复离线构建。
 - **原生观看端大关键帧修复（rc.6）**：Pion `samplebuilder` 的包上限从 96 提高到 2048，修复 1080p 关键帧超过 96 个 RTP 包时被截断造成的发黑/花屏；回归测试用 151 包大帧验证。新增默认关闭的本机观看诊断（`VIDEO-DIAG` 标记或 `SOUNDISLE_VIDEO_LOG=1`），记录延迟、队列、丢帧和解码错误，不录屏、不上传。
 - **混音软限幅（rc.7）**：多路远端语音改为浮点混音 + −6dBFS 阈值软限幅（C1 tanh，上限 0.98），替换 `clamp16` 硬削波；`audioMix.busStats()` 输出 Peak/RMS/LimitedSamples/HardClip。8 路×200% 实测最终 Peak=0.98001、HardClip=0。
 - **麦克风发射链（rc.7）**：AEC/NS → 70Hz 高通 → 预增益 0–400%（默认 100%）→ −18dBFS/3:1 软膝压缩 → 0.9 上限软限幅 → 原静音门 → Opus；耳返仍 raw/3 旁路；统计 Peak/受限/削波/压缩量。
@@ -61,11 +70,12 @@
 
 ## 交付包与构建
 
-当前候选版本：`0.2.0-rc.15`（独立共享声音音量/静音）。按本轮约束**未生成最终 ZIP、未打标签、未改写 `qa/dist/` 或桌面运行时包**；源码已在临时目录完成 `--tests --no-zip` 离线构建与审计（18 文件、`ok:true`，源码树 `b640e24b…`），最终打包由 lead 复核后执行，详见 [rc.15 记录](docs/native-audio-rc15-shared-sound-volume-20270101.md)。最后一个已审计并保留的候选包仍是 rc.14：
+当前候选版本：`0.2.0-rc.16`（应用内更新）。本次已完成完整构建、独立包审计与测试：
 
-- `qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.14.zip`（87,658,430 字节，SHA-256 `19e55c84c395c7edf49d6d94c12db17ba963e7eebc95fe3c413d854223c6acb9`）
-- 构建报告记录源码树 SHA-256 `e824c5d0cbaf6c90f79d1e2aa5d73deaf8b3a0d7913ef7622ac05a002adce08d`；`SoundCore.exe` 为 14,253,056 字节、SHA-256 `f54cb5ad09d4be43acf69f3553f04108b7bdadb88c304272322a32cd8e0f083d`（与 rc.13 相同）；`SoundIsle.exe` 为 64,512 字节、SHA-256 `fdc1a1d294bf978c7646382f9972be28e13459187b2b7c7527ef1b437f522150`。
-- 解压后顶层 `SoundIsle/`，包含三个可执行文件、FFmpeg/FFplay、libopus、许可证、使用说明、安装与卸载脚本。**不包含任何 `.team`**；把房主提供的 `SoundIsle.team` 放到解压目录后再启动。
+- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.16.zip`（87,681,500 字节，SHA-256 `491910314a3956513bdfd37b6f7fef2a80ed3e6ea7770065e3df5c0327117f5b`）
+- 构建报告源码树 SHA-256 `79b7d9ad343780cf225dee9b5b076c632237f49c51e15c928be23e34e34caf88`；`SoundCore.exe` 14,266,368 字节 `e6c2a8bb…`；`SoundIsle.exe` 89,088 字节 `f523ce8e…`；`LoopbackCapture.exe` 48,128 字节 `19fa0329…`；`verify_package.py` 19 文件 `ok:true`。
+- 解压后顶层 `SoundIsle/`，含三个可执行文件、FFmpeg/FFplay、libopus、许可证、使用说明、安装/卸载脚本与 `Update-SoundIsle.ps1`。**不包含任何 `.team`**；把房主提供的 `SoundIsle.team` 放到解压目录后再启动。
+- 自动更新清单 `native-update.json`（4,780 B，SHA-256 `da6fbc40…`）；主清单 `https://wwryuyin.online/updates/native/latest.json`，GitHub 备用清单 `https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json`；rc.16 完整包在 GitHub Release，后续小增量补丁可放服务器主源。详见 [rc.16 自动更新记录](docs/native-auto-update-rc16-20270102.md)。
 
 在 `native-app` 下离线构建（约 15 秒，要求 Go 1.27.5、.NET Framework 4.x csc；FFmpeg/libopus 放在 `native/runtime`）：
 
