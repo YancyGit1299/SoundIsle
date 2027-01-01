@@ -173,7 +173,7 @@ async function main() {
       webFiles: {},
       topology: 'local SoundIsle SFU (club mode, 127.0.0.1) + local HTTP/WS front door + 5 isolated headless Chrome clients',
       clients: SPECS.map(s => ({ id: s.id, name: s.name, role: s.role, fakeAudio: s.role === 'talker' ? `harmonic ${s.freq}Hz amp ${s.amp}` : `noise amp ${s.amp}` })),
-      privacy: 'generated fake-audio WAV files only; no real microphone, no user Chrome profile, no production SFU/room',
+      privacy: 'generated fake-audio WAV files only; no real microphone, no user Chrome profile, no production SFU/room. The full QA-T1 diagnostics copy has non-loopback candidate address/ip fields redacted before writing.',
       stimulusNote: 'Chrome fake-capture WAVs; browser noise suppression is disabled so steady synthetic tones yield deterministic route levels. v17 input gate/compressor, Opus, SFU routing, WebAudio route/analyser graph and 200% gain all remain active (audio behavior unchanged from v16).',
       diagnosticsNote: 'v17 in-app diagnostics: inbound RTP audioLevel is Chrome\'s raw stat; it can be 0 when the ssrc-audio-level header extension is not negotiated (see sdpAudioLevel). runtime.routeSignals is an on-demand read of the ALREADY-EXISTING speech-highlight AnalyserNode, not an RTP metric and not an extra audio source.',
     },
@@ -597,13 +597,15 @@ async function main() {
       result.clients[i].diagnostics = diagCapture.summary;
       if (i === 0 && diagCapture.full) {
         mkdirSync(path.dirname(diagnosticsOut), { recursive: true });
-        const fullJson = JSON.stringify(diagCapture.full, null, 2) + '\n';
+        const redacted = redactNonLoopbackAddresses(diagCapture.full);
+        const fullJson = JSON.stringify(redacted.bundle, null, 2) + '\n';
         writeFileSync(diagnosticsOut, fullJson, 'utf8');
         result.diagnostics = {
           client: spec.name,
           file: path.relative(workspace, diagnosticsOut).replace(/\\/g, '/'),
           bytes: Buffer.byteLength(fullJson),
-          note: 'Full in-app v17 diagnostics bundle from QA-T1 after real SFU audio flowed. Includes raw getStats rows; contains peer names, fake device labels and loopback candidate addresses only.',
+          redactedNonLoopbackAddresses: redacted.count,
+          note: 'Full in-app v17 diagnostics bundle from QA-T1 after real SFU audio flowed. Includes raw getStats rows; peer names are synthetic QA-* and device labels are Chrome fake devices; non-loopback candidate address/ip fields are redacted to <redacted-non-loopback> before writing this copy.',
         };
       }
     }
@@ -720,8 +722,9 @@ async function main() {
         && d.checks.rtpReadError === false && requiredTextLabels.every(k => d.checks.fieldLabels?.includes(k))
         && d.checks.textLength > 3000),
       JSON.stringify(diags.map(d => ({ name: d.selfName, checks: d.checks }))));
-    assert('v17 full QA-T1 diagnostics bundle (including raw RTP rows) was written for inspection',
-      result.diagnostics && result.diagnostics.client === 'QA-T1' && result.diagnostics.bytes > 10000 && existsSync(diagnosticsOut),
+    assert('v17 full QA-T1 diagnostics bundle (including raw RTP rows) was written for inspection with non-loopback candidate addresses redacted',
+      result.diagnostics && result.diagnostics.client === 'QA-T1' && result.diagnostics.bytes > 10000 && existsSync(diagnosticsOut)
+        && result.diagnostics.redactedNonLoopbackAddresses > 0,
       JSON.stringify(result.diagnostics));
 
     const failed = result.assertions.filter(a => !a.ok).map(a => a.name);
@@ -795,6 +798,25 @@ async function main() {
 // This function is serialized into the page, so it must not close over Node locals.
 async function evalFn(page, fn, ...args) {
   return page.evaluate(`(${fn.toString()}).apply(null, ${JSON.stringify(args)})`);
+}
+// The full diagnostics copy retains raw getStats rows for review, but local LAN /
+// proxy candidate addresses are not needed in Git evidence. Keep loopback values
+// (and empty placeholders) as-is and redact every other candidate address/ip and
+// related address field. No tokens/SDP are present in the app bundle.
+function redactNonLoopbackAddresses(bundle) {
+  const copy = JSON.parse(JSON.stringify(bundle));
+  let count = 0;
+  const loopback = new Set(['', '127.0.0.1', '::1', '[::1]']);
+  const walk = value => {
+    if (!value || typeof value !== 'object') return;
+    for (const [key, v] of Object.entries(value)) {
+      if (['address', 'ip', 'relatedAddress', 'relatedIp'].includes(key) && typeof v === 'string') {
+        if (!loopback.has(v)) { value[key] = '<redacted-non-loopback>'; count++; }
+      } else if (v && typeof v === 'object') walk(v);
+    }
+  };
+  walk(copy);
+  return { bundle: copy, count };
 }
 async function waitPage(page, fn, label, timeoutMs = 15000) {
   const start = Date.now();

@@ -1,11 +1,13 @@
 # 音岛 SoundIsle 网页客户端（wwryuyin.online）
 
-当前线上网页版的源代码镜像，包含音频修复、音量调整与屏幕共享质量优化记录；**当前线上为 `web-v16-audio-fix1`（`20261231-audio-fix1`，2027-01-01 15:25 北京时间上线）**，在 v14 的共享/采集策略上启用统一远端音频路由与 5 人全开麦卡顿修复。线上地址：<https://wwryuyin.online>。
+当前线上网页版的源代码镜像，包含音频修复、音量调整与屏幕共享质量优化记录；**当前线上为 `web-v17-diagnostics1`（`20270101-diagnostics1`，2027-01-01 16:26 北京时间上线）**，在 v16 的统一远端音频路由与 5 人全开麦修复之上只增加内置 RTP/运行态诊断和 JSON 导出，音频行为不变。线上地址：<https://wwryuyin.online>。
 
-> **网页修复版（已上线）：`web-v16-audio-fix1` — 5 人全开麦语音卡顿修复。** 分支 `test/web-audio-v16`，标签 `web-v16-audio-fix1`；2027-01-01 15:25（北京时间）已通过 Workbench 正式替换线上网页文件，部署前备份为 `/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533`。它基于 `web-v15-audio-beta1`，保留统一远端音频路由（`MediaStreamAudioSourceNode → 每路 Gain → 总线 → DynamicsCompressor → WaveShaper 安全限幅 → 单个输出 AudioContext → 统一 setSinkId`，常驻 muted `<audio>` 仅作 Chrome 解码锚点），并修复用户在 5 人全开麦场景反馈的断续/机器人音：v14 与 v15-beta1 都会为每条远端 mic 额外新建 `speechMeter` 的 `MediaStreamSource`（v14 对 >100% 音量还叠加 `createMediaElementSource`）。v16 把说话高亮改为复用路由/输入节点上的 Analyser，不再新建重复源。Node **60/60**、真实无头 Chrome **12 组 446/446 + 安全 14/14** 通过（新增 `five-mics` 5 人全开麦回归）。完整根因、修复、证据与回退见 [v16 修复报告](docs/web-audio-v16-stutter-fix-report-20261231.md)；v15-beta1 的分析见 [历史测试版报告](docs/web-audio-quality-beta1-report-20261230.md)。**线上已切到 v16；如仍加载旧脚本，请按 `Ctrl+F5` 强制刷新。下面“修复一/二/三”等章节描述的是历史 v14 行为，最新修复以 v16 报告为准。**
+> **网页音频诊断版（已上线）：`web-v17-diagnostics1` — 只增加诊断，不改声音。** 分支 `test/web-audio-v17`，标签 `web-v17-diagnostics1`；2027-01-01 16:26（北京时间）已通过 Workbench 带备份上线，部署前备份为 `/root/wwryuyin.online.before-web-v17-diagnostics1-20270101-162646`。它在 v16 上新增内置 RTP 指标（`packetsLost/jitter/jitterBufferDelay/concealedSamples/audioLevel/bytesSent/bytesReceived` 等）、AudioContext/route/audio 元素暂停统计、只读本机路由实测信号与“导出诊断”JSON；**音频路由、单 MediaStreamSource、Analyser 复用、输入链、独立音量/静音、SFU、码率与 UDP 缓冲区均未改**。Node **61/61**、真实无头 Chrome **12 组 455/455 + 安全 14/14**、发布包本地真实 SFU 五客户端 **22/22** 通过。测试确认版本改为“**网页音频诊断版 v17-diagnostics1**”；若仍显示 v16-fix1，请关闭旧页面后 `Ctrl+F5`。详见 [v17 诊断报告](docs/web-v17-diagnostics-report-20270101.md) 与 [5 人测试/诊断采集指引](docs/web-v17-five-person-test-guide-20270101.md)。
 >
-> 好版本基线标签：`web-v14-good-20261230`（网页 v14）、`native-rc6-good-20261230`（原生 rc.6）、`good-20261230`（整体）。
-
+> **前序已上线：`web-v16-audio-fix1` — 5 人全开麦语音卡顿修复，仍作为回退版本保留。** 分支 `test/web-audio-v16`，标签 `web-v16-audio-fix1`；2027-01-01 15:25 上线，备份 `/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533`。v16 保留统一远端音频路由（`MediaStreamAudioSourceNode → 每路 Gain → 总线 → DynamicsCompressor → WaveShaper 安全限幅 → 单个输出 AudioContext → 统一 setSinkId`，常驻 muted `<audio>` 仅作 Chrome 解码锚点），修复 v14/v15-beta1 每条远端 mic 额外新建 `speechMeter` `MediaStreamSource`（v14 对 >100% 音量还叠加 `createMediaElementSource`）导致的 5 人全开麦断续/机器人音；说话高亮改为复用路由/输入节点上的 Analyser。Node **60/60**、Chrome **12 组 446/446 + 安全 14/14** 通过；详见 [v16 修复报告](docs/web-audio-v16-stutter-fix-report-20261231.md)。v17 未重新部署 v16，也未改动其标签/分支。
+>
+> 下面“修复一/二/三”等章节描述的是历史 v14 行为；最新状态以 v17 报告为准。好版本基线标签：`web-v14-good-20261230`（网页 v14）、`native-rc6-good-20261230`（原生 rc.6）、`good-20261230`（整体）。
+>
 ## 修复一：部分用户听不到其他用户
 
 线上的“人声增强”会先把远端 WebRTC 音频轨道接到 `AudioContext`，再通过 `MediaStreamAudioDestinationNode` 生成新流交给 `<audio>` 播放。部分浏览器或设备在这种二次转流下会出现连接正常、音量指示有变化，但实际没有声音；旧代码只对 `NotSupportedError` 回退，覆盖不到静音或上下文挂起。
@@ -183,7 +185,21 @@ v14 的处理：
 - 隔离无头 Chrome 实验验证了 `degradationPreference` 的 balanced → maintain-framerate 切换、`targetBitrate` 与 `availableOutgoingBitrate` 统计字段，以及 320×180 → 1280×720 的实际解卡效果；测试页面与 Chrome 配置均为临时隔离实例，未连接生产房间。
 - **尚未完成真实房间长时间 A/B**，因此不能据此声称所有观看端 0fps 过渡或带宽锁死都已消除。
 
-### 网页音频修复版 v16：5 人全开麦卡顿（2026-12-31 修复；2027-01-01 15:25 上线）
+### 网页音频诊断版 v17：内置 RTP 指标与导出（2027-01-01 16:26 上线；音频行为同 v16）
+
+- 背景：v16 已上线，但其页面诊断只有 AudioContext/route/元素事件等基础信息，用户要求的 `packetsLost`、`jitter`、`jitterBufferDelay`、`concealedSamples`、`audioLevel`、`bytesSent`、`bytesReceived` 不在其中。按用户“直接改一个 v17”的要求，从 `test/web-audio-v16` @ `c0efbdb` 切出 v17，**只加诊断**，不做音频、SFU、码率或 UDP 修改。
+- 页面能力：新增“导出诊断”按钮；点击“复制”或“导出诊断”时读取 `up`/`down` 的 `getStats()`，输出入站/出站/远端报告/候选对/原始 stats、AudioContext 输入/输出状态、route 数量、audio 元素 pause/playing/ended/error 事件与当前暂停状态、设备变化/列表、成员状态；另从**已有**说话高亮 AnalyserNode 只读采样 `runtime.routeSignals`（不新建 Source、不改音频图）。JSON schema 2 / kind `soundisle-web-audio-diagnostics` / 文件名 `soundisle-web-v17-diagnostics1-diagnostics-<时间>.json`。
+- 只读边界：`site/performance.js` 与 `site/gate.js` 未改（`performance.js` SHA-256 与 v16 相同）；每条远端轨仍仅 1 个路由 MediaStreamSource、全房间每客户端 5 个 App Source（5 人房）；200% 增益、独立语音/共享音量、限幅与输入链均通过原回归。码率常量仍 mic 32 kbps / sound 96 kbps。
+- 诊断读数边界：`jitterBufferDelay` 为 Chrome 累计秒数，文本同时给平均值 ms；本地 SFU 的 answer 未协商 `ssrc-audio-level`，所以 E2E 中 RTP `audioLevel` 全为 0，`runtime.routeSignals` 仅作为本机路由实际信号的补充（非 RTP 指标）。真实 SFU E2E 的 `packetsLost` 均为 0、jitter 最高 10 ms，但 `concealedSamples` 曾在部分客户端非零（576/661/649 等），说明必须联合多个指标与现场听感，不能只看单字段。
+- 验证：Node **61/61**；真实无头 Chrome 159 **12 组 455/455 + 安全 14/14**（干净提交 `34b5ab7`；新增真实点击导出并下载解析 JSON 的测试）；**发布包目录本地真实 SFU 五客户端 E2E 22/22**（Chrome 159、5 个独立客户端、2 人说话/3 人开麦近静音、全员 200%；每客户端 4 条真实入站、lost=0、平均 jitterBuffer 约 31–35 ms、routeSignals 约 0.11–0.14 对近静音约 0.005，当前暂停元素=0；QA-T1 完整 bundle 74,764 字节，非回环候选地址已脱敏）。证据：`tests/browser/results/`、`docs/web-v17-diagnostics-report-20270101.md`。
+- 发布包：`release/web-v17-diagnostics1/`、`release/SoundIsle-Web-v17-diagnostics1.tgz`（**73,885 字节**，SHA-256 `a6a8b00de186e5d46e6f657970e2687a2854e6b603969a5c32222758e7fddaf5`，`SHA256SUMS` 11/11 OK）。
+- **已上线（2027-01-01 16:26:46 北京时间）**：Workbench 上传 `/tmp`，核对 SHA，`sha256sum -c SHA256SUMS` 全部 OK，执行 `sudo bash update-web.sh`；8 个网页文件 `cmp` 全部 MATCH，`nginx -t` 成功并仅 reload Nginx；`nginx`/`soundisle-pc.service`/`soundisle-pc-health.timer` 均 active，后端 `ActiveEnterTimestamp` 仍为 2026-12-30 03:47:44 CST（未重启）；公网 HTTP 200，首页含 `20270101-diagnostics1` / `web-v17-diagnostics1` / `audioDiagExport`，无 `share-quality8`。
+  - 备份：`/root/wwryuyin.online.before-web-v17-diagnostics1-20270101-162646`（备份内 index 仍为 v16）；v16 备份 `/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533` 继续保留。
+  - 线上哈希：`index.html` `2e08470eb0b4db69622a9cb7545c0d007d6ec7e63dc0ae75a09994a0d63f7a79`、`app.js` `013bf13dcdd427d9d2058ca0c52691d9aa667a3f729925b58731a97a80443d15`、`performance.js` `1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852`（与 v16 相同）、`style.css` `cc850af691f08af390cac29c123ed7fc83c93f902bac99b0ffd3c1b7cebaa4b6`。
+- 仍需真人/硬件：5 人房间真实听感与诊断采集（按 [测试指引](docs/web-v17-five-person-test-guide-20270101.md)）；原生 rc.14 真机验收（主工作区 `native-app/docs/native-rc14-real-device-acceptance-20270101.md`；AGC 仍默认关闭）。**v17 本身不修复卡顿，只让下一次卡顿有可核对的数据；无诊断数据前不做大范围优化。**
+- 详见 [v17 诊断报告](docs/web-v17-diagnostics-report-20270101.md) 与 [5 人测试/诊断采集指引](docs/web-v17-five-person-test-guide-20270101.md)。
+
+### 网页音频修复版 v16：5 人全开麦卡顿（2026-12-31 修复；2027-01-01 15:25 上线；现为回退版本）
 
 - 用户确认场景：Chrome 网页版线上 v14（`wwryuyin.online`）；5 人房、5 个麦全开、有人把队友音量调到 100% 以上、无人共享屏幕；多人反馈声音断续 + 机器人/爆音，即使只有 1 人说话也卡。
 - 根因：v14/v15-beta1 的 `speechMeter` 对每条远端 mic 额外调用 `createMediaStreamSource`（每台客户端 4 个额外源）；v14 的 >100% 音量还走 `createMediaElementSource`（真实 Chrome 159 对 MediaStream 失效/异常）。v15-beta1 的统一路由没有去掉 `speechMeter`，因此仅部署 v15 不够。
@@ -220,32 +236,37 @@ v14 线上核对（2026-12-30 04:39 之后，北京时间；历史，2027-01-01 
 - 部署脚本核对 `nginx`、`soundisle-pc.service`、`soundisle-pc-health.timer` 均为 active；本次未重启 Nginx 或音岛后端。
 - 本次仅通过公网请求核对静态资源，尚未验证真实参与者页面已切换到新版；真实房间 A/B 仍需在所有参与者强制刷新并重新共享后完成。
 
-> **当前 v16（2027-01-01 15:25 上线）**：请所有参与者按 `Ctrl+F5` 强制刷新并重新进入音岛；页面脚本应为 `app.js?v=20261231-audio-fix1`、`performance.js?v=20261231-audio-fix1`、`style.css?v=20261231-audio-fix1`，设置面板应显示“网页音频修复版 v16-fix1”。旧 v14 标签页不会自动切换，请强制刷新后再测试 5 人全开麦。
+> **当前 v17（2027-01-01 16:26 上线）**：请所有参与者**关闭所有旧标签页/窗口**后重新打开 <https://wwryuyin.online> 并按 `Ctrl+F5` 强制刷新；页面脚本应为 `app.js?v=20270101-diagnostics1`、`performance.js?v=20270101-diagnostics1`、`style.css?v=20270101-diagnostics1`，设置面板应显示“**网页音频诊断版 v17-diagnostics1**”并看到“导出诊断”按钮。旧页面不会自动切换；仍显示 v16-fix1 时先再刷新，不要用旧版下结论。卡顿时按 [测试指引](docs/web-v17-five-person-test-guide-20270101.md) 导出诊断。
+>
+> 前序 **v16（回退版本，2027-01-01 15:25 上线）**：若需回退并测试 v16，应显示“网页音频修复版 v16-fix1”，脚本为 `?v=20261231-audio-fix1`；本轮**没有重新部署 v16**，仅保留备份与标签。
 >
 > 以下为 v14 时期（`share-quality8`）说明，历史保留：请所有参与者（尤其是共享者）按 `Ctrl+F5` 强制刷新并重新进入音岛，再重新发起共享；已打开的旧页面不会自行切换脚本。共享者页面应加载 `app.js?v=20261230-share-quality8` 与 `performance.js?v=20261230-share-quality8`。目标 60/90 帧应保持不变；采集达到 40fps 及以上时不再自动降低采集分辨率，低于 40fps 才按 8/12 次确认和 25 秒冷却逐级降低。资源压力解除后，连续 20 次稳定在 40fps 底线以上且无编码限制即可逐级恢复；若 Chrome 把分辨率卡在低档且仍有带宽余量，页面会自动尝试解卡（每 60 秒最多一次）。如果仍然显示“带宽受限 · 清晰度保护”且上传长期停在约 0.07Mbps，先确认本机已空闲，仍有问题再停止共享后重新共享；若恢复后 540p 下仍提示采集受限，请记录共享统计中的目标/采集/发送 fps、实际分辨率、受限原因和编码器；这通常意味着需要改用原生采集端，而不是继续在服务器或码率上加东西。共享文字/代码建议选择“文字 / 文档”预设（1080p30）；90fps 仅建议在显示器、硬件编码和上行都满足条件时使用；多人观看时会自动限制单路码率。若开麦后共享音频仍被系统静音：确认双方在同一小队、成员单独音量不为 0、底部按钮为“声音已开”，在设置里选择默认扬声器；蓝牙耳机可临时改用有线/USB 或关闭“免提通话”音频模式排查系统硬件路由。
 
 ## 目录
 
 - `site/`：线上静态网页版。当前基线导入自 2026-12-29 01:32:51（北京时间）的线上版本，再应用音频修复、音量调整、屏幕共享优化、码率回退、保目标帧率、40fps 采集底线、低频采集切换与资源压力后的自动恢复。
-- `tests/audio-playback.test.mjs`：v16 的统一 StreamSource+锚点路由、静音增益、自动播放恢复、输出设备回退、开麦保活、AudioWorklet 上下文缓存、缓存版本与“说话高亮不得新建第二次 MediaStreamSource”的静态回归。
-- `tests/audio-diagnostics.test.mjs`：远端诊断分类、诊断面板、输出设备/上下文恢复、WaveShaper 安全限幅曲线与节点清理的 Node 回归。
+- `tests/audio-playback.test.mjs`：v17 诊断版（音频路径与 v16 相同）的统一 StreamSource+锚点路由、静音增益、自动播放恢复、输出设备回退、开麦保活、AudioWorklet 上下文缓存、缓存版本与“说话高亮不得新建第二次 MediaStreamSource”的静态回归。
+- `tests/audio-diagnostics.test.mjs`：远端诊断分类/面板、v17 RTP 字段与文本格式、bundle/debug getter/导出只读约束、输出设备/上下文恢复、WaveShaper 安全限幅曲线与节点清理的 Node 回归。
 - `tests/gate.test.mjs`：`site/gate.js` 在 Node vm 中的门限/噪声底/保持释放/压缩/限幅量化测试（14 项）。
-- `tests/browser/` 与 `scripts/browser/`：真实无头 Chrome 159 验收套件（12 组，含 `five-mics` 5 人全开麦回归）、CDP/静态服务/本地信令桩与报告生成；原始本机结果被 `.gitignore` 排除，`tests/browser/results/summary.json|md` 为脱敏可提交摘要。
-- `scripts/e2e/five-client-sfu.mjs` 与 `tests/browser/results/five-client-sfu-e2e.json`：上线后真实 SFU 五客户端 E2E（本地 club SFU + 5 个独立 Chrome + 各自 fake WAV；15/15 断言通过）；说明见 `docs/web-v16-five-client-real-sfu-e2e-20270101.md`。
+- `tests/browser/` 与 `scripts/browser/`：真实无头 Chrome 159 验收套件（v17 为 12 组 455/455，含 `five-mics` 5 人全开麦回归与 `diagnostics` 真实导出下载测试）、CDP/静态服务/本地信令桩与报告生成；原始本机结果被 `.gitignore` 排除，`tests/browser/results/summary.json|md` 为脱敏可提交摘要。
+- `scripts/e2e/five-client-sfu.mjs` 与 `tests/browser/results/five-client-sfu-e2e.json`、`tests/browser/results/v17-diagnostics-e2e-QA-T1.json`：发布包真实 SFU 五客户端 E2E（本地 club SFU + 5 个独立 Chrome + 各自 fake WAV；v17 为 **22/22** 断言，含真实 RTP 字段、peer 映射、本地路由信号与完整诊断 bundle）；说明见 `docs/web-v17-diagnostics-report-20270101.md`；v16 历史 15/15 记录见 `docs/web-v16-five-client-real-sfu-e2e-20270101.md`。
 - `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、40fps 底线、低频切换、自动恢复和 Chrome 解卡的回归检查。
 - `tests/capture-switch-logic.test.mjs`：用 Node `vm` 和虚拟时间验证采集降档、切换冷却、40fps 底线恢复、退避重试、清晰度保护解除和 Chrome 分辨率卡死解卡的状态机。
-- `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.6`（含 rc.4 远端语音抖动缓冲/预缓冲修复与 rc.6 原生观看端大关键帧修复）；源码已纳入 Git，87MB ZIP 单独放在 `release/`；使用方式、已实现/未实现范围见 [native-app/README.md](native-app/README.md) 和 [原生语音/视频修复记录](native-app/docs/native-audio-video-fixes-20261230.md)。
+- `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.14`（设备路由/C# 验证加强；AGC 默认关）；源码在原生分支 `test/native-audio-rc14`，87MB ZIP 在 `release/`；真机验收清单见主工作区 `native-app/docs/native-rc14-real-device-acceptance-20270101.md`；使用方式与边界见 [native-app/README.md](native-app/README.md)。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
 - `release/SoundIsle-Web-v14-auto-recovery.tgz`：v14 自动恢复版（`share-quality8`）历史回退包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。线上 2027-01-01 已更新到 v16；如回退可使用本包或标签 `web-v14-good-20261230`。
-- `release/web-v16-audio-fix1/` 与 `release/SoundIsle-Web-v16-audio-fix1.tgz`：**当前线上网页版（已上线）**；69,124 字节，SHA-256 `8bba737b5a8dc6fcc42a470124c8491582da7308689b86c13152e0855953310c`；包含完整网页文件、`SHA256SUMS`、`install-beta.sh`（只写 `/beta/audio-v16/`）与 `update-web.sh`。`scripts/build_web_release.py` 可复现构建；`update-web.sh` 已于 2027-01-01 15:25 在服务器执行。
+- `release/web-v17-diagnostics1/` 与 `release/SoundIsle-Web-v17-diagnostics1.tgz`：**当前线上网页版（v17 诊断版，2027-01-01 16:26 上线）**；73,885 字节，SHA-256 `a6a8b00de186e5d46e6f657970e2687a2854e6b603969a5c32222758e7fddaf5`；包含完整网页文件、`SHA256SUMS`（11/11 OK）、`install-beta.sh`（只写 `/beta/audio-v17/`）与 `update-web.sh`。`scripts/build_web_release.py` 可复现构建；`update-web.sh` 已于 2027-01-01 16:26 在服务器执行。
+- `release/web-v16-audio-fix1/` 与 `release/SoundIsle-Web-v16-audio-fix1.tgz`：**前序线上网页版 / 回退版本**；69,124 字节，SHA-256 `8bba737b5a8dc6fcc42a470124c8491582da7308689b86c13152e0855953310c`；包含完整网页文件、`SHA256SUMS`、`install-beta.sh`（只写 `/beta/audio-v16/`）与 `update-web.sh`。`update-web.sh` 已于 2027-01-01 15:25 在服务器执行；v17 上线上线时未重新部署它。
 - `release/web-v15-audio-beta1/` 与 `release/SoundIsle-Web-v15-audio-beta1.tgz`：历史网页音频测试版发布包（未上线，保留作对照）；存在重复 `speechMeter` 源问题，不应作为最新修复部署。
 - `release/SoundIsle-Web-v13-low-churn.tgz`：上一版 v13 低频切换版（`share-quality7`）发布包，保留作历史回退参考，不应作为当前最新版部署。
 - `release/SoundIsle-Web-v12-keep-target-fps.tgz`：更早的 v12 保帧版（`share-quality6`）发布包，保留作历史回退参考。
 - `release/SoundIsle-Web-v5-monitor-linux.tgz`：此前修复的 Linux 服务端构建产物；线上后端后续已由维护者升级，当前以后端实际部署为准。
-- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.6.zip`：Windows 原生应用端当前候选包（87,496,221 字节，SHA-256 `5ef004794dc5626a07b6548f8f2b6a0b8996086595a3e125c647be9b27e94449`，未纳入 Git）。
+- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.14.zip`：Windows 原生应用端当前候选包（87,658,430 字节，SHA-256 `19e55c84c395c7edf49d6d94c12db17ba963e7eebc95fe3c413d854223c6acb9`，未纳入 Git）；真机验收状态见主工作区 `native-app/docs/native-rc14-real-device-acceptance-20270101.md`。
 - `docs/server-sfu-observability-20261230.md`：本轮服务器端 SFU 诊断端点、原生观看端修复、UDP 缓冲核对、验证记录、备份与回退命令。
-- `docs/web-audio-v16-stutter-fix-report-20261231.md`：**当前 v16 修复报告**——5 人全开麦卡顿根因、v14/v15/v16 链路对比、修复、Node/真实 Chrome 验收、真实 SFU E2E、发布/部署/回退与边界。
-- `docs/web-v16-five-client-real-sfu-e2e-20270101.md`：上线后真实 SFU 五客户端全开麦 E2E 报告（15/15 断言、逐客户端 RMS/峰值/源计数/入站 RTP 与边界）。
+- `docs/web-v17-diagnostics-report-20270101.md`：**当前 v17 诊断版报告**——仅诊断的改动范围、RTP/运行态字段与读法、Node/Chrome/E2E 验证、5 人测试入口、发布包、上线/回退与边界。
+- `docs/web-v17-five-person-test-guide-20270101.md`：**v17 5 人测试与诊断采集指引**——版本确认、1–6 步骤、记录表、导出诊断步骤、字段解读、判断规则与群通知模板。
+- `docs/web-audio-v16-stutter-fix-report-20261231.md`：前序 v16 修复报告（5 人全开麦卡顿根因、v14/v15/v16 链路对比、修复、Node/真实 Chrome 验收、真实 SFU E2E、发布/部署/回退与边界）；v16 现为回退版本。
+- `docs/web-v16-five-client-real-sfu-e2e-20270101.md`：v16 上线后真实 SFU 五客户端全开麦 E2E 报告（15/15 断言、逐客户端 RMS/峰值/源计数/入站 RTP 与边界）。
 - `docs/web-audio-quality-beta1-report-20261230.md`：v15-beta1 历史分析、处理链、关键发现、Node/真实 Chrome 验收结果与边界（开头已注明被 v16 修复取代）。
 - `docs/native-capture-agent-brief.md`：Windows 原生采集模块的执行说明与接口约束（并行任务文档）。
 - `docs/wwryuyin.online.fullchain.pem`：主域名公开证书链，不含私钥。
@@ -284,7 +305,10 @@ v14 线上核对（2026-12-30 04:39 之后，北京时间；历史，2027-01-01 
 28. v16 文档、验收摘要与发布包提交：`docs(web): record v16 stutter fix and archive release`。
 29. v16 线上部署记录提交：`docs(web): record v16 production deployment`（2027-01-01 15:25 北京时间上线，备份与公网核对记录）。
 30. 上线后真实 SFU 五客户端 E2E 提交：`test(web): add real SFU five-client audio regression`（本地真实 SFU + 5 个 Chrome，2 说话/3 开麦近静音、全员 200%，15/15 通过）。
+31. v17 内置诊断提交：`feat(web): add v17 in-app RTP diagnostics and export`（`34b5ab7`；从 v16 切出，仅诊断；Node 61/61、Chrome 455/455、E2E 22/22 的基础）。
+32. v17 验收、发布包、报告与上线记录提交：`docs(web): record v17 diagnostics acceptance and deployment`（包含 v17 发布包、干净浏览器 12 组 455/455、真实 SFU E2E 22/22、地址脱敏样本、v17 报告/测试指引与上线核对；标签 `web-v17-diagnostics1` 指向该提交）。
+33. 原生 rc.14 真机验收清单提交（主工作区原生分支）：`docs(native): add rc.14 real-device acceptance checklist`（`1f6edd4`；Windows 11 本机硬件核对、USB/蓝牙/重试设备/真实 AEC/AGC/30 分钟长稳清单与记录表）。
 
-好版本基线标签为 `web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`；网页修复版在分支 `test/web-audio-v16` 上，标签 `web-v16-audio-fix1`（发布代码 `c5332ea`），**2027-01-01 15:25 已上线**；`main` 暂不合入，继续等真实 5 人房间听感验收。v15-beta1（`test/web-audio-v15` / `web-v15-audio-beta1`）保留为历史对照，不再作为修复部署目标。
+好版本基线标签为 `web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`；当前线上网页版在分支 `test/web-audio-v17` 上，标签 `web-v17-diagnostics1`，**2027-01-01 16:26 已上线**；前序 `web-v16-audio-fix1`（`test/web-audio-v16`）保留为回退版本。`main` 暂不合入，继续等真实 5 人房间听感验收与原生 rc.14 真机验收。v15-beta1（`test/web-audio-v15` / `web-v15-audio-beta1`）保留为历史对照，不再作为修复部署目标。
 
 远端仓库为 `origin`：<https://github.com/YancyGit1299/SoundIsle>，`main` 跟踪 `origin/main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。
