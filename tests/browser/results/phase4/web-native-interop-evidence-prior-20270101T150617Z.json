@@ -1,0 +1,5180 @@
+{
+  "kind": "soundisle.interop.evidence",
+  "schemaVersion": "1.0",
+  "runId": "run-20270101T150522Z-commit-interop.web-native-INTEROP-01",
+  "scenarioId": "INTEROP-01",
+  "generatedAt": "2027-01-01T15:05:41.157Z",
+  "stage": "final",
+  "host": {
+    "start": {
+      "capturedAt": "2027-01-01T15:05:23.624Z",
+      "freeMemMB": 6999,
+      "totalMemMB": 15417,
+      "freeMemPct": 45.4,
+      "cpuLoadPct": 14
+    },
+    "end": {
+      "capturedAt": "2027-01-01T15:05:37.637Z",
+      "freeMemMB": 6078,
+      "totalMemMB": 15417,
+      "freeMemPct": 39.4,
+      "cpuLoadPct": 29
+    },
+    "gate": {
+      "enabled": true,
+      "minFreeMemMB": 900,
+      "maxCpuLoadPct": 92,
+      "passed": true
+    }
+  },
+  "topology": {
+    "sfuLocal": true,
+    "sfuMode": "--club",
+    "sfuPorts": {
+      "tcp": 17839,
+      "udp": 17838
+    },
+    "frontDoorPort": 18080,
+    "statsPort": 18081,
+    "statsBind": "loopback only",
+    "webClients": 2,
+    "nativeClients": 1,
+    "channel": 0,
+    "audioOnly": true,
+    "sound": false,
+    "screen": false,
+    "roomLabel": "temporary local --club room (temporary team config from temp STATE_DIRECTORY; not production)",
+    "nativeTeam": {
+      "temporaryTeamConfig": true,
+      "hostLoopback": true,
+      "hostPort": 17839,
+      "accessPresent": true,
+      "accessLength": 48,
+      "certPresent": true,
+      "certLength": 412
+    }
+  },
+  "environment": {
+    "os": {
+      "platform": "win32",
+      "release": "10.0.26300",
+      "arch": "x64",
+      "node": "v24.22.3",
+      "cpuCount": 16
+    },
+    "host": {
+      "start": {
+        "capturedAt": "2027-01-01T15:05:23.624Z",
+        "freeMemMB": 6999,
+        "totalMemMB": 15417,
+        "freeMemPct": 45.4,
+        "cpuLoadPct": 14
+      },
+      "end": {
+        "capturedAt": "2027-01-01T15:05:37.637Z",
+        "freeMemMB": 6078,
+        "totalMemMB": 15417,
+        "freeMemPct": 39.4,
+        "cpuLoadPct": 29
+      },
+      "gate": {
+        "enabled": true,
+        "minFreeMemMB": 900,
+        "maxCpuLoadPct": 92,
+        "passed": true
+      },
+      "note": "host sampled before start and after cleanup"
+    },
+    "topology": {
+      "description": "local throwaway --club SFU + loopback front door + 1 native SoundCore.exe --simulate + headless Chrome fake-WAV clients",
+      "sfuLocal": true,
+      "sfuMode": "--club",
+      "sfuAdvertise": "loopback (VOICE_IP)",
+      "sfuPorts": {
+        "tcp": 17839,
+        "udp": 17838
+      },
+      "frontDoorPort": 18080,
+      "statsPort": 18081,
+      "statsBind": "loopback only",
+      "normalModePortsProbedOnly": [
+        17836,
+        17837
+      ],
+      "webClients": 2,
+      "nativeClients": 1,
+      "channel": 0,
+      "audioOnly": true,
+      "sound": false,
+      "screen": false,
+      "roomLabel": "temporary local --club room (temporary team config from temp STATE_DIRECTORY; production credentials never read)"
+    },
+    "serverBinary": {
+      "name": "SoundIsle local SFU (prebuilt test binary, --club)",
+      "bytes": 13906432,
+      "sha256": "cbb6562d223f7ff2acb0193334f8b1e8f6a4eb21815a2522268131cbac4182ee",
+      "runtimeStatsSupported": true,
+      "rebuilt": false
+    },
+    "native": {
+      "kind": "real SoundCore.exe --simulate (rc.15 temp package, read-only copy)",
+      "packageVersion": "0.2.0-rc.15",
+      "buildInfo": {
+        "version": "0.2.0-rc.15",
+        "builtAtUtc": "2027-01-01T14:25:42Z",
+        "sourceCommit": "1f6edd4d5035b8f4b7c0a7e037fa4258da07957d",
+        "sourceTrackedDirty": true,
+        "sourceTreeSha256": "b640e24bbde77e1f479b7e0016b2ad301cd34dec0a0d1f5b2c73ec7746af15f5"
+      },
+      "soundCore": {
+        "name": "SoundCore.exe",
+        "bytes": 14258688,
+        "sha256": "4448bf7d4a7a133fe784ec46cc9971c1796a24566e19890c4cd3c055c59e5f35"
+      },
+      "libopus": {
+        "name": "libopus.dll",
+        "bytes": 463872,
+        "sha256": "1b7eb801a17e37bfc4023369e0be10a5fcec51358302dab5754b0487807e96c2"
+      },
+      "loopbackCapture": {
+        "name": "LoopbackCapture.exe",
+        "bytes": 48128,
+        "sha256": "398055d80a07ccca445abe6a647ed53cc1caca0ae61cb2ae5cc1c1326ca4f78d"
+      },
+      "note": "Package is used read-only; hashes above bind the run. BUILD-INFO records a pre-commit rc.15 build (source commit 1f6edd4 + tracked dirty); native repo HEAD is 33cfef9 (rc.15 candidate feature commit). A rebuild from the current dirty native worktree (Phase 4 soak edits) is not byte-identical and was not used."
+    },
+    "webFiles": {
+      "index.html": {
+        "bytes": 11335,
+        "sha256": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26"
+      },
+      "app.js": {
+        "bytes": 145745,
+        "sha256": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8"
+      },
+      "performance.js": {
+        "bytes": 6027,
+        "sha256": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852"
+      },
+      "gate.js": {
+        "bytes": 14041,
+        "sha256": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d"
+      },
+      "style.css": {
+        "bytes": 19111,
+        "sha256": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5"
+      },
+      "servers.js": {
+        "bytes": 4062,
+        "sha256": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915"
+      },
+      "isle.svg": {
+        "bytes": 78722,
+        "sha256": "6c54fcf8bd00457dfdac3dd656678a14c8fc6e5dce1c0bd1d93577588c50096f"
+      },
+      "logo.svg": {
+        "bytes": 453,
+        "sha256": "dcbe06959885ccbb9a87da49634ff185af8be16f67087340366d02aec6155978"
+      },
+      "download.html": {
+        "bytes": 22997,
+        "sha256": "b4ec74e0922605fca6465f2da25f3be61dcec63c4c4f07294c23bcbdcfabff12"
+      }
+    },
+    "webPackage": {
+      "version": "web-v18-schema3",
+      "cache": "20270101-schema3",
+      "label": "网页音频诊断版 v18-schema3"
+    },
+    "chromeVersion": "Chrome/159.0.8154.113",
+    "timezone": "Asia/Shanghai",
+    "stimulus": {
+      "nativeSimulatedMic": {
+        "toneHz": 500,
+        "frameMs": 20,
+        "amplitudePcm16": 2400,
+        "gotAudioThresholdFrames": 30
+      },
+      "webFakeAudio": {
+        "format": "WAV PCM16 mono 48kHz deterministic harmonic stack, 50ms fades",
+        "files": []
+      },
+      "files": [
+        {
+          "id": "W1",
+          "role": "web-talker",
+          "bytes": 28800044,
+          "sha256": "9f89816ccea3616ba174ca01c6693d49d10d3933d3b5ea0593590e5e95efc316",
+          "freq": 220,
+          "amp": 0.3,
+          "seed": 1,
+          "seconds": 300,
+          "format": "PCM16 mono 48kHz deterministic"
+        },
+        {
+          "id": "W2",
+          "role": "web-talker",
+          "bytes": 28800044,
+          "sha256": "0cffab03a1679dafdc5932ad1290f2995b32814ca732b5ac96c30149e2202c77",
+          "freq": 330,
+          "amp": 0.22,
+          "seed": 2,
+          "seconds": 300,
+          "format": "PCM16 mono 48kHz deterministic"
+        }
+      ]
+    },
+    "concurrencyNote": "Web worktree also contains uncommitted Phase 3 relay/soak files owned by other agents; this result is bound to HEAD 2b6ca50 + dirty paths and must be rerun on a clean commit for the release gate.",
+    "archivedPriorOutputs": [
+      "web-native-interop-prior-20270101T150522Z.json",
+      "web-native-interop-evidence-prior-20270101T150522Z.json",
+      "web-native-interop-failure-prior-20270101T150522Z.json"
+    ],
+    "temp": {
+      "projectTempRoot": true,
+      "removedOnExit": true
+    },
+    "sfuRuntime": {
+      "mode": "--club",
+      "advertisesLoopback": true,
+      "statsLoopbackOnly": true,
+      "tempStateDir": true,
+      "statsStartupMs": 102,
+      "readyMs": 102
+    }
+  },
+  "thresholds": {
+    "host": {
+      "minFreeMemMB": 900,
+      "maxCpuLoadPct": 92
+    },
+    "startup": {
+      "sfuReadyMs": 20000,
+      "chromeReadyMs": 30000,
+      "nativeReadyMs": 15000,
+      "statsReadyMs": 12000
+    },
+    "join": {
+      "webMicLiveMs": 30000,
+      "nativeConnectMs": 25000,
+      "nativeGotAudioMs": 20000,
+      "webNativeRouteMs": 25000
+    },
+    "signal": {
+      "samples": 10,
+      "windowMs": 150,
+      "nativeMinMeanRms": 0.02,
+      "nativeMinPeak": 0.02,
+      "nativeToneMinMeanRms": 0.004,
+      "nativeToneMinMaxRms": 0.008,
+      "nativeToneMinPeak": 0.01,
+      "mutedMaxMeanRms": 0.005,
+      "mutedMaxPeak": 0.01
+    },
+    "steady": {
+      "settleMs": 1200,
+      "windowMs": 2000,
+      "minRoutePacketsReceivedDelta": 30,
+      "minRouteBytesReceivedDelta": 1000,
+      "minNativeToneBytesReceivedDelta": 100,
+      "minWebOutboundPacketsDelta": 30,
+      "minSfuSourcePacketsDelta": 30,
+      "minSfuOutputPacketsDelta": 30,
+      "maxRoutePacketsLost": 0,
+      "maxRouteJitterMs": 200,
+      "maxRouteJitterBufferAvgMs": 1000,
+      "maxSfuUpstreamPacketsLost": 5,
+      "maxSfuOutputFractionLost": 0.02,
+      "maxSfuOutputTotalLost": 5,
+      "maxSfuJitterMs": 100,
+      "maxDroppedGrowth": 0,
+      "maxQueueDropsGrowth": 0,
+      "maxAbsoluteDropped": 2
+    },
+    "mute": {
+      "settleMs": 800,
+      "windowMs": 2200,
+      "maxNativeRoutePacketsDelta": 3,
+      "maxNativeRouteBytesDelta": 600,
+      "maxSfuNativePacketsDelta": 3,
+      "minWebSourcePacketsDelta": 30,
+      "maxMutedRmsMean": 0.01,
+      "maxMutedRmsPeak": 0.02,
+      "maxDroppedGrowth": 0
+    },
+    "resume": {
+      "settleMs": 900,
+      "windowMs": 1800,
+      "minPacketsDelta": 15,
+      "minRmsMean": 0.004,
+      "minMaxRms": 0.008,
+      "minPeak": 0.01
+    },
+    "native": {
+      "expectedGotAudioFrames": 30,
+      "maxUnexpectedNotices": 0
+    },
+    "codec": {
+      "opusClockRate": 48000,
+      "webMicTargetBitrateBps": 32000
+    },
+    "run": {
+      "budgetMs": 200000
+    }
+  },
+  "timeline": [
+    {
+      "at": "2027-01-01T15:05:24.971Z",
+      "step": "deterministic fake WAVs generated",
+      "detail": "2 file(s), 300s each"
+    },
+    {
+      "at": "2027-01-01T15:05:25.080Z",
+      "step": "local SFU ready (--club, loopback advertising, temp state, loopback /stats)",
+      "detail": "startupMs=102"
+    },
+    {
+      "at": "2027-01-01T15:05:25.089Z",
+      "step": "loopback front door ready (static site/ + authenticated WS proxy)",
+      "detail": "port=18080"
+    },
+    {
+      "at": "2027-01-01T15:05:25.574Z",
+      "step": "headless Chrome loaded candidate site/",
+      "detail": "QA-Web1 (isolated profile, fake WAV, muted)"
+    },
+    {
+      "at": "2027-01-01T15:05:26.118Z",
+      "step": "headless Chrome loaded candidate site/",
+      "detail": "QA-Web2 (isolated profile, fake WAV, muted)"
+    },
+    {
+      "at": "2027-01-01T15:05:29.898Z",
+      "step": "native SoundCore.exe --simulate spawned with temporary SoundIsle.team",
+      "detail": "read-only copy of the rc.15 package; audio-only"
+    },
+    {
+      "at": "2027-01-01T15:05:31.469Z",
+      "step": "bidirectional media paths established",
+      "detail": "native gotAudio=2; web native routes active"
+    },
+    {
+      "at": "2027-01-01T15:05:34.080Z",
+      "step": "R01 baseline measurement done",
+      "detail": "sfu delta sources=3 missing=0"
+    },
+    {
+      "at": "2027-01-01T15:05:34.081Z",
+      "step": "R01 baseline passed",
+      "detail": ""
+    },
+    {
+      "at": "2027-01-01T15:05:36.331Z",
+      "step": "first-failure evidence written before cleanup",
+      "detail": "web-native-interop-failure.json"
+    }
+  ],
+  "native": {
+    "summary": {
+      "totalEvents": 33,
+      "byType": {
+        "capabilities": 1,
+        "devices": 1,
+        "servers": 1,
+        "controls": 5,
+        "hello": 1,
+        "joined": 1,
+        "transport": 1,
+        "connection": 2,
+        "gotAudio": 2,
+        "level": 18
+      },
+      "levelEvents": 18,
+      "unknownEvents": 0,
+      "peerEvents": 0,
+      "squadsEvents": 0,
+      "helloCount": 1,
+      "joinedCount": 1,
+      "offlineCount": 0,
+      "leftCount": 0,
+      "gotAudio": [
+        {
+          "frames": 30,
+          "kind": "mic"
+        },
+        {
+          "frames": 30,
+          "kind": "mic"
+        }
+      ],
+      "gotAudioMicCount": 2,
+      "gotAudioOtherCount": 0,
+      "gotAudioFrames": [
+        30,
+        30
+      ],
+      "notices": [],
+      "errorNotices": [],
+      "noticeCount": 0,
+      "errorNoticeCount": 0,
+      "connectionStatuses": [
+        "connecting",
+        "connected"
+      ],
+      "controls": [
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "mic": true,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "mic": true,
+          "active": true,
+          "micReady": true,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        }
+      ],
+      "states": [],
+      "transport": [
+        {
+          "codec": "video/VP8",
+          "ch": 0
+        }
+      ],
+      "peerNames": []
+    },
+    "timeline": [
+      {
+        "at": "event",
+        "type": "capabilities",
+        "systemSound": true
+      },
+      {
+        "at": "event",
+        "type": "devices",
+        "inputCount": 2,
+        "outputCount": 4
+      },
+      {
+        "at": "event",
+        "type": "servers",
+        "itemCount": 1,
+        "currentNonEmpty": true,
+        "warningPresent": false
+      },
+      {
+        "at": "event",
+        "type": "controls",
+        "mic": false,
+        "active": false,
+        "micReady": false,
+        "micWaiting": false,
+        "screen": false,
+        "sound": false,
+        "deaf": false
+      },
+      {
+        "at": "event",
+        "type": "hello",
+        "h264": true
+      },
+      {
+        "at": "event",
+        "type": "joined",
+        "owner": false,
+        "memberNames": [
+          "QA-Web1",
+          "QA-Web2"
+        ],
+        "squadNames": [
+          "第一小队",
+          "第二小队",
+          "第三小队",
+          "第四小队",
+          "第五小队"
+        ]
+      },
+      {
+        "at": "event",
+        "type": "transport",
+        "codec": "video/VP8",
+        "ch": 0
+      },
+      {
+        "at": "event",
+        "type": "controls",
+        "mic": false,
+        "active": false,
+        "micReady": false,
+        "micWaiting": false,
+        "screen": false,
+        "sound": false,
+        "deaf": false
+      },
+      {
+        "at": "event",
+        "type": "connection",
+        "status": "connecting"
+      },
+      {
+        "at": "event",
+        "type": "connection",
+        "status": "connected"
+      },
+      {
+        "at": "event",
+        "type": "gotAudio",
+        "frames": 30,
+        "kind": "mic"
+      },
+      {
+        "at": "event",
+        "type": "gotAudio",
+        "frames": 30,
+        "kind": "mic"
+      },
+      {
+        "at": "event",
+        "type": "controls",
+        "mic": true,
+        "active": false,
+        "micReady": false,
+        "micWaiting": false,
+        "screen": false,
+        "sound": false,
+        "deaf": false
+      },
+      {
+        "at": "event",
+        "type": "controls",
+        "mic": true,
+        "active": true,
+        "micReady": true,
+        "micWaiting": false,
+        "screen": false,
+        "sound": false,
+        "deaf": false
+      },
+      {
+        "at": "event",
+        "type": "controls",
+        "mic": false,
+        "active": false,
+        "micReady": false,
+        "micWaiting": false,
+        "screen": false,
+        "sound": false,
+        "deaf": false
+      }
+    ]
+  },
+  "web": {
+    "W1": {
+      "name": "QA-Web1",
+      "role": "web-talker",
+      "capture": "fake WAV",
+      "snapshots": {
+        "R01A": {
+          "capturedAt": 1798815932681,
+          "at": "R01A",
+          "error": null,
+          "live": {
+            "inRoom": true,
+            "selfName": "QA-Web1",
+            "selfCh": 0,
+            "selfMic": true,
+            "selfMicLive": true,
+            "wsState": 1,
+            "upState": "connected",
+            "downState": "connected",
+            "outputState": "running",
+            "inputState": "running",
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeCount": 2,
+            "peersCount": 3,
+            "personRows": 3,
+            "roomVisible": true,
+            "homeVisible": false,
+            "modalOpen": false,
+            "unlockRequired": false,
+            "deaf": false,
+            "outputCreateCount": 1,
+            "outputCloseCount": 0,
+            "routesCreated": 2,
+            "routesReplaced": 0,
+            "routesReleased": 0,
+            "sourcesCreated": 2,
+            "sourcesReleased": 0,
+            "recentRoutes": [],
+            "peopleText": "第一小队\n3人\nQA-Web1 (我)\nQA-Web2\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+          },
+          "diagMeta": {
+            "schema": 3,
+            "kind": "soundisle-web-audio-diagnostics",
+            "version": "web-v18-schema3",
+            "cacheVersion": "20270101-schema3",
+            "productionTouched": false,
+            "realListening": false,
+            "privacy": {
+              "sanitized": true,
+              "peerAliases": true,
+              "deviceAliases": true,
+              "ipRedacted": true,
+              "pathsRedacted": true,
+              "rawAudioStored": false,
+              "credentialsRedacted": true
+            },
+            "sampling": {
+              "sequence": 3,
+              "firstSample": false,
+              "previousCapturedAt": 1798815931458,
+              "capturedAt": 1798815932683,
+              "windowMs": 1225
+            },
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeSignals": [
+              {
+                "peerName": "成员1",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.11183,
+                "peak": 0.20313,
+                "rmsDb": -19.03
+              },
+              {
+                "peerName": "成员2",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.01091,
+                "peak": 0.02344,
+                "rmsDb": -39.25
+              }
+            ],
+            "inbound": [
+              {
+                "peerName": "成员2",
+                "trackKind": "mic",
+                "packetsReceived": 70,
+                "packetsLost": 0,
+                "bytesReceived": 2511,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 59.851,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 62,
+                  "packetsLost": 0
+                }
+              },
+              {
+                "peerName": "成员1",
+                "trackKind": "mic",
+                "packetsReceived": 145,
+                "packetsLost": 0,
+                "bytesReceived": 11667,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 27.361,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 61,
+                  "packetsLost": 0
+                }
+              }
+            ],
+            "unverified": [
+              "real-device-listening",
+              "rtp-audio-level",
+              "production-room"
+            ]
+          },
+          "roster": [
+            {
+              "name": "QA-Web1",
+              "isSelf": true,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": false,
+              "anchorPaused": null,
+              "anchorMuted": null
+            },
+            {
+              "name": "QA-Web2",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            },
+            {
+              "name": "QA-Native",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            }
+          ],
+          "routes": [
+            {
+              "peerName": "QA-Web2",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.11183,
+              "peak": 0.20313,
+              "rmsDb": -19.03
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.01091,
+              "peak": 0.02344,
+              "rmsDb": -39.25
+            }
+          ],
+          "rtp": {
+            "error": null,
+            "inbound": [
+              {
+                "peerName": "QA-Web2",
+                "kind": "mic",
+                "packetsReceived": 145,
+                "packetsLost": 0,
+                "bytesReceived": 11667,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 27.361,
+                "jitterBufferEmittedCount": 138240,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 138720,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              },
+              {
+                "peerName": "QA-Native",
+                "kind": "mic",
+                "packetsReceived": 70,
+                "packetsLost": 0,
+                "bytesReceived": 2511,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 59.851,
+                "jitterBufferEmittedCount": 64320,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 66240,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              }
+            ],
+            "outbound": [
+              {
+                "senderKind": "mic",
+                "packetsSent": 183,
+                "bytesSent": 14415,
+                "targetBitrate": 32000,
+                "active": true
+              }
+            ],
+            "sender": {
+              "maxBitrate": 32000,
+              "active": true,
+              "trackState": "live",
+              "trackEnabled": true
+            },
+            "codecs": {
+              "down": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ],
+              "up": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ]
+            }
+          }
+        },
+        "R01B": {
+          "capturedAt": 1798815934073,
+          "at": "R01B",
+          "error": null,
+          "live": {
+            "inRoom": true,
+            "selfName": "QA-Web1",
+            "selfCh": 0,
+            "selfMic": true,
+            "selfMicLive": true,
+            "wsState": 1,
+            "upState": "connected",
+            "downState": "connected",
+            "outputState": "running",
+            "inputState": "running",
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeCount": 2,
+            "peersCount": 3,
+            "personRows": 3,
+            "roomVisible": true,
+            "homeVisible": false,
+            "modalOpen": false,
+            "unlockRequired": false,
+            "deaf": false,
+            "outputCreateCount": 1,
+            "outputCloseCount": 0,
+            "routesCreated": 2,
+            "routesReplaced": 0,
+            "routesReleased": 0,
+            "sourcesCreated": 2,
+            "sourcesReleased": 0,
+            "recentRoutes": [],
+            "peopleText": "第一小队\n3人\nQA-Web1 (我)\nQA-Web2\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+          },
+          "diagMeta": {
+            "schema": 3,
+            "kind": "soundisle-web-audio-diagnostics",
+            "version": "web-v18-schema3",
+            "cacheVersion": "20270101-schema3",
+            "productionTouched": false,
+            "realListening": false,
+            "privacy": {
+              "sanitized": true,
+              "peerAliases": true,
+              "deviceAliases": true,
+              "ipRedacted": true,
+              "pathsRedacted": true,
+              "rawAudioStored": false,
+              "credentialsRedacted": true
+            },
+            "sampling": {
+              "sequence": 4,
+              "firstSample": false,
+              "previousCapturedAt": 1798815932683,
+              "capturedAt": 1798815934074,
+              "windowMs": 1391
+            },
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeSignals": [
+              {
+                "peerName": "成员1",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.1118,
+                "peak": 0.20313,
+                "rmsDb": -19.03
+              },
+              {
+                "peerName": "成员2",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.01053,
+                "peak": 0.01563,
+                "rmsDb": -39.55
+              }
+            ],
+            "inbound": [
+              {
+                "peerName": "成员2",
+                "trackKind": "mic",
+                "packetsReceived": 139,
+                "packetsLost": 0,
+                "bytesReceived": 2852,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 65.036,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 69,
+                  "packetsLost": 0
+                }
+              },
+              {
+                "peerName": "成员1",
+                "trackKind": "mic",
+                "packetsReceived": 215,
+                "packetsLost": 0,
+                "bytesReceived": 17337,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 28.216,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 70,
+                  "packetsLost": 0
+                }
+              }
+            ],
+            "unverified": [
+              "real-device-listening",
+              "rtp-audio-level",
+              "production-room"
+            ]
+          },
+          "roster": [
+            {
+              "name": "QA-Web1",
+              "isSelf": true,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": false,
+              "anchorPaused": null,
+              "anchorMuted": null
+            },
+            {
+              "name": "QA-Web2",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            },
+            {
+              "name": "QA-Native",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            }
+          ],
+          "routes": [
+            {
+              "peerName": "QA-Web2",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.11287,
+              "peak": 0.21094,
+              "rmsDb": -18.95
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.02186,
+              "peak": 0.03906,
+              "rmsDb": -33.21
+            }
+          ],
+          "rtp": {
+            "error": null,
+            "inbound": [
+              {
+                "peerName": "QA-Web2",
+                "kind": "mic",
+                "packetsReceived": 215,
+                "packetsLost": 0,
+                "bytesReceived": 17337,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 28.216,
+                "jitterBufferEmittedCount": 204480,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 205440,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              },
+              {
+                "peerName": "QA-Native",
+                "kind": "mic",
+                "packetsReceived": 139,
+                "packetsLost": 0,
+                "bytesReceived": 2852,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 65.036,
+                "jitterBufferEmittedCount": 131520,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 132960,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              }
+            ],
+            "outbound": [
+              {
+                "senderKind": "mic",
+                "packetsSent": 252,
+                "bytesSent": 20004,
+                "targetBitrate": 32000,
+                "active": true
+              }
+            ],
+            "sender": {
+              "maxBitrate": 32000,
+              "active": true,
+              "trackState": "live",
+              "trackEnabled": true
+            },
+            "codecs": {
+              "down": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ],
+              "up": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ]
+            }
+          }
+        },
+        "R02A": {
+          "capturedAt": 1798815934948,
+          "at": "R02A",
+          "error": null,
+          "live": {
+            "inRoom": true,
+            "selfName": "QA-Web1",
+            "selfCh": 0,
+            "selfMic": true,
+            "selfMicLive": true,
+            "wsState": 1,
+            "upState": "connected",
+            "downState": "connected",
+            "outputState": "running",
+            "inputState": "running",
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeCount": 2,
+            "peersCount": 3,
+            "personRows": 3,
+            "roomVisible": true,
+            "homeVisible": false,
+            "modalOpen": false,
+            "unlockRequired": false,
+            "deaf": false,
+            "outputCreateCount": 1,
+            "outputCloseCount": 0,
+            "routesCreated": 2,
+            "routesReplaced": 0,
+            "routesReleased": 0,
+            "sourcesCreated": 2,
+            "sourcesReleased": 0,
+            "recentRoutes": [],
+            "peopleText": "第一小队\n3人\nQA-Web1 (我)\nQA-Web2\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+          },
+          "diagMeta": {
+            "schema": 3,
+            "kind": "soundisle-web-audio-diagnostics",
+            "version": "web-v18-schema3",
+            "cacheVersion": "20270101-schema3",
+            "productionTouched": false,
+            "realListening": false,
+            "privacy": {
+              "sanitized": true,
+              "peerAliases": true,
+              "deviceAliases": true,
+              "ipRedacted": true,
+              "pathsRedacted": true,
+              "rawAudioStored": false,
+              "credentialsRedacted": true
+            },
+            "sampling": {
+              "sequence": 5,
+              "firstSample": false,
+              "previousCapturedAt": 1798815934074,
+              "capturedAt": 1798815934949,
+              "windowMs": 875
+            },
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeSignals": [
+              {
+                "peerName": "成员1",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.10064,
+                "peak": 0.20313,
+                "rmsDb": -19.94
+              },
+              {
+                "peerName": "成员2",
+                "kind": "mic",
+                "speaking": false,
+                "rms": 0.01382,
+                "peak": 0.03125,
+                "rmsDb": -37.19
+              }
+            ],
+            "inbound": [
+              {
+                "peerName": "成员2",
+                "trackKind": "mic",
+                "packetsReceived": 140,
+                "packetsLost": 0,
+                "bytesReceived": 2853,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 65.177,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 1,
+                  "packetsLost": 0
+                }
+              },
+              {
+                "peerName": "成员1",
+                "trackKind": "mic",
+                "packetsReceived": 263,
+                "packetsLost": 0,
+                "bytesReceived": 20901,
+                "jitterMs": 2,
+                "jitterBufferDelayAvgMs": 28.521,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 48,
+                  "packetsLost": 0
+                }
+              }
+            ],
+            "unverified": [
+              "real-device-listening",
+              "rtp-audio-level",
+              "production-room"
+            ]
+          },
+          "roster": [
+            {
+              "name": "QA-Web1",
+              "isSelf": true,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": false,
+              "anchorPaused": null,
+              "anchorMuted": null
+            },
+            {
+              "name": "QA-Web2",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            },
+            {
+              "name": "QA-Native",
+              "isSelf": false,
+              "ch": 0,
+              "mic": false,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": false,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            }
+          ],
+          "routes": [
+            {
+              "peerName": "QA-Web2",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.10064,
+              "peak": 0.20313,
+              "rmsDb": -19.94
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "reason": "member-muted",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.01382,
+              "peak": 0.03125,
+              "rmsDb": -37.19
+            }
+          ],
+          "rtp": {
+            "error": null,
+            "inbound": [
+              {
+                "peerName": "QA-Web2",
+                "kind": "mic",
+                "packetsReceived": 263,
+                "packetsLost": 0,
+                "bytesReceived": 20901,
+                "jitterMs": 2,
+                "jitterBufferDelayAvgMs": 28.521,
+                "jitterBufferEmittedCount": 246720,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 247680,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              },
+              {
+                "peerName": "QA-Native",
+                "kind": "mic",
+                "packetsReceived": 140,
+                "packetsLost": 0,
+                "bytesReceived": 2853,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 65.177,
+                "jitterBufferEmittedCount": 135360,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 175200,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              }
+            ],
+            "outbound": [
+              {
+                "senderKind": "mic",
+                "packetsSent": 300,
+                "bytesSent": 23568,
+                "targetBitrate": 32000,
+                "active": true
+              }
+            ],
+            "sender": {
+              "maxBitrate": 32000,
+              "active": true,
+              "trackState": "live",
+              "trackEnabled": true
+            },
+            "codecs": {
+              "down": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ],
+              "up": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ]
+            }
+          }
+        },
+        "R02B": {
+          "capturedAt": 1798815936318,
+          "at": "R02B",
+          "error": null,
+          "live": {
+            "inRoom": true,
+            "selfName": "QA-Web1",
+            "selfCh": 0,
+            "selfMic": true,
+            "selfMicLive": true,
+            "wsState": 1,
+            "upState": "connected",
+            "downState": "connected",
+            "outputState": "running",
+            "inputState": "running",
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeCount": 2,
+            "peersCount": 3,
+            "personRows": 3,
+            "roomVisible": true,
+            "homeVisible": false,
+            "modalOpen": false,
+            "unlockRequired": false,
+            "deaf": false,
+            "outputCreateCount": 1,
+            "outputCloseCount": 0,
+            "routesCreated": 2,
+            "routesReplaced": 0,
+            "routesReleased": 0,
+            "sourcesCreated": 2,
+            "sourcesReleased": 0,
+            "recentRoutes": [],
+            "peopleText": "第一小队\n3人\nQA-Web1 (我)\nQA-Web2\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+          },
+          "diagMeta": {
+            "schema": 3,
+            "kind": "soundisle-web-audio-diagnostics",
+            "version": "web-v18-schema3",
+            "cacheVersion": "20270101-schema3",
+            "productionTouched": false,
+            "realListening": false,
+            "privacy": {
+              "sanitized": true,
+              "peerAliases": true,
+              "deviceAliases": true,
+              "ipRedacted": true,
+              "pathsRedacted": true,
+              "rawAudioStored": false,
+              "credentialsRedacted": true
+            },
+            "sampling": {
+              "sequence": 6,
+              "firstSample": false,
+              "previousCapturedAt": 1798815934949,
+              "capturedAt": 1798815936319,
+              "windowMs": 1370
+            },
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeSignals": [
+              {
+                "peerName": "成员1",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.11173,
+                "peak": 0.20313,
+                "rmsDb": -19.04
+              },
+              {
+                "peerName": "成员2",
+                "kind": "mic",
+                "speaking": false,
+                "rms": 0,
+                "peak": 0,
+                "rmsDb": null
+              }
+            ],
+            "inbound": [
+              {
+                "peerName": "成员2",
+                "trackKind": "mic",
+                "packetsReceived": 140,
+                "packetsLost": 0,
+                "bytesReceived": 2853,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 65.177,
+                "concealmentEvents": 1,
+                "windowDelta": {
+                  "packetsReceived": 0,
+                  "packetsLost": 0
+                }
+              },
+              {
+                "peerName": "成员1",
+                "trackKind": "mic",
+                "packetsReceived": 331,
+                "packetsLost": 0,
+                "bytesReceived": 26409,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 28.834,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 68,
+                  "packetsLost": 0
+                }
+              }
+            ],
+            "unverified": [
+              "real-device-listening",
+              "rtp-audio-level",
+              "production-room"
+            ]
+          },
+          "roster": [
+            {
+              "name": "QA-Web1",
+              "isSelf": true,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": false,
+              "anchorPaused": null,
+              "anchorMuted": null
+            },
+            {
+              "name": "QA-Web2",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            },
+            {
+              "name": "QA-Native",
+              "isSelf": false,
+              "ch": 0,
+              "mic": false,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": false,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            }
+          ],
+          "routes": [
+            {
+              "peerName": "QA-Web2",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.11173,
+              "peak": 0.20313,
+              "rmsDb": -19.04
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "reason": "member-muted",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0,
+              "peak": 0,
+              "rmsDb": null
+            }
+          ],
+          "rtp": {
+            "error": null,
+            "inbound": [
+              {
+                "peerName": "QA-Web2",
+                "kind": "mic",
+                "packetsReceived": 331,
+                "packetsLost": 0,
+                "bytesReceived": 26409,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 28.834,
+                "jitterBufferEmittedCount": 312960,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 313440,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              },
+              {
+                "peerName": "QA-Native",
+                "kind": "mic",
+                "packetsReceived": 140,
+                "packetsLost": 0,
+                "bytesReceived": 2853,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 65.177,
+                "jitterBufferEmittedCount": 135360,
+                "concealedSamples": 56235,
+                "silentConcealedSamples": 56235,
+                "concealmentEvents": 1,
+                "totalSamplesReceived": 240960,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              }
+            ],
+            "outbound": [
+              {
+                "senderKind": "mic",
+                "packetsSent": 369,
+                "bytesSent": 29157,
+                "targetBitrate": 32000,
+                "active": true
+              }
+            ],
+            "sender": {
+              "maxBitrate": 32000,
+              "active": true,
+              "trackState": "live",
+              "trackEnabled": true
+            },
+            "codecs": {
+              "down": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ],
+              "up": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ]
+            }
+          }
+        }
+      },
+      "signals": {
+        "R01": {
+          "requestedSamples": 10,
+          "windowMs": 150,
+          "frames": 10,
+          "routes": [
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "samples": 10,
+              "meanRms": 0.013,
+              "minRms": 0.00957,
+              "maxRms": 0.01648,
+              "peakMax": 0.03125,
+              "meanRmsDb": -37.93,
+              "silentWindows": 3,
+              "speakingSamples": 3
+            },
+            {
+              "peerName": "QA-Web2",
+              "kind": "mic",
+              "samples": 10,
+              "meanRms": 0.10894,
+              "minRms": 0.09991,
+              "maxRms": 0.11484,
+              "peakMax": 0.20313,
+              "meanRmsDb": -19.27,
+              "silentWindows": 0,
+              "speakingSamples": 10
+            }
+          ]
+        },
+        "R02": {
+          "requestedSamples": 10,
+          "windowMs": 150,
+          "frames": 10,
+          "routes": [
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "samples": 10,
+              "meanRms": 0.00378,
+              "minRms": 0,
+              "maxRms": 0.01382,
+              "peakMax": 0.03125,
+              "meanRmsDb": -43.63,
+              "silentWindows": 9,
+              "speakingSamples": 0
+            },
+            {
+              "peerName": "QA-Web2",
+              "kind": "mic",
+              "samples": 10,
+              "meanRms": 0.10936,
+              "minRms": 0.10064,
+              "maxRms": 0.11173,
+              "peakMax": 0.20313,
+              "meanRmsDb": -19.23,
+              "silentWindows": 0,
+              "speakingSamples": 10
+            }
+          ]
+        }
+      },
+      "join": {
+        "capturedAt": 1798815929830,
+        "at": "post-join",
+        "error": null,
+        "live": {
+          "inRoom": true,
+          "selfName": "QA-Web1",
+          "selfCh": 0,
+          "selfMic": true,
+          "selfMicLive": true,
+          "wsState": 1,
+          "upState": "connected",
+          "downState": "connected",
+          "outputState": "running",
+          "inputState": "running",
+          "activeRoutes": 1,
+          "activeElements": 1,
+          "routeCount": 1,
+          "peersCount": 2,
+          "personRows": 2,
+          "roomVisible": true,
+          "homeVisible": false,
+          "modalOpen": false,
+          "unlockRequired": false,
+          "deaf": false,
+          "outputCreateCount": 1,
+          "outputCloseCount": 0,
+          "routesCreated": 1,
+          "routesReplaced": 0,
+          "routesReleased": 0,
+          "sourcesCreated": 1,
+          "sourcesReleased": 0,
+          "recentRoutes": [],
+          "peopleText": "第一小队\n2人\nQA-Web1 (我)\nQA-Web2\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+        },
+        "diagMeta": {
+          "schema": 3,
+          "kind": "soundisle-web-audio-diagnostics",
+          "version": "web-v18-schema3",
+          "cacheVersion": "20270101-schema3",
+          "productionTouched": false,
+          "realListening": false,
+          "privacy": {
+            "sanitized": true,
+            "peerAliases": true,
+            "deviceAliases": true,
+            "ipRedacted": true,
+            "pathsRedacted": true,
+            "rawAudioStored": false,
+            "credentialsRedacted": true
+          },
+          "sampling": {
+            "sequence": 1,
+            "firstSample": true,
+            "previousCapturedAt": null,
+            "capturedAt": 1798815929832,
+            "windowMs": null
+          },
+          "activeRoutes": 1,
+          "activeElements": 1,
+          "routeSignals": [
+            {
+              "peerName": "成员1",
+              "kind": "mic",
+              "speaking": false,
+              "rms": 0.03272,
+              "peak": 0.0625,
+              "rmsDb": -29.7
+            }
+          ],
+          "inbound": [
+            {
+              "peerName": "成员1",
+              "trackKind": "mic",
+              "packetsReceived": 3,
+              "packetsLost": 0,
+              "bytesReceived": 194,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 10,
+              "concealmentEvents": 0,
+              "windowDelta": null
+            }
+          ],
+          "unverified": [
+            "real-device-listening",
+            "rtp-audio-level",
+            "production-room"
+          ]
+        },
+        "roster": [
+          {
+            "name": "QA-Web1",
+            "isSelf": true,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": false,
+            "anchorPaused": null,
+            "anchorMuted": null
+          },
+          {
+            "name": "QA-Web2",
+            "isSelf": false,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": false,
+            "trackState": "live",
+            "hasMicRoute": true,
+            "anchorPaused": false,
+            "anchorMuted": true
+          }
+        ],
+        "routes": [
+          {
+            "peerName": "QA-Web2",
+            "kind": "mic",
+            "reason": "ok",
+            "anchorPaused": false,
+            "trackReadyState": "live",
+            "trackMuted": false,
+            "level": 1,
+            "targetGain": 1,
+            "gainNodeValue": 1,
+            "contextState": "running",
+            "outputState": "running",
+            "hasSpeechAnalyser": true,
+            "rms": 0.02006,
+            "peak": 0.03906,
+            "rmsDb": -33.95
+          }
+        ],
+        "rtp": {
+          "error": null,
+          "inbound": [
+            {
+              "peerName": "QA-Web2",
+              "kind": "mic",
+              "packetsReceived": 3,
+              "packetsLost": 0,
+              "bytesReceived": 194,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 10,
+              "jitterBufferEmittedCount": 1920,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0,
+              "concealmentEvents": 0,
+              "totalSamplesReceived": 1920,
+              "codecMime": "audio/opus",
+              "codecClockRate": 48000,
+              "codecChannels": 2
+            }
+          ],
+          "outbound": [
+            {
+              "senderKind": "mic",
+              "packetsSent": 40,
+              "bytesSent": 2787,
+              "targetBitrate": 32000,
+              "active": true
+            }
+          ],
+          "sender": {
+            "maxBitrate": 32000,
+            "active": true,
+            "trackState": "live",
+            "trackEnabled": true
+          },
+          "codecs": {
+            "down": [
+              {
+                "mimeType": "audio/opus",
+                "clockRate": 48000,
+                "channels": 2,
+                "payloadType": 111
+              }
+            ],
+            "up": [
+              {
+                "mimeType": "audio/opus",
+                "clockRate": 48000,
+                "channels": 2,
+                "payloadType": 111
+              }
+            ]
+          }
+        }
+      },
+      "nativeRoute": {
+        "capturedAt": 1798815931456,
+        "at": "post-native-mic",
+        "error": null,
+        "live": {
+          "inRoom": true,
+          "selfName": "QA-Web1",
+          "selfCh": 0,
+          "selfMic": true,
+          "selfMicLive": true,
+          "wsState": 1,
+          "upState": "connected",
+          "downState": "connected",
+          "outputState": "running",
+          "inputState": "running",
+          "activeRoutes": 2,
+          "activeElements": 2,
+          "routeCount": 2,
+          "peersCount": 3,
+          "personRows": 3,
+          "roomVisible": true,
+          "homeVisible": false,
+          "modalOpen": false,
+          "unlockRequired": false,
+          "deaf": false,
+          "outputCreateCount": 1,
+          "outputCloseCount": 0,
+          "routesCreated": 2,
+          "routesReplaced": 0,
+          "routesReleased": 0,
+          "sourcesCreated": 2,
+          "sourcesReleased": 0,
+          "recentRoutes": [],
+          "peopleText": "第一小队\n3人\nQA-Web1 (我)\nQA-Web2\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+        },
+        "diagMeta": {
+          "schema": 3,
+          "kind": "soundisle-web-audio-diagnostics",
+          "version": "web-v18-schema3",
+          "cacheVersion": "20270101-schema3",
+          "productionTouched": false,
+          "realListening": false,
+          "privacy": {
+            "sanitized": true,
+            "peerAliases": true,
+            "deviceAliases": true,
+            "ipRedacted": true,
+            "pathsRedacted": true,
+            "rawAudioStored": false,
+            "credentialsRedacted": true
+          },
+          "sampling": {
+            "sequence": 2,
+            "firstSample": false,
+            "previousCapturedAt": 1798815929832,
+            "capturedAt": 1798815931458,
+            "windowMs": 1626
+          },
+          "activeRoutes": 2,
+          "activeElements": 2,
+          "routeSignals": [
+            {
+              "peerName": "成员1",
+              "kind": "mic",
+              "speaking": true,
+              "rms": 0.10863,
+              "peak": 0.20313,
+              "rmsDb": -19.28
+            },
+            {
+              "peerName": "成员2",
+              "kind": "mic",
+              "speaking": true,
+              "rms": 0.04571,
+              "peak": 0.07031,
+              "rmsDb": -26.8
+            }
+          ],
+          "inbound": [
+            {
+              "peerName": "成员2",
+              "trackKind": "mic",
+              "packetsReceived": 8,
+              "packetsLost": 0,
+              "bytesReceived": 740,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 27.5,
+              "concealmentEvents": 0,
+              "windowDelta": null
+            },
+            {
+              "peerName": "成员1",
+              "trackKind": "mic",
+              "packetsReceived": 84,
+              "packetsLost": 0,
+              "bytesReceived": 6726,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 25.422,
+              "concealmentEvents": 0,
+              "windowDelta": {
+                "packetsReceived": 81,
+                "packetsLost": 0
+              }
+            }
+          ],
+          "unverified": [
+            "real-device-listening",
+            "rtp-audio-level",
+            "production-room"
+          ]
+        },
+        "roster": [
+          {
+            "name": "QA-Web1",
+            "isSelf": true,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": false,
+            "anchorPaused": null,
+            "anchorMuted": null
+          },
+          {
+            "name": "QA-Web2",
+            "isSelf": false,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": true,
+            "anchorPaused": false,
+            "anchorMuted": true
+          },
+          {
+            "name": "QA-Native",
+            "isSelf": false,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": true,
+            "anchorPaused": false,
+            "anchorMuted": true
+          }
+        ],
+        "routes": [
+          {
+            "peerName": "QA-Web2",
+            "kind": "mic",
+            "reason": "ok",
+            "anchorPaused": false,
+            "trackReadyState": "live",
+            "trackMuted": false,
+            "level": 1,
+            "targetGain": 1,
+            "gainNodeValue": 1,
+            "contextState": "running",
+            "outputState": "running",
+            "hasSpeechAnalyser": true,
+            "rms": 0.10863,
+            "peak": 0.20313,
+            "rmsDb": -19.28
+          },
+          {
+            "peerName": "QA-Native",
+            "kind": "mic",
+            "reason": "ok",
+            "anchorPaused": false,
+            "trackReadyState": "live",
+            "trackMuted": false,
+            "level": 1,
+            "targetGain": 1,
+            "gainNodeValue": 1,
+            "contextState": "running",
+            "outputState": "running",
+            "hasSpeechAnalyser": true,
+            "rms": 0.04571,
+            "peak": 0.07031,
+            "rmsDb": -26.8
+          }
+        ],
+        "rtp": {
+          "error": null,
+          "inbound": [
+            {
+              "peerName": "QA-Web2",
+              "kind": "mic",
+              "packetsReceived": 84,
+              "packetsLost": 0,
+              "bytesReceived": 6726,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 25.422,
+              "jitterBufferEmittedCount": 79680,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0,
+              "concealmentEvents": 0,
+              "totalSamplesReceived": 80160,
+              "codecMime": "audio/opus",
+              "codecClockRate": 48000,
+              "codecChannels": 2
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "packetsReceived": 8,
+              "packetsLost": 0,
+              "bytesReceived": 740,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 27.5,
+              "jitterBufferEmittedCount": 7680,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0,
+              "concealmentEvents": 0,
+              "totalSamplesReceived": 7680,
+              "codecMime": "audio/opus",
+              "codecClockRate": 48000,
+              "codecChannels": 2
+            }
+          ],
+          "outbound": [
+            {
+              "senderKind": "mic",
+              "packetsSent": 122,
+              "bytesSent": 9474,
+              "targetBitrate": 32000,
+              "active": true
+            }
+          ],
+          "sender": {
+            "maxBitrate": 32000,
+            "active": true,
+            "trackState": "live",
+            "trackEnabled": true
+          },
+          "codecs": {
+            "down": [
+              {
+                "mimeType": "audio/opus",
+                "clockRate": 48000,
+                "channels": 2,
+                "payloadType": 111
+              }
+            ],
+            "up": [
+              {
+                "mimeType": "audio/opus",
+                "clockRate": 48000,
+                "channels": 2,
+                "payloadType": 111
+              }
+            ]
+          }
+        }
+      }
+    },
+    "W2": {
+      "name": "QA-Web2",
+      "role": "web-talker",
+      "capture": "fake WAV",
+      "snapshots": {
+        "R01A": {
+          "capturedAt": 1798815932681,
+          "at": "R01A",
+          "error": null,
+          "live": {
+            "inRoom": true,
+            "selfName": "QA-Web2",
+            "selfCh": 0,
+            "selfMic": true,
+            "selfMicLive": true,
+            "wsState": 1,
+            "upState": "connected",
+            "downState": "connected",
+            "outputState": "running",
+            "inputState": "running",
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeCount": 2,
+            "peersCount": 3,
+            "personRows": 3,
+            "roomVisible": true,
+            "homeVisible": false,
+            "modalOpen": false,
+            "unlockRequired": false,
+            "deaf": false,
+            "outputCreateCount": 1,
+            "outputCloseCount": 0,
+            "routesCreated": 2,
+            "routesReplaced": 0,
+            "routesReleased": 0,
+            "sourcesCreated": 2,
+            "sourcesReleased": 0,
+            "recentRoutes": [],
+            "peopleText": "第一小队\n3人\nQA-Web2 (我)\nQA-Web1\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+          },
+          "diagMeta": {
+            "schema": 3,
+            "kind": "soundisle-web-audio-diagnostics",
+            "version": "web-v18-schema3",
+            "cacheVersion": "20270101-schema3",
+            "productionTouched": false,
+            "realListening": false,
+            "privacy": {
+              "sanitized": true,
+              "peerAliases": true,
+              "deviceAliases": true,
+              "ipRedacted": true,
+              "pathsRedacted": true,
+              "rawAudioStored": false,
+              "credentialsRedacted": true
+            },
+            "sampling": {
+              "sequence": 3,
+              "firstSample": false,
+              "previousCapturedAt": 1798815931465,
+              "capturedAt": 1798815932683,
+              "windowMs": 1218
+            },
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeSignals": [
+              {
+                "peerName": "成员1",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.14692,
+                "peak": 0.23438,
+                "rmsDb": -16.66
+              },
+              {
+                "peerName": "成员2",
+                "kind": "mic",
+                "speaking": false,
+                "rms": 0.01017,
+                "peak": 0.01563,
+                "rmsDb": -39.85
+              }
+            ],
+            "inbound": [
+              {
+                "peerName": "成员1",
+                "trackKind": "mic",
+                "packetsReceived": 152,
+                "packetsLost": 0,
+                "bytesReceived": 12367,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 28.867,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 61,
+                  "packetsLost": 0
+                }
+              },
+              {
+                "peerName": "成员2",
+                "trackKind": "mic",
+                "packetsReceived": 75,
+                "packetsLost": 0,
+                "bytesReceived": 2977,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 41.351,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 61,
+                  "packetsLost": 0
+                }
+              }
+            ],
+            "unverified": [
+              "real-device-listening",
+              "rtp-audio-level",
+              "production-room"
+            ]
+          },
+          "roster": [
+            {
+              "name": "QA-Web2",
+              "isSelf": true,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": false,
+              "anchorPaused": null,
+              "anchorMuted": null
+            },
+            {
+              "name": "QA-Web1",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            },
+            {
+              "name": "QA-Native",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": false,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            }
+          ],
+          "routes": [
+            {
+              "peerName": "QA-Web1",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.1391,
+              "peak": 0.23438,
+              "rmsDb": -17.13
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.01351,
+              "peak": 0.02344,
+              "rmsDb": -37.39
+            }
+          ],
+          "rtp": {
+            "error": null,
+            "inbound": [
+              {
+                "peerName": "QA-Web1",
+                "kind": "mic",
+                "packetsReceived": 152,
+                "packetsLost": 0,
+                "bytesReceived": 12367,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 28.867,
+                "jitterBufferEmittedCount": 144000,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 144960,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              },
+              {
+                "peerName": "QA-Native",
+                "kind": "mic",
+                "packetsReceived": 75,
+                "packetsLost": 0,
+                "bytesReceived": 2977,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 41.351,
+                "jitterBufferEmittedCount": 71040,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 71040,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              }
+            ],
+            "outbound": [
+              {
+                "senderKind": "mic",
+                "packetsSent": 153,
+                "bytesSent": 12141,
+                "targetBitrate": 32000,
+                "active": true
+              }
+            ],
+            "sender": {
+              "maxBitrate": 32000,
+              "active": true,
+              "trackState": "live",
+              "trackEnabled": true
+            },
+            "codecs": {
+              "down": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ],
+              "up": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ]
+            }
+          }
+        },
+        "R01B": {
+          "capturedAt": 1798815934073,
+          "at": "R01B",
+          "error": null,
+          "live": {
+            "inRoom": true,
+            "selfName": "QA-Web2",
+            "selfCh": 0,
+            "selfMic": true,
+            "selfMicLive": true,
+            "wsState": 1,
+            "upState": "connected",
+            "downState": "connected",
+            "outputState": "running",
+            "inputState": "running",
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeCount": 2,
+            "peersCount": 3,
+            "personRows": 3,
+            "roomVisible": true,
+            "homeVisible": false,
+            "modalOpen": false,
+            "unlockRequired": false,
+            "deaf": false,
+            "outputCreateCount": 1,
+            "outputCloseCount": 0,
+            "routesCreated": 2,
+            "routesReplaced": 0,
+            "routesReleased": 0,
+            "sourcesCreated": 2,
+            "sourcesReleased": 0,
+            "recentRoutes": [],
+            "peopleText": "第一小队\n3人\nQA-Web2 (我)\nQA-Web1\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+          },
+          "diagMeta": {
+            "schema": 3,
+            "kind": "soundisle-web-audio-diagnostics",
+            "version": "web-v18-schema3",
+            "cacheVersion": "20270101-schema3",
+            "productionTouched": false,
+            "realListening": false,
+            "privacy": {
+              "sanitized": true,
+              "peerAliases": true,
+              "deviceAliases": true,
+              "ipRedacted": true,
+              "pathsRedacted": true,
+              "rawAudioStored": false,
+              "credentialsRedacted": true
+            },
+            "sampling": {
+              "sequence": 4,
+              "firstSample": false,
+              "previousCapturedAt": 1798815932683,
+              "capturedAt": 1798815934074,
+              "windowMs": 1391
+            },
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeSignals": [
+              {
+                "peerName": "成员1",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.13834,
+                "peak": 0.23438,
+                "rmsDb": -17.18
+              },
+              {
+                "peerName": "成员2",
+                "kind": "mic",
+                "speaking": false,
+                "rms": 0.01741,
+                "peak": 0.03125,
+                "rmsDb": -35.18
+              }
+            ],
+            "inbound": [
+              {
+                "peerName": "成员1",
+                "trackKind": "mic",
+                "packetsReceived": 221,
+                "packetsLost": 0,
+                "bytesReceived": 17956,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 29.227,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 69,
+                  "packetsLost": 0
+                }
+              },
+              {
+                "peerName": "成员2",
+                "trackKind": "mic",
+                "packetsReceived": 144,
+                "packetsLost": 0,
+                "bytesReceived": 3318,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 40.699,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 69,
+                  "packetsLost": 0
+                }
+              }
+            ],
+            "unverified": [
+              "real-device-listening",
+              "rtp-audio-level",
+              "production-room"
+            ]
+          },
+          "roster": [
+            {
+              "name": "QA-Web2",
+              "isSelf": true,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": false,
+              "anchorPaused": null,
+              "anchorMuted": null
+            },
+            {
+              "name": "QA-Web1",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            },
+            {
+              "name": "QA-Native",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": false,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            }
+          ],
+          "routes": [
+            {
+              "peerName": "QA-Web1",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.14463,
+              "peak": 0.23438,
+              "rmsDb": -16.79
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.01024,
+              "peak": 0.01563,
+              "rmsDb": -39.79
+            }
+          ],
+          "rtp": {
+            "error": null,
+            "inbound": [
+              {
+                "peerName": "QA-Web1",
+                "kind": "mic",
+                "packetsReceived": 221,
+                "packetsLost": 0,
+                "bytesReceived": 17956,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 29.227,
+                "jitterBufferEmittedCount": 211200,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 211680,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              },
+              {
+                "peerName": "QA-Native",
+                "kind": "mic",
+                "packetsReceived": 144,
+                "packetsLost": 0,
+                "bytesReceived": 3318,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 40.699,
+                "jitterBufferEmittedCount": 137280,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 137760,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              }
+            ],
+            "outbound": [
+              {
+                "senderKind": "mic",
+                "packetsSent": 223,
+                "bytesSent": 17811,
+                "targetBitrate": 32000,
+                "active": true
+              }
+            ],
+            "sender": {
+              "maxBitrate": 32000,
+              "active": true,
+              "trackState": "live",
+              "trackEnabled": true
+            },
+            "codecs": {
+              "down": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ],
+              "up": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ]
+            }
+          }
+        },
+        "R02A": {
+          "capturedAt": 1798815934948,
+          "at": "R02A",
+          "error": null,
+          "live": {
+            "inRoom": true,
+            "selfName": "QA-Web2",
+            "selfCh": 0,
+            "selfMic": true,
+            "selfMicLive": true,
+            "wsState": 1,
+            "upState": "connected",
+            "downState": "connected",
+            "outputState": "running",
+            "inputState": "running",
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeCount": 2,
+            "peersCount": 3,
+            "personRows": 3,
+            "roomVisible": true,
+            "homeVisible": false,
+            "modalOpen": false,
+            "unlockRequired": false,
+            "deaf": false,
+            "outputCreateCount": 1,
+            "outputCloseCount": 0,
+            "routesCreated": 2,
+            "routesReplaced": 0,
+            "routesReleased": 0,
+            "sourcesCreated": 2,
+            "sourcesReleased": 0,
+            "recentRoutes": [],
+            "peopleText": "第一小队\n3人\nQA-Web2 (我)\nQA-Web1\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+          },
+          "diagMeta": {
+            "schema": 3,
+            "kind": "soundisle-web-audio-diagnostics",
+            "version": "web-v18-schema3",
+            "cacheVersion": "20270101-schema3",
+            "productionTouched": false,
+            "realListening": false,
+            "privacy": {
+              "sanitized": true,
+              "peerAliases": true,
+              "deviceAliases": true,
+              "ipRedacted": true,
+              "pathsRedacted": true,
+              "rawAudioStored": false,
+              "credentialsRedacted": true
+            },
+            "sampling": {
+              "sequence": 5,
+              "firstSample": false,
+              "previousCapturedAt": 1798815934074,
+              "capturedAt": 1798815934949,
+              "windowMs": 875
+            },
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeSignals": [
+              {
+                "peerName": "成员1",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.12532,
+                "peak": 0.23438,
+                "rmsDb": -18.04
+              },
+              {
+                "peerName": "成员2",
+                "kind": "mic",
+                "speaking": false,
+                "rms": 0.01439,
+                "peak": 0.02344,
+                "rmsDb": -36.84
+              }
+            ],
+            "inbound": [
+              {
+                "peerName": "成员1",
+                "trackKind": "mic",
+                "packetsReceived": 269,
+                "packetsLost": 0,
+                "bytesReceived": 21520,
+                "jitterMs": 1,
+                "jitterBufferDelayAvgMs": 29.356,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 48,
+                  "packetsLost": 0
+                }
+              },
+              {
+                "peerName": "成员2",
+                "trackKind": "mic",
+                "packetsReceived": 145,
+                "packetsLost": 0,
+                "bytesReceived": 3319,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 40.685,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 1,
+                  "packetsLost": 0
+                }
+              }
+            ],
+            "unverified": [
+              "real-device-listening",
+              "rtp-audio-level",
+              "production-room"
+            ]
+          },
+          "roster": [
+            {
+              "name": "QA-Web2",
+              "isSelf": true,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": false,
+              "anchorPaused": null,
+              "anchorMuted": null
+            },
+            {
+              "name": "QA-Web1",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            },
+            {
+              "name": "QA-Native",
+              "isSelf": false,
+              "ch": 0,
+              "mic": false,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": false,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            }
+          ],
+          "routes": [
+            {
+              "peerName": "QA-Web1",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.12532,
+              "peak": 0.23438,
+              "rmsDb": -18.04
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "reason": "member-muted",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.01439,
+              "peak": 0.02344,
+              "rmsDb": -36.84
+            }
+          ],
+          "rtp": {
+            "error": null,
+            "inbound": [
+              {
+                "peerName": "QA-Web1",
+                "kind": "mic",
+                "packetsReceived": 269,
+                "packetsLost": 0,
+                "bytesReceived": 21520,
+                "jitterMs": 1,
+                "jitterBufferDelayAvgMs": 29.356,
+                "jitterBufferEmittedCount": 253440,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 253920,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              },
+              {
+                "peerName": "QA-Native",
+                "kind": "mic",
+                "packetsReceived": 145,
+                "packetsLost": 0,
+                "bytesReceived": 3319,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 40.685,
+                "jitterBufferEmittedCount": 140160,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 180000,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              }
+            ],
+            "outbound": [
+              {
+                "senderKind": "mic",
+                "packetsSent": 271,
+                "bytesSent": 21375,
+                "targetBitrate": 32000,
+                "active": true
+              }
+            ],
+            "sender": {
+              "maxBitrate": 32000,
+              "active": true,
+              "trackState": "live",
+              "trackEnabled": true
+            },
+            "codecs": {
+              "down": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ],
+              "up": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ]
+            }
+          }
+        },
+        "R02B": {
+          "capturedAt": 1798815936318,
+          "at": "R02B",
+          "error": null,
+          "live": {
+            "inRoom": true,
+            "selfName": "QA-Web2",
+            "selfCh": 0,
+            "selfMic": true,
+            "selfMicLive": true,
+            "wsState": 1,
+            "upState": "connected",
+            "downState": "connected",
+            "outputState": "running",
+            "inputState": "running",
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeCount": 2,
+            "peersCount": 3,
+            "personRows": 3,
+            "roomVisible": true,
+            "homeVisible": false,
+            "modalOpen": false,
+            "unlockRequired": false,
+            "deaf": false,
+            "outputCreateCount": 1,
+            "outputCloseCount": 0,
+            "routesCreated": 2,
+            "routesReplaced": 0,
+            "routesReleased": 0,
+            "sourcesCreated": 2,
+            "sourcesReleased": 0,
+            "recentRoutes": [],
+            "peopleText": "第一小队\n3人\nQA-Web2 (我)\nQA-Web1\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+          },
+          "diagMeta": {
+            "schema": 3,
+            "kind": "soundisle-web-audio-diagnostics",
+            "version": "web-v18-schema3",
+            "cacheVersion": "20270101-schema3",
+            "productionTouched": false,
+            "realListening": false,
+            "privacy": {
+              "sanitized": true,
+              "peerAliases": true,
+              "deviceAliases": true,
+              "ipRedacted": true,
+              "pathsRedacted": true,
+              "rawAudioStored": false,
+              "credentialsRedacted": true
+            },
+            "sampling": {
+              "sequence": 6,
+              "firstSample": false,
+              "previousCapturedAt": 1798815934949,
+              "capturedAt": 1798815936319,
+              "windowMs": 1370
+            },
+            "activeRoutes": 2,
+            "activeElements": 2,
+            "routeSignals": [
+              {
+                "peerName": "成员1",
+                "kind": "mic",
+                "speaking": true,
+                "rms": 0.12631,
+                "peak": 0.23438,
+                "rmsDb": -17.97
+              },
+              {
+                "peerName": "成员2",
+                "kind": "mic",
+                "speaking": false,
+                "rms": 0,
+                "peak": 0,
+                "rmsDb": null
+              }
+            ],
+            "inbound": [
+              {
+                "peerName": "成员1",
+                "trackKind": "mic",
+                "packetsReceived": 338,
+                "packetsLost": 0,
+                "bytesReceived": 27109,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 29.488,
+                "concealmentEvents": 0,
+                "windowDelta": {
+                  "packetsReceived": 69,
+                  "packetsLost": 0
+                }
+              },
+              {
+                "peerName": "成员2",
+                "trackKind": "mic",
+                "packetsReceived": 145,
+                "packetsLost": 0,
+                "bytesReceived": 3319,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 40.685,
+                "concealmentEvents": 1,
+                "windowDelta": {
+                  "packetsReceived": 0,
+                  "packetsLost": 0
+                }
+              }
+            ],
+            "unverified": [
+              "real-device-listening",
+              "rtp-audio-level",
+              "production-room"
+            ]
+          },
+          "roster": [
+            {
+              "name": "QA-Web2",
+              "isSelf": true,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": false,
+              "anchorPaused": null,
+              "anchorMuted": null
+            },
+            {
+              "name": "QA-Web1",
+              "isSelf": false,
+              "ch": 0,
+              "mic": true,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": true,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            },
+            {
+              "name": "QA-Native",
+              "isSelf": false,
+              "ch": 0,
+              "mic": false,
+              "screen": false,
+              "sound": false,
+              "deaf": false,
+              "speaking": false,
+              "trackState": "live",
+              "hasMicRoute": true,
+              "anchorPaused": false,
+              "anchorMuted": true
+            }
+          ],
+          "routes": [
+            {
+              "peerName": "QA-Web1",
+              "kind": "mic",
+              "reason": "ok",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0.12631,
+              "peak": 0.23438,
+              "rmsDb": -17.97
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "reason": "member-muted",
+              "anchorPaused": false,
+              "trackReadyState": "live",
+              "trackMuted": false,
+              "level": 1,
+              "targetGain": 1,
+              "gainNodeValue": 1,
+              "contextState": "running",
+              "outputState": "running",
+              "hasSpeechAnalyser": true,
+              "rms": 0,
+              "peak": 0,
+              "rmsDb": null
+            }
+          ],
+          "rtp": {
+            "error": null,
+            "inbound": [
+              {
+                "peerName": "QA-Web1",
+                "kind": "mic",
+                "packetsReceived": 338,
+                "packetsLost": 0,
+                "bytesReceived": 27109,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 29.488,
+                "jitterBufferEmittedCount": 318720,
+                "concealedSamples": 0,
+                "silentConcealedSamples": 0,
+                "concealmentEvents": 0,
+                "totalSamplesReceived": 319680,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              },
+              {
+                "peerName": "QA-Native",
+                "kind": "mic",
+                "packetsReceived": 145,
+                "packetsLost": 0,
+                "bytesReceived": 3319,
+                "jitterMs": 0,
+                "jitterBufferDelayAvgMs": 40.685,
+                "jitterBufferEmittedCount": 140160,
+                "concealedSamples": 57675,
+                "silentConcealedSamples": 57675,
+                "concealmentEvents": 1,
+                "totalSamplesReceived": 245760,
+                "codecMime": "audio/opus",
+                "codecClockRate": 48000,
+                "codecChannels": 2
+              }
+            ],
+            "outbound": [
+              {
+                "senderKind": "mic",
+                "packetsSent": 339,
+                "bytesSent": 26883,
+                "targetBitrate": 32000,
+                "active": true
+              }
+            ],
+            "sender": {
+              "maxBitrate": 32000,
+              "active": true,
+              "trackState": "live",
+              "trackEnabled": true
+            },
+            "codecs": {
+              "down": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ],
+              "up": [
+                {
+                  "mimeType": "audio/opus",
+                  "clockRate": 48000,
+                  "channels": 2,
+                  "payloadType": 111
+                }
+              ]
+            }
+          }
+        }
+      },
+      "signals": {
+        "R01": {
+          "requestedSamples": 10,
+          "windowMs": 150,
+          "frames": 10,
+          "routes": [
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "samples": 10,
+              "meanRms": 0.01306,
+              "minRms": 0.00929,
+              "maxRms": 0.01738,
+              "peakMax": 0.03906,
+              "meanRmsDb": -37.91,
+              "silentWindows": 2,
+              "speakingSamples": 1
+            },
+            {
+              "peerName": "QA-Web1",
+              "kind": "mic",
+              "samples": 10,
+              "meanRms": 0.13225,
+              "minRms": 0.12197,
+              "maxRms": 0.14464,
+              "peakMax": 0.23438,
+              "meanRmsDb": -17.59,
+              "silentWindows": 0,
+              "speakingSamples": 10
+            }
+          ]
+        },
+        "R02": {
+          "requestedSamples": 10,
+          "windowMs": 150,
+          "frames": 10,
+          "routes": [
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "samples": 10,
+              "meanRms": 0.00384,
+              "minRms": 0,
+              "maxRms": 0.01439,
+              "peakMax": 0.02344,
+              "meanRmsDb": -43.93,
+              "silentWindows": 8,
+              "speakingSamples": 0
+            },
+            {
+              "peerName": "QA-Web1",
+              "kind": "mic",
+              "samples": 10,
+              "meanRms": 0.13327,
+              "minRms": 0.12532,
+              "maxRms": 0.14681,
+              "peakMax": 0.23438,
+              "meanRmsDb": -17.52,
+              "silentWindows": 0,
+              "speakingSamples": 10
+            }
+          ]
+        }
+      },
+      "join": {
+        "capturedAt": 1798815929839,
+        "at": "post-join",
+        "error": null,
+        "live": {
+          "inRoom": true,
+          "selfName": "QA-Web2",
+          "selfCh": 0,
+          "selfMic": true,
+          "selfMicLive": true,
+          "wsState": 1,
+          "upState": "connected",
+          "downState": "connected",
+          "outputState": "running",
+          "inputState": "running",
+          "activeRoutes": 1,
+          "activeElements": 1,
+          "routeCount": 1,
+          "peersCount": 2,
+          "personRows": 2,
+          "roomVisible": true,
+          "homeVisible": false,
+          "modalOpen": false,
+          "unlockRequired": false,
+          "deaf": false,
+          "outputCreateCount": 1,
+          "outputCloseCount": 0,
+          "routesCreated": 1,
+          "routesReplaced": 0,
+          "routesReleased": 0,
+          "sourcesCreated": 1,
+          "sourcesReleased": 0,
+          "recentRoutes": [],
+          "peopleText": "第一小队\n2人\nQA-Web2 (我)\nQA-Web1\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+        },
+        "diagMeta": {
+          "schema": 3,
+          "kind": "soundisle-web-audio-diagnostics",
+          "version": "web-v18-schema3",
+          "cacheVersion": "20270101-schema3",
+          "productionTouched": false,
+          "realListening": false,
+          "privacy": {
+            "sanitized": true,
+            "peerAliases": true,
+            "deviceAliases": true,
+            "ipRedacted": true,
+            "pathsRedacted": true,
+            "rawAudioStored": false,
+            "credentialsRedacted": true
+          },
+          "sampling": {
+            "sequence": 1,
+            "firstSample": true,
+            "previousCapturedAt": null,
+            "capturedAt": 1798815929841,
+            "windowMs": null
+          },
+          "activeRoutes": 1,
+          "activeElements": 1,
+          "routeSignals": [
+            {
+              "peerName": "成员1",
+              "kind": "mic",
+              "speaking": true,
+              "rms": 0.12323,
+              "peak": 0.23438,
+              "rmsDb": -18.19
+            }
+          ],
+          "inbound": [
+            {
+              "peerName": "成员1",
+              "trackKind": "mic",
+              "packetsReceived": 10,
+              "packetsLost": 0,
+              "bytesReceived": 821,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 10,
+              "concealmentEvents": 0,
+              "windowDelta": null
+            }
+          ],
+          "unverified": [
+            "real-device-listening",
+            "rtp-audio-level",
+            "production-room"
+          ]
+        },
+        "roster": [
+          {
+            "name": "QA-Web2",
+            "isSelf": true,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": false,
+            "anchorPaused": null,
+            "anchorMuted": null
+          },
+          {
+            "name": "QA-Web1",
+            "isSelf": false,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": true,
+            "anchorPaused": false,
+            "anchorMuted": true
+          }
+        ],
+        "routes": [
+          {
+            "peerName": "QA-Web1",
+            "kind": "mic",
+            "reason": "ok",
+            "anchorPaused": false,
+            "trackReadyState": "live",
+            "trackMuted": false,
+            "level": 1,
+            "targetGain": 1,
+            "gainNodeValue": 1,
+            "contextState": "running",
+            "outputState": "running",
+            "hasSpeechAnalyser": true,
+            "rms": 0.12323,
+            "peak": 0.23438,
+            "rmsDb": -18.19
+          }
+        ],
+        "rtp": {
+          "error": null,
+          "inbound": [
+            {
+              "peerName": "QA-Web1",
+              "kind": "mic",
+              "packetsReceived": 10,
+              "packetsLost": 0,
+              "bytesReceived": 821,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 10,
+              "jitterBufferEmittedCount": 8640,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0,
+              "concealmentEvents": 0,
+              "totalSamplesReceived": 8640,
+              "codecMime": "audio/opus",
+              "codecClockRate": 48000,
+              "codecChannels": 2
+            }
+          ],
+          "outbound": [
+            {
+              "senderKind": "mic",
+              "packetsSent": 11,
+              "bytesSent": 668,
+              "targetBitrate": 32000,
+              "active": true
+            }
+          ],
+          "sender": {
+            "maxBitrate": 32000,
+            "active": true,
+            "trackState": "live",
+            "trackEnabled": true
+          },
+          "codecs": {
+            "down": [
+              {
+                "mimeType": "audio/opus",
+                "clockRate": 48000,
+                "channels": 2,
+                "payloadType": 111
+              }
+            ],
+            "up": [
+              {
+                "mimeType": "audio/opus",
+                "clockRate": 48000,
+                "channels": 2,
+                "payloadType": 111
+              }
+            ]
+          }
+        }
+      },
+      "nativeRoute": {
+        "capturedAt": 1798815931463,
+        "at": "post-native-mic",
+        "error": null,
+        "live": {
+          "inRoom": true,
+          "selfName": "QA-Web2",
+          "selfCh": 0,
+          "selfMic": true,
+          "selfMicLive": true,
+          "wsState": 1,
+          "upState": "connected",
+          "downState": "connected",
+          "outputState": "running",
+          "inputState": "running",
+          "activeRoutes": 2,
+          "activeElements": 2,
+          "routeCount": 2,
+          "peersCount": 3,
+          "personRows": 3,
+          "roomVisible": true,
+          "homeVisible": false,
+          "modalOpen": false,
+          "unlockRequired": false,
+          "deaf": false,
+          "outputCreateCount": 1,
+          "outputCloseCount": 0,
+          "routesCreated": 2,
+          "routesReplaced": 0,
+          "routesReleased": 0,
+          "sourcesCreated": 2,
+          "sourcesReleased": 0,
+          "recentRoutes": [],
+          "peopleText": "第一小队\n3人\nQA-Web2 (我)\nQA-Web1\nQA-Native\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+        },
+        "diagMeta": {
+          "schema": 3,
+          "kind": "soundisle-web-audio-diagnostics",
+          "version": "web-v18-schema3",
+          "cacheVersion": "20270101-schema3",
+          "productionTouched": false,
+          "realListening": false,
+          "privacy": {
+            "sanitized": true,
+            "peerAliases": true,
+            "deviceAliases": true,
+            "ipRedacted": true,
+            "pathsRedacted": true,
+            "rawAudioStored": false,
+            "credentialsRedacted": true
+          },
+          "sampling": {
+            "sequence": 2,
+            "firstSample": false,
+            "previousCapturedAt": 1798815929841,
+            "capturedAt": 1798815931465,
+            "windowMs": 1624
+          },
+          "activeRoutes": 2,
+          "activeElements": 2,
+          "routeSignals": [
+            {
+              "peerName": "成员1",
+              "kind": "mic",
+              "speaking": true,
+              "rms": 0.14481,
+              "peak": 0.23438,
+              "rmsDb": -16.78
+            },
+            {
+              "peerName": "成员2",
+              "kind": "mic",
+              "speaking": true,
+              "rms": 0.05041,
+              "peak": 0.07813,
+              "rmsDb": -25.95
+            }
+          ],
+          "inbound": [
+            {
+              "peerName": "成员1",
+              "trackKind": "mic",
+              "packetsReceived": 91,
+              "packetsLost": 0,
+              "bytesReceived": 7426,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 28.09,
+              "concealmentEvents": 0,
+              "windowDelta": {
+                "packetsReceived": 81,
+                "packetsLost": 0
+              }
+            },
+            {
+              "peerName": "成员2",
+              "trackKind": "mic",
+              "packetsReceived": 14,
+              "packetsLost": 0,
+              "bytesReceived": 1291,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 30,
+              "concealmentEvents": 0,
+              "windowDelta": null
+            }
+          ],
+          "unverified": [
+            "real-device-listening",
+            "rtp-audio-level",
+            "production-room"
+          ]
+        },
+        "roster": [
+          {
+            "name": "QA-Web2",
+            "isSelf": true,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": false,
+            "anchorPaused": null,
+            "anchorMuted": null
+          },
+          {
+            "name": "QA-Web1",
+            "isSelf": false,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": true,
+            "anchorPaused": false,
+            "anchorMuted": true
+          },
+          {
+            "name": "QA-Native",
+            "isSelf": false,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": true,
+            "anchorPaused": false,
+            "anchorMuted": true
+          }
+        ],
+        "routes": [
+          {
+            "peerName": "QA-Web1",
+            "kind": "mic",
+            "reason": "ok",
+            "anchorPaused": false,
+            "trackReadyState": "live",
+            "trackMuted": false,
+            "level": 1,
+            "targetGain": 1,
+            "gainNodeValue": 1,
+            "contextState": "running",
+            "outputState": "running",
+            "hasSpeechAnalyser": true,
+            "rms": 0.13341,
+            "peak": 0.23438,
+            "rmsDb": -17.5
+          },
+          {
+            "peerName": "QA-Native",
+            "kind": "mic",
+            "reason": "ok",
+            "anchorPaused": false,
+            "trackReadyState": "live",
+            "trackMuted": false,
+            "level": 1,
+            "targetGain": 1,
+            "gainNodeValue": 1,
+            "contextState": "running",
+            "outputState": "running",
+            "hasSpeechAnalyser": true,
+            "rms": 0.05006,
+            "peak": 0.07813,
+            "rmsDb": -26.01
+          }
+        ],
+        "rtp": {
+          "error": null,
+          "inbound": [
+            {
+              "peerName": "QA-Web1",
+              "kind": "mic",
+              "packetsReceived": 91,
+              "packetsLost": 0,
+              "bytesReceived": 7426,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 28.09,
+              "jitterBufferEmittedCount": 85440,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0,
+              "concealmentEvents": 0,
+              "totalSamplesReceived": 86400,
+              "codecMime": "audio/opus",
+              "codecClockRate": 48000,
+              "codecChannels": 2
+            },
+            {
+              "peerName": "QA-Native",
+              "kind": "mic",
+              "packetsReceived": 14,
+              "packetsLost": 0,
+              "bytesReceived": 1291,
+              "jitterMs": 0,
+              "jitterBufferDelayAvgMs": 30,
+              "jitterBufferEmittedCount": 12480,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0,
+              "concealmentEvents": 0,
+              "totalSamplesReceived": 12480,
+              "codecMime": "audio/opus",
+              "codecClockRate": 48000,
+              "codecChannels": 2
+            }
+          ],
+          "outbound": [
+            {
+              "senderKind": "mic",
+              "packetsSent": 92,
+              "bytesSent": 7200,
+              "targetBitrate": 32000,
+              "active": true
+            }
+          ],
+          "sender": {
+            "maxBitrate": 32000,
+            "active": true,
+            "trackState": "live",
+            "trackEnabled": true
+          },
+          "codecs": {
+            "down": [
+              {
+                "mimeType": "audio/opus",
+                "clockRate": 48000,
+                "channels": 2,
+                "payloadType": 111
+              }
+            ],
+            "up": [
+              {
+                "mimeType": "audio/opus",
+                "clockRate": 48000,
+                "channels": 2,
+                "payloadType": 111
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "sfu": {
+    "statsEnabled": true,
+    "snapshots": {
+      "R01A": {
+        "capturedAt": 1798815932689,
+        "uptimeSeconds": 7,
+        "goroutines": 166,
+        "userCount": 3,
+        "users": [
+          {
+            "name": "QA-Native",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "name": "QA-Web1",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "name": "QA-Web2",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          }
+        ],
+        "sources": [
+          {
+            "ownerName": "QA-Native",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 1,
+            "packetsIn": 78,
+            "bytesIn": 4217,
+            "upstream": {
+              "rttMs": 0.5259,
+              "packetsReceived": 78,
+              "packetsLost": 0,
+              "bytesReceived": 3281,
+              "jitterMs": 0.369,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 76,
+                "bytesSent": 3977,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 0,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0,
+                "viewerRttMs": null
+              },
+              {
+                "viewerName": "QA-Web1",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 71,
+                "bytesSent": 3458,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 0,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0,
+                "viewerRttMs": 0.5126
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web1",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 3,
+            "packetsIn": 183,
+            "bytesIn": 16611,
+            "upstream": {
+              "rttMs": 1.021,
+              "packetsReceived": 183,
+              "packetsLost": 0,
+              "bytesReceived": 14415,
+              "jitterMs": 0.728,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 179,
+                "bytesSent": 16345,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.354,
+                "viewerRttMs": null
+              },
+              {
+                "viewerName": "QA-Native",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 119,
+                "bytesSent": 11070,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 2,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.375,
+                "viewerRttMs": 0.5122
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web2",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 3,
+            "packetsIn": 154,
+            "bytesIn": 14070,
+            "upstream": {
+              "rttMs": 0.5497,
+              "packetsReceived": 154,
+              "packetsLost": 0,
+              "bytesReceived": 12222,
+              "jitterMs": 0.425,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Native",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 119,
+                "bytesSent": 11067,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 2,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.25,
+                "viewerRttMs": 0.5122
+              },
+              {
+                "viewerName": "QA-Web1",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 151,
+                "bytesSent": 13885,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.146,
+                "viewerRttMs": 0.5126
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "sources": 3,
+          "outputs": 6,
+          "queueDrops": 0
+        }
+      },
+      "R01B": {
+        "capturedAt": 1798815934079,
+        "uptimeSeconds": 9,
+        "goroutines": 166,
+        "userCount": 3,
+        "users": [
+          {
+            "name": "QA-Native",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "name": "QA-Web1",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "name": "QA-Web2",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          }
+        ],
+        "sources": [
+          {
+            "ownerName": "QA-Native",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 2,
+            "packetsIn": 147,
+            "bytesIn": 5386,
+            "upstream": {
+              "rttMs": 0.5259,
+              "packetsReceived": 147,
+              "packetsLost": 0,
+              "bytesReceived": 3622,
+              "jitterMs": 0.31,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 145,
+                "bytesSent": 5146,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.271,
+                "viewerRttMs": null
+              },
+              {
+                "viewerName": "QA-Web1",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 140,
+                "bytesSent": 4627,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.229,
+                "viewerRttMs": 0.5126
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web1",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 5,
+            "packetsIn": 253,
+            "bytesIn": 23121,
+            "upstream": {
+              "rttMs": 1.021,
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "bytesReceived": 20085,
+              "jitterMs": 0.765,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 249,
+                "bytesSent": 22855,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.354,
+                "viewerRttMs": null
+              },
+              {
+                "viewerName": "QA-Native",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 189,
+                "bytesSent": 17580,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 3,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.354,
+                "viewerRttMs": 0.5122
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web2",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 4,
+            "packetsIn": 223,
+            "bytesIn": 20487,
+            "upstream": {
+              "rttMs": 0.5497,
+              "packetsReceived": 223,
+              "packetsLost": 0,
+              "bytesReceived": 17811,
+              "jitterMs": 0.324,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Native",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 188,
+                "bytesSent": 17484,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 3,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.229,
+                "viewerRttMs": 0.5122
+              },
+              {
+                "viewerName": "QA-Web1",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 220,
+                "bytesSent": 20302,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.146,
+                "viewerRttMs": 0.5126
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "sources": 3,
+          "outputs": 6,
+          "queueDrops": 0
+        }
+      },
+      "R02A": {
+        "capturedAt": 1798815934953,
+        "uptimeSeconds": 9,
+        "goroutines": 166,
+        "userCount": 3,
+        "users": [
+          {
+            "name": "QA-Native",
+            "ch": 0,
+            "mic": false,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "name": "QA-Web1",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "name": "QA-Web2",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          }
+        ],
+        "sources": [
+          {
+            "ownerName": "QA-Native",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 3,
+            "packetsIn": 148,
+            "bytesIn": 5399,
+            "upstream": {
+              "rttMs": 0.5259,
+              "packetsReceived": 148,
+              "packetsLost": 0,
+              "bytesReceived": 3623,
+              "jitterMs": 0.306,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 146,
+                "bytesSent": 5159,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.271,
+                "viewerRttMs": null
+              },
+              {
+                "viewerName": "QA-Web1",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 141,
+                "bytesSent": 4640,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.229,
+                "viewerRttMs": 0.5126
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web1",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 5,
+            "packetsIn": 300,
+            "bytesIn": 27479,
+            "upstream": {
+              "rttMs": 1.021,
+              "packetsReceived": 300,
+              "packetsLost": 0,
+              "bytesReceived": 23568,
+              "jitterMs": 1.321,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 296,
+                "bytesSent": 27213,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 2,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 1.479,
+                "viewerRttMs": null
+              },
+              {
+                "viewerName": "QA-Native",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 236,
+                "bytesSent": 21938,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 4,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.438,
+                "viewerRttMs": 0.5122
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web2",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 5,
+            "packetsIn": 271,
+            "bytesIn": 24938,
+            "upstream": {
+              "rttMs": 0.5497,
+              "packetsReceived": 271,
+              "packetsLost": 0,
+              "bytesReceived": 21375,
+              "jitterMs": 5.395,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Native",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 236,
+                "bytesSent": 21935,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 4,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.208,
+                "viewerRttMs": 0.5122
+              },
+              {
+                "viewerName": "QA-Web1",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 268,
+                "bytesSent": 24753,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.146,
+                "viewerRttMs": 0.5126
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "sources": 3,
+          "outputs": 6,
+          "queueDrops": 0
+        }
+      },
+      "R02B": {
+        "capturedAt": 1798815936323,
+        "uptimeSeconds": 11,
+        "goroutines": 166,
+        "userCount": 3,
+        "users": [
+          {
+            "name": "QA-Native",
+            "ch": 0,
+            "mic": false,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "name": "QA-Web1",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "name": "QA-Web2",
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          }
+        ],
+        "sources": [
+          {
+            "ownerName": "QA-Native",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 5,
+            "packetsIn": 148,
+            "bytesIn": 5399,
+            "upstream": {
+              "rttMs": 0.5259,
+              "packetsReceived": 148,
+              "packetsLost": 0,
+              "bytesReceived": 3623,
+              "jitterMs": 0.306,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 146,
+                "bytesSent": 5159,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.271,
+                "viewerRttMs": null
+              },
+              {
+                "viewerName": "QA-Web1",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 141,
+                "bytesSent": 4640,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.229,
+                "viewerRttMs": 0.5044
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web1",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 7,
+            "packetsIn": 369,
+            "bytesIn": 33896,
+            "upstream": {
+              "rttMs": 1.021,
+              "packetsReceived": 369,
+              "packetsLost": 0,
+              "bytesReceived": 29157,
+              "jitterMs": 0.831,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 365,
+                "bytesSent": 33630,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 2,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 1.479,
+                "viewerRttMs": null
+              },
+              {
+                "viewerName": "QA-Native",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 305,
+                "bytesSent": 28355,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 6,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.333,
+                "viewerRttMs": 0.5122
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web2",
+            "slot": "mic",
+            "watchers": 2,
+            "ageSeconds": 6,
+            "packetsIn": 339,
+            "bytesIn": 31262,
+            "upstream": {
+              "rttMs": 0.5497,
+              "packetsReceived": 339,
+              "packetsLost": 0,
+              "bytesReceived": 26883,
+              "jitterMs": 0.55,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Native",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 304,
+                "bytesSent": 28259,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 6,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.292,
+                "viewerRttMs": 0.5122
+              },
+              {
+                "viewerName": "QA-Web1",
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 336,
+                "bytesSent": 31077,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 2,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.354,
+                "viewerRttMs": 0.5044
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "sources": 3,
+          "outputs": 6,
+          "queueDrops": 0
+        }
+      }
+    },
+    "deltas": {
+      "R01": {
+        "sources": [
+          {
+            "ownerName": "QA-Native",
+            "slot": "mic",
+            "packetsInDelta": 69,
+            "bytesInDelta": 1169,
+            "packetsIn": 147,
+            "bytesIn": 5386,
+            "upstream": {
+              "rttMs": 0.5259,
+              "packetsReceived": 147,
+              "packetsLost": 0,
+              "bytesReceived": 3622,
+              "jitterMs": 0.31,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "packetsSentDelta": 69,
+                "bytesSentDelta": 1169,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 145
+              },
+              {
+                "viewerName": "QA-Web1",
+                "packetsSentDelta": 69,
+                "bytesSentDelta": 1169,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 140
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web1",
+            "slot": "mic",
+            "packetsInDelta": 70,
+            "bytesInDelta": 6510,
+            "packetsIn": 253,
+            "bytesIn": 23121,
+            "upstream": {
+              "rttMs": 1.021,
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "bytesReceived": 20085,
+              "jitterMs": 0.765,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "packetsSentDelta": 70,
+                "bytesSentDelta": 6510,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 249
+              },
+              {
+                "viewerName": "QA-Native",
+                "packetsSentDelta": 70,
+                "bytesSentDelta": 6510,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 189
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web2",
+            "slot": "mic",
+            "packetsInDelta": 69,
+            "bytesInDelta": 6417,
+            "packetsIn": 223,
+            "bytesIn": 20487,
+            "upstream": {
+              "rttMs": 0.5497,
+              "packetsReceived": 223,
+              "packetsLost": 0,
+              "bytesReceived": 17811,
+              "jitterMs": 0.324,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Native",
+                "packetsSentDelta": 69,
+                "bytesSentDelta": 6417,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 188
+              },
+              {
+                "viewerName": "QA-Web1",
+                "packetsSentDelta": 69,
+                "bytesSentDelta": 6417,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 220
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "complete": true,
+        "droppedAbsolute": 0,
+        "droppedDelta": 0,
+        "queueDropsPrev": 0,
+        "queueDropsNext": 0,
+        "queueDropsDelta": 0,
+        "totals": {
+          "prev": {
+            "sources": 3,
+            "outputs": 6,
+            "queueDrops": 0
+          },
+          "next": {
+            "sources": 3,
+            "outputs": 6,
+            "queueDrops": 0
+          }
+        }
+      },
+      "R02": {
+        "sources": [
+          {
+            "ownerName": "QA-Native",
+            "slot": "mic",
+            "packetsInDelta": 0,
+            "bytesInDelta": 0,
+            "packetsIn": 148,
+            "bytesIn": 5399,
+            "upstream": {
+              "rttMs": 0.5259,
+              "packetsReceived": 148,
+              "packetsLost": 0,
+              "bytesReceived": 3623,
+              "jitterMs": 0.306,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "packetsSentDelta": 0,
+                "bytesSentDelta": 0,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 146
+              },
+              {
+                "viewerName": "QA-Web1",
+                "packetsSentDelta": 0,
+                "bytesSentDelta": 0,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 141
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web1",
+            "slot": "mic",
+            "packetsInDelta": 69,
+            "bytesInDelta": 6417,
+            "packetsIn": 369,
+            "bytesIn": 33896,
+            "upstream": {
+              "rttMs": 1.021,
+              "packetsReceived": 369,
+              "packetsLost": 0,
+              "bytesReceived": 29157,
+              "jitterMs": 0.831,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Web2",
+                "packetsSentDelta": 69,
+                "bytesSentDelta": 6417,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 365
+              },
+              {
+                "viewerName": "QA-Native",
+                "packetsSentDelta": 69,
+                "bytesSentDelta": 6417,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 305
+              }
+            ]
+          },
+          {
+            "ownerName": "QA-Web2",
+            "slot": "mic",
+            "packetsInDelta": 68,
+            "bytesInDelta": 6324,
+            "packetsIn": 339,
+            "bytesIn": 31262,
+            "upstream": {
+              "rttMs": 0.5497,
+              "packetsReceived": 339,
+              "packetsLost": 0,
+              "bytesReceived": 26883,
+              "jitterMs": 0.55,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0
+            },
+            "outputs": [
+              {
+                "viewerName": "QA-Native",
+                "packetsSentDelta": 68,
+                "bytesSentDelta": 6324,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 304
+              },
+              {
+                "viewerName": "QA-Web1",
+                "packetsSentDelta": 68,
+                "bytesSentDelta": 6324,
+                "droppedDelta": 0,
+                "dropped": 0,
+                "packetsSent": 336
+              }
+            ]
+          }
+        ],
+        "missing": [],
+        "complete": true,
+        "droppedAbsolute": 0,
+        "droppedDelta": 0,
+        "queueDropsPrev": 0,
+        "queueDropsNext": 0,
+        "queueDropsDelta": 0,
+        "totals": {
+          "prev": {
+            "sources": 3,
+            "outputs": 6,
+            "queueDrops": 0
+          },
+          "next": {
+            "sources": 3,
+            "outputs": 6,
+            "queueDrops": 0
+          }
+        }
+      }
+    },
+    "stderr": null
+  },
+  "networkSafety": null,
+  "errors": {
+    "page": {},
+    "proxyUpstreamErrors": [
+      {
+        "where": "upstream",
+        "code": "ECONNRESET"
+      },
+      {
+        "where": "upstream",
+        "code": "ECONNRESET"
+      }
+    ],
+    "proxyClientSocketErrors": []
+  },
+  "cleanup": {
+    "chromeClosed": true,
+    "chromeProfilesRemoved": true,
+    "chromeDebugPortsClosed": true,
+    "nativeProcessesStopped": true,
+    "sfuStopped": true,
+    "proxyStopped": true,
+    "tempDirsRemoved": true,
+    "portsFree": true,
+    "gcAudit": {
+      "aliveRouteSources": 0,
+      "aliveGains": 0,
+      "aliveAppContexts": null,
+      "note": "web leave assertions check 0 routes / 0 DOM anchors / output closed; no React/GC heap audit in interop smoke (not an app leak gate)"
+    },
+    "details": {
+      "chrome": [
+        {
+          "id": "W1",
+          "closed": true,
+          "profileRemoved": true,
+          "debugPortClosed": true,
+          "exitCode": 0
+        },
+        {
+          "id": "W2",
+          "closed": true,
+          "profileRemoved": true,
+          "debugPortClosed": true,
+          "exitCode": 0
+        }
+      ],
+      "native": {
+        "stopped": true,
+        "forced": false,
+        "exitCode": 0,
+        "signal": null
+      },
+      "frontDoor": {
+        "closed": true,
+        "portFree": true
+      },
+      "sfu": {
+        "stopped": true,
+        "forced": true,
+        "exitCode": 1,
+        "signal": null
+      },
+      "temp": {
+        "removed": true,
+        "kept": false
+      },
+      "ports": [
+        {
+          "name": "normal-http-17836",
+          "port": 17836,
+          "protocol": "tcp",
+          "boundByDriver": false,
+          "free": true
+        },
+        {
+          "name": "normal-ws-17837",
+          "port": 17837,
+          "protocol": "tcp",
+          "boundByDriver": false,
+          "free": true
+        },
+        {
+          "name": "sfu-udp-17838",
+          "port": 17838,
+          "protocol": "udp",
+          "boundByDriver": true,
+          "free": true
+        },
+        {
+          "name": "sfu-tcp-17839",
+          "port": 17839,
+          "protocol": "tcp",
+          "boundByDriver": true,
+          "free": true
+        },
+        {
+          "name": "front-door-18080",
+          "port": 18080,
+          "protocol": "tcp",
+          "boundByDriver": true,
+          "free": true
+        },
+        {
+          "name": "sfu-stats-18081",
+          "port": 18081,
+          "protocol": "tcp",
+          "boundByDriver": true,
+          "free": true
+        }
+      ]
+    },
+    "sfuStderr": {
+      "preStopClassification": null,
+      "lines": {
+        "preStopLines": 2,
+        "postStopLines": 0
+      }
+    },
+    "sfuFinal": {
+      "capturedAt": 1798815940985,
+      "uptimeSeconds": 15,
+      "goroutines": 7,
+      "userCount": 0,
+      "users": [],
+      "sources": [],
+      "totals": {
+        "sources": 0,
+        "outputs": 0,
+        "queueDrops": 0
+      }
+    }
+  },
+  "privacy": {
+    "sanitized": true,
+    "rawIdsStored": false,
+    "rawTokensStored": false,
+    "rawAudioStored": false,
+    "ipLiteralsStored": false,
+    "localPathsStored": false,
+    "syntheticFixtures": true
+  },
+  "notes": [
+    "All fixture names QA-Native / QA-Web* are synthetic; audio is synthetic (native 500Hz simulated mic + Chrome fake WAV).",
+    "Raw process output/logs stay in the temporary run dir and are removed; only this privacy-projected evidence is committed.",
+    "native --simulate does not exercise real playback, mixer underrun, devices or AEC/NS; see result.unverified."
+  ],
+  "assertions": [
+    {
+      "id": "INTEROP-RUN-001",
+      "status": "pass",
+      "category": "resource",
+      "name": "preflight: local fixtures present (SFU/web/native/Chrome) and host resources healthy (free RAM/CPU gate)"
+    },
+    {
+      "id": "SAFE-001",
+      "status": "pass",
+      "category": "safety",
+      "name": "local fixed ports are free before start (17836/17837 probed only; --club binds 17838/UDP+17839/TCP; front door 18080; loopback /stats 18081)"
+    },
+    {
+      "id": "INTEROP-WEB-001-W1",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web1: joins the temp --club room with fake-WAV self mic live, WS/up/down connected, and sees the other web peer in the member list"
+    },
+    {
+      "id": "INTEROP-WEB-001-W2",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web2: joins the temp --club room with fake-WAV self mic live, WS/up/down connected, and sees the other web peer in the member list"
+    },
+    {
+      "id": "INTEROP-NATIVE-001-N1",
+      "status": "pass",
+      "category": "interop",
+      "name": "native --simulate connects to the same temp --club room through the local SFU (hello/joined/transport/channel 0/up PC connected) and sees both web peers in joined.members"
+    },
+    {
+      "id": "INTEROP-NATIVE-003-N1",
+      "status": "pass",
+      "category": "interop",
+      "name": "native decoded each web fake-WAV mic track through Opus/SFU: exactly 2 gotAudio{kind:\"mic\"} event(s), each frames=30 (one-shot threshold), no other gotAudio kind (no self-echo)"
+    },
+    {
+      "id": "INTEROP-NATIVE-002-N1",
+      "status": "pass",
+      "category": "interop",
+      "name": "native simulated 500Hz microphone is on: last local controls event is mic=true/active=true/micReady=true (native stdout publishes local state via controls; local native state is sent to the SFU, not echoed as a stdout state event)"
+    },
+    {
+      "id": "INTEROP-WEB-002-W1",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web1: member list includes synthetic native peer QA-Native; native mic route active (reason ok, anchor playing, track live), 2 routes/elements, output running"
+    },
+    {
+      "id": "INTEROP-WEB-002-W2",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web2: member list includes synthetic native peer QA-Native; native mic route active (reason ok, anchor playing, track live), 2 routes/elements, output running"
+    },
+    {
+      "id": "INTEROP-WEB-003-W1",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web1: routeSignals show decoded non-silent energy on every remote mic route — web fake-WAV route >=0.02 mean/peak; native DTX-tone route >=0.004 mean / >=0.008 max / >=0.01 peak over 10x150ms"
+    },
+    {
+      "id": "INTEROP-WEB-004-W1",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web1: inbound RTP from native (and other web) is Opus 48kHz, packets grow >=30, bytes grow (native DTX-tone >=100, web fake-WAV >=1000), packetsLost=0, jitter/jitter-buffer sane (real SFU path)"
+    },
+    {
+      "id": "INTEROP-WEB-005-W1",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web1: fake-WAV mic is publishing Opus 48kHz with RTCRtpSender maxBitrate=32000 and outbound mic packets growing (web->native path)"
+    },
+    {
+      "id": "INTEROP-WEB-006-W1",
+      "status": "pass",
+      "category": "diagnostics",
+      "name": "QA-Web1: app's own schema-3 diagnosticsFull bundle is sanitized (productionTouched=false, realListening=false, privacy.sanitized=true) with 2 routes/inbound RTP streams and non-null windowDelta"
+    },
+    {
+      "id": "INTEROP-WEB-003-W2",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web2: routeSignals show decoded non-silent energy on every remote mic route — web fake-WAV route >=0.02 mean/peak; native DTX-tone route >=0.004 mean / >=0.008 max / >=0.01 peak over 10x150ms"
+    },
+    {
+      "id": "INTEROP-WEB-004-W2",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web2: inbound RTP from native (and other web) is Opus 48kHz, packets grow >=30, bytes grow (native DTX-tone >=100, web fake-WAV >=1000), packetsLost=0, jitter/jitter-buffer sane (real SFU path)"
+    },
+    {
+      "id": "INTEROP-WEB-005-W2",
+      "status": "pass",
+      "category": "interop",
+      "name": "QA-Web2: fake-WAV mic is publishing Opus 48kHz with RTCRtpSender maxBitrate=32000 and outbound mic packets growing (web->native path)"
+    },
+    {
+      "id": "INTEROP-WEB-006-W2",
+      "status": "pass",
+      "category": "diagnostics",
+      "name": "QA-Web2: app's own schema-3 diagnosticsFull bundle is sanitized (productionTouched=false, realListening=false, privacy.sanitized=true) with 2 routes/inbound RTP streams and non-null windowDelta"
+    },
+    {
+      "id": "INTEROP-TOPOLOGY-001",
+      "status": "pass",
+      "category": "interop",
+      "name": "same temporary --club room and channel 0: SFU sees 3 users (all mic=true), native joined.members includes all web peers, every web roster/DOM member list includes QA-Native and all peers"
+    },
+    {
+      "id": "INTEROP-TOPOLOGY-002",
+      "status": "pass",
+      "category": "interop",
+      "name": "SFU /stats topology: exactly 3 mic sources (native + webs) and 6 viewer outputs (every peer receives every other peer's mic); each source has watchers=2"
+    },
+    {
+      "id": "INTEROP-SFU-001",
+      "status": "pass",
+      "category": "interop",
+      "name": "local SFU /stats shows real bidirectional audio flow: all 3 mic sources packetsIn grow and all 6 outputs packetsSent grow over the R01 window (>= 30 packets)"
+    },
+    {
+      "id": "INTEROP-SFU-002",
+      "status": "pass",
+      "category": "interop",
+      "name": "SFU /stats loss/jitter/drop sanity: upstream packetsLost<=5 & jitter<=100ms, output fractionLost<=0.02/totalLost<=5/jitter<=100ms; dropped and queueDrops growth = 0, absolute dropped <= 2"
+    },
+    {
+      "id": "INTEROP-MUTE-001",
+      "status": "fail",
+      "category": "interop",
+      "name": "native protocol mic OFF stops native->web audio: last local controls mic=false/active=false, SFU user mic=false, each web native-route packets freeze (<=3) and routeSignals fall silent; web->native mic sources keep growing; no drops, no route churn, gotAudio count unchanged"
+    },
+    {
+      "id": "INTEROP-LIFE-003",
+      "status": "pass",
+      "category": "lifecycle",
+      "name": "after all Chrome pages close, the local SFU /stats reports 0 connected WebSocket users / 0 sources / 0 outputs (all client connections gone)"
+    },
+    {
+      "id": "SAFE-003",
+      "status": "pass",
+      "category": "safety",
+      "name": "cleanup: own Chrome/native/SFU/front door stopped, isolated Chrome profiles+debug ports closed, temp dir removed, all six probed ports free after cleanup (no user process touched)"
+    },
+    {
+      "id": "INTEROP-RUN-002",
+      "status": "pass",
+      "category": "resource",
+      "name": "interop run completes within the 200000ms budget (fits the exclusive ~4min SFU port window)"
+    },
+    {
+      "id": "SAFE-004",
+      "status": "pass",
+      "category": "safety",
+      "name": "privacy/scope: unified result and sanitized evidence pass privacyFindings (no IPv4/6, local paths, tokens, raw peer/track/route ids); scope productionTouched=false, realListening=false, syntheticAudio=true; raw audio not stored"
+    }
+  ]
+}

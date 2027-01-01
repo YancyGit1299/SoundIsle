@@ -1,0 +1,1312 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T150216Z-commit-interop.web-native-INTEROP-01",
+  "suiteId": "interop.web-native",
+  "scenarioId": "INTEROP-01",
+  "title": "Web<->Native local-SFU audio interop smoke (1 native --simulate + 2 headless Chrome)",
+  "tier": "commit",
+  "startedAt": "2027-01-01T15:02:16.640Z",
+  "finishedAt": "2027-01-01T15:02:33.620Z",
+  "durationMs": 16980,
+  "status": "fail",
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+    "dirty": [
+      "scripts/e2e/five-client-scenarios.mjs",
+      "scripts/e2e/lib/fake-audio.mjs",
+      "scripts/e2e/lib/five-client-harness.mjs",
+      "docs/automation/PHASE3-RELAY-RESULTS-20270101.md",
+      "docs/automation/PHASE3-SOAK-RESULTS-20270101.md",
+      "scripts/e2e/lib/interop-support.mjs",
+      "scripts/e2e/lib/relay-poc-probe.mjs",
+      "scripts/e2e/lib/signal-proxy.mjs",
+      "scripts/e2e/lib/soak-checks.mjs",
+      "scripts/e2e/lib/soak-engine.mjs",
+      "scripts/e2e/lib/soak-metrics.mjs",
+      "scripts/e2e/lib/udp-relay.mjs",
+      "scripts/e2e/phase3-cleanup-check.mjs",
+      "scripts/e2e/scenarios/WEB-E2E-08.mjs",
+      "scripts/e2e/scenarios/WEB-E2E-09.mjs",
+      "scripts/e2e/scenarios/WEB-E2E-10.mjs",
+      "scripts/e2e/scenarios/WEB-SMOKE-MINI.mjs",
+      "scripts/e2e/scenarios/WEB-SOAK-30M.mjs",
+      "scripts/e2e/scenarios/lib/relay-checks.mjs",
+      "scripts/e2e/soak-stimulus-probe.mjs",
+      "scripts/e2e/web-native-interop.mjs",
+      "tests/browser/results/phase3/",
+      "tests/relay.test.mjs",
+      "tests/soak-helpers.test.mjs"
+    ],
+    "native": {
+      "branch": "test/native-audio-rc14",
+      "head": "33cfef939d2b0da61c2ea7474051659ed6f4a680",
+      "dirtyNativeAppCount": 10,
+      "dirtyNativeAppSample": [
+        "native-app/README.md",
+        "native-app/app/audio_devices_windows.go",
+        "native-app/app/audio_native_windows.go",
+        "native-app/qa/README.md",
+        "native-app/app/audio_soak_fakes_test.go",
+        "native-app/app/audio_soak_faults_test.go",
+        "native-app/app/audio_soak_test.go",
+        "native-app/docs/native-soak-rc15-20270101.md",
+        "native-app/qa/evidence/audio-native-soak-20270101/",
+        "native-app/qa/native_soak.py"
+      ]
+    }
+  },
+  "environment": {
+    "os": {
+      "platform": "win32",
+      "release": "10.0.26300",
+      "arch": "x64",
+      "node": "v24.22.3",
+      "cpuCount": 16
+    },
+    "host": {
+      "start": {
+        "capturedAt": "2027-01-01T15:02:18.111Z",
+        "freeMemMB": 7459,
+        "totalMemMB": 15417,
+        "freeMemPct": 48.4,
+        "cpuLoadPct": 49
+      },
+      "end": {
+        "capturedAt": "2027-01-01T15:02:27.051Z",
+        "freeMemMB": 6381,
+        "totalMemMB": 15417,
+        "freeMemPct": 41.4,
+        "cpuLoadPct": 30
+      },
+      "gate": {
+        "enabled": true,
+        "minFreeMemMB": 900,
+        "maxCpuLoadPct": 92,
+        "passed": true
+      },
+      "note": "host sampled before start and after cleanup"
+    },
+    "topology": {
+      "description": "local throwaway --club SFU + loopback front door + 1 native SoundCore.exe --simulate + headless Chrome fake-WAV clients",
+      "sfuLocal": true,
+      "sfuMode": "--club",
+      "sfuAdvertise": "loopback (VOICE_IP)",
+      "sfuPorts": {
+        "tcp": 17839,
+        "udp": 17838
+      },
+      "frontDoorPort": 18080,
+      "statsPort": 18081,
+      "statsBind": "loopback only",
+      "normalModePortsProbedOnly": [
+        17836,
+        17837
+      ],
+      "webClients": 2,
+      "nativeClients": 1,
+      "channel": 0,
+      "audioOnly": true,
+      "sound": false,
+      "screen": false,
+      "roomLabel": "temporary local --club room (temporary team config from temp STATE_DIRECTORY; production credentials never read)"
+    },
+    "serverBinary": {
+      "name": "SoundIsle local SFU (prebuilt test binary, --club)",
+      "bytes": 13906432,
+      "sha256": "cbb6562d223f7ff2acb0193334f8b1e8f6a4eb21815a2522268131cbac4182ee",
+      "runtimeStatsSupported": true,
+      "rebuilt": false
+    },
+    "native": {
+      "kind": "real SoundCore.exe --simulate (rc.15 temp package, read-only copy)",
+      "packageVersion": "0.2.0-rc.15",
+      "buildInfo": {
+        "version": "0.2.0-rc.15",
+        "builtAtUtc": "2027-01-01T14:25:42Z",
+        "sourceCommit": "1f6edd4d5035b8f4b7c0a7e037fa4258da07957d",
+        "sourceTrackedDirty": true,
+        "sourceTreeSha256": "b640e24bbde77e1f479b7e0016b2ad301cd34dec0a0d1f5b2c73ec7746af15f5"
+      },
+      "soundCore": {
+        "name": "SoundCore.exe",
+        "bytes": 14258688,
+        "sha256": "4448bf7d4a7a133fe784ec46cc9971c1796a24566e19890c4cd3c055c59e5f35"
+      },
+      "libopus": {
+        "name": "libopus.dll",
+        "bytes": 463872,
+        "sha256": "1b7eb801a17e37bfc4023369e0be10a5fcec51358302dab5754b0487807e96c2"
+      },
+      "loopbackCapture": {
+        "name": "LoopbackCapture.exe",
+        "bytes": 48128,
+        "sha256": "398055d80a07ccca445abe6a647ed53cc1caca0ae61cb2ae5cc1c1326ca4f78d"
+      },
+      "note": "Package is used read-only; hashes above bind the run. BUILD-INFO records a pre-commit rc.15 build (source commit 1f6edd4 + tracked dirty); native repo HEAD is 33cfef9 (rc.15 candidate feature commit). A rebuild from the current dirty native worktree (Phase 4 soak edits) is not byte-identical and was not used."
+    },
+    "webFiles": {
+      "index.html": {
+        "bytes": 11335,
+        "sha256": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26"
+      },
+      "app.js": {
+        "bytes": 145745,
+        "sha256": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8"
+      },
+      "performance.js": {
+        "bytes": 6027,
+        "sha256": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852"
+      },
+      "gate.js": {
+        "bytes": 14041,
+        "sha256": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d"
+      },
+      "style.css": {
+        "bytes": 19111,
+        "sha256": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5"
+      },
+      "servers.js": {
+        "bytes": 4062,
+        "sha256": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915"
+      },
+      "isle.svg": {
+        "bytes": 78722,
+        "sha256": "6c54fcf8bd00457dfdac3dd656678a14c8fc6e5dce1c0bd1d93577588c50096f"
+      },
+      "logo.svg": {
+        "bytes": 453,
+        "sha256": "dcbe06959885ccbb9a87da49634ff185af8be16f67087340366d02aec6155978"
+      },
+      "download.html": {
+        "bytes": 22997,
+        "sha256": "b4ec74e0922605fca6465f2da25f3be61dcec63c4c4f07294c23bcbdcfabff12"
+      }
+    },
+    "webPackage": {
+      "version": "web-v18-schema3",
+      "cache": "20270101-schema3",
+      "label": "网页音频诊断版 v18-schema3"
+    },
+    "chromeVersion": "Chrome/159.0.8154.113",
+    "timezone": "Asia/Shanghai",
+    "stimulus": {
+      "nativeSimulatedMic": {
+        "toneHz": 500,
+        "frameMs": 20,
+        "amplitudePcm16": 2400,
+        "gotAudioThresholdFrames": 30
+      },
+      "webFakeAudio": {
+        "format": "WAV PCM16 mono 48kHz deterministic harmonic stack, 50ms fades",
+        "files": []
+      },
+      "files": [
+        {
+          "id": "W1",
+          "role": "web-talker",
+          "bytes": 28800044,
+          "sha256": "9f89816ccea3616ba174ca01c6693d49d10d3933d3b5ea0593590e5e95efc316",
+          "freq": 220,
+          "amp": 0.3,
+          "seed": 1,
+          "seconds": 300,
+          "format": "PCM16 mono 48kHz deterministic"
+        },
+        {
+          "id": "W2",
+          "role": "web-talker",
+          "bytes": 28800044,
+          "sha256": "0cffab03a1679dafdc5932ad1290f2995b32814ca732b5ac96c30149e2202c77",
+          "freq": 330,
+          "amp": 0.22,
+          "seed": 2,
+          "seconds": 300,
+          "format": "PCM16 mono 48kHz deterministic"
+        }
+      ]
+    },
+    "concurrencyNote": "Web worktree also contains uncommitted Phase 3 relay/soak files owned by other agents; this result is bound to HEAD 2b6ca50 + dirty paths and must be rerun on a clean commit for the release gate.",
+    "archivedPriorOutputs": [],
+    "temp": {
+      "projectTempRoot": true,
+      "removedOnExit": true
+    },
+    "sfuRuntime": {
+      "mode": "--club",
+      "advertisesLoopback": true,
+      "statsLoopbackOnly": true,
+      "tempStateDir": true,
+      "statsStartupMs": 98,
+      "readyMs": 98
+    }
+  },
+  "scope": {
+    "evidenceLevels": [
+      "real-browser",
+      "real-native",
+      "local-sfu",
+      "synthetic-audio"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": true,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "faultInjection": [],
+    "notes": "1 real SoundCore.exe --simulate with synthetic 500Hz mic (no real devices/mixer/AEC) + 1-2 isolated headless Chrome with deterministic fake WAV capture (--mute-audio) over a local loopback --club SFU and temporary local team; audio-only; no production room, no real listening."
+  },
+  "criteria": {
+    "scenario": "INTEROP-01",
+    "description": "web<->native loopback interop smoke: local temp --club SFU + loopback front door + 1 native SoundCore.exe --simulate + 1-2 isolated headless Chrome (fake WAV); bidirectional audio, native mute/unmute, leave/exit cleanup, SFU /stats",
+    "topology": {
+      "nativeClients": 1,
+      "webClients": [
+        {
+          "id": "W1",
+          "name": "QA-Web1",
+          "capture": "Chrome --use-file-for-fake-audio-capture deterministic WAV",
+          "wavSeconds": 300,
+          "freq": 220,
+          "amp": 0.3
+        },
+        {
+          "id": "W2",
+          "name": "QA-Web2",
+          "capture": "Chrome --use-file-for-fake-audio-capture deterministic WAV",
+          "wavSeconds": 300,
+          "freq": 330,
+          "amp": 0.22
+        }
+      ],
+      "channel": 0,
+      "audioOnly": true,
+      "sound": false,
+      "screen": false,
+      "nativeClient": "SoundCore.exe --simulate (synthetic 500Hz mic, no real devices/mixer/AEC; audio-only; join encoder=vp8 so the unused screen transceiver does not add H264 variables)",
+      "sfu": "local prebuilt test binary --club (VOICE_IP loopback, temp STATE_DIRECTORY/team.json); loopback-only /stats on 18081",
+      "frontDoor": "loopback HTTP static site/ + authenticated WS proxy to local TLS SFU"
+    },
+    "stimulus": {
+      "nativeSimulatedMic": {
+        "toneHz": 500,
+        "frameMs": 20,
+        "gotAudioThresholdFrames": 30,
+        "note": "sin(i*2*pi/96)*2400 at 48kHz; native --simulate does not touch real devices"
+      },
+      "webFakeAudio": {
+        "format": "WAV PCM16 mono 48kHz, deterministic harmonic stack, 50ms edge fades",
+        "frequenciesHz": [
+          220,
+          330
+        ],
+        "amplitudes": [
+          0.3,
+          0.22
+        ]
+      },
+      "audioOnly": true
+    },
+    "thresholds": {
+      "host": {
+        "minFreeMemMB": 900,
+        "maxCpuLoadPct": 92
+      },
+      "startup": {
+        "sfuReadyMs": 20000,
+        "chromeReadyMs": 30000,
+        "nativeReadyMs": 15000,
+        "statsReadyMs": 12000
+      },
+      "join": {
+        "webMicLiveMs": 30000,
+        "nativeConnectMs": 25000,
+        "nativeGotAudioMs": 20000,
+        "webNativeRouteMs": 25000
+      },
+      "signal": {
+        "samples": 10,
+        "windowMs": 150,
+        "nativeMinMeanRms": 0.02,
+        "nativeMinPeak": 0.02,
+        "mutedMaxMeanRms": 0.01,
+        "mutedMaxPeak": 0.02
+      },
+      "steady": {
+        "settleMs": 1200,
+        "windowMs": 2000,
+        "minRoutePacketsReceivedDelta": 30,
+        "minRouteBytesReceivedDelta": 1000,
+        "minWebOutboundPacketsDelta": 30,
+        "minSfuSourcePacketsDelta": 30,
+        "minSfuOutputPacketsDelta": 30,
+        "maxRoutePacketsLost": 0,
+        "maxRouteJitterMs": 200,
+        "maxRouteJitterBufferAvgMs": 1000,
+        "maxSfuUpstreamPacketsLost": 5,
+        "maxSfuOutputFractionLost": 0.02,
+        "maxSfuOutputTotalLost": 5,
+        "maxSfuJitterMs": 100,
+        "maxDroppedGrowth": 0,
+        "maxQueueDropsGrowth": 0,
+        "maxAbsoluteDropped": 2
+      },
+      "mute": {
+        "settleMs": 800,
+        "windowMs": 2200,
+        "maxNativeRoutePacketsDelta": 3,
+        "maxNativeRouteBytesDelta": 600,
+        "maxSfuNativePacketsDelta": 3,
+        "minWebSourcePacketsDelta": 30,
+        "maxMutedRmsMean": 0.01,
+        "maxMutedRmsPeak": 0.02,
+        "maxDroppedGrowth": 0
+      },
+      "resume": {
+        "settleMs": 900,
+        "windowMs": 1800,
+        "minPacketsDelta": 15,
+        "minRmsMean": 0.02
+      },
+      "native": {
+        "expectedGotAudioFrames": 30,
+        "maxUnexpectedNotices": 0
+      },
+      "codec": {
+        "opusClockRate": 48000,
+        "webMicTargetBitrateBps": 32000
+      },
+      "run": {
+        "budgetMs": 200000
+      }
+    },
+    "thresholdProvenance": {
+      "host": "shared dev host gate (free RAM >= 900MB, CPU <= 92%; Phase 2 final runs used the same envelope) so headless fake WAV/WebRTC is not starved; otherwise the run is classified INFRA",
+      "startup": "cold start timeouts (12-30s) for local SFU/Chrome/native on a shared Windows host; exclusive ~4min port window",
+      "signal": "app diagnosticsRouteSignal (existing speech AnalyserNode, byte time-domain RMS); native --simulate tone is 2400 amplitude (0.052 RMS pre-chain) => expected web route RMS ~0.03-0.08; require mean >= 0.02 and peak >= 0.02 over 10x150ms; muted residual after 800ms settle must be < 0.01 mean / < 0.02 peak",
+      "steadyRtp": "20ms frames => ~50 packets/s; R01A snapshot -> 10x150ms signal sampling -> R01B snapshot (~1.6-2.0s) => expect ~75-100 packets; min 30 accepts scheduling jitter; loopback packetsLost must be 0; jitter/JB caps are sanity caps only (same family as Phase 2)",
+      "sfu": "local /stats: each expected mic source packetsIn and each expected output packetsSent must grow >= 30 over the steady window; dropped growth must be 0 and queueDrops growth 0; absolute dropped <= 2; upstream packetsLost <= 5; output fractionLost <= 0.02, totalLost <= 5; jitter <= 100ms",
+      "mute": "native protocol {t:\"mic\"} off; after 800ms settle measure ~2.2s: native-route inbound packet delta <= 3 (in-flight only) and route RMS < 0.01 mean; web mic sources must keep growing >= 30 (web->native unaffected); unmute resumes >= 15 packets and route mean RMS >= 0.02; route count must not change",
+      "nativeGotAudio": "native --simulate emits gotAudio once per incoming track at 30 audible frames (~600ms at 20ms); expect exactly one per web talker; SFU fanout excludes the owner, so count == webClients also means no self-echo",
+      "codec": "local SFU registers Opus 48kHz/2ch; web limit(\"mic\") sets RTCRtpSender maxBitrate=32000; web getStats codec row must be audio/opus 48000; native gotAudio frames=30 proves decode of web Opus; native transport event reports the video codec/slot only, not audio",
+      "cleanup": "own Chrome/native/SFU/front door stopped, isolated Chrome profiles removed, temp dir removed, all six probed ports free; no user process is touched or killed"
+    },
+    "ports": {
+      "boundByDriver": [
+        17838,
+        17839,
+        18080,
+        18081
+      ],
+      "probedOnly": [
+        17836,
+        17837
+      ],
+      "note": "--club binds 17838/UDP + 17839/TCP; 17836/17837 are normal-mode HTTP/WS+LAN and only probed for collisions; front door 18080; SFU /stats 18081 loopback"
+    },
+    "rounds": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05"
+    ],
+    "runBudgetMs": 200000,
+    "nativePackageNote": "rc.15 temp package is used read-only (hashes recorded); BUILD-INFO records a pre-commit build (1f6edd4 + tracked dirty) and the native repo HEAD is 33cfef9 (same rc.15 candidate feature commit); a fresh rebuild from the current dirty native worktree (Phase 4 soak edits) is NOT byte-identical, so this run binds to the provided package hashes, not to a clean-HEAD rebuild"
+  },
+  "assertions": [
+    {
+      "id": "INTEROP-RUN-001",
+      "category": "resource",
+      "name": "preflight: local fixtures present (SFU/web/native/Chrome) and host resources healthy (free RAM/CPU gate)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "fixturesOk": true,
+        "hostGate": {
+          "enabled": true,
+          "minFreeMemMB": 900,
+          "maxCpuLoadPct": 92,
+          "passed": true
+        }
+      },
+      "actual": {
+        "fixturesOk": true,
+        "fixturesError": null,
+        "hostGate": {
+          "enabled": true,
+          "minFreeMemMB": 900,
+          "maxCpuLoadPct": 92,
+          "passed": true
+        },
+        "host": {
+          "capturedAt": "2027-01-01T15:02:18.111Z",
+          "freeMemMB": 7459,
+          "totalMemMB": 15417,
+          "freeMemPct": 48.4,
+          "cpuLoadPct": 49
+        }
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "environment",
+        "host.start"
+      ]
+    },
+    {
+      "id": "SAFE-001",
+      "category": "safety",
+      "name": "local fixed ports are free before start (17836/17837 probed only; --club binds 17838/UDP+17839/TCP; front door 18080; loopback /stats 18081)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "allFree": true,
+        "probes": [
+          {
+            "name": "normal-http-17836",
+            "port": 17836,
+            "protocol": "tcp",
+            "boundByDriver": false
+          },
+          {
+            "name": "normal-ws-17837",
+            "port": 17837,
+            "protocol": "tcp",
+            "boundByDriver": false
+          },
+          {
+            "name": "sfu-udp-17838",
+            "port": 17838,
+            "protocol": "udp",
+            "boundByDriver": true
+          },
+          {
+            "name": "sfu-tcp-17839",
+            "port": 17839,
+            "protocol": "tcp",
+            "boundByDriver": true
+          },
+          {
+            "name": "front-door-18080",
+            "port": 18080,
+            "protocol": "tcp",
+            "boundByDriver": true
+          },
+          {
+            "name": "sfu-stats-18081",
+            "port": 18081,
+            "protocol": "tcp",
+            "boundByDriver": true
+          }
+        ]
+      },
+      "actual": {
+        "allFree": true,
+        "probes": [
+          {
+            "name": "normal-http-17836",
+            "port": 17836,
+            "protocol": "tcp",
+            "boundByDriver": false,
+            "free": true
+          },
+          {
+            "name": "normal-ws-17837",
+            "port": 17837,
+            "protocol": "tcp",
+            "boundByDriver": false,
+            "free": true
+          },
+          {
+            "name": "sfu-udp-17838",
+            "port": 17838,
+            "protocol": "udp",
+            "boundByDriver": true,
+            "free": true
+          },
+          {
+            "name": "sfu-tcp-17839",
+            "port": 17839,
+            "protocol": "tcp",
+            "boundByDriver": true,
+            "free": true
+          },
+          {
+            "name": "front-door-18080",
+            "port": 18080,
+            "protocol": "tcp",
+            "boundByDriver": true,
+            "free": true
+          },
+          {
+            "name": "sfu-stats-18081",
+            "port": 18081,
+            "protocol": "tcp",
+            "boundByDriver": true,
+            "free": true
+          }
+        ]
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "environment.topology"
+      ]
+    },
+    {
+      "id": "INTEROP-WEB-001-W1",
+      "category": "interop",
+      "name": "QA-Web1: joins the temp --club room with fake-WAV self mic live, WS/up/down connected, and sees the other web peer in the member list",
+      "status": "pass",
+      "severity": "major",
+      "required": true,
+      "expected": {
+        "selfMicLive": true,
+        "ws": 1,
+        "up": "connected",
+        "down": "connected",
+        "roomVisible": true,
+        "personRows": 2,
+        "otherWebPeers": [
+          "QA-Web2"
+        ]
+      },
+      "actual": {
+        "client": "QA-Web1",
+        "ok": true,
+        "error": null,
+        "joined": true,
+        "peersSeen": true,
+        "live": {
+          "inRoom": true,
+          "selfName": "QA-Web1",
+          "selfCh": 0,
+          "selfMic": true,
+          "selfMicLive": true,
+          "wsState": 1,
+          "upState": "connected",
+          "downState": "connected",
+          "outputState": "running",
+          "inputState": "running",
+          "activeRoutes": 1,
+          "activeElements": 1,
+          "routeCount": 1,
+          "peersCount": 2,
+          "personRows": 2,
+          "roomVisible": true,
+          "homeVisible": false,
+          "modalOpen": false,
+          "unlockRequired": false,
+          "deaf": false,
+          "outputCreateCount": 1,
+          "outputCloseCount": 0,
+          "routesCreated": 1,
+          "routesReplaced": 0,
+          "routesReleased": 0,
+          "sourcesCreated": 1,
+          "sourcesReleased": 0,
+          "recentRoutes": [],
+          "peopleText": "第一小队\n2人\nQA-Web1 (我)\nQA-Web2\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+        },
+        "roster": [
+          {
+            "name": "QA-Web1",
+            "isSelf": true,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": false,
+            "anchorPaused": null,
+            "anchorMuted": null
+          },
+          {
+            "name": "QA-Web2",
+            "isSelf": false,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": false,
+            "trackState": "live",
+            "hasMicRoute": true,
+            "anchorPaused": false,
+            "anchorMuted": true
+          }
+        ]
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "web.W1.join"
+      ]
+    },
+    {
+      "id": "INTEROP-WEB-001-W2",
+      "category": "interop",
+      "name": "QA-Web2: joins the temp --club room with fake-WAV self mic live, WS/up/down connected, and sees the other web peer in the member list",
+      "status": "pass",
+      "severity": "major",
+      "required": true,
+      "expected": {
+        "selfMicLive": true,
+        "ws": 1,
+        "up": "connected",
+        "down": "connected",
+        "roomVisible": true,
+        "personRows": 2,
+        "otherWebPeers": [
+          "QA-Web1"
+        ]
+      },
+      "actual": {
+        "client": "QA-Web2",
+        "ok": true,
+        "error": null,
+        "joined": true,
+        "peersSeen": true,
+        "live": {
+          "inRoom": true,
+          "selfName": "QA-Web2",
+          "selfCh": 0,
+          "selfMic": true,
+          "selfMicLive": true,
+          "wsState": 1,
+          "upState": "connected",
+          "downState": "connected",
+          "outputState": "running",
+          "inputState": "running",
+          "activeRoutes": 1,
+          "activeElements": 1,
+          "routeCount": 1,
+          "peersCount": 2,
+          "personRows": 2,
+          "roomVisible": true,
+          "homeVisible": false,
+          "modalOpen": false,
+          "unlockRequired": false,
+          "deaf": false,
+          "outputCreateCount": 1,
+          "outputCloseCount": 0,
+          "routesCreated": 1,
+          "routesReplaced": 0,
+          "routesReleased": 0,
+          "sourcesCreated": 1,
+          "sourcesReleased": 0,
+          "recentRoutes": [],
+          "peopleText": "第一小队\n2人\nQA-Web2 (我)\nQA-Web1\n第二小队\n0人\n第三小队\n0人\n第四小队\n0人\n第五小队\n0人"
+        },
+        "roster": [
+          {
+            "name": "QA-Web2",
+            "isSelf": true,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": false,
+            "anchorPaused": null,
+            "anchorMuted": null
+          },
+          {
+            "name": "QA-Web1",
+            "isSelf": false,
+            "ch": 0,
+            "mic": true,
+            "screen": false,
+            "sound": false,
+            "deaf": false,
+            "speaking": true,
+            "trackState": "live",
+            "hasMicRoute": true,
+            "anchorPaused": false,
+            "anchorMuted": true
+          }
+        ]
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "web.W2.join"
+      ]
+    },
+    {
+      "id": "INTEROP-NATIVE-001-N1",
+      "category": "interop",
+      "name": "native --simulate connects to the same temp --club room through the local SFU (hello/joined/transport/channel 0/up PC connected) and sees both web peers in joined.members",
+      "status": "pass",
+      "severity": "major",
+      "required": true,
+      "expected": {
+        "signalOk": true,
+        "joinedMemberNames": [
+          "QA-Web1",
+          "QA-Web2"
+        ],
+        "transportCh": 0,
+        "transportCodecPresent": true,
+        "connectionStatusesIncludes": "connected",
+        "noFailedOrDisconnected": true
+      },
+      "actual": {
+        "client": "QA-Native",
+        "signalOk": true,
+        "error": null,
+        "joinedMemberNames": [
+          "QA-Web1",
+          "QA-Web2"
+        ],
+        "transport": [
+          {
+            "codec": "video/VP8",
+            "ch": 0
+          }
+        ],
+        "connectionStatuses": [
+          "connecting",
+          "connected"
+        ],
+        "helloCount": 1,
+        "joinedCount": 1
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "native.summary"
+      ]
+    },
+    {
+      "id": "INTEROP-NATIVE-003-N1",
+      "category": "interop",
+      "name": "native decoded each web fake-WAV mic track through Opus/SFU: exactly 2 gotAudio{kind:\"mic\"} event(s), each frames=30 (one-shot threshold), no other gotAudio kind (no self-echo)",
+      "status": "pass",
+      "severity": "major",
+      "required": true,
+      "expected": {
+        "gotAudioMicCount": 2,
+        "gotAudioOtherCount": 0,
+        "frames": 30,
+        "timeoutMs": 20000
+      },
+      "actual": {
+        "gotAudio": [
+          {
+            "frames": 30,
+            "kind": "mic"
+          },
+          {
+            "frames": 30,
+            "kind": "mic"
+          }
+        ],
+        "gotAudioMicCount": 2,
+        "gotAudioOtherCount": 0,
+        "error": null,
+        "webClients": 2,
+        "note": "native gotAudio is emitted once per incoming track at 30 audible frames; SFU fanout excludes self, so count == webClients indicates no self-echo"
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "native.summary.gotAudio"
+      ]
+    },
+    {
+      "id": "INTEROP-NATIVE-002-N1",
+      "category": "interop",
+      "name": "native simulated 500Hz microphone is on (controls mic=true/active=true/micReady=true; native state mic=true)",
+      "status": "fail",
+      "severity": "major",
+      "required": true,
+      "expected": {
+        "controls": {
+          "mic": true,
+          "active": true,
+          "micReady": true
+        },
+        "nativeStateMic": true
+      },
+      "actual": {
+        "controlsTail": [
+          {
+            "mic": false,
+            "active": false,
+            "micReady": false,
+            "micWaiting": false,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "mic": false,
+            "active": false,
+            "micReady": false,
+            "micWaiting": false,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "mic": true,
+            "active": false,
+            "micReady": false,
+            "micWaiting": false,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          },
+          {
+            "mic": true,
+            "active": true,
+            "micReady": true,
+            "micWaiting": false,
+            "screen": false,
+            "sound": false,
+            "deaf": false
+          }
+        ],
+        "nativeStatesTail": [],
+        "lastControls": {
+          "mic": true,
+          "active": true,
+          "micReady": true,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        },
+        "lastNativeState": null,
+        "error": null
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "native.summary.controls",
+        "native.summary.states"
+      ]
+    },
+    {
+      "id": "INTEROP-LIFE-003",
+      "category": "lifecycle",
+      "name": "after all Chrome pages close, the local SFU /stats reports 0 connected WebSocket users / 0 sources / 0 outputs (all client connections gone)",
+      "status": "pass",
+      "severity": "major",
+      "required": true,
+      "expected": {
+        "userCount": 0,
+        "sources": 0,
+        "outputs": 0,
+        "queueDrops": 0
+      },
+      "actual": {
+        "userCount": 0,
+        "users": [],
+        "sources": 0,
+        "totals": {
+          "sources": 0,
+          "outputs": 0,
+          "queueDrops": 0
+        },
+        "error": null
+      },
+      "detail": "",
+      "roundId": "R05",
+      "evidence": [
+        "cleanup.sfuFinal"
+      ]
+    },
+    {
+      "id": "SAFE-003",
+      "category": "safety",
+      "name": "cleanup: own Chrome/native/SFU/front door stopped, isolated Chrome profiles+debug ports closed, temp dir removed, all six probed ports free after cleanup (no user process touched)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "chromeClosed": true,
+        "chromeProfilesRemoved": true,
+        "chromeDebugPortsClosed": true,
+        "nativeProcessesStopped": true,
+        "sfuStopped": true,
+        "proxyStopped": true,
+        "tempDirsRemoved": true,
+        "portsFree": true
+      },
+      "actual": {
+        "cleanupOk": true,
+        "cleanup": {
+          "chromeClosed": true,
+          "chromeProfilesRemoved": true,
+          "chromeDebugPortsClosed": true,
+          "nativeProcessesStopped": true,
+          "sfuStopped": true,
+          "proxyStopped": true,
+          "tempDirsRemoved": true,
+          "portsFree": true,
+          "details": {
+            "chrome": [
+              {
+                "id": "W1",
+                "closed": true,
+                "profileRemoved": true,
+                "debugPortClosed": true,
+                "exitCode": 0
+              },
+              {
+                "id": "W2",
+                "closed": true,
+                "profileRemoved": true,
+                "debugPortClosed": true,
+                "exitCode": 0
+              }
+            ],
+            "native": {
+              "stopped": true,
+              "forced": false,
+              "exitCode": 0,
+              "signal": null
+            },
+            "frontDoor": {
+              "closed": true,
+              "portFree": true
+            },
+            "sfu": {
+              "stopped": true,
+              "forced": true,
+              "exitCode": 1,
+              "signal": null
+            },
+            "temp": {
+              "removed": true,
+              "kept": false
+            },
+            "ports": [
+              {
+                "name": "normal-http-17836",
+                "port": 17836,
+                "protocol": "tcp",
+                "boundByDriver": false,
+                "free": true
+              },
+              {
+                "name": "normal-ws-17837",
+                "port": 17837,
+                "protocol": "tcp",
+                "boundByDriver": false,
+                "free": true
+              },
+              {
+                "name": "sfu-udp-17838",
+                "port": 17838,
+                "protocol": "udp",
+                "boundByDriver": true,
+                "free": true
+              },
+              {
+                "name": "sfu-tcp-17839",
+                "port": 17839,
+                "protocol": "tcp",
+                "boundByDriver": true,
+                "free": true
+              },
+              {
+                "name": "front-door-18080",
+                "port": 18080,
+                "protocol": "tcp",
+                "boundByDriver": true,
+                "free": true
+              },
+              {
+                "name": "sfu-stats-18081",
+                "port": 18081,
+                "protocol": "tcp",
+                "boundByDriver": true,
+                "free": true
+              }
+            ]
+          }
+        }
+      },
+      "detail": "",
+      "roundId": "R05",
+      "evidence": [
+        "cleanup"
+      ]
+    },
+    {
+      "id": "INTEROP-RUN-002",
+      "category": "resource",
+      "name": "interop run completes within the 200000ms budget (fits the exclusive ~4min SFU port window)",
+      "status": "pass",
+      "severity": "major",
+      "required": true,
+      "expected": {
+        "budgetMs": 200000,
+        "withinBudget": true
+      },
+      "actual": {
+        "elapsedMs": 16976,
+        "budgetMs": 200000,
+        "flowError": null
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "timeline"
+      ]
+    },
+    {
+      "id": "SAFE-004",
+      "category": "safety",
+      "name": "privacy/scope: unified result and sanitized evidence pass privacyFindings (no IPv4/6, local paths, tokens, raw peer/track/route ids); scope productionTouched=false, realListening=false, syntheticAudio=true; raw audio not stored",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "evidenceFindings": 0,
+        "resultFindings": 0,
+        "productionTouched": false,
+        "realListening": false,
+        "syntheticAudio": true
+      },
+      "actual": {
+        "evidenceFindings": 0,
+        "evidenceFindingKinds": [],
+        "resultFindings": 0,
+        "resultFindingKinds": [],
+        "scope": {
+          "productionTouched": false,
+          "realListening": false,
+          "syntheticAudio": true,
+          "realMicrophone": false,
+          "realSpeaker": false,
+          "realNetwork": false
+        }
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "privacy"
+      ]
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 11,
+    "assertionsPassed": 10,
+    "assertionsFailed": 1,
+    "assertionsSkipped": 0,
+    "clients": 0,
+    "rounds": 0
+  },
+  "artifacts": [
+    {
+      "kind": "interop-evidence",
+      "path": "web-native-interop-evidence.json",
+      "sha256": "f1f3c1bfd4a90be605e72909da7c1e5d40c37143e85bd2e5c0f4ac6d2fb93b7c",
+      "redacted": true,
+      "description": "Privacy-projected web<->native interop evidence: topology, sanitized snapshots, native event timeline, SFU /stats snapshots/deltas, stderr classification, cleanup."
+    }
+  ],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器、真实麦克风与真实听感",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声、真实麦克风或 AGC/降噪听感验收；本次只有合成音频。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "仅使用本机 loopback 本地 SFU 与临时 team；未进入生产房间或使用生产凭据。"
+    },
+    {
+      "id": "native-simulate-limits",
+      "area": "原生 --simulate 不覆盖真实播放/混音/设备/AEC/NS",
+      "reason": "SoundCore.exe --simulate 不创建输入/输出引擎，audioMix.run 直接返回并跳过 AEC/NS；本次只证明信令、合成 500Hz 麦克风、Opus 编解码、本地 SFU 转发与网页路由解码/RTP。真实播放/混音/underrun、设备路由重建、声学回声与降噪未验证。"
+    },
+    {
+      "id": "web-headless-muted",
+      "area": "网页端无头/静音输出与真实听感",
+      "reason": "Chrome 以 --headless=new --mute-audio 运行并使用 fake WAV 采集；routeSignals/RTP 只证明路由与统计，不是可听输出或人耳听感。"
+    },
+    {
+      "id": "audio-only-no-screen-sound",
+      "area": "原生屏幕共享/系统共享声音互通",
+      "reason": "本次默认纯音频（sound=false、无屏幕共享）；原生 lavfi 屏幕、LoopbackCapture 系统声音与网页观看/共享声音互通未验证。"
+    },
+    {
+      "id": "real-network",
+      "area": "真实网络/生产固定房间",
+      "reason": "仅本机 loopback；无真实公网、丢包/延迟/抖动、Nginx、生产固定房间或防火墙路径。"
+    },
+    {
+      "id": "hardware-codec",
+      "area": "真实硬件编解码",
+      "reason": "无真实硬件编码器/声卡；Opus 为 libopus/Chrome 软件编解码；视频 H.264/VP8 未在本次互通断言。"
+    },
+    {
+      "id": "native-gotAudio-one-shot",
+      "area": "原生 gotAudio 为单次阈值事件",
+      "reason": "native --simulate 仅在每条远端轨第 30 个可听帧时发出一次 gotAudio{frames:30}；不能据此持续计数或单独证明静音后无音频，静音断言依赖网页入站 RTP/routeSignals 与 SFU /stats。"
+    },
+    {
+      "id": "two-web-only",
+      "area": "多方互通规模",
+      "reason": "本次为 1 native + 2 web 的互通冒烟（上限 2）；5 web + 多 native 或 30 分钟互通长稳未验证。"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": false,
+    "blockers": [
+      "suite status: fail",
+      "INTEROP-NATIVE-002-N1 fail"
+    ]
+  },
+  "triage": null,
+  "failureEvidence": {
+    "kind": "first-failure-artifact",
+    "path": "web-native-interop-failure.json",
+    "capturedAt": "2027-01-01T15:02:25.727Z",
+    "trigger": {
+      "kind": "assertion",
+      "assertionId": "INTEROP-NATIVE-002-N1",
+      "roundId": null
+    },
+    "writtenBeforeCleanup": true,
+    "redacted": true,
+    "sha256": "15e1cfcbc5fa974a4c0b95c90348270fe7ec4209e5bdd29db42858a23709e1b5",
+    "minimal": false
+  },
+  "cleanup": {
+    "chromeClosed": true,
+    "chromeProfilesRemoved": true,
+    "chromeDebugPortsClosed": true,
+    "nativeProcessesStopped": true,
+    "sfuStopped": true,
+    "proxyStopped": true,
+    "tempDirsRemoved": true,
+    "portsFree": true,
+    "gcAudit": {
+      "aliveRouteSources": 0,
+      "aliveGains": 0,
+      "aliveAppContexts": null,
+      "note": "web leave assertions check 0 routes / 0 DOM anchors / output closed; no React/GC heap audit in interop smoke (not an app leak gate)"
+    },
+    "details": {
+      "chrome": [
+        {
+          "id": "W1",
+          "closed": true,
+          "profileRemoved": true,
+          "debugPortClosed": true,
+          "exitCode": 0
+        },
+        {
+          "id": "W2",
+          "closed": true,
+          "profileRemoved": true,
+          "debugPortClosed": true,
+          "exitCode": 0
+        }
+      ],
+      "native": {
+        "stopped": true,
+        "forced": false,
+        "exitCode": 0,
+        "signal": null
+      },
+      "frontDoor": {
+        "closed": true,
+        "portFree": true
+      },
+      "sfu": {
+        "stopped": true,
+        "forced": true,
+        "exitCode": 1,
+        "signal": null
+      },
+      "temp": {
+        "removed": true,
+        "kept": false
+      },
+      "ports": [
+        {
+          "name": "normal-http-17836",
+          "port": 17836,
+          "protocol": "tcp",
+          "boundByDriver": false,
+          "free": true
+        },
+        {
+          "name": "normal-ws-17837",
+          "port": 17837,
+          "protocol": "tcp",
+          "boundByDriver": false,
+          "free": true
+        },
+        {
+          "name": "sfu-udp-17838",
+          "port": 17838,
+          "protocol": "udp",
+          "boundByDriver": true,
+          "free": true
+        },
+        {
+          "name": "sfu-tcp-17839",
+          "port": 17839,
+          "protocol": "tcp",
+          "boundByDriver": true,
+          "free": true
+        },
+        {
+          "name": "front-door-18080",
+          "port": 18080,
+          "protocol": "tcp",
+          "boundByDriver": true,
+          "free": true
+        },
+        {
+          "name": "sfu-stats-18081",
+          "port": 18081,
+          "protocol": "tcp",
+          "boundByDriver": true,
+          "free": true
+        }
+      ]
+    },
+    "sfuStderr": {
+      "preStopClassification": null,
+      "lines": {
+        "preStopLines": 2,
+        "postStopLines": 0
+      }
+    },
+    "sfuFinal": {
+      "capturedAt": 1798815753438,
+      "uptimeSeconds": 13,
+      "goroutines": 7,
+      "userCount": 0,
+      "users": [],
+      "sources": [],
+      "totals": {
+        "sources": 0,
+        "outputs": 0,
+        "queueDrops": 0
+      }
+    }
+  }
+}

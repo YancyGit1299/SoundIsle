@@ -1,0 +1,73 @@
+{
+  "kind": "soundisle.automation.privacy-scan",
+  "rules": "see scripts/automation/lib/result.mjs privacyFindings + local OS account name",
+  "files": [
+    {
+      "file": "web-native-interop.json",
+      "bytes": 188728,
+      "sha256": "b987ff43934b06c7830cf2017859fe7adf644241c8a97cfb84da29a61776a410",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-evidence.json",
+      "bytes": 237528,
+      "sha256": "6b3fbc21f68088e3f2dc4032302dedfd670411d7a67275fd45a13cd0e8721db7",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-evidence-prior-20270101T150310Z.json",
+      "bytes": 32963,
+      "sha256": "f1f3c1bfd4a90be605e72909da7c1e5d40c37143e85bd2e5c0f4ac6d2fb93b7c",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-evidence-prior-20270101T150522Z.json",
+      "bytes": 82986,
+      "sha256": "de9143c9c73e484b0c9d0ef9d40cdad6aa0f2355200bf8071ddede70b077a0b6",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-evidence-prior-20270101T150617Z.json",
+      "bytes": 155695,
+      "sha256": "42ae3337e0ba4a460767d3110ae337ef75b6ed748cd50d4c149de7f458d8743d",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-failure-prior-20270101T150310Z.json",
+      "bytes": 28134,
+      "sha256": "15e1cfcbc5fa974a4c0b95c90348270fe7ec4209e5bdd29db42858a23709e1b5",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-failure-prior-20270101T150522Z.json",
+      "bytes": 76755,
+      "sha256": "ef8857f6d7220e530e9e897c858a03bf04ea105638338c84f89562e908d8f2c0",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-failure-prior-20270101T150617Z.json",
+      "bytes": 148996,
+      "sha256": "48d1bb34b9e6817a19c11f6c6a5d247fe2cf4539d7834fbc0cc2cbbeafecad5f",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-prior-20270101T150310Z.json",
+      "bytes": 41243,
+      "sha256": "e86e9e6b05a1fc451199d8b50ecd490e2d0b06b290fad2f5412548ed35e6425a",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-prior-20270101T150522Z.json",
+      "bytes": 47181,
+      "sha256": "cdff7483de8636b7341c6ff93772aa695efb90f82e914519fd240c8a721a24c4",
+      "findings": []
+    },
+    {
+      "file": "web-native-interop-prior-20270101T150617Z.json",
+      "bytes": 104206,
+      "sha256": "34c02ecd2684c8fdeb9fa5971c16b1431b542658eb25b5acb851413f67279b1e",
+      "findings": []
+    }
+  ],
+  "ok": true
+}
