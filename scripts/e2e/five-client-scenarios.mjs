@@ -60,8 +60,9 @@ const ts = () => new Date().toISOString().slice(11, 19);
 const log = (...parts) => console.log(`[${ts()}]`, ...parts);
 
 // ---- auto-discover scenarios: add scripts/e2e/scenarios/WEB-E2E-02.mjs .. 06.mjs, no registry edits ----
+// Phase 3 soak entry points (WEB-SMOKE-MINI / WEB-SOAK-30M) are also discovered.
 const scenariosDir = path.join(here, 'scenarios');
-const files = existsSync(scenariosDir) ? readdirSync(scenariosDir).filter(f => /^WEB-E2E-\d+\.mjs$/.test(f)).sort() : [];
+const files = existsSync(scenariosDir) ? readdirSync(scenariosDir).filter(f => /^(?:WEB-E2E-\d+|WEB-SMOKE-MINI|WEB-SOAK-30M)\.mjs$/.test(f)).sort() : [];
 const loads = [];
 const loadErrors = [];
 for (const file of files) {

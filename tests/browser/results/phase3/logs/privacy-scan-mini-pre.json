@@ -1,0 +1,457 @@
+{
+  "kind": "soundisle.automation.privacy-scan",
+  "rules": "see scripts/automation/lib/result.mjs privacyFindings + local OS account name",
+  "files": [
+    {
+      "file": "WEB-SMOKE-MINI.json",
+      "bytes": 3687766,
+      "sha256": "6270ce80dbdbcbd7d53a6d3e04bf372e84954ebefa1cee3f8a222613305c5a0a",
+      "findings": []
+    },
+    {
+      "file": "WEB-SOAK-STIMULUS-PROBE.json",
+      "bytes": 66822,
+      "sha256": "1f79d163b27bc58ae4ac3d0f2b83d8aa8d2c8db78d3f775d18881972a4eb2043",
+      "findings": []
+    },
+    {
+      "file": "soak-stimulus-probe-series.json",
+      "bytes": 48451,
+      "sha256": "b1074abbfff1780fafff5c151a5af12525a9c77f865f1b3ddfe42a8937bb08cb",
+      "findings": []
+    },
+    {
+      "file": "node-tests.json",
+      "bytes": 30679,
+      "sha256": "36452015db8ed14d9d200f26da671db1e22aef8f4857978651221a22efe67c83",
+      "findings": []
+    },
+    {
+      "file": "cleanup-verification-mini.json",
+      "bytes": 974,
+      "sha256": "63a054c93655fa026ba2b57339c838af47a1be746391afc34f4691d1bfa33f19",
+      "findings": []
+    },
+    {
+      "file": "summary-smoke-mini.json",
+      "bytes": 8997,
+      "sha256": "53d3196154921e3bf4011cd4881f64ed0b6d881b85de2370f0de5eb83f0b4e0e",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R01-QA-Q3.json",
+      "bytes": 78378,
+      "sha256": "0a80369ce2dde3dc4b8c04d25cffc1f9568eedd507eddfb66778bfc001c94bfa",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R01-QA-Q4.json",
+      "bytes": 78453,
+      "sha256": "b1c87f5e8cdebe4fe9fac8c814b56220d9a9b960072d2a459e33b980567357b6",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R01-QA-Q5.json",
+      "bytes": 78327,
+      "sha256": "5ab7054977d10c0c95f67dff6bc82f44a545382c762511ea357cb88d26e1347e",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R01-QA-T1.json",
+      "bytes": 77354,
+      "sha256": "ea6f02959a332174ca1d26cd76c21818cfadc9847252a48186f591bce011cc57",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R01-QA-T2.json",
+      "bytes": 78315,
+      "sha256": "14bcb66021d76a2f610a81e9858160dc84271695fb65519c91ab9f96dafc3655",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R02-QA-Q3.json",
+      "bytes": 78373,
+      "sha256": "ae9074f4d705e49cd386ea7166cd911226dd28764191af7dcd0a59a82dae34de",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R02-QA-Q4.json",
+      "bytes": 78357,
+      "sha256": "bab6042a405cea9dd57c9c79ab6d4879f6ade8c4d712e51d7a8e6a6c015298ca",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R02-QA-Q5.json",
+      "bytes": 78362,
+      "sha256": "b3be7194abae82f50dc8e18faf475e6d1baa96542dc1dd3e0e0934570775812e",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R02-QA-T1.json",
+      "bytes": 77413,
+      "sha256": "c953bc3114e872c260a4115920e63ae10364d27e1741d4c216c2f2a1cd44facc",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R02-QA-T2.json",
+      "bytes": 78436,
+      "sha256": "1c729f195a514d397bcf547194104141f197606a7f8113a1c81b014aff72872a",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R15-QA-Q3.json",
+      "bytes": 86967,
+      "sha256": "5f4428f5223926acfb21a271d9bdfe5c038518daf3040f68a37ac96e7f37a1ba",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R15-QA-Q4.json",
+      "bytes": 82197,
+      "sha256": "9a2e7eb66e4fcdba491532fb5bcfe475fc3073b9caabb7c5ed1c6d85a1f6e124",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R15-QA-Q5.json",
+      "bytes": 92915,
+      "sha256": "f39b6967e768711fc014a65320930a2baed0000b30f3a8fc097d31346f4bb70e",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R15-QA-T1.json",
+      "bytes": 81805,
+      "sha256": "84fb777ccbb6fe13ca76473fe42737f29d66c28db981542ea91de2daeb08c24b",
+      "findings": []
+    },
+    {
+      "file": "WEB-SMOKE-MINI-R15-QA-T2.json",
+      "bytes": 86546,
+      "sha256": "7d17b4eb0ba08092a3724e37368debabcf4ecb9caf21d524b9ad0a33410a86ab",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143134Z-evidence.json",
+      "bytes": 446409,
+      "sha256": "fcb05e97b64936bce36d9e77ff5adf859565552e47b1ea799a71e71990aeb34d",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143134Z-Q3.json",
+      "bytes": 87165,
+      "sha256": "6f772c3e9d9e53bd034c8869a4a436adb42915068bb2d813062203ad2b3b53cb",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143134Z-Q4.json",
+      "bytes": 87198,
+      "sha256": "ab10ceddf5b9be120fdc97f7a209fdaf9b2939bb92cc8a2d92bca76cd54c360e",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143134Z-Q5.json",
+      "bytes": 98736,
+      "sha256": "d7ed8107edc679783338d3d8b48ae948433758a7455d163c59cac042a6e770cd",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143134Z-T1.json",
+      "bytes": 86199,
+      "sha256": "ea39286de5e49dc254b8f8dfc27fd265608eaedfbde1a39419c7920c3ec2b0dd",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143134Z-T2.json",
+      "bytes": 87185,
+      "sha256": "7e94d528a3bc8c076a1e523951560ae3af67189455ed98ddbfbe2df9b5121ae9",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143527Z-evidence.json",
+      "bytes": 447004,
+      "sha256": "971888dff33a3265385f257140530f6595c1b76e523fd2ddd33ab286ba49f915",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143527Z-Q3.json",
+      "bytes": 87173,
+      "sha256": "c1232a4aa4c3f8cdbdf33b46ea5b1f50293d0acb7193414dd6e09058ead774ee",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143527Z-Q4.json",
+      "bytes": 87177,
+      "sha256": "e8131af75eab9ad4db8595afabffc8af8b3cc96905aa4c713f2df2320aef4a50",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143527Z-Q5.json",
+      "bytes": 99598,
+      "sha256": "0a61cad4b2ec9010da05f15bec0a6c66428eef94eea95a23713ae24c16cba1f6",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143527Z-T1.json",
+      "bytes": 86190,
+      "sha256": "5364c721443f4e056174c1223b53f02069cc8bee0b447140db99ecb551e40959",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T143527Z-T2.json",
+      "bytes": 87150,
+      "sha256": "750354f076080456d856b830500efb5530479039cdf1076ec5124255eeb8426e",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T145629Z-evidence.json",
+      "bytes": 514069,
+      "sha256": "9c663f456e2495c66c23c3a5029efb5fa6ea36b45bb578f755ef2bdf2af18b92",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T145629Z-Q3.json",
+      "bytes": 87183,
+      "sha256": "45086f9bef6a246d8299e47842c10ef5fdbffcba788e451f09880f4604cfc101",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T145629Z-Q4.json",
+      "bytes": 87277,
+      "sha256": "2ed3a3827a42871fcc728b9a002e509f93e7890ceacb2434b34d2adf67f3772e",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T145629Z-Q5.json",
+      "bytes": 98685,
+      "sha256": "d9343a6bbca17417de2db0f7f24f4090520610beb3d6b36ad3c09c6ba1de4fa9",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T145629Z-T1.json",
+      "bytes": 86157,
+      "sha256": "5ff3178cd1ddf5675d880dcf49062ee5ca4f0faefc0809e36be1281a0e02a806",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T145629Z-T2.json",
+      "bytes": 87118,
+      "sha256": "2c82068f8d14f16aa5a4702a41bfc1a432655df540aa75ffa688994577c16484",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T150716Z-evidence.json",
+      "bytes": 773577,
+      "sha256": "ed8b2973f46d92f94ee9ca7861fd2b66c629ad148255e69594aa15221a44d52b",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T150716Z-Q3.json",
+      "bytes": 88359,
+      "sha256": "8a390f3af40ad0ea494d60877aaa5b5515cfa415761becca560badb1116bc0ea",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T150716Z-Q4.json",
+      "bytes": 87307,
+      "sha256": "0c43d1f6e3e9efc8aad1b464c24f52eb6eb5ec306d70c5bb972ba9ec18ecc9b8",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T150716Z-Q5.json",
+      "bytes": 99700,
+      "sha256": "16d834726ba2bece178f1e09607d4aa9d8868e9bfb224c6fb2ccb1c9a8313d7a",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T150716Z-T1.json",
+      "bytes": 86274,
+      "sha256": "ef3575d7f95da6def2acbd3f766d8436f485007dea295b6aeb10cc1b428a3d96",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T150716Z-T2.json",
+      "bytes": 91852,
+      "sha256": "7603165c4bf325a28f56e1e5156b71350f2da851592e4f490c956ffe76ac3f7d",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151047Z-evidence.json",
+      "bytes": 803697,
+      "sha256": "08872c02ab4de687ba3c44ff906c929163e4b5a247b690883385cdd3b9020474",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151047Z-Q3.json",
+      "bytes": 92482,
+      "sha256": "ee8dff49b680895bb699175210b8737d1b6c4b574e4150bc424e862e8f46cb3d",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151047Z-Q4.json",
+      "bytes": 87405,
+      "sha256": "9be4eb86a3e772dde24dc7249a387906fac6774e7639838dfc27ff10a70a3abf",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151047Z-Q5.json",
+      "bytes": 98899,
+      "sha256": "44ae52c889da617264337f1d8a481b56fa8645579982dd1915c4e5191b35fbfc",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151047Z-T1.json",
+      "bytes": 86991,
+      "sha256": "7cebd41bfa838ef9530a224f75b16429b05fd4e5dc2cddb12a5b171953fbea68",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151047Z-T2.json",
+      "bytes": 92048,
+      "sha256": "aa1ad6363a0ccc32ab95edc7e588e7e74e1a1aecd9192bee62ba569b30393fa1",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151439Z-evidence.json",
+      "bytes": 871948,
+      "sha256": "260ce2ed2c9b53072d4e500dd0875261738f2b967329e86b4aebc111b8277895",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151439Z-Q3.json",
+      "bytes": 92519,
+      "sha256": "3e5fa24c34420966061fe65aaaa746dd2919ac9efa5ed6b8c28c2ec0328b4d31",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151439Z-Q4.json",
+      "bytes": 87374,
+      "sha256": "0a68f15e974e461b5907b332ed7c987f89fffb9773b7e2d2c9267c745f1c100b",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151439Z-Q5.json",
+      "bytes": 99807,
+      "sha256": "3bb94a3eb3b48b2448c5d4abbbbbb9f32afa9b59bab65e6d9678355d78b8166e",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151439Z-T1.json",
+      "bytes": 86944,
+      "sha256": "26a3ad81b96f5270e4f65f9ca2d5ca75bc4504683527c8e535ba01187a6ad693",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151439Z-T2.json",
+      "bytes": 92034,
+      "sha256": "3813cff1ba6c56e4ddbfcb314c3fc01d622670e6865a155326f20e03ed811074",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151804Z-evidence.json",
+      "bytes": 896322,
+      "sha256": "6c83245b9b097c775da848ced9f6d71837a3357af0a9a5157dd80c7f2eb71271",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151804Z-Q3.json",
+      "bytes": 92305,
+      "sha256": "fe938817a7de1de3a96f246a3c0b6a6121720c876db844aae96125c8fbd7bef6",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151804Z-Q4.json",
+      "bytes": 87279,
+      "sha256": "4435a612681489540c380f3f5032f0093aa237aa1abad183273dfb42c5b8021e",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151804Z-Q5.json",
+      "bytes": 98795,
+      "sha256": "5e645b7ced2b134fa77b1595a20617d2ffe8763bbcd39bc380f18d9fc7d2a7fe",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151804Z-T1.json",
+      "bytes": 86747,
+      "sha256": "891f2179fdb57808034d41f7c7b48292b6c5c526b92d6464eb50566ac5b2b630",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T151804Z-T2.json",
+      "bytes": 91892,
+      "sha256": "51aae1749b31f75b8b76c68b615cb787b84c17807ddbaea104327edaccad7ff0",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152147Z-evidence.json",
+      "bytes": 899448,
+      "sha256": "c19a0be5593689728b116305df4d82d5d6d03a3fa41ad63d487b3817520bde48",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152147Z-Q3.json",
+      "bytes": 92283,
+      "sha256": "d8643fe3cdc29090ac3a114193c219c9524dab23137eb6e057bfc78eced8ce44",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152147Z-Q4.json",
+      "bytes": 87327,
+      "sha256": "7ce372a3c8c7b40660e5f8b0b224068c81bcbc8a01a75c4e70da293f106eb3ed",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152147Z-Q5.json",
+      "bytes": 98780,
+      "sha256": "12d35a55cfb10ce3bf42905e2df5a566d9610bd5a03ad58e64ba4b3458dfee33",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152147Z-T1.json",
+      "bytes": 86740,
+      "sha256": "807e034e21c99ce6bda28797719fe3121b4eb1c6a9b0a119cf1c661cf918b168",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152147Z-T2.json",
+      "bytes": 91849,
+      "sha256": "ee653b5962d4f96eac530cf91dd592cf9806bc3c23a80ab8b386542023837e88",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152524Z-evidence.json",
+      "bytes": 1046764,
+      "sha256": "d7ed4191fe68f308ccbed958b2c7b5d17973f56abf6d12c56e2fd30edb5da348",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152524Z-Q3.json",
+      "bytes": 42929,
+      "sha256": "6ae5b3b4966a77cd3609c79613d7e2ea8c4128d68fd9298e227e352815ef7396",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152524Z-Q4.json",
+      "bytes": 38070,
+      "sha256": "9304842787a81402094c4bbf9a2086faece60ccc760e0c07b102e1c2c3c9ed85",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152524Z-Q5.json",
+      "bytes": 50203,
+      "sha256": "9c31f6e0541670b0305859a0cd1b79daf8ebddef4ef66b6b77747eeeef706fe6",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152524Z-T1.json",
+      "bytes": 38045,
+      "sha256": "4cee217ee9543854490400567a6c2870bb828fdac63222f54f161dcb6700149e",
+      "findings": []
+    },
+    {
+      "file": "failure-WEB-SMOKE-MINI-20270101T152524Z-T2.json",
+      "bytes": 42709,
+      "sha256": "0663d4f7448187a12fd227ae1dc59cdfacf3129e51519f938679dad64e47abc9",
+      "findings": []
+    }
+  ],
+  "ok": true
+}

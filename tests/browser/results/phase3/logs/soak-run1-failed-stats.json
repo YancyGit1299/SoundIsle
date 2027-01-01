@@ -1,0 +1,4616 @@
+{
+  "file": "WEB-SOAK-30M.json",
+  "scenarioId": "WEB-SOAK-30M",
+  "status": "fail",
+  "tier": "release",
+  "assertions": {
+    "total": 227,
+    "passed": 224,
+    "failed": 3,
+    "skipped": 0
+  },
+  "rounds": 34,
+  "clients": 5,
+  "durationMs": 1080275,
+  "startedAt": "2027-01-01T15:33:27.464Z",
+  "finishedAt": "2027-01-01T15:51:27.739Z",
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+    "dirtyCount": 26
+  },
+  "gate": {
+    "required": true,
+    "eligible": false,
+    "blockers": [
+      "suite status: fail",
+      "WEB-SOAK-ACT-GRAPH-001 fail",
+      "WEB-ERR-003 fail",
+      "SAFE-001 fail"
+    ]
+  },
+  "scope": {
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": true
+  },
+  "cleanup": {
+    "chromeClosed": true,
+    "sfuStopped": true,
+    "proxyStopped": true,
+    "tempDirsRemoved": true,
+    "portsFree": true,
+    "chromeProfilesRemoved": true,
+    "chromeDebugPortsClosed": true,
+    "ownProcessesStopped": true,
+    "relayStopped": true,
+    "relayPortsFree": true
+  },
+  "measured": {
+    "t0Iso": "2027-01-01T15:34:18.411Z",
+    "beforeLeaveMs": null,
+    "toReleaseMs": null,
+    "endedAtMs": 1021258
+  },
+  "roundsTimeline": [
+    {
+      "roundId": "R01",
+      "phase": "baseline",
+      "offsetMs": 1254,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ]
+    },
+    {
+      "roundId": "R02",
+      "phase": "baseline",
+      "offsetMs": 30004,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R03",
+      "phase": "baseline",
+      "offsetMs": 60005,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R04",
+      "phase": "baseline",
+      "offsetMs": 90006,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R05",
+      "phase": "baseline",
+      "offsetMs": 120005,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R06",
+      "phase": "baseline",
+      "offsetMs": 150004,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R07",
+      "phase": "baseline",
+      "offsetMs": 180005,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R08",
+      "phase": "baseline",
+      "offsetMs": 210000,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R09",
+      "phase": "baseline",
+      "offsetMs": 240001,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R10",
+      "phase": "baseline",
+      "offsetMs": 270001,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R11",
+      "phase": "baseline",
+      "offsetMs": 300002,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R12",
+      "phase": "baseline",
+      "offsetMs": 330003,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R13",
+      "phase": "baseline",
+      "offsetMs": 360004,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R14",
+      "phase": "baseline",
+      "offsetMs": 390002,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R15",
+      "phase": "baseline",
+      "offsetMs": 420000,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R16",
+      "phase": "baseline",
+      "offsetMs": 450000,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R17",
+      "phase": "baseline",
+      "offsetMs": 480001,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R18",
+      "phase": "baseline",
+      "offsetMs": 510004,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R19",
+      "phase": "baseline",
+      "offsetMs": 540001,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R20",
+      "phase": "baseline",
+      "offsetMs": 570000,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R21",
+      "phase": "baseline",
+      "offsetMs": 600001,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R22",
+      "phase": "baseline",
+      "offsetMs": 630002,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R23",
+      "phase": "baseline",
+      "offsetMs": 660003,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R24",
+      "phase": "baseline",
+      "offsetMs": 690002,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R25",
+      "phase": "baseline",
+      "offsetMs": 720000,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R26",
+      "phase": "baseline",
+      "offsetMs": 750006,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R27",
+      "phase": "baseline",
+      "offsetMs": 780007,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R28",
+      "phase": "baseline",
+      "offsetMs": 810007,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R29",
+      "phase": "baseline",
+      "offsetMs": 840002,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R30",
+      "phase": "baseline",
+      "offsetMs": 870007,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R31",
+      "phase": "baseline-export-t15",
+      "offsetMs": 900000,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ]
+    },
+    {
+      "roundId": "R32",
+      "phase": "perturbation-join-leave",
+      "offsetMs": 930578,
+      "present": [
+        "QA-T1",
+        "QA-T2",
+        "QA-Q3",
+        "QA-Q4"
+      ],
+      "left": [
+        "QA-Q5"
+      ],
+      "exportClients": []
+    },
+    {
+      "roundId": "R33",
+      "phase": "perturbation-recovery",
+      "offsetMs": 956195,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    },
+    {
+      "roundId": "R34",
+      "phase": "perturbation-mic-off",
+      "offsetMs": 990124,
+      "present": [
+        "T1",
+        "T2",
+        "Q3",
+        "Q4",
+        "Q5"
+      ],
+      "left": [],
+      "exportClients": []
+    }
+  ],
+  "gaps": [
+    {
+      "from": "R01",
+      "to": "R02",
+      "gapMs": 28750
+    },
+    {
+      "from": "R02",
+      "to": "R03",
+      "gapMs": 30001
+    },
+    {
+      "from": "R03",
+      "to": "R04",
+      "gapMs": 30001
+    },
+    {
+      "from": "R04",
+      "to": "R05",
+      "gapMs": 29999
+    },
+    {
+      "from": "R05",
+      "to": "R06",
+      "gapMs": 29999
+    },
+    {
+      "from": "R06",
+      "to": "R07",
+      "gapMs": 30001
+    },
+    {
+      "from": "R07",
+      "to": "R08",
+      "gapMs": 29995
+    },
+    {
+      "from": "R08",
+      "to": "R09",
+      "gapMs": 30001
+    },
+    {
+      "from": "R09",
+      "to": "R10",
+      "gapMs": 30000
+    },
+    {
+      "from": "R10",
+      "to": "R11",
+      "gapMs": 30001
+    },
+    {
+      "from": "R11",
+      "to": "R12",
+      "gapMs": 30001
+    },
+    {
+      "from": "R12",
+      "to": "R13",
+      "gapMs": 30001
+    },
+    {
+      "from": "R13",
+      "to": "R14",
+      "gapMs": 29998
+    },
+    {
+      "from": "R14",
+      "to": "R15",
+      "gapMs": 29998
+    },
+    {
+      "from": "R15",
+      "to": "R16",
+      "gapMs": 30000
+    },
+    {
+      "from": "R16",
+      "to": "R17",
+      "gapMs": 30001
+    },
+    {
+      "from": "R17",
+      "to": "R18",
+      "gapMs": 30003
+    },
+    {
+      "from": "R18",
+      "to": "R19",
+      "gapMs": 29997
+    },
+    {
+      "from": "R19",
+      "to": "R20",
+      "gapMs": 29999
+    },
+    {
+      "from": "R20",
+      "to": "R21",
+      "gapMs": 30001
+    },
+    {
+      "from": "R21",
+      "to": "R22",
+      "gapMs": 30001
+    },
+    {
+      "from": "R22",
+      "to": "R23",
+      "gapMs": 30001
+    },
+    {
+      "from": "R23",
+      "to": "R24",
+      "gapMs": 29999
+    },
+    {
+      "from": "R24",
+      "to": "R25",
+      "gapMs": 29998
+    },
+    {
+      "from": "R25",
+      "to": "R26",
+      "gapMs": 30006
+    },
+    {
+      "from": "R26",
+      "to": "R27",
+      "gapMs": 30001
+    },
+    {
+      "from": "R27",
+      "to": "R28",
+      "gapMs": 30000
+    },
+    {
+      "from": "R28",
+      "to": "R29",
+      "gapMs": 29995
+    },
+    {
+      "from": "R29",
+      "to": "R30",
+      "gapMs": 30005
+    },
+    {
+      "from": "R30",
+      "to": "R31",
+      "gapMs": 29993
+    },
+    {
+      "from": "R31",
+      "to": "R32",
+      "gapMs": 30578
+    },
+    {
+      "from": "R32",
+      "to": "R33",
+      "gapMs": 25617
+    },
+    {
+      "from": "R33",
+      "to": "R34",
+      "gapMs": 33929
+    }
+  ],
+  "baseline": {
+    "count": 31,
+    "firstOffsetMs": 1254,
+    "lastOffsetMs": 900000,
+    "gapsMs": [
+      28750,
+      30001,
+      30001,
+      29999,
+      29999,
+      30001,
+      29995,
+      30001,
+      30000,
+      30001,
+      30001,
+      30001,
+      29998,
+      29998,
+      30000,
+      30001,
+      30003,
+      29997,
+      29999,
+      30001,
+      30001,
+      30001,
+      29999,
+      29998,
+      30006,
+      30001,
+      30000,
+      29995,
+      30005,
+      29993
+    ],
+    "maxGapMs": 30006,
+    "gapsOver45s": 0
+  },
+  "perturbation": {
+    "count": 3,
+    "firstOffsetMs": 930578,
+    "lastOffsetMs": 990124,
+    "gapsMs": [
+      25617,
+      33929
+    ],
+    "maxGapMs": 33929,
+    "gapsOver45s": 0
+  },
+  "recovery": {
+    "count": 0,
+    "firstOffsetMs": null,
+    "lastOffsetMs": null,
+    "gapsMs": [],
+    "maxGapMs": null,
+    "gapsOver45s": 0
+  },
+  "segments": [
+    {
+      "key": "join",
+      "status": "executed",
+      "rounds": [
+        "R33"
+      ],
+      "atMs": 977598,
+      "reason": null,
+      "fake": null
+    }
+  ],
+  "heap": {
+    "assessment": {
+      "ok": true,
+      "issues": [],
+      "checkpoints": 4
+    },
+    "checkpoints": [
+      {
+        "label": "gc-00m",
+        "tMs": 0,
+        "durationMs": 1243,
+        "clients": {
+          "T2": {
+            "heapUsedMB": 1.63,
+            "heapTotalMB": 2.5,
+            "domNodes": 4620,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "T1": {
+            "heapUsedMB": 1.63,
+            "heapTotalMB": 2.5,
+            "domNodes": 4620,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q5": {
+            "heapUsedMB": 1.62,
+            "heapTotalMB": 2.5,
+            "domNodes": 4621,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q4": {
+            "heapUsedMB": 1.63,
+            "heapTotalMB": 2.5,
+            "domNodes": 4621,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q3": {
+            "heapUsedMB": 1.63,
+            "heapTotalMB": 2.5,
+            "domNodes": 4620,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          }
+        }
+      },
+      {
+        "label": "gc-05m",
+        "tMs": 291076,
+        "durationMs": 1268,
+        "clients": {
+          "Q5": {
+            "heapUsedMB": 1.97,
+            "heapTotalMB": 3,
+            "domNodes": 4625,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q4": {
+            "heapUsedMB": 1.97,
+            "heapTotalMB": 3,
+            "domNodes": 4625,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "T2": {
+            "heapUsedMB": 1.97,
+            "heapTotalMB": 3,
+            "domNodes": 4624,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "T1": {
+            "heapUsedMB": 2,
+            "heapTotalMB": 3,
+            "domNodes": 4624,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q3": {
+            "heapUsedMB": 1.97,
+            "heapTotalMB": 2.75,
+            "domNodes": 4624,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          }
+        }
+      },
+      {
+        "label": "gc-10m",
+        "tMs": 591089,
+        "durationMs": 1235,
+        "clients": {
+          "Q5": {
+            "heapUsedMB": 1.99,
+            "heapTotalMB": 3,
+            "domNodes": 4625,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "T2": {
+            "heapUsedMB": 2,
+            "heapTotalMB": 3,
+            "domNodes": 4624,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q4": {
+            "heapUsedMB": 2,
+            "heapTotalMB": 3,
+            "domNodes": 4625,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q3": {
+            "heapUsedMB": 1.99,
+            "heapTotalMB": 3,
+            "domNodes": 4624,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "T1": {
+            "heapUsedMB": 1.99,
+            "heapTotalMB": 3,
+            "domNodes": 4624,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          }
+        }
+      },
+      {
+        "label": "gc-15m",
+        "tMs": 891351,
+        "durationMs": 1669,
+        "clients": {
+          "T1": {
+            "heapUsedMB": 2.03,
+            "heapTotalMB": 3,
+            "domNodes": 4625,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "T2": {
+            "heapUsedMB": 2.03,
+            "heapTotalMB": 3,
+            "domNodes": 4625,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q4": {
+            "heapUsedMB": 2.03,
+            "heapTotalMB": 3,
+            "domNodes": 4624,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q5": {
+            "heapUsedMB": 2.02,
+            "heapTotalMB": 3,
+            "domNodes": 4624,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          },
+          "Q3": {
+            "heapUsedMB": 2.03,
+            "heapTotalMB": 3,
+            "domNodes": 4624,
+            "jsEventListeners": 135,
+            "live": {
+              "appAudioContexts": 2,
+              "mediaStreamSourceNodes": 5,
+              "appGainNodes": 5,
+              "audioWorkletNodes": 1,
+              "analyserNodes": 5,
+              "mediaStreamDestinationNodes": 1
+            },
+            "routes": 4,
+            "domAnchors": 4,
+            "appCtx": "running/running",
+            "recentRouteCount": 0
+          }
+        }
+      }
+    ],
+    "trends": {
+      "T2": {
+        "heapUsedMB": {
+          "start": 1.63,
+          "end": 2.03,
+          "min": 1.63,
+          "max": 2.03,
+          "slopePerMinute": 0.025,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 1,
+            "netDelta": 0.4,
+            "steps": 3
+          }
+        },
+        "domNodes": {
+          "start": 4620,
+          "end": 4625,
+          "min": 4620,
+          "max": 4625,
+          "slopePerMinute": 0.301,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 0.667,
+            "netDelta": 5,
+            "steps": 3
+          }
+        },
+        "activeRoutes": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "appAudioContexts": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "mediaStreamSourceNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "audioWorkletNodes": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "analyserNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "appGainNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "domAnchors": [
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      "T1": {
+        "heapUsedMB": {
+          "start": 1.63,
+          "end": 2.03,
+          "min": 1.63,
+          "max": 2.03,
+          "slopePerMinute": 0.024,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 0.667,
+            "netDelta": 0.4,
+            "steps": 3
+          }
+        },
+        "domNodes": {
+          "start": 4620,
+          "end": 4625,
+          "min": 4620,
+          "max": 4625,
+          "slopePerMinute": 0.301,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 0.667,
+            "netDelta": 5,
+            "steps": 3
+          }
+        },
+        "activeRoutes": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "appAudioContexts": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "mediaStreamSourceNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "audioWorkletNodes": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "analyserNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "appGainNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "domAnchors": [
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      "Q5": {
+        "heapUsedMB": {
+          "start": 1.62,
+          "end": 2.02,
+          "min": 1.62,
+          "max": 2.02,
+          "slopePerMinute": 0.024,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 1,
+            "netDelta": 0.4,
+            "steps": 3
+          }
+        },
+        "domNodes": {
+          "start": 4621,
+          "end": 4624,
+          "min": 4621,
+          "max": 4625,
+          "slopePerMinute": 0.18,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 0.333,
+            "netDelta": 3,
+            "steps": 3
+          }
+        },
+        "activeRoutes": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "appAudioContexts": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "mediaStreamSourceNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "audioWorkletNodes": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "analyserNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "appGainNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "domAnchors": [
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      "Q4": {
+        "heapUsedMB": {
+          "start": 1.63,
+          "end": 2.03,
+          "min": 1.63,
+          "max": 2.03,
+          "slopePerMinute": 0.025,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 1,
+            "netDelta": 0.4,
+            "steps": 3
+          }
+        },
+        "domNodes": {
+          "start": 4621,
+          "end": 4624,
+          "min": 4621,
+          "max": 4625,
+          "slopePerMinute": 0.18,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 0.333,
+            "netDelta": 3,
+            "steps": 3
+          }
+        },
+        "activeRoutes": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "appAudioContexts": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "mediaStreamSourceNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "audioWorkletNodes": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "analyserNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "appGainNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "domAnchors": [
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      "Q3": {
+        "heapUsedMB": {
+          "start": 1.63,
+          "end": 2.03,
+          "min": 1.63,
+          "max": 2.03,
+          "slopePerMinute": 0.024,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 1,
+            "netDelta": 0.4,
+            "steps": 3
+          }
+        },
+        "domNodes": {
+          "start": 4620,
+          "end": 4624,
+          "min": 4620,
+          "max": 4624,
+          "slopePerMinute": 0.241,
+          "monotonic": {
+            "suspected": false,
+            "increaseRatio": 0.333,
+            "netDelta": 4,
+            "steps": 3
+          }
+        },
+        "activeRoutes": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "appAudioContexts": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "mediaStreamSourceNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "audioWorkletNodes": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "analyserNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "appGainNodes": [
+          5,
+          5,
+          5,
+          5
+        ],
+        "domAnchors": [
+          4,
+          4,
+          4,
+          4
+        ]
+      }
+    },
+    "combined": {
+      "heapUsedMBTotal": {
+        "points": [
+          {
+            "label": "gc-00m",
+            "tMs": 0,
+            "y": 8.14
+          },
+          {
+            "label": "gc-05m",
+            "tMs": 291076,
+            "y": 9.88
+          },
+          {
+            "label": "gc-10m",
+            "tMs": 591089,
+            "y": 9.97
+          },
+          {
+            "label": "gc-15m",
+            "tMs": 891351,
+            "y": 10.14
+          }
+        ],
+        "slopePerMinute": 0.122,
+        "monotonic": {
+          "suspected": false,
+          "increaseRatio": 1,
+          "netDelta": 2,
+          "steps": 3
+        }
+      },
+      "domNodesTotal": {
+        "points": [
+          {
+            "label": "gc-00m",
+            "tMs": 0,
+            "y": 23102
+          },
+          {
+            "label": "gc-05m",
+            "tMs": 291076,
+            "y": 23122
+          },
+          {
+            "label": "gc-10m",
+            "tMs": 591089,
+            "y": 23122
+          },
+          {
+            "label": "gc-15m",
+            "tMs": 891351,
+            "y": 23122
+          }
+        ],
+        "slopePerMinute": 1.203,
+        "monotonic": {
+          "suspected": false,
+          "increaseRatio": 0.333,
+          "netDelta": 20,
+          "steps": 3
+        }
+      }
+    }
+  },
+  "rtp": {
+    "intervalMs": 5000,
+    "samples": 203,
+    "anomalyCount": 37,
+    "totals": {
+      "maxCumulativeLost": 0,
+      "endCumulativeLost": 0,
+      "endConcealedSamples": 4105423,
+      "endSilentConcealedSamples": 3986792
+    },
+    "anomalies": [
+      {
+        "t": 25001,
+        "client": "QA-T2",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 6017
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 53.286,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 1880,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 53.286,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 1706,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 53.286,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 1091,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 53.286,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 1340,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 25001,
+        "client": "QA-T1",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 6065
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 55.821,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 2234,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 55.821,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 1706,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 55.821,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 1252,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 55.821,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 873,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 25001,
+        "client": "QA-Q5",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 4795
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 52.535,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 1252,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 52.535,
+            "window": {
+              "packetsReceived": 252,
+              "packetsLost": 0,
+              "concealedSamples": 1142,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 52.535,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 873,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 52.535,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 1528,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 25001,
+        "client": "QA-Q4",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 4541
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 51.569,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 1252,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 51.569,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 873,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 51.569,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 670,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 51.569,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 1746,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 25001,
+        "client": "QA-Q3",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 5010
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 53.162,
+            "window": {
+              "packetsReceived": 252,
+              "packetsLost": 0,
+              "concealedSamples": 1706,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 53.162,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 1091,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 53.162,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 873,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 53.162,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 1340,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 750003,
+        "client": "QA-T1",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 1164
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 38.619,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 38.619,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 38.619,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 38.619,
+            "window": {
+              "packetsReceived": 252,
+              "packetsLost": 0,
+              "concealedSamples": 1164,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 750003,
+        "client": "QA-Q4",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 2328
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 40.22,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 40.22,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 2328,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 40.22,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 40.22,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 750003,
+        "client": "QA-Q5",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 1164
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 38.288,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 38.288,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 38.288,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 1164,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 38.288,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 750003,
+        "client": "QA-Q3",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 1164
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 38.659,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 38.659,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 38.659,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 1164,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 38.659,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 925007,
+        "client": "QA-T1",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 1943
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 41.52,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 352,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 41.52,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 809,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 41.52,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 491,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 41.52,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 291,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 925007,
+        "client": "QA-T2",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 2525
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 40.719,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 491,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 40.719,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 809,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 40.719,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 873,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 40.719,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 352,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 925007,
+        "client": "QA-Q4",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 2007
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 39.011,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 491,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 39.011,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 291,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 39.011,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 352,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 39.011,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 873,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 925007,
+        "client": "QA-Q5",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 2464
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 40.739,
+            "window": {
+              "packetsReceived": 255,
+              "packetsLost": 0,
+              "concealedSamples": 491,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 40.739,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 809,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 40.739,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 291,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 40.739,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 873,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 925007,
+        "client": "QA-Q3",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 2325
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 4
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 41.998,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 809,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 41.998,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 873,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 41.998,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 291,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 41.998,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 352,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 950006,
+        "client": "QA-Q3",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 437
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 43.96,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 2,
+            "jbAvgMs": 43.96,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 437,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 43.96,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 2,
+            "jbAvgMs": 43.96,
+            "window": null
+          }
+        ]
+      },
+      {
+        "t": 950006,
+        "client": "QA-T2",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 437
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 2,
+            "jbAvgMs": 39.833,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 39.833,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 39.833,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 437,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 2,
+            "jbAvgMs": 39.833,
+            "window": null
+          }
+        ]
+      },
+      {
+        "t": 950006,
+        "client": "QA-Q4",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 437
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 2,
+            "jbAvgMs": 34.082,
+            "window": {
+              "packetsReceived": 255,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 34.082,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 2,
+            "jbAvgMs": 34.082,
+            "window": null
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 2,
+            "jbAvgMs": 34.082,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 437,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 990003,
+        "client": "QA-Q5",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 57364
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 36218
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 29.989,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 29.989,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 29.989,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 29.989,
+            "window": {
+              "packetsReceived": 192,
+              "packetsLost": 0,
+              "concealedSamples": 57364,
+              "silentConcealedSamples": 36218
+            }
+          }
+        ]
+      },
+      {
+        "t": 990003,
+        "client": "QA-Q3",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 57364
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 36218
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 37.968,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 37.968,
+            "window": {
+              "packetsReceived": 193,
+              "packetsLost": 0,
+              "concealedSamples": 57364,
+              "silentConcealedSamples": 36218
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 37.968,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 37.968,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 990003,
+        "client": "QA-T2",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 57364
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 36218
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 33.979,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 33.979,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 33.979,
+            "window": {
+              "packetsReceived": 192,
+              "packetsLost": 0,
+              "concealedSamples": 57364,
+              "silentConcealedSamples": 36218
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 33.979,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 990003,
+        "client": "QA-Q4",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 57364
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 36218
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 31.319,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 31.319,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 31.319,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 31.319,
+            "window": {
+              "packetsReceived": 192,
+              "packetsLost": 0,
+              "concealedSamples": 57364,
+              "silentConcealedSamples": 36218
+            }
+          }
+        ]
+      },
+      {
+        "t": 995005,
+        "client": "QA-Q3",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 39.907,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 39.907,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 39.907,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 39.907,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 995005,
+        "client": "QA-T2",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240395
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 37.64,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 395,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 37.64,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 37.64,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 37.64,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 995005,
+        "client": "QA-Q4",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 31.56,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 31.56,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 31.56,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 31.56,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          }
+        ]
+      },
+      {
+        "t": 995005,
+        "client": "QA-Q5",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240199
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "concealmentEvents",
+            "delta": 1
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 32.627,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 199,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 32.627,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 32.627,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 32.627,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          }
+        ]
+      },
+      {
+        "t": 1000011,
+        "client": "QA-Q3",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240480
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240480
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 40,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 40,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240480,
+              "silentConcealedSamples": 240480
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 40,
+            "window": {
+              "packetsReceived": 255,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 40,
+            "window": {
+              "packetsReceived": 255,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 1000011,
+        "client": "QA-Q4",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240480
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240480
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 31.667,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 31.667,
+            "window": {
+              "packetsReceived": 255,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 31.667,
+            "window": {
+              "packetsReceived": 255,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 31.667,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240480,
+              "silentConcealedSamples": 240480
+            }
+          }
+        ]
+      },
+      {
+        "t": 1000011,
+        "client": "QA-T2",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240480
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240480
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 38.336,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 38.336,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 38.336,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240480,
+              "silentConcealedSamples": 240480
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 38.336,
+            "window": {
+              "packetsReceived": 255,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 1000011,
+        "client": "QA-Q5",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240480
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240480
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 33.302,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 33.302,
+            "window": {
+              "packetsReceived": 255,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 33.302,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 33.302,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240480,
+              "silentConcealedSamples": 240480
+            }
+          }
+        ]
+      },
+      {
+        "t": 1005011,
+        "client": "QA-Q3",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 39.947,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 39.947,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 39.947,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 39.947,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 1005011,
+        "client": "QA-T2",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 38.293,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 38.293,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 38.293,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 38.293,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 1005011,
+        "client": "QA-Q5",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 33.293,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 33.293,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 33.293,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 33.293,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          }
+        ]
+      },
+      {
+        "t": 1005011,
+        "client": "QA-Q4",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 31.64,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 31.64,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 31.64,
+            "window": {
+              "packetsReceived": 254,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 31.64,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          }
+        ]
+      },
+      {
+        "t": 1010010,
+        "client": "QA-T2",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 38.307,
+            "window": {
+              "packetsReceived": 250,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 38.307,
+            "window": {
+              "packetsReceived": 251,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 38.307,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 38.307,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 1010010,
+        "client": "QA-Q4",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 31.627,
+            "window": {
+              "packetsReceived": 251,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 31.627,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 31.627,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 31.627,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          }
+        ]
+      },
+      {
+        "t": 1010010,
+        "client": "QA-Q3",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 39.973,
+            "window": {
+              "packetsReceived": 251,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 39.973,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 39.973,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q5",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 39.973,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          }
+        ]
+      },
+      {
+        "t": 1010010,
+        "client": "QA-Q5",
+        "anomalies": [
+          {
+            "field": "concealedSamples",
+            "delta": 240000
+          },
+          {
+            "field": "silentConcealedSamples",
+            "delta": 240000
+          }
+        ],
+        "rows": [
+          {
+            "peer": "QA-Q3",
+            "kind": "mic",
+            "jitterMs": 1,
+            "jbAvgMs": 33.307,
+            "window": {
+              "packetsReceived": 251,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T2",
+            "kind": "mic",
+            "jitterMs": 10,
+            "jbAvgMs": 33.307,
+            "window": {
+              "packetsReceived": 253,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-Q4",
+            "kind": "mic",
+            "jitterMs": 9,
+            "jbAvgMs": 33.307,
+            "window": {
+              "packetsReceived": 251,
+              "packetsLost": 0,
+              "concealedSamples": 0,
+              "silentConcealedSamples": 0
+            }
+          },
+          {
+            "peer": "QA-T1",
+            "kind": "mic",
+            "jitterMs": 0,
+            "jbAvgMs": 33.307,
+            "window": {
+              "packetsReceived": 0,
+              "packetsLost": 0,
+              "concealedSamples": 240000,
+              "silentConcealedSamples": 240000
+            }
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "Q4": {
+        "samples": 203,
+        "start": {
+          "rx": 672,
+          "bytes": 49858,
+          "lost": 0,
+          "concealed": 581,
+          "silent": 0,
+          "events": 1,
+          "tx": 180,
+          "streams": 4
+        },
+        "end": {
+          "rx": 156326,
+          "bytes": 12339875,
+          "lost": 0,
+          "concealed": 1026716,
+          "silent": 996698,
+          "events": 10,
+          "tx": 51331,
+          "streams": 4
+        },
+        "deltas": {
+          "rx": 155654,
+          "bytes": 12290017,
+          "lost": 0,
+          "concealed": 1026135,
+          "silent": 996698,
+          "events": 9,
+          "tx": 51151
+        },
+        "maxCumulativeLost": 0,
+        "maxObservedJitterMs": 11,
+        "maxObservedJitterBufferDelayAvgMs": 56.617,
+        "zeroRxWindows": 0,
+        "zeroRxExamples": []
+      },
+      "Q3": {
+        "samples": 203,
+        "start": {
+          "rx": 715,
+          "bytes": 53070,
+          "lost": 0,
+          "concealed": 2024,
+          "silent": 0,
+          "events": 2,
+          "tx": 200,
+          "streams": 4
+        },
+        "end": {
+          "rx": 156244,
+          "bytes": 12350541,
+          "lost": 0,
+          "concealed": 1027112,
+          "silent": 996698,
+          "events": 11,
+          "tx": 51469,
+          "streams": 4
+        },
+        "deltas": {
+          "rx": 155529,
+          "bytes": 12297471,
+          "lost": 0,
+          "concealed": 1025088,
+          "silent": 996698,
+          "events": 9,
+          "tx": 51269
+        },
+        "maxCumulativeLost": 0,
+        "maxObservedJitterMs": 11,
+        "maxObservedJitterBufferDelayAvgMs": 57.164,
+        "zeroRxWindows": 0,
+        "zeroRxExamples": []
+      },
+      "T1": {
+        "samples": 203,
+        "start": {
+          "rx": 739,
+          "bytes": 51612,
+          "lost": 0,
+          "concealed": 0,
+          "silent": 0,
+          "events": 0,
+          "tx": 259,
+          "streams": 4
+        },
+        "end": {
+          "rx": 157363,
+          "bytes": 12342318,
+          "lost": 0,
+          "concealed": 6586,
+          "silent": 0,
+          "events": 7,
+          "tx": 50434,
+          "streams": 4
+        },
+        "deltas": {
+          "rx": 156624,
+          "bytes": 12290706,
+          "lost": 0,
+          "concealed": 6586,
+          "silent": 0,
+          "events": 7,
+          "tx": 50175
+        },
+        "maxCumulativeLost": 0,
+        "maxObservedJitterMs": 11,
+        "maxObservedJitterBufferDelayAvgMs": 59.791,
+        "zeroRxWindows": 0,
+        "zeroRxExamples": []
+      },
+      "T2": {
+        "samples": 203,
+        "start": {
+          "rx": 742,
+          "bytes": 52253,
+          "lost": 0,
+          "concealed": 1440,
+          "silent": 0,
+          "events": 1,
+          "tx": 234,
+          "streams": 4
+        },
+        "end": {
+          "rx": 156392,
+          "bytes": 12256849,
+          "lost": 0,
+          "concealed": 1026966,
+          "silent": 996698,
+          "events": 10,
+          "tx": 51381,
+          "streams": 4
+        },
+        "deltas": {
+          "rx": 155650,
+          "bytes": 12204596,
+          "lost": 0,
+          "concealed": 1025526,
+          "silent": 996698,
+          "events": 9,
+          "tx": 51147
+        },
+        "maxCumulativeLost": 0,
+        "maxObservedJitterMs": 11,
+        "maxObservedJitterBufferDelayAvgMs": 57.821,
+        "zeroRxWindows": 0,
+        "zeroRxExamples": []
+      },
+      "Q5": {
+        "samples": 199,
+        "start": {
+          "rx": 563,
+          "bytes": 41316,
+          "lost": 0,
+          "concealed": 1623,
+          "silent": 0,
+          "events": 1,
+          "tx": 147,
+          "streams": 4
+        },
+        "end": {
+          "rx": 11706,
+          "bytes": 934821,
+          "lost": 0,
+          "concealed": 1018043,
+          "silent": 996698,
+          "events": 2,
+          "tx": 3202,
+          "streams": 4
+        },
+        "deltas": {
+          "rx": 11143,
+          "bytes": 893505,
+          "lost": 0,
+          "concealed": 1016420,
+          "silent": 996698,
+          "events": 1,
+          "tx": 3055
+        },
+        "maxCumulativeLost": 0,
+        "maxObservedJitterMs": 11,
+        "maxObservedJitterBufferDelayAvgMs": 57.831,
+        "zeroRxWindows": 0,
+        "zeroRxExamples": []
+      }
+    }
+  },
+  "udp": null,
+  "telemetry": {
+    "intervalMs": 10000,
+    "samples": 102,
+    "errors": [],
+    "roots": {
+      "sfuPid": 41544,
+      "nodePid": 35304,
+      "chromeBrowserPids": {
+        "T1": 36324,
+        "T2": 29984,
+        "Q3": 19788,
+        "Q4": 38100,
+        "Q5": 38016
+      }
+    },
+    "host": {
+      "samples": 102,
+      "freeMB": {
+        "start": 4025,
+        "end": 1878,
+        "min": 1878,
+        "max": 6378
+      },
+      "freePctMin": 12.18,
+      "cpuBusyPct": {
+        "mean": 27.27,
+        "max": 66.53,
+        "end": 62.78
+      },
+      "totalMemMB": 15417,
+      "sustainedStarvation": {
+        "freeBelow150MBConsecutiveMax": 0,
+        "cpuAbove97PctConsecutiveMax": 0,
+        "sustained": false
+      }
+    },
+    "groups": {
+      "chromeTotal": {
+        "rssMB": {
+          "start": 5139.16,
+          "end": 1630.89,
+          "min": 439.39,
+          "max": 5139.16,
+          "peakAtMs": 0,
+          "slopePerMinute": -143.36,
+          "r2": 0.472
+        },
+        "privateMB": {
+          "start": 3630.89,
+          "end": 3525.74,
+          "min": 3244.83,
+          "max": 4158.78,
+          "peakAtMs": 920006,
+          "slopePerMinute": 31.483,
+          "r2": 0.749
+        },
+        "cpuPctOneCore": {
+          "mean": 0,
+          "max": 0,
+          "end": 0
+        },
+        "monotonic": {
+          "rss": {
+            "suspected": false,
+            "increaseRatio": 0.515,
+            "netDelta": -3508.27,
+            "steps": 101
+          },
+          "private": {
+            "suspected": false,
+            "increaseRatio": 0.802,
+            "netDelta": -105.15,
+            "steps": 101
+          }
+        },
+        "count": {
+          "start": 70,
+          "end": 55,
+          "max": 89
+        }
+      },
+      "sfu": {
+        "rssMB": {
+          "start": 39.7,
+          "end": 24.56,
+          "min": 8.76,
+          "max": 40.09,
+          "peakAtMs": 30000,
+          "slopePerMinute": -0.683,
+          "r2": 0.301
+        },
+        "privateMB": {
+          "start": 64.44,
+          "end": 65.91,
+          "min": 64.06,
+          "max": 66.42,
+          "peakAtMs": 980009,
+          "slopePerMinute": 0.021,
+          "r2": 0.04
+        },
+        "cpuPctOneCore": null,
+        "monotonic": {
+          "rss": {
+            "suspected": false,
+            "increaseRatio": 0.446,
+            "netDelta": -15.14,
+            "steps": 101
+          },
+          "private": {
+            "suspected": false,
+            "increaseRatio": 0.535,
+            "netDelta": 1.47,
+            "steps": 101
+          }
+        },
+        "count": {
+          "start": 2,
+          "end": 2,
+          "max": 2
+        }
+      },
+      "node": {
+        "rssMB": {
+          "start": 5564.59,
+          "end": 1854.79,
+          "min": 554.26,
+          "max": 5564.59,
+          "peakAtMs": 0,
+          "slopePerMinute": -144.304,
+          "r2": 0.459
+        },
+        "privateMB": {
+          "start": 4061.19,
+          "end": 3814.03,
+          "min": 3459.32,
+          "max": 4439.02,
+          "peakAtMs": 920006,
+          "slopePerMinute": 33.56,
+          "r2": 0.721
+        },
+        "cpuPctOneCore": null,
+        "monotonic": {
+          "rss": {
+            "suspected": false,
+            "increaseRatio": 0.505,
+            "netDelta": -3709.8,
+            "steps": 101
+          },
+          "private": {
+            "suspected": false,
+            "increaseRatio": 0.822,
+            "netDelta": -247.16,
+            "steps": 101
+          }
+        },
+        "count": {
+          "start": 75,
+          "end": 60,
+          "max": 94
+        }
+      },
+      "chrome:T1": {
+        "rssMB": {
+          "start": 1023,
+          "end": 285.93,
+          "min": 112.17,
+          "max": 1023,
+          "peakAtMs": 0,
+          "slopePerMinute": -30.423,
+          "r2": 0.542
+        },
+        "privateMB": {
+          "start": 771.59,
+          "end": 550.9,
+          "min": 549.25,
+          "max": 831.41,
+          "peakAtMs": 920006,
+          "slopePerMinute": 5.179,
+          "r2": 0.279
+        },
+        "cpuPctOneCore": null,
+        "monotonic": {
+          "rss": {
+            "suspected": false,
+            "increaseRatio": 0.505,
+            "netDelta": -737.07,
+            "steps": 101
+          },
+          "private": {
+            "suspected": false,
+            "increaseRatio": 0.792,
+            "netDelta": -220.69,
+            "steps": 101
+          }
+        },
+        "count": {
+          "start": 14,
+          "end": 11,
+          "max": 18
+        }
+      },
+      "chrome:T2": {
+        "rssMB": {
+          "start": 1027.56,
+          "end": 297.89,
+          "min": 103.55,
+          "max": 1029.02,
+          "peakAtMs": 20000,
+          "slopePerMinute": -29.957,
+          "r2": 0.491
+        },
+        "privateMB": {
+          "start": 714.67,
+          "end": 773,
+          "min": 647.09,
+          "max": 830.33,
+          "peakAtMs": 920006,
+          "slopePerMinute": 7.492,
+          "r2": 0.881
+        },
+        "cpuPctOneCore": null,
+        "monotonic": {
+          "rss": {
+            "suspected": false,
+            "increaseRatio": 0.535,
+            "netDelta": -729.67,
+            "steps": 101
+          },
+          "private": {
+            "suspected": false,
+            "increaseRatio": 0.624,
+            "netDelta": 58.33,
+            "steps": 101
+          }
+        },
+        "count": {
+          "start": 14,
+          "end": 11,
+          "max": 20
+        }
+      },
+      "chrome:Q3": {
+        "rssMB": {
+          "start": 1018.55,
+          "end": 287.64,
+          "min": 96.21,
+          "max": 1018.55,
+          "peakAtMs": 0,
+          "slopePerMinute": -28.91,
+          "r2": 0.476
+        },
+        "privateMB": {
+          "start": 707.67,
+          "end": 764.93,
+          "min": 642.98,
+          "max": 828.59,
+          "peakAtMs": 920006,
+          "slopePerMinute": 7.614,
+          "r2": 0.897
+        },
+        "cpuPctOneCore": null,
+        "monotonic": {
+          "rss": {
+            "suspected": false,
+            "increaseRatio": 0.515,
+            "netDelta": -730.91,
+            "steps": 101
+          },
+          "private": {
+            "suspected": false,
+            "increaseRatio": 0.792,
+            "netDelta": 57.26,
+            "steps": 101
+          }
+        },
+        "count": {
+          "start": 14,
+          "end": 11,
+          "max": 18
+        }
+      },
+      "chrome:Q4": {
+        "rssMB": {
+          "start": 1039.09,
+          "end": 288.57,
+          "min": 78.09,
+          "max": 1039.09,
+          "peakAtMs": 0,
+          "slopePerMinute": -29.75,
+          "r2": 0.503
+        },
+        "privateMB": {
+          "start": 719.83,
+          "end": 775.59,
+          "min": 651.17,
+          "max": 835.02,
+          "peakAtMs": 920006,
+          "slopePerMinute": 7.322,
+          "r2": 0.834
+        },
+        "cpuPctOneCore": null,
+        "monotonic": {
+          "rss": {
+            "suspected": false,
+            "increaseRatio": 0.505,
+            "netDelta": -750.52,
+            "steps": 101
+          },
+          "private": {
+            "suspected": false,
+            "increaseRatio": 0.624,
+            "netDelta": 55.76,
+            "steps": 101
+          }
+        },
+        "count": {
+          "start": 14,
+          "end": 11,
+          "max": 18
+        }
+      },
+      "chrome:Q5": {
+        "rssMB": {
+          "start": 1030.96,
+          "end": 470.86,
+          "min": 47.55,
+          "max": 1030.96,
+          "peakAtMs": 0,
+          "slopePerMinute": -24.319,
+          "r2": 0.331
+        },
+        "privateMB": {
+          "start": 717.13,
+          "end": 661.32,
+          "min": 512.74,
+          "max": 833.43,
+          "peakAtMs": 920006,
+          "slopePerMinute": 3.877,
+          "r2": 0.198
+        },
+        "cpuPctOneCore": null,
+        "monotonic": {
+          "rss": {
+            "suspected": false,
+            "increaseRatio": 0.475,
+            "netDelta": -560.1,
+            "steps": 101
+          },
+          "private": {
+            "suspected": false,
+            "increaseRatio": 0.545,
+            "netDelta": -55.81,
+            "steps": 101
+          }
+        },
+        "count": {
+          "start": 14,
+          "end": 11,
+          "max": 18
+        }
+      }
+    },
+    "segments": [],
+    "nodeOnlyCorrected": {
+      "note": "Derived from raw per-sample series: node(inclusive of children in runs <= mini10/soak1) - Σchrome - sfu; approximate node-only telemetry process memory. Chrome/SFU/host groups are direct and unaffected.",
+      "rssMB": {
+        "start": 385.73,
+        "end": 199.34,
+        "min": 106.11,
+        "max": 385.73
+      },
+      "samples": 102
+    }
+  },
+  "triage": {
+    "buckets": [
+      {
+        "bucket": "TRIAGE-INFRA",
+        "assertionIds": [
+          "WEB-SOAK-ACT-GRAPH-001",
+          "WEB-ERR-003",
+          "SAFE-001"
+        ]
+      }
+    ]
+  },
+  "firstFailure": null,
+  "artifacts": {
+    "total": 16,
+    "diagnostics": 10,
+    "failure": 6
+  },
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网"
+    },
+    {
+      "id": "real-autoplay-policy",
+      "area": "真实浏览器自动播放策略"
+    },
+    {
+      "id": "physical-output-hardware",
+      "area": "真实输出设备热插拔/失效"
+    },
+    {
+      "id": "real-screen-system-audio",
+      "area": "真实整屏/系统声音采集与观看"
+    },
+    {
+      "id": "real-microphone-switch",
+      "area": "真实 USB/蓝牙/内置麦克风硬件切换"
+    },
+    {
+      "id": "real-network-production",
+      "area": "真实网络/生产 SFU/固定生产房间"
+    },
+    {
+      "id": "baseline-calibration",
+      "area": "jitter/jitterBufferDelay/concealedSamples 基线包络阈值"
+    },
+    {
+      "id": "memory-thresholds",
+      "area": "RSS/private/heap 增长硬阈值"
+    },
+    {
+      "id": "single-run-30min",
+      "area": ">30 分钟长期漂移/多轮基线统计"
+    },
+    {
+      "id": "chrome-audioworklet-gc-retention",
+      "area": "Chrome 159 已关闭输入 AudioWorklet AudioContext 包装对象堆保留"
+    },
+    {
+      "id": "synthetic-stimulus",
+      "area": "真实人声/噪声、真实自动播放策略、真实网络损伤"
+    }
+  ]
+}

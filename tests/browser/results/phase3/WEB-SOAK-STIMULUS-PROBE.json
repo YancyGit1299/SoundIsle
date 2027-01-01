@@ -1,0 +1,2160 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T143032Z-diagnostic-web.soak-WEB-SOAK-STIMULUS-PROBE-2b6ca50ea7ec",
+  "suiteId": "web.soak",
+  "scenarioId": "WEB-SOAK-STIMULUS-PROBE",
+  "title": "Phase 3 stimulus probe: 8 s fake-capture WAV observed for ~30 s across EOF (RTP + 50 ms master RMS)",
+  "tier": "diagnostic",
+  "startedAt": "2027-01-01T14:30:32.206Z",
+  "finishedAt": "2027-01-01T14:31:22.137Z",
+  "durationMs": 49931,
+  "status": "pass",
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+    "dirty": [
+      "scripts/e2e/five-client-scenarios.mjs",
+      "scripts/e2e/lib/fake-audio.mjs",
+      "scripts/e2e/lib/five-client-harness.mjs",
+      "scripts/e2e/lib/relay-poc-probe.mjs",
+      "scripts/e2e/lib/signal-proxy.mjs",
+      "scripts/e2e/lib/soak-checks.mjs",
+      "scripts/e2e/lib/soak-engine.mjs",
+      "scripts/e2e/lib/soak-metrics.mjs",
+      "scripts/e2e/lib/udp-relay.mjs",
+      "scripts/e2e/scenarios/lib/relay-checks.mjs",
+      "scripts/e2e/soak-stimulus-probe.mjs",
+      "tests/browser/results/phase3/",
+      "tests/relay.test.mjs"
+    ]
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "osRelease": "10.0.26300",
+    "arch": "x64",
+    "topology": "local throwaway SoundIsle SFU (--club) + loopback HTTP/WS front door + 5 isolated headless Chrome clients",
+    "chrome": "isolated headless Chrome, temp profile, random DevTools port",
+    "sfu": {
+      "local": true,
+      "mode": "--club"
+    },
+    "webPackage": {
+      "version": "web-v18-schema3",
+      "cache": "20270101-schema3",
+      "label": "网页音频诊断版 v18-schema3"
+    },
+    "clients": [
+      {
+        "id": "T1",
+        "name": "QA-T1",
+        "role": "talker",
+        "fakeAudio": "harmonic 220Hz amp 0.3"
+      },
+      {
+        "id": "T2",
+        "name": "QA-T2",
+        "role": "talker",
+        "fakeAudio": "harmonic 330Hz amp 0.22"
+      },
+      {
+        "id": "Q3",
+        "name": "QA-Q3",
+        "role": "quiet",
+        "fakeAudio": "noise amp 0.004"
+      },
+      {
+        "id": "Q4",
+        "name": "QA-Q4",
+        "role": "quiet",
+        "fakeAudio": "noise amp 0.004"
+      },
+      {
+        "id": "Q5",
+        "name": "QA-Q5",
+        "role": "quiet",
+        "fakeAudio": "noise amp 0.004"
+      }
+    ],
+    "stimulusNote": "Chrome fake-capture WAV (16-bit PCM mono 48 kHz). Browser noise suppression disabled; quiet open mics use sensitivity -65 so they exercise open-mic routing near-silently. v18 input gate/Opus/SFU/WebAudio graph/200% gain remain active (no audio behavior changed).",
+    "diagnosticsNote": "schema 3 in-app diagnostics; routeSignals come from the existing speech-highlight AnalyserNode (not RTP audioLevel); inbound RTP audioLevel can be 0 when ssrc-audio-level is not negotiated (see rtp.sdp).",
+    "localSafety": {
+      "pageOrigin": "loopback front door only",
+      "sfuAdvertise": "loopback via VOICE_IP; existing --club listener binds wildcard (unchanged SFU behavior), all automation traffic stays on loopback",
+      "chromeDebug": "random port 0; isolated temp profile; never attaches to an existing Chrome",
+      "note": "No production domain, credentials, room code or /stats or /pc/* request is used by the page. Evidence stores relative paths and loopback labels only (no IP literals).",
+      "preflight": {
+        "tcpSfuFree": true,
+        "tcpHttpFree": true,
+        "udpSfuFree": true,
+        "checkedBeforeStart": true
+      },
+      "sfu": {
+        "mode": "--club",
+        "flags": [
+          "--club"
+        ],
+        "advertise": "loopback (VOICE_IP)",
+        "stateDir": "temporary directory (removed on cleanup)",
+        "statsAddr": "disabled (VOICE_STATS_ADDR unset)",
+        "proxyOrigin": "unset (VOICE_ORIGIN unset)",
+        "listenerBindNote": "existing --club SFU code binds wildcard TCP/UDP; this harness does not change SFU code/config; all automation clients and the front door connect over loopback only"
+      }
+    },
+    "serverBinary": {
+      "bytes": 13906432,
+      "sha256": "cbb6562d223f7ff2acb0193334f8b1e8f6a4eb21815a2522268131cbac4182ee",
+      "name": "SoundIsle local SFU (prebuilt test binary)"
+    },
+    "webFiles": {
+      "index.html": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26",
+      "app.js": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8",
+      "performance.js": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852",
+      "gate.js": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d",
+      "style.css": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5",
+      "servers.js": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915"
+    },
+    "host": {
+      "start": {
+        "capturedAt": "2027-01-01T14:30:33.654Z",
+        "freeMemMB": 7581,
+        "totalMemMB": 15417,
+        "freeMemPct": 49.2,
+        "cpuLoadPct": 12
+      },
+      "note": "Host free RAM/CPU load around the run (shared Windows dev host). Very low free RAM or high external CPU load can starve headless Chrome audio (talkers silent, huge jitter/concealment) — such failures are INFRA/HOST-LOAD, not product defects; structural/audio gates are NOT loosened for it.",
+      "gate": {
+        "enabled": true,
+        "minFreeMemMB": 900,
+        "maxCpuLoadPct": 85,
+        "passed": true
+      },
+      "end": {
+        "capturedAt": "2027-01-01T14:31:22.137Z",
+        "freeMemMB": 7332,
+        "totalMemMB": 15417,
+        "freeMemPct": 47.6,
+        "cpuLoadPct": 62
+      },
+      "highLoadObserved": false
+    },
+    "stimulus": {
+      "format": "WAV PCM16 mono 48kHz, deterministic xorshift32",
+      "seconds": 8,
+      "variant": "continuous-phase2",
+      "files": [
+        {
+          "id": "T1",
+          "role": "talker",
+          "bytes": 768044,
+          "sha256": "442e73fa8908e916d5de1e5b2cf5aa7b029fa085d8c700a30d88bd2eb79a7b77",
+          "freq": 220,
+          "amp": 0.3,
+          "seed": 1,
+          "variant": "continuous-harmonic"
+        },
+        {
+          "id": "T2",
+          "role": "talker",
+          "bytes": 768044,
+          "sha256": "636aee61a3a440aa7ff4d2980821f84abc4c441959bd7224b6a3e9e76fc0cbfc",
+          "freq": 330,
+          "amp": 0.22,
+          "seed": 2,
+          "variant": "continuous-harmonic"
+        },
+        {
+          "id": "Q3",
+          "role": "quiet",
+          "bytes": 768044,
+          "sha256": "153be287b7653ad2dff98f8da94efc11ee1f379d5c8a0c78f9559b6c8ec0eea6",
+          "freq": null,
+          "amp": 0.004,
+          "seed": 3,
+          "variant": "continuous-noise"
+        },
+        {
+          "id": "Q4",
+          "role": "quiet",
+          "bytes": 768044,
+          "sha256": "a112645c6e3fd94a73908ff485318688dcf77dfd9aeec79b9c1cb0be93a87c0b",
+          "freq": null,
+          "amp": 0.004,
+          "seed": 4,
+          "variant": "continuous-noise"
+        },
+        {
+          "id": "Q5",
+          "role": "quiet",
+          "bytes": 768044,
+          "sha256": "44b3ca3330588d6b78b2fcf2c3f1c979264decab63754c34b131024fe7f971bc",
+          "freq": null,
+          "amp": 0.004,
+          "seed": 5,
+          "variant": "continuous-noise"
+        }
+      ]
+    },
+    "chromeVersion": "Chrome/159.0.8154.113",
+    "chromeDownloadSetup": "Browser.setDownloadBehavior",
+    "talkingHaloReady": {
+      "T1": true,
+      "Q3": true,
+      "Q5": true,
+      "Q4": true,
+      "T2": true
+    },
+    "volumeSetup": {
+      "remoteMemberVolumePct": 200,
+      "method": "Phase 1 baseline: app route level=2 + setAudioGain(2) (same as five-client-sfu.mjs); real slider path covered by WEB-E2E-02",
+      "perClient": [
+        {
+          "clientId": "T1",
+          "applied": 4
+        },
+        {
+          "clientId": "T2",
+          "applied": 4
+        },
+        {
+          "clientId": "Q3",
+          "applied": 4
+        },
+        {
+          "clientId": "Q4",
+          "applied": 4
+        },
+        {
+          "clientId": "Q5",
+          "applied": 4
+        }
+      ]
+    },
+    "seededDiagnosticsSamples": [
+      {
+        "clientId": "T1",
+        "name": "QA-T1",
+        "seq": 1,
+        "first": true,
+        "at": 1798813842855
+      },
+      {
+        "clientId": "T2",
+        "name": "QA-T2",
+        "seq": 1,
+        "first": true,
+        "at": 1798813842867
+      },
+      {
+        "clientId": "Q3",
+        "name": "QA-Q3",
+        "seq": 1,
+        "first": true,
+        "at": 1798813842873
+      },
+      {
+        "clientId": "Q4",
+        "name": "QA-Q4",
+        "seq": 1,
+        "first": true,
+        "at": 1798813842880
+      },
+      {
+        "clientId": "Q5",
+        "name": "QA-Q5",
+        "seq": 1,
+        "first": true,
+        "at": 1798813842887
+      }
+    ],
+    "startupMs": 10578,
+    "topologyDetail": {
+      "clients": [
+        {
+          "id": "T1",
+          "name": "QA-T1",
+          "role": "talker"
+        },
+        {
+          "id": "T2",
+          "name": "QA-T2",
+          "role": "talker"
+        },
+        {
+          "id": "Q3",
+          "name": "QA-Q3",
+          "role": "quiet"
+        },
+        {
+          "id": "Q4",
+          "name": "QA-Q4",
+          "role": "quiet"
+        },
+        {
+          "id": "Q5",
+          "name": "QA-Q5",
+          "role": "quiet"
+        }
+      ],
+      "http": "loopback front door",
+      "sfu": "local --club SFU",
+      "sfuUdpPort": 17838
+    },
+    "sfuStderrObservations": {
+      "totalLines": 2,
+      "classification": {
+        "startupProbe": 2,
+        "leaveTeardown": 0,
+        "customExpected": 0,
+        "unexpected": 0
+      },
+      "leaveWindowCount": 0,
+      "unexpected": 0,
+      "expectedPatternCounts": [
+        {
+          "pattern": "http: TLS handshake error from .*: EOF",
+          "count": 2
+        },
+        {
+          "pattern": "ice ERROR: .*Failed to write packet: io: read/write on closed pipe",
+          "count": 0
+        }
+      ],
+      "unexpectedSamples": [],
+      "note": "Time-correlated classification: TLS EOF allowed only in the SFU startup/readiness window; Pion closed-pipe allowed only in recorded #leave windows; anything else (e.g. mid-round ICE errors) fails WEB-ERR-003. Counts/pattern labels only; raw stderr lines are never stored."
+    },
+    "sfuExit": {
+      "wasRunningBeforeStop": true,
+      "exitCodeAfterIntentionalStop": 1,
+      "signalCode": null,
+      "intentional": true,
+      "unexpectedStderr": 0
+    },
+    "expectedErrors": {
+      "pageExceptionPatterns": [],
+      "consoleErrorPatterns": [],
+      "auditErrorPatterns": [],
+      "proxyErrorPatterns": [],
+      "sfuStderrPatterns": [
+        "http: TLS handshake error from .*: EOF",
+        "ice ERROR: .*Failed to write packet: io: read/write on closed pipe"
+      ],
+      "note": "Known benign SFU stderr, time-correlated: (1) \"http: TLS handshake error ... EOF\" is allowed ONLY for lines timestamped inside the SFU startup/readiness-probe window; (2) \"ice ERROR: ... Failed to write packet: io: read/write on closed pipe\" is allowed ONLY for lines timestamped inside a recorded #leave window (Pion/SFU teardown when a leaving client closes its PC). Anything else, including mid-round ICE errors, fails WEB-ERR-003. Only counts/pattern labels are stored; raw stderr lines are never persisted."
+    },
+    "finishMs": 7875
+  },
+  "scope": {
+    "evidenceLevels": [
+      "real-browser",
+      "local-sfu",
+      "synthetic-audio"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": true,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "faultInjection": [],
+    "notes": "本地回环 SFU + 隔离 headless Chrome + 确定性合成 WAV；无真实麦克风/扬声器/生产房间/真实网络。自动化通过不等于真实设备听感通过。"
+  },
+  "criteria": {
+    "scenario": "WEB-SOAK-STIMULUS-PROBE",
+    "purpose": "Empirically determine whether Chrome --use-file-for-fake-audio-capture loops a WAV at EOF or goes silent, and quantify seam dip if it loops, before choosing 30-min stimulus variant.",
+    "wavSeconds": 8,
+    "durationMs": 30000,
+    "sampleStepMs": 50,
+    "expectedLoopBoundariesMs": [
+      8000,
+      16000,
+      24000
+    ],
+    "stimulus": "Deterministic fake-audio.mjs WAVs (2 harmonic talkers 220/330 Hz, 3 low-level noise quiet mics); 8 s each; same as soak stimulus generator.",
+    "topology": {
+      "clients": 5,
+      "talkers": 2,
+      "quiet": 3,
+      "remoteMemberVolumePct": 200,
+      "sharing": "none"
+    },
+    "harness": "scripts/e2e/lib/five-client-harness.mjs (Phase 2)",
+    "localOnly": true,
+    "knownBrowserRetention": {
+      "id": "chrome-159-audioworklet-closed-context-heap-retention",
+      "behavior": "A closed AudioContext that hosted an AudioWorkletNode keeps its JS wrapper + AudioWorkletNode (+ connected destination/analyser wrappers) alive in the heap after GC. Reproduced without app code in scripts/e2e/chrome-audioworklet-gc-probe.mjs: oscillator/destination-only contexts collect to 0; worklet contexts retain 1 each.",
+      "releaseCriterion": "0 non-closed app AudioContexts; 0 live route MediaStreamSourceNodes/GainNodes; 0 WaveShaper/DynamicsCompressor/AudioDestination heap wrappers; 0 DOM anchors/routes; retained CLOSED worklet context wrappers <= worklet-backed input contexts created for that client; every retained context is closed.",
+      "evidence": "artifacts/chrome-audioworklet-gc-probe.json"
+    },
+    "stimulusProbe": {
+      "classification": "loops-at-eof",
+      "wavSeconds": 8,
+      "eofMs": 8000,
+      "observedMs": 30001,
+      "sampleCount": 600,
+      "sampleStepMs": 50,
+      "preEofMeanRms": 0.2776,
+      "postEofMeanRms": 0.2782,
+      "postEofMaxContinuousBelowQuietMs": 0,
+      "perSecondRms": [
+        {
+          "second": 0,
+          "meanRms": 0.2658,
+          "minRms": 0,
+          "maxRms": 0.2809
+        },
+        {
+          "second": 1,
+          "meanRms": 0.28,
+          "minRms": 0.2786,
+          "maxRms": 0.2829
+        },
+        {
+          "second": 2,
+          "meanRms": 0.2798,
+          "minRms": 0.2785,
+          "maxRms": 0.2809
+        },
+        {
+          "second": 3,
+          "meanRms": 0.2798,
+          "minRms": 0.2786,
+          "maxRms": 0.281
+        },
+        {
+          "second": 4,
+          "meanRms": 0.2677,
+          "minRms": 0.0754,
+          "maxRms": 0.2823
+        },
+        {
+          "second": 5,
+          "meanRms": 0.2798,
+          "minRms": 0.2783,
+          "maxRms": 0.2812
+        },
+        {
+          "second": 6,
+          "meanRms": 0.2797,
+          "minRms": 0.2784,
+          "maxRms": 0.2821
+        },
+        {
+          "second": 7,
+          "meanRms": 0.2799,
+          "minRms": 0.2783,
+          "maxRms": 0.2826
+        },
+        {
+          "second": 8,
+          "meanRms": 0.2797,
+          "minRms": 0.2787,
+          "maxRms": 0.2807
+        },
+        {
+          "second": 9,
+          "meanRms": 0.2798,
+          "minRms": 0.2784,
+          "maxRms": 0.281
+        },
+        {
+          "second": 10,
+          "meanRms": 0.2798,
+          "minRms": 0.2785,
+          "maxRms": 0.2809
+        },
+        {
+          "second": 11,
+          "meanRms": 0.2802,
+          "minRms": 0.2789,
+          "maxRms": 0.2827
+        },
+        {
+          "second": 12,
+          "meanRms": 0.2681,
+          "minRms": 0.0754,
+          "maxRms": 0.2831
+        },
+        {
+          "second": 13,
+          "meanRms": 0.2797,
+          "minRms": 0.2784,
+          "maxRms": 0.2812
+        },
+        {
+          "second": 14,
+          "meanRms": 0.2798,
+          "minRms": 0.2785,
+          "maxRms": 0.2807
+        },
+        {
+          "second": 15,
+          "meanRms": 0.2798,
+          "minRms": 0.2785,
+          "maxRms": 0.2809
+        },
+        {
+          "second": 16,
+          "meanRms": 0.2801,
+          "minRms": 0.2788,
+          "maxRms": 0.2822
+        },
+        {
+          "second": 17,
+          "meanRms": 0.2799,
+          "minRms": 0.2785,
+          "maxRms": 0.281
+        },
+        {
+          "second": 18,
+          "meanRms": 0.2802,
+          "minRms": 0.2783,
+          "maxRms": 0.2824
+        },
+        {
+          "second": 19,
+          "meanRms": 0.2798,
+          "minRms": 0.2787,
+          "maxRms": 0.2811
+        },
+        {
+          "second": 20,
+          "meanRms": 0.2676,
+          "minRms": 0.0706,
+          "maxRms": 0.2826
+        },
+        {
+          "second": 21,
+          "meanRms": 0.2798,
+          "minRms": 0.2784,
+          "maxRms": 0.2807
+        },
+        {
+          "second": 22,
+          "meanRms": 0.2796,
+          "minRms": 0.2781,
+          "maxRms": 0.2807
+        },
+        {
+          "second": 23,
+          "meanRms": 0.2799,
+          "minRms": 0.2785,
+          "maxRms": 0.2823
+        },
+        {
+          "second": 24,
+          "meanRms": 0.2799,
+          "minRms": 0.2788,
+          "maxRms": 0.281
+        },
+        {
+          "second": 25,
+          "meanRms": 0.28,
+          "minRms": 0.2785,
+          "maxRms": 0.2829
+        },
+        {
+          "second": 26,
+          "meanRms": 0.2799,
+          "minRms": 0.2788,
+          "maxRms": 0.2809
+        },
+        {
+          "second": 27,
+          "meanRms": 0.2798,
+          "minRms": 0.2788,
+          "maxRms": 0.281
+        },
+        {
+          "second": 28,
+          "meanRms": 0.2689,
+          "minRms": 0.0758,
+          "maxRms": 0.2829
+        },
+        {
+          "second": 29,
+          "meanRms": 0.2798,
+          "minRms": 0.2789,
+          "maxRms": 0.2807
+        },
+        {
+          "second": 30,
+          "meanRms": null,
+          "minRms": null,
+          "maxRms": null
+        }
+      ],
+      "seamStats": [
+        {
+          "boundaryMs": 8000,
+          "beforeMeanRms": 0.2797,
+          "aroundMinRms": 0.2785,
+          "afterMeanRms": 0.2798,
+          "dipRatio": 0.996,
+          "around500ms": [
+            {
+              "t": 7750,
+              "meanRms": 0.2811,
+              "minRms": 0.2811
+            },
+            {
+              "t": 7800,
+              "meanRms": 0.2793,
+              "minRms": 0.2793
+            },
+            {
+              "t": 7850,
+              "meanRms": 0.2803,
+              "minRms": 0.2803
+            },
+            {
+              "t": 7900,
+              "meanRms": 0.2785,
+              "minRms": 0.2785
+            },
+            {
+              "t": 7950,
+              "meanRms": 0.2826,
+              "minRms": 0.2826
+            },
+            {
+              "t": 8000,
+              "meanRms": 0.2789,
+              "minRms": 0.2789
+            },
+            {
+              "t": 8050,
+              "meanRms": 0.2802,
+              "minRms": 0.2802
+            },
+            {
+              "t": 8100,
+              "meanRms": 0.2788,
+              "minRms": 0.2788
+            },
+            {
+              "t": 8150,
+              "meanRms": 0.2806,
+              "minRms": 0.2806
+            },
+            {
+              "t": 8200,
+              "meanRms": 0.2793,
+              "minRms": 0.2793
+            }
+          ]
+        },
+        {
+          "boundaryMs": 16000,
+          "beforeMeanRms": 0.2796,
+          "aroundMinRms": 0.2801,
+          "afterMeanRms": 0.28,
+          "dipRatio": 1.001,
+          "around500ms": [
+            {
+              "t": 15750,
+              "meanRms": 0.2801,
+              "minRms": 0.2801
+            },
+            {
+              "t": 15800,
+              "meanRms": 0.2792,
+              "minRms": 0.2792
+            },
+            {
+              "t": 15850,
+              "meanRms": 0.2802,
+              "minRms": 0.2798
+            },
+            {
+              "t": 15950,
+              "meanRms": 0.2804,
+              "minRms": 0.2804
+            },
+            {
+              "t": 16000,
+              "meanRms": 0.2801,
+              "minRms": 0.2801
+            },
+            {
+              "t": 16050,
+              "meanRms": 0.2804,
+              "minRms": 0.2804
+            },
+            {
+              "t": 16100,
+              "meanRms": 0.2793,
+              "minRms": 0.2793
+            },
+            {
+              "t": 16150,
+              "meanRms": 0.2809,
+              "minRms": 0.2809
+            },
+            {
+              "t": 16200,
+              "meanRms": 0.2794,
+              "minRms": 0.2794
+            }
+          ]
+        },
+        {
+          "boundaryMs": 24000,
+          "beforeMeanRms": 0.2797,
+          "aroundMinRms": 0.2796,
+          "afterMeanRms": 0.2799,
+          "dipRatio": 0.999,
+          "around500ms": [
+            {
+              "t": 23750,
+              "meanRms": 0.2801,
+              "minRms": 0.2801
+            },
+            {
+              "t": 23800,
+              "meanRms": 0.2794,
+              "minRms": 0.2794
+            },
+            {
+              "t": 23850,
+              "meanRms": 0.2802,
+              "minRms": 0.2802
+            },
+            {
+              "t": 23900,
+              "meanRms": 0.2796,
+              "minRms": 0.2796
+            },
+            {
+              "t": 23950,
+              "meanRms": 0.2806,
+              "minRms": 0.2806
+            },
+            {
+              "t": 24000,
+              "meanRms": 0.2805,
+              "minRms": 0.2805
+            },
+            {
+              "t": 24050,
+              "meanRms": 0.28,
+              "minRms": 0.28
+            },
+            {
+              "t": 24100,
+              "meanRms": 0.2791,
+              "minRms": 0.2791
+            },
+            {
+              "t": 24150,
+              "meanRms": 0.2804,
+              "minRms": 0.2804
+            },
+            {
+              "t": 24200,
+              "meanRms": 0.2795,
+              "minRms": 0.2795
+            }
+          ]
+        }
+      ],
+      "periodicDips": [
+        {
+          "second": 4,
+          "minRms": 0.0754,
+          "meanRms": 0.2677,
+          "minRatioToMedian": 0.271,
+          "meanRatioToMedian": 0.957
+        },
+        {
+          "second": 12,
+          "minRms": 0.0754,
+          "meanRms": 0.2681,
+          "minRatioToMedian": 0.271,
+          "meanRatioToMedian": 0.958
+        },
+        {
+          "second": 20,
+          "minRms": 0.0706,
+          "meanRms": 0.2676,
+          "minRatioToMedian": 0.254,
+          "meanRatioToMedian": 0.956
+        },
+        {
+          "second": 28,
+          "minRms": 0.0758,
+          "meanRms": 0.2689,
+          "minRatioToMedian": 0.272,
+          "meanRatioToMedian": 0.961
+        }
+      ],
+      "dipPeriodSeconds": 8,
+      "rtpContinuity": {
+        "preEof": {
+          "t": 7101,
+          "micPacketsSent": 558,
+          "micBytesSent": 44367,
+          "inbPackets": 1916,
+          "inbBytes": 132317,
+          "inbLost": 0
+        },
+        "postEof1s": {
+          "t": 10101,
+          "micPacketsSent": 708,
+          "micBytesSent": 56517,
+          "inbPackets": 2528,
+          "inbBytes": 174058,
+          "inbLost": 0
+        },
+        "postEof4s": {
+          "t": 13151,
+          "micPacketsSent": 863,
+          "micBytesSent": 68829,
+          "inbPackets": 3151,
+          "inbBytes": 216490,
+          "inbLost": 0
+        },
+        "last": {
+          "t": 29454,
+          "micPacketsSent": 1689,
+          "micBytesSent": 134925,
+          "inbPackets": 6460,
+          "inbBytes": 454912,
+          "inbLost": 0
+        },
+        "micPacketsDeltaPreToPost": 150,
+        "micPacketsDeltaPostToEnd": 981,
+        "inboundPacketsDeltaPostToEnd": 3932
+      },
+      "dipInterpretation": "Chrome loops the WAV at EOF, but the 50 ms fade-in/out in harness WAVs creates a short (~50–100 ms) dip once per 8 s (observed seconds 4, 12, 20, 28; min RMS 0.0706–0.0758 vs median min 0.2785, mean second 0.2676–0.2689 vs median 0.2798). Dips are above the 0.01 quiet threshold but are artificial periodic attenuation; a 30-min soak must not depend on a short looping WAV.",
+      "seamStatsNote": "seamStats around assumed k*8 s boundaries use probe-relative time; the actual capture loop phase is offset (dips observed at the seconds in periodicDips), so periodicDips is the authoritative seam-dip evidence.",
+      "end": {
+        "elapsedMs": 30001,
+        "micReadyState": "live",
+        "micTrackPresent": true,
+        "senderReadyState": "live",
+        "outputCtxState": "running",
+        "activeRoutes": 4,
+        "summary": "ok",
+        "sampleBuffers": 600
+      },
+      "caveat": "8 s probe WAV uses the harness fake-audio generator (harmonic talkers with 50 ms fade-in/out at file boundaries, noise quiet mics without fade). The soak uses a >=40 min WAV so no loop/seam occurs inside the 30 min measured window; this probe only characterizes Chrome behavior at EOF."
+    }
+  },
+  "assertions": [
+    {
+      "id": "WEB-STIM-001",
+      "category": "stimulus",
+      "name": "8 s fake-capture WAV observed for ~30 s across EOF: 50 ms master-RMS series and real RTP counters collected over >3 file lengths; EOF/loop behavior classified from evidence (not assumed)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "durationMs": 30000,
+        "sampleStepMs": 50,
+        "minSamples": 450,
+        "loopBoundariesMs": [
+          8000,
+          16000,
+          24000
+        ],
+        "classification": "loops-at-eof | stops-at-eof-silence"
+      },
+      "actual": {
+        "classification": "loops-at-eof",
+        "observedMs": 30001,
+        "sampleCount": 600,
+        "preEofMeanRms": 0.2776,
+        "postEofMeanRms": 0.2782,
+        "postEofMaxContinuousBelowQuietMs": 0,
+        "perSecondRms": [
+          {
+            "second": 0,
+            "meanRms": 0.2658,
+            "minRms": 0,
+            "maxRms": 0.2809
+          },
+          {
+            "second": 1,
+            "meanRms": 0.28,
+            "minRms": 0.2786,
+            "maxRms": 0.2829
+          },
+          {
+            "second": 2,
+            "meanRms": 0.2798,
+            "minRms": 0.2785,
+            "maxRms": 0.2809
+          },
+          {
+            "second": 3,
+            "meanRms": 0.2798,
+            "minRms": 0.2786,
+            "maxRms": 0.281
+          },
+          {
+            "second": 4,
+            "meanRms": 0.2677,
+            "minRms": 0.0754,
+            "maxRms": 0.2823
+          },
+          {
+            "second": 5,
+            "meanRms": 0.2798,
+            "minRms": 0.2783,
+            "maxRms": 0.2812
+          },
+          {
+            "second": 6,
+            "meanRms": 0.2797,
+            "minRms": 0.2784,
+            "maxRms": 0.2821
+          },
+          {
+            "second": 7,
+            "meanRms": 0.2799,
+            "minRms": 0.2783,
+            "maxRms": 0.2826
+          },
+          {
+            "second": 8,
+            "meanRms": 0.2797,
+            "minRms": 0.2787,
+            "maxRms": 0.2807
+          },
+          {
+            "second": 9,
+            "meanRms": 0.2798,
+            "minRms": 0.2784,
+            "maxRms": 0.281
+          },
+          {
+            "second": 10,
+            "meanRms": 0.2798,
+            "minRms": 0.2785,
+            "maxRms": 0.2809
+          },
+          {
+            "second": 11,
+            "meanRms": 0.2802,
+            "minRms": 0.2789,
+            "maxRms": 0.2827
+          },
+          {
+            "second": 12,
+            "meanRms": 0.2681,
+            "minRms": 0.0754,
+            "maxRms": 0.2831
+          },
+          {
+            "second": 13,
+            "meanRms": 0.2797,
+            "minRms": 0.2784,
+            "maxRms": 0.2812
+          },
+          {
+            "second": 14,
+            "meanRms": 0.2798,
+            "minRms": 0.2785,
+            "maxRms": 0.2807
+          },
+          {
+            "second": 15,
+            "meanRms": 0.2798,
+            "minRms": 0.2785,
+            "maxRms": 0.2809
+          },
+          {
+            "second": 16,
+            "meanRms": 0.2801,
+            "minRms": 0.2788,
+            "maxRms": 0.2822
+          },
+          {
+            "second": 17,
+            "meanRms": 0.2799,
+            "minRms": 0.2785,
+            "maxRms": 0.281
+          },
+          {
+            "second": 18,
+            "meanRms": 0.2802,
+            "minRms": 0.2783,
+            "maxRms": 0.2824
+          },
+          {
+            "second": 19,
+            "meanRms": 0.2798,
+            "minRms": 0.2787,
+            "maxRms": 0.2811
+          },
+          {
+            "second": 20,
+            "meanRms": 0.2676,
+            "minRms": 0.0706,
+            "maxRms": 0.2826
+          },
+          {
+            "second": 21,
+            "meanRms": 0.2798,
+            "minRms": 0.2784,
+            "maxRms": 0.2807
+          },
+          {
+            "second": 22,
+            "meanRms": 0.2796,
+            "minRms": 0.2781,
+            "maxRms": 0.2807
+          },
+          {
+            "second": 23,
+            "meanRms": 0.2799,
+            "minRms": 0.2785,
+            "maxRms": 0.2823
+          },
+          {
+            "second": 24,
+            "meanRms": 0.2799,
+            "minRms": 0.2788,
+            "maxRms": 0.281
+          },
+          {
+            "second": 25,
+            "meanRms": 0.28,
+            "minRms": 0.2785,
+            "maxRms": 0.2829
+          },
+          {
+            "second": 26,
+            "meanRms": 0.2799,
+            "minRms": 0.2788,
+            "maxRms": 0.2809
+          },
+          {
+            "second": 27,
+            "meanRms": 0.2798,
+            "minRms": 0.2788,
+            "maxRms": 0.281
+          },
+          {
+            "second": 28,
+            "meanRms": 0.2689,
+            "minRms": 0.0758,
+            "maxRms": 0.2829
+          },
+          {
+            "second": 29,
+            "meanRms": 0.2798,
+            "minRms": 0.2789,
+            "maxRms": 0.2807
+          },
+          {
+            "second": 30,
+            "meanRms": null,
+            "minRms": null,
+            "maxRms": null
+          }
+        ],
+        "periodicDips": [
+          {
+            "second": 4,
+            "minRms": 0.0754,
+            "meanRms": 0.2677,
+            "minRatioToMedian": 0.271,
+            "meanRatioToMedian": 0.957
+          },
+          {
+            "second": 12,
+            "minRms": 0.0754,
+            "meanRms": 0.2681,
+            "minRatioToMedian": 0.271,
+            "meanRatioToMedian": 0.958
+          },
+          {
+            "second": 20,
+            "minRms": 0.0706,
+            "meanRms": 0.2676,
+            "minRatioToMedian": 0.254,
+            "meanRatioToMedian": 0.956
+          },
+          {
+            "second": 28,
+            "minRms": 0.0758,
+            "meanRms": 0.2689,
+            "minRatioToMedian": 0.272,
+            "meanRatioToMedian": 0.961
+          }
+        ],
+        "dipPeriodSeconds": 8,
+        "dipInterpretation": "Chrome loops the WAV at EOF, but the 50 ms fade-in/out in harness WAVs creates a short (~50–100 ms) dip once per 8 s (observed seconds 4, 12, 20, 28; min RMS 0.0706–0.0758 vs median min 0.2785, mean second 0.2676–0.2689 vs median 0.2798). Dips are above the 0.01 quiet threshold but are artificial periodic attenuation; a 30-min soak must not depend on a short looping WAV.",
+        "seamStats": [
+          {
+            "boundaryMs": 8000,
+            "beforeMeanRms": 0.2797,
+            "aroundMinRms": 0.2785,
+            "afterMeanRms": 0.2798,
+            "dipRatio": 0.996
+          },
+          {
+            "boundaryMs": 16000,
+            "beforeMeanRms": 0.2796,
+            "aroundMinRms": 0.2801,
+            "afterMeanRms": 0.28,
+            "dipRatio": 1.001
+          },
+          {
+            "boundaryMs": 24000,
+            "beforeMeanRms": 0.2797,
+            "aroundMinRms": 0.2796,
+            "afterMeanRms": 0.2799,
+            "dipRatio": 0.999
+          }
+        ],
+        "seamStatsNote": "seamStats around assumed k*8 s boundaries use probe-relative time; the actual capture loop phase is offset (dips observed at the seconds in periodicDips), so periodicDips is the authoritative seam-dip evidence.",
+        "rtpContinuity": {
+          "preEof": {
+            "t": 7101,
+            "micPacketsSent": 558,
+            "micBytesSent": 44367,
+            "inbPackets": 1916,
+            "inbBytes": 132317,
+            "inbLost": 0
+          },
+          "postEof1s": {
+            "t": 10101,
+            "micPacketsSent": 708,
+            "micBytesSent": 56517,
+            "inbPackets": 2528,
+            "inbBytes": 174058,
+            "inbLost": 0
+          },
+          "postEof4s": {
+            "t": 13151,
+            "micPacketsSent": 863,
+            "micBytesSent": 68829,
+            "inbPackets": 3151,
+            "inbBytes": 216490,
+            "inbLost": 0
+          },
+          "last": {
+            "t": 29454,
+            "micPacketsSent": 1689,
+            "micBytesSent": 134925,
+            "inbPackets": 6460,
+            "inbBytes": 454912,
+            "inbLost": 0
+          },
+          "micPacketsDeltaPreToPost": 150,
+          "micPacketsDeltaPostToEnd": 981,
+          "inboundPacketsDeltaPostToEnd": 3932
+        },
+        "decision": "Soak stimulus uses wavSeconds=2400 (40 min) so the 30 min measured window never reaches EOF and never crosses a loop seam; 8 s probe only characterizes Chrome behavior."
+      },
+      "roundId": null,
+      "evidence": [
+        "artifacts/soak-stimulus-probe-series.json",
+        "criteria/stimulusProbe"
+      ]
+    },
+    {
+      "id": "WEB-STIM-002",
+      "category": "stimulus",
+      "name": "Probe decision recorded: 30-min soak must not depend on Chrome looping; long-WAV variant (wavSeconds=2400) selected and provenance recorded",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "decision": "40-min WAV, no loop inside measured window",
+        "evidence": "classification + seam stats + RTP continuity above"
+      },
+      "actual": {
+        "classification": "loops-at-eof",
+        "periodicDips": 4,
+        "dipPeriodSeconds": 8,
+        "dipMinRms": 0.0706,
+        "postEofMaxContinuousBelowQuietMs": 0,
+        "soakWavSeconds": 2400,
+        "soakWavMinutes": 40,
+        "measuredSoakMin": 30,
+        "headroomMin": 10,
+        "decisionReason": "Chrome loops short WAVs at EOF; with the harness 50 ms boundary fades a looping WAV shows a short periodic attenuation once per file length (above quiet threshold, no silent 150 ms window, RTP continuous). To avoid any artificial periodic dip/hole and any EOF dependency, soak uses a 40-min WAV so the 30-min measured window never reaches EOF."
+      },
+      "roundId": null,
+      "evidence": [
+        "criteria/stimulusProbe"
+      ]
+    },
+    {
+      "id": "WEB-ERR-001",
+      "category": "safety",
+      "name": "全部动作与诊断导出之后：无未预期的页面异常、console error 或应用错误（QA audit/window error）",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "unexpectedErrors": 0,
+        "allowedPatterns": {
+          "page": [],
+          "console": [],
+          "audit": []
+        }
+      },
+      "actual": {
+        "totalCaptured": 0,
+        "unexpectedCount": 0,
+        "unexpected": [],
+        "perClient": [
+          {
+            "clientId": "T1",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          },
+          {
+            "clientId": "T2",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          },
+          {
+            "clientId": "Q3",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          },
+          {
+            "clientId": "Q4",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          },
+          {
+            "clientId": "Q5",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          }
+        ]
+      },
+      "roundId": null,
+      "evidence": [
+        "observations/final-errors"
+      ]
+    },
+    {
+      "id": "WEB-ERR-002",
+      "category": "safety",
+      "name": "本地 HTTP/WS 前门与代理在全部动作及导出后无未预期传输错误",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "proxyErrors": 0
+      },
+      "actual": {
+        "proxyErrors": 0,
+        "samples": []
+      },
+      "roundId": null,
+      "evidence": [
+        "observations/proxy-errors"
+      ]
+    },
+    {
+      "id": "WEB-ERR-003",
+      "category": "safety",
+      "name": "本地 SFU 在全部动作/诊断导出期间保持运行，无提前退出；stderr 无未预期错误（仅允许启动就绪探测 TLS EOF 与 #leave 窗口内 Pion closed-pipe 清理日志；中途 ICE/传输错误一律失败）",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "runningBeforeStop": true,
+        "unexpectedStderr": 0,
+        "tlsEofOnlyDuringStartupProbeWindow": true,
+        "closedPipeOnlyDuringRecordedLeaveWindow": true
+      },
+      "actual": {
+        "runningBeforeStop": true,
+        "exitCodeBeforeStop": null,
+        "stderrBytes": 144,
+        "totalStderrLines": 2,
+        "classification": {
+          "startupProbe": 2,
+          "leaveTeardown": 0,
+          "customExpected": 0,
+          "unexpected": 0
+        },
+        "leaveWindowCount": 0,
+        "expectedPatternCounts": [
+          {
+            "pattern": "http: TLS handshake error from .*: EOF",
+            "count": 2
+          },
+          {
+            "pattern": "ice ERROR: .*Failed to write packet: io: read/write on closed pipe",
+            "count": 0
+          }
+        ],
+        "expectedPatterns": [
+          "http: TLS handshake error from .*: EOF",
+          "ice ERROR: .*Failed to write packet: io: read/write on closed pipe"
+        ],
+        "unexpectedStderr": []
+      },
+      "roundId": null,
+      "evidence": [
+        "observations/sfu"
+      ]
+    },
+    {
+      "id": "SAFE-001",
+      "category": "safety",
+      "name": "页面与 WebSocket 请求仅命中本地回环前门；无外部/生产域名请求；页面未请求 /stats 或 /pc/*",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "externalRequestCount": 0,
+        "productionDomainHits": 0,
+        "forbiddenPageEndpoints": 0,
+        "onlyLoopbackFrontDoor": true
+      },
+      "actual": {
+        "requestCount": 50,
+        "localRequestCount": 50,
+        "wsUrlCount": 5,
+        "proxyRequestCount": 50,
+        "proxyUpgradeCount": 5,
+        "paths": [
+          "/",
+          "/app.js",
+          "/isle.svg",
+          "/logo.svg",
+          "/performance.js",
+          "/servers.js",
+          "/style.css",
+          "/ws"
+        ],
+        "external": [],
+        "forbidden": [],
+        "productionDomainHits": 0,
+        "forbiddenPageEndpoints": 0,
+        "pageConfig": [
+          "loopback front door",
+          "local SFU --club via loopback",
+          "no /stats, no /pc/*"
+        ]
+      },
+      "roundId": null,
+      "evidence": [
+        "observations/network-safety"
+      ]
+    },
+    {
+      "id": "SAFE-002",
+      "category": "safety",
+      "name": "启动前后仅使用自建临时本地 SFU/前门/隔离 Chrome：启动前端口空闲；Chrome 临时 profile + 随机调试端口；SFU --club + 回环 VOICE_IP + 临时 state",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "preflightPortsFree": true,
+        "isolatedChromeProfiles": true,
+        "randomDebugPorts": true,
+        "sfuMode": "--club",
+        "sfuLoopbackAdvertise": true,
+        "downloadBehavior": "Browser.setDownloadBehavior"
+      },
+      "actual": {
+        "preflight": {
+          "tcpSfuFree": true,
+          "tcpHttpFree": true,
+          "udpSfuFree": true
+        },
+        "chrome": [
+          {
+            "clientId": "T1",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          },
+          {
+            "clientId": "T2",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          },
+          {
+            "clientId": "Q3",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          },
+          {
+            "clientId": "Q4",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          },
+          {
+            "clientId": "Q5",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          }
+        ],
+        "sfu": {
+          "mode": "--club",
+          "flags": [
+            "--club"
+          ],
+          "advertise": "loopback (VOICE_IP)",
+          "stateDir": "temporary directory (removed on cleanup)",
+          "statsAddr": "disabled (VOICE_STATS_ADDR unset)",
+          "proxyOrigin": "unset (VOICE_ORIGIN unset)",
+          "listenerBindNote": "existing --club SFU code binds wildcard TCP/UDP; this harness does not change SFU code/config; all automation clients and the front door connect over loopback only"
+        }
+      },
+      "roundId": null,
+      "evidence": [
+        "environment/localSafety"
+      ]
+    },
+    {
+      "id": "SAFE-003",
+      "category": "safety",
+      "name": "清理验证：自有 Chrome/SFU/前门/relay socket 全部停止、临时 profile/state/download 目录已删除、测试端口与随机调试端口及 relay 临时 UDP 端口全部释放；未触碰其他进程",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "chromeClosed": true,
+        "sfuStopped": true,
+        "proxyStopped": true,
+        "tempDirsRemoved": true,
+        "portsFree": true,
+        "chromeProfilesRemoved": true,
+        "chromeDebugPortsClosed": true,
+        "ownProcessesStopped": true,
+        "relayStopped": true,
+        "relayPortsFree": true
+      },
+      "actual": {
+        "chromeClosed": true,
+        "sfuStopped": true,
+        "proxyStopped": true,
+        "tempDirsRemoved": true,
+        "portsFree": true,
+        "chromeProfilesRemoved": true,
+        "chromeDebugPortsClosed": true,
+        "ownProcessesStopped": true,
+        "relayStopped": true,
+        "relayPortsFree": true,
+        "relay": null,
+        "ports": {
+          "preflight": {
+            "tcpSfuFree": true,
+            "tcpHttpFree": true,
+            "udpSfuFree": true
+          },
+          "post": {
+            "tcpSfuFree": true,
+            "tcpHttpFree": true,
+            "udpSfuFree": true
+          }
+        },
+        "errors": []
+      },
+      "roundId": null,
+      "evidence": [
+        "cleanup"
+      ]
+    },
+    {
+      "id": "WEB-RES-001",
+      "category": "release",
+      "name": "最终 GC 后：0 个非 closed 应用 AudioContext、0 个存活 route Source/Gain/输出链节点（WaveShaper/Compressor/AudioDestination）、0 DOM 锚点/路由；已关闭输入 AudioWorklet 上下文包装对象的 Chrome 堆保留 ≤ 已创建输入上下文数（最小页面探针证实，仅记录）",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "nonClosedAppContexts": 0,
+        "appSourcesAlive": 0,
+        "appGainsAlive": 0,
+        "appDestinationsAlive": "<= workletBackedInputContextsCreated (retained input MediaStreamDestination wrappers are part of the documented Chrome AudioWorklet retention)",
+        "mediaStreamAudioSourceNodes": 0,
+        "mediaElementAudioSourceNodes": 0,
+        "appGainNodes": 0,
+        "waveShaperNodes": 0,
+        "dynamicsCompressorNodes": 0,
+        "audioDestinationNodes": 0,
+        "audioElements": 0,
+        "domAnchors": 0,
+        "activeRoutes": 0,
+        "retainedClosedWorkletContexts": "<= workletBackedInputContextsCreated (Chrome 159 AudioWorklet wrapper retention; minimal-page probe artifact)"
+      },
+      "actual": {
+        "QA-T1": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        },
+        "QA-T2": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        },
+        "QA-Q3": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        },
+        "QA-Q4": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        },
+        "QA-Q5": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        }
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "cleanup.gcAudit",
+        "artifacts/chrome-audioworklet-gc-probe.json"
+      ]
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 9,
+    "assertionsPassed": 9,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 0,
+    "clients": 0,
+    "rounds": 0,
+    "metricsSummary": {
+      "masterSignal": [],
+      "rtp": [],
+      "exports": [],
+      "gcAudit": {
+        "collected": true,
+        "aliveRouteSources": 0,
+        "aliveGains": 0,
+        "aliveAppContexts": 0,
+        "retainedClosedWorkletContexts": 1,
+        "retainedWorkletNodes": 1,
+        "workletBackedInputContextsCreated": 1,
+        "knownChromeAudioWorkletRetention": "Chrome 159 retains closed AudioWorklet-backed input AudioContext wrappers after GC (reproduced in a minimal non-app page; artifacts/chrome-audioworklet-gc-probe.json). Output/route graph objects, non-closed contexts, anchors and routes are all zero.",
+        "nonzeroClosedWorkletClients": 5,
+        "perClient": {
+          "T1": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          },
+          "T2": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          },
+          "Q3": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          },
+          "Q4": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          },
+          "Q5": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          }
+        },
+        "collector": "CDP HeapProfiler.collectGarbage + Runtime.queryObjects(prototype) + QA WeakRef audit; QA-owned nodes excluded by __audit.ownNodes/ownContexts"
+      },
+      "firstFailure": null,
+      "talkingHaloReady": {
+        "T1": true,
+        "Q3": true,
+        "Q5": true,
+        "Q4": true,
+        "T2": true
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "kind": "evidence",
+      "path": "soak-stimulus-probe-series.json",
+      "sha256": "b1074abbfff1780fafff5c151a5af12525a9c77f865f1b3ddfe42a8937bb08cb",
+      "description": "Full 50 ms master-RMS and 1 s RTP series for the 8 s WAV loop/EOF probe."
+    }
+  ],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    },
+    {
+      "id": "other-chrome-versions",
+      "area": "Chrome versions other than the tested build",
+      "reason": "Loop/EOF behavior was observed on this host build only; the soak does not depend on looping because its WAV is >= 40 min."
+    },
+    {
+      "id": "synthetic-stimulus",
+      "area": "真实人声/噪声、真实自动播放策略、真实网络损伤",
+      "reason": "本场景使用确定性合成 WAV、本地回环 SFU 与隔离 headless Chrome；真实音频内容/真实网络/真实设备行为未验证。"
+    },
+    {
+      "id": "chrome-audioworklet-gc-retention",
+      "area": "Chrome 159 关闭后的 AudioWorklet 输入 AudioContext 包装对象堆保留",
+      "reason": "Chrome 对曾承载 AudioWorkletNode 的已关闭 AudioContext 保留 JS 包装对象/Worklet 节点（最小非应用页面可复现，见 chrome-audioworklet-gc-probe.json）。自动化以 0 个非 closed 上下文、0 个 Source/Gain/输出链节点/锚点/路由，以及 retained closed wrappers <= 已创建输入上下文数为释放判据；未修改产品输入处理或 Chrome。"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": []
+  },
+  "triage": null,
+  "cleanup": {
+    "chromeClosed": true,
+    "sfuStopped": true,
+    "proxyStopped": true,
+    "tempDirsRemoved": true,
+    "portsFree": true,
+    "chromeProfilesRemoved": true,
+    "chromeDebugPortsClosed": true,
+    "ownProcessesStopped": true,
+    "relayStopped": true,
+    "relayPortsFree": true,
+    "relay": null,
+    "gcAudit": {
+      "collected": true,
+      "aliveRouteSources": 0,
+      "aliveGains": 0,
+      "aliveAppContexts": 0,
+      "retainedClosedWorkletContexts": 1,
+      "retainedWorkletNodes": 1,
+      "workletBackedInputContextsCreated": 1,
+      "knownChromeAudioWorkletRetention": "Chrome 159 retains closed AudioWorklet-backed input AudioContext wrappers after GC (reproduced in a minimal non-app page; artifacts/chrome-audioworklet-gc-probe.json). Output/route graph objects, non-closed contexts, anchors and routes are all zero.",
+      "nonzeroClosedWorkletClients": 5,
+      "perClient": {
+        "T1": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        },
+        "T2": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        },
+        "Q3": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        },
+        "Q4": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        },
+        "Q5": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        }
+      },
+      "collector": "CDP HeapProfiler.collectGarbage + Runtime.queryObjects(prototype) + QA WeakRef audit; QA-owned nodes excluded by __audit.ownNodes/ownContexts"
+    },
+    "ports": {
+      "preflight": {
+        "tcpSfuFree": true,
+        "tcpHttpFree": true,
+        "udpSfuFree": true
+      },
+      "post": {
+        "tcpSfuFree": true,
+        "tcpHttpFree": true,
+        "udpSfuFree": true
+      }
+    },
+    "errors": [],
+    "autoLeave": null,
+    "stoppedAt": "2027-01-01T14:31:12.914Z",
+    "chromeDetails": [
+      {
+        "clientId": "T1",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      },
+      {
+        "clientId": "T2",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      },
+      {
+        "clientId": "Q3",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      },
+      {
+        "clientId": "Q4",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      },
+      {
+        "clientId": "Q5",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      }
+    ],
+    "sfuExitAfterStop": {
+      "exitCode": 1,
+      "signalCode": null,
+      "intentional": true
+    },
+    "cleanupMs": null
+  },
+  "failureEvidence": null
+}
