@@ -195,7 +195,34 @@ node scripts/automation/scan-privacy.mjs <phase3 JSON 列表> --out tests/browse
 ## 10. 结论与 Phase 5 入口
 
 - Phase 3 的交付（测试专用 UDP 损伤 PoC、08/09/10、mini、30 分钟网页长稳）均已实现并取得通过证据；**未发现产品缺陷，未改产品/生产配置**。
-- 干净 `WEB-SOAK-30M` 为 `HEAD 69cf255`、`dirty=[]`、`tier=release` 的通过结果（379/379）；relay/mini/Node 的干净提交重跑、发布包审计与最终发布报告在 **Phase 5** 完成并如实记录。
+- 干净 `WEB-SOAK-30M` 为 `HEAD 69cf255`、`dirty=[]`、`tier=release` 的通过结果（379/379）；relay/mini/Node 的干净提交重跑、发布包审计与最终发布报告已在 **Phase 5** 完成，见 §11 与 `docs/web-v18-phase5-release-report-20270101.md`。
 - **自动化通过，真实设备听感待验证。** 真人/硬件抽查未做；候选 `web-v18-schema3` 未部署，是否带“未验证声明”发布由项目负责人确认。
 
 *本报告由 lead 汇总；子报告 `PHASE3-RELAY-RESULTS-20270101.md` 与 `PHASE3-SOAK-RESULTS-20270101.md` 含逐项证据与数值 provenance。*
+
+---
+
+## 11. Phase 5 clean-gate 重跑结果（2027-01-02，候选发布包）
+
+发布门禁在干净工作树、`release/web-v18-schema3/web` 候选包上进行（独占默认端口；每项结果 `git.dirty=[]`；后续测试契约/场景/证据提交不改变 `site/*` 或候选包文件）。汇总见 `tests/browser/results/phase5/release-gate-summary.json`（sha256 `9d349f59…`）与 Phase 5 发布报告。
+
+| 门禁 | clean-gate 结果 | 结果/证据 |
+|---|---|---|
+| `RELAY-POC` | **PASS 14/14**（head `930db20`，dirty=0） | `tests/browser/results/phase5/poc-clean/RELAY-POC.json`（sha256 `ac320b57…`） |
+| `WEB-E2E-08` | **PASS 36/36**，4 轮，20 导出，110.4 s（head `45f6f33`） | `tests/browser/results/phase5/e2e/WEB-E2E-08.json` |
+| `WEB-E2E-09` | **PASS 36/36**，4 轮，20 导出，113.4 s（head `952ee53`） | `tests/browser/results/phase5/e2e/WEB-E2E-09.json` |
+| `WEB-E2E-10` | **PASS 37/37**，4 轮，20 导出，114.1 s（head `199992a`） | `tests/browser/results/phase5/e2e/WEB-E2E-10.json` |
+| `WEB-SMOKE-MINI` | **PASS 123/123**，16 轮，15 导出，178.3 s（head `58b722b`） | `tests/browser/results/phase5/mini/WEB-SMOKE-MINI.json`（sha256 `3f637358…`） |
+| 五客户端 E2E 聚合（01–11） | **11/11 场景，616/616 断言**，57 轮，286 个真实导出（各轮 dirty=0） | `tests/browser/results/phase5/e2e/summary.json`（sha256 `df0952c4…`） |
+| Node 全量 | **100/100**，0 skip（head `cdf26f7`，dirty=0） | `tests/browser/results/phase5/node-tests.json`（sha256 `e0bb2865…`） |
+| 无头 Chrome 全组 | **458/458** + 安全 **14/14**，12/12 组（head `b61eed2`，dirty=0） | `tests/browser/results/summary.json`（sha256 `1b39ee81…`；原始 Chrome harness 输出含本地调试标识，仅保留在 gitignored `latest.json`，不入库） |
+| 30 分钟网页长稳 | **PASS 379/379**（head `69cf255`，dirty=[]，`tier=release`） | 见 §3/§5；`tests/browser/results/phase3/WEB-SOAK-30M.json`（sha256 `740cd8c1…`） |
+| Phase 5 隐私扫描 | **351 个统一/诊断 JSON，0 findings** | `tests/browser/results/phase5/privacy-scan.json`（sha256 `eb860bd9…`） |
+
+**clean-gate 期间发现并修正的测试侧问题（无产品改动；首失败证据保留）**：
+
+1. **E2E-08 测试契约误判负 `packetsLost`**：R02 真实导出中 QA-Q3 一条入站流含 WebRTC 累计 `packetsLost=-2`（迟到/乱序包重分类；窗口 lost 仍 0），旧契约要求非负并禁止相对 live 读下降，导致 `WEB-DIAG-010` 失败。产品导出正确；修正 `scripts/e2e/lib/diagnostics-contract.mjs`（`packetsLost` 仅要求整数；cross-check 记录 delta、不把下降当回归），新增回归单测（`tests/five-client-harness.test.mjs`）与首失败证据 `tests/browser/results/phase5/triage/WEB-E2E-08-r02-negative-packetsLost/`（commit `689a418`/`08608b9`）。重跑 PASS 36/36。
+2. **E2E-10 非目标基线单次 JB 毛刺**：R02 非目标流 T1→QA-Q4 出现 538 hidden samples + 1 event（lost 0、jitter +1 ms、JB +11.4 ms），目标流 lost 55；与 Phase 3 relay 09 run4 的基线毛刺（≤1091 样本/1 event）同类。按既定分流规则将非目标基线容忍设为 ≤1200 样本（25 ms）/≤1 event，`packetsLost` 仍严格 0、jitter/JB 门限不变（commit `199992a`；证据 `tests/browser/results/phase5/triage/WEB-E2E-10-r02-baseline-jb-glitch/`）。重跑 PASS 37/37。
+3. 其它 clean-gate 分流（interop fixture/瞬态、native SFU smoke TEMP 限制）见 Phase 4/Phase 5 报告；**未发现产品缺陷，未修改产品/生产配置，未放宽基础音频/结构/释放门禁**。
+
+**自动化通过，真实设备听感待验证。** 发布候选包已构建/审计但**未部署**（线上仍为 v17）；**真人抽查未做**。

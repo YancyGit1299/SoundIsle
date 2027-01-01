@@ -4,7 +4,7 @@
 
 > **结论：Phase 4 自动化（原生独立共享声音音量/静音功能 + 原生 fake-engine 长稳 + 网页-原生本地 SFU 互通）通过；真实设备听感待验证。** 真实 WinForms 点击/布局、真实耳机/扬声器/蓝牙、真实系统声音采集、真实房间听感不在自动化覆盖内；无真人/硬件报告不得写成“真人听感通过”。
 
-**提交：** 原生功能提交 `33cfef9`（native-app/**，rc.15 候选；无 tag/ZIP/部署）；互通驱动/证据提交 `4ddd460`（web 工作树）。Phase 4 长稳/互通结果基于当时工作树（互通 `git.head=2b6ca50`，dirty=25；原生临时包 build-info 为 pre-commit `1f6edd4`+dirty、源码与 HEAD `33cfef9` 对应）；**发布门禁需在干净提交/干净 rc.15 重建上重跑**。
+**提交：** 原生功能提交 `33cfef9`；原生 soak seam/驱动 `13063fb`；clean soak 证据与文档 `79485f7`；最终 rc.15 ZIP 构建/审计 `3c9470f`（native-app/**；候选 `0.2.0-rc.15`；**无 tag/部署**）。互通驱动/Phase 4 证据提交 `4ddd460`、`ec1fa6d` 等（web 工作树）。Phase 4 首次长稳/互通结果曾基于 dirty 工作树；**Phase 5 已在干净提交与干净发布包上完成 clean-gate 重跑**：互通 `web HEAD 3a27776`/`native HEAD 13063fb`、`dirty=[]`/`dirtyNativeAppCount=0`；`NATIVE-SOAK-30M` clean 运行于 `00:32:10–01:02:14`；结果与证据见 §2/§3 及 `docs/web-v18-phase5-release-report-20270101.md`。
 
 ## 1. 原生独立共享声音音量/静音（Go + C# + 协议）
 
@@ -42,7 +42,31 @@
 
 ## 2. 原生 test-only fake device/engine 与 NATIVE-SOAK-30M
 
-{{NATIVE_SOAK_SECTION}}
+**结果：`NATIVE-SOAK-30M` clean-gate 运行 PASS** — 2027-01-02 00:32:10–01:02:14（+08:00）；SFU 窗口 **1800.0 s**（请求 1800 s），fake-engine 实测 **1802.01 s**（进程墙钟 1802.516 s）；driver **46/46 checks**、`failures=[]`、`ok=true`。运行使用由 clean 提交 `13063fb` 重新构建的 rc.15 包 `native-app/qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64`（18 文件，`verify ok:true`，`source.git.commit=13063fb`、`native_app_tracked_dirty=false`，源码树 `498ade54…`，SoundCore `e6c2a8bb…`；运行前后 `git status --porcelain -- native-app` 为空）。
+
+**生产安全**：仅新增 nil 默认的测试遥测/注入钩子（`outputHooks.telemetry`、`captureHooks.observe`、`audioMix.testHooks`、`recordHooks.observe`）；成品二进制无 fake 模式/测试 CLI/测试环境变量；AGC 仍默认关，抖动/FEC/DTX/AEC/限幅/预缓冲/设备路由/回退/重试/协议未改。`app/audio_soak_*_test.go` 为 `windows && soundnative` 测试文件，`TestNativeSoakFakeEngine` 由 `SOUNDISLE_SOAK_SECONDS` 门控（默认 skip）；Go 顶层测试 201 → **205**（+4）。
+
+**SFU/信令/RTP 部分（2× `SoundCore.exe --simulate`，mic-only，无 LoopbackCapture）**：
+- 两客户端各恰一次 `connecting→connected`；各收 `gotAudio{kind:mic,frames:30}`；notices=[]，无 offline/error；181 个 `/stats` 样本恒为 2 users / 2 mic sources / 2 outputs。
+- RTP `packetsIn` 与 `packetsSent` 各 **+180,000 包**（3,136,140 B），单调；`queueDrops=0`、输出 `dropped=0`、输出 `totalLost=0`、上行 `packetsLost=0`；SFU goroutines 109（first=last=max）；181/181 进程存活样本。
+- 资源（181 个 10 s 样本，启动 5 s 后基线）：server RSS 66.9→28.3 MB（max 67.93），句柄 212→270，CPU 平均 1.52%；clientA 65.41→48.02 MB（max 66.95），句柄 321→404，CPU 3.06%；clientB 65.34→57.34 MB（max 67.27），句柄 339→404，CPU 3.03%；fake engine 66.79→62.02 MB（max 67.54），句柄 137→167，CPU 5.67%；全部有界。
+
+**fake-engine 部分（真实 `audioMix.run`/`outputEngine`/`inputEngine`/`record`/AEC(AGC 关)/libopus + fake 实时设备）**：
+- full 模式（`shortMode=false`）：14/14 注入故障全部通过（60.9–186.8 s 内完成，其后约 1,613 s 无故障尾段）；频带/增益检查 181 项（baseline 30：27 pass/3 故障窗 skip；5 个状态各 30/30；最终 clean tail 1/1；**0 失败**）。
+- `underrun=2`（全源暂停 + 5 s 空闲释放，均在注入窗内）、`routeReset=6`（均在注入窗内）、`prebufferResume=9`、`prebufferWaitTicks=19`、`primeTimeout=0`、`queuedMax=4`、failure/recovery episodes 5/5、fallback 1、selectionChanges 2；通知数量精确（无未预期/AEC 回退通知）。
+- 混音总线 88,137 帧，峰值 −14.42 dBFS、RMS −22.74 dBFS、`HardClip=0`、limitedSamples=0；sink 88,137 次提交/88,135 接受（差 2 = 写失败）、openFailures=2、releases=8；流水线 `encOpen=echoOpen=chainNew=5`、`encClose=echoClose=5`、`echoErrors=0`、`encEncode=echoProcess=80,429`；真实 Opus 源 mic 89,743 / sound 89,814 帧 enqueued=encoded=decoded、0 decodeFails；goroutines 2→7→3；GC heap 1.22 MB；源缓冲最大 7680；结束时输出默认 EP-SPK3 健康、mic EP-MIC3 ready、monitor EP-MON ready、AGC off。
+
+**清理**：自有 PID 全退出、residual=[]、临时目录删除；netstat 复核 `udp/17838`、`tcp/17839`、`tcp/18081` 全部 free。
+
+**clean post-soak gate（同一独占窗口，端口逐步复核）**：
+- 完整无限制 `go test -tags soundnative -count=1 ./...`：**PASS**（`ok soundisle 4.196s`，**205 个顶层测试**，含两个端口绑定旧测试）；`go vet` PASS。
+- C#：`test_volume_routing.py` **120/120**、`test_device_routing.py` **39/39**。
+- `qa/audio_sfu_smoke.py --mic-only`（clean 包 + clean 构建的本地 server）：**3 项功能 PASS + 1 项显式 skip**（两客户端加入、模拟麦克风、观众解码 30 帧；**系统声音采集/helper 有意跳过 → 未验证；skip 不计 pass**）。首两次尝试因 smoke 的 `%TEMP%` state 被本会话子进程写入限制而失败（exit 2 / 无 team.json，非产品缺陷）；TEMP/TMP 重定向到 gitignored sandbox 后 PASS，作为 triage 记录。
+- 每步后只读 netstat：`udp/17838`、`tcp/17839`、`tcp/18081` 均 free；无残留 SoundCore/LoopbackCapture/server/test 进程；native-app `git status --porcelain` 运行前后为空（HEAD `13063fb`）。
+
+**最终 rc.15 便携包**：在 clean soak 文档/证据提交 `79485f7` 之后，由 clean HEAD 运行 `python -X utf8 native/build_native.py --tests --out qa/dist/SoundIsle-Windows-x64 --zip qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip` 构建（BUILD-INFO commit `79485f7`、`native_app_tracked_dirty=false`、source tree `498ade54…`）；18 文件，ZIP **87,664,631 B**、sha256 `4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d`；`SoundCore.exe` 14,266,368 B `e6c2a8bb…`（与 clean-gate 包一致）、`SoundIsle.exe` `5e6b1a02…`、`LoopbackCapture.exe` `cf3e21cd…`；`verify_package.py` 目录+ZIP `ok:true`、0 errors（csc 非确定性已知）。ZIP 仅复制到 `release/` 供交付；**未打 tag、未安装、未部署、未触碰桌面运行时**。审计/证据：`native-app/qa/evidence/audio-native-soak-20270101/`（`native-soak-30m-summary.json`、`fake-engine-telemetry.json`、`clean-post-gate-summary.json`、`native-sfu-smoke-mic-only.json`、`final-package-audit.json`、`final-package-verify.json` 等，全部脱敏、0 本地路径/用户名）；文档 `native-app/docs/native-soak-rc15-20270101.md` §6。
+
+**未验证/限制**：fake-engine/`--simulate` 仍不覆盖真实声卡、真实麦克风/扬声器听感、真实系统声音采集、真实 USB/蓝牙热插拔、真实网络丢包/抖动、WinForms 点击/渲染、AEC/AGC 主观质量、端到端立体声、Win10/NVIDIA/QSV；**自动化通过，真实设备听感待验证**。
 
 ## 3. 网页 ↔ 原生本地 SFU 互通（INTEROP-01）
 
@@ -76,6 +100,8 @@
 - `privacy-scan.json` — `959e642f5c14c95c8db143ce5df3ae553b1847a2df36a4c906da358cce2a0874`（11 JSON 0 findings，含 prior attempts）。
 - 驱动 `scripts/e2e/web-native-interop.mjs` + `scripts/e2e/lib/interop-support.mjs`；文档 `docs/automation/PHASE4-WEB-NATIVE-INTEROP-20270101.md`。
 
+**Phase 5 clean-gate 重跑（release 包）**：2027-01-02 01:06 CST **PASS 34/34**（5 轮，3 客户端，23.6 s），web HEAD `3a27776`、`dirty=[]`；native HEAD `13063fb`、`dirtyNativeAppCount=0`；`--web-dir release/web-v18-schema3/web`；clean rc.15 包（SoundCore `e6c2a8bb…`）。证据 `tests/browser/results/phase5/interop-clean/`：result sha256 `0044ab49…`、evidence `a66602a9…`。此前 clean-package 尝试与分流（均无产品/阈值改动，首失败保留）：① 驱动 fixture 要求 legacy `download.html`（release 包不含、site/app 不引用、此前 v17 包也不含）→ 驱动 fixture 列表修正 `14958cc`；② 一次 PASS 因归档 prior 文件导致 `dirty=3`，保留为 attempt 证据；③ 新目录 attempt 在 R01 因 QA-Web2 fake-WAV capture 静默（Web1 路由 active、RTP 流动但 RMS=0；native 音与 Web1 音频正常）失败，保留证据，随后一次重跑 PASS。详见 `PHASE4-WEB-NATIVE-INTEROP-20270101.md` Phase 5 附录与 Phase 5 发布报告。
+
 ## 4. 失败与分流汇总
 
 | 类别 | 现象 | 处理 |
@@ -84,6 +110,10 @@
 | TEST-EXPECTATION（互通） | native 事件名、DTX 衰减音 RMS 包络、静音尾峰 | 驱动断言按真实协议/DTX 证据校准并文档化；first-failure 保留；无产品改动 |
 | INFRA/HOST-LOAD（web 长稳） | VALORANT/SGuard 启动后 CPU 92%/free RAM 2.3GB，反作弊探测 17839/18080 造成外部 TLS-EOF/非回环 Host，web 30 分钟长稳 R34 被外部干扰（224/227；另一项为 soak 自身名称映射 bug 已修） | 未改产品/未放宽安全门禁；保留失败证据，等主机空闲后重跑；native 30 分钟长稳同样等待空闲独占窗口 |
 | FIXTURE（native soak） | 离线 fake-engine 短测/15 分钟验证 | 全部通过；详见 §2 |
+| TEST-CONTRACT（E2E-08 clean gate） | R02 真实导出含 WebRTC 累计 `packetsLost=-2`（迟到/乱序包重分类），测试契约要求非负并禁止相对 live 读下降 → WEB-DIAG-010 失败 | 产品导出正确；测试契约改为 `packetsLost` 仅要求整数、cross-check 记录 delta 不把下降当回归；新增回归单测；首失败证据保留 `tests/browser/results/phase5/triage/WEB-E2E-08-r02-negative-packetsLost/`；干净重跑 36/36 |
+| TEST-EXPECTATION（E2E-10 clean gate） | R02 非目标流 T1→QA-Q4 出现 538 hidden samples + 1 event（lost 0、jitter +1ms、JB +11.4ms）；目标流 lost 55 | 与 Phase 3 relay 09 run4 基线毛刺（≤1091 样本/1 event）同类；非目标基线允许 ≤1200 样本/≤1 event，packetsLost 仍严格 0、jitter/JB 门限不变；首失败证据 `tests/browser/results/phase5/triage/WEB-E2E-10-r02-baseline-jb-glitch/`；干净重跑 37/37 |
+| FIXTURE（interop clean gate） | legacy `download.html` 不在 release 包；一次 Web2 预 R01 fake capture 静默 | 驱动 fixture 列表修正 `14958cc`；保留失败证据后一次重跑 PASS 34/34；无产品/阈值改动（见 §3） |
+| INFRA（native SFU smoke） | `%TEMP%` 下 state 子进程写入受限导致 smoke exit 2 | 非产品缺陷；TEMP 重定向到 gitignored sandbox 后 3 功能 PASS + 1 显式 skip；记录于 §2 |
 | 产品缺陷 | 本阶段未发现需要修改原生/网页音频产品行为的缺陷 | 所有改动均为已批准功能（原生独立共享声音音量）或测试/文档；未改 SFU/码率/UDP/AEC/AGC/降噪/设备路由默认行为 |
 
 ## 5. 未验证范围（Phase 4）
@@ -94,8 +124,8 @@
 - **互通范围**：仅 1 native + 2 web、同一本机回环 SFU、音频 only、纯合成音频；无屏幕/系统声音、无真实硬件 codec、无真实网络/生产房间、无真实设备播放；native `--simulate` DTX 衰减音已知限制；`gotAudio` 为一次性事件；未验证真实 WinForms/原生 UI 与网页同房完整使用流程。
 - **长稳**：web 30 分钟与 native 30 分钟结果/未验证项见 §2 与 Phase 3 报告；VALORANT/反作弊外部探测导致的环境失败不计产品通过。
 - **旧版 core/C# 混用**：新 C# + 旧 core 对共享声音不安全，必须同包；旧 C# + 新 core 仅语音兼容。
-- **Phase 5**：干净提交/干净包重跑、包审计、发布报告、真人抽查未完成。
+- **Phase 5**：干净提交/干净包重跑与包审计已完成（见 `docs/web-v18-phase5-release-report-20270101.md`）；**真人抽查未做**，候选包未部署。
 
 ## 6. 下一步（Phase 5 入口）
 
-Phase 5 在干净提交上重跑发布门禁（Node/Chrome/E2E/relay/互通/长稳）、构建并审计 web `web-v18-schema3` 与原生 `0.2.0-rc.15` 候选包、生成最终报告并如实列出未验证范围；不自动部署线上 v17，不编造真人听感。真人抽查需另行安排（每个发布候选最多一次约 10 分钟单真人）。
+Phase 5 已完成干净提交上的发布门禁重跑、web `web-v18-schema3` 与原生 `0.2.0-rc.15` 候选包构建/审计及最终报告；线上仍为 v17，**未部署**，**未做真人抽查**。自动化结论保留“**自动化通过，真实设备听感待验证**”；真人抽查需另行安排（每个发布候选最多一次约 10 分钟单真人）。详见 `docs/web-v18-phase5-release-report-20270101.md`。

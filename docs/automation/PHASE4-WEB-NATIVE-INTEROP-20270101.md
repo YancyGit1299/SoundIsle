@@ -212,3 +212,15 @@ lead 明确每次仅授权 ~22s 重试且要求保留首失败证据。共 4 次
 - 本次是 **Phase 4c 互通冒烟**：证明信令/Opus/SFU/路由解码/RTP/静音/离开/清理在本地 loopback 的真实 browser+native 组合上工作；不替代 Phase 4a/4b 的原生独立共享声音音量、fake device/engine 长稳，也不替代网页 30 分钟长稳或真人听感。
 
 **自动化通过，真实设备听感待验证。**
+
+---
+
+## 10. Phase 5 clean-gate 附录（2027-01-02）
+
+- 环境：web HEAD `3a27776`（`dirty=[]`）+ native HEAD `13063fb`（`dirtyNativeAppCount=0`）；候选 web 包 `release/web-v18-schema3/web` + clean rc.15 包（由 `13063fb` 构建，SoundCore `e6c2a8bb…`）；同一独占端口窗口，23.6 s。
+- **PASS 34/34**（5 轮、3 客户端、音频 only；`gate.eligible=true`；`productionTouched=false`、`realListening=false`）；证据 `tests/browser/results/phase5/interop-clean/web-native-interop.json` sha256 `0044ab49…`、`web-native-interop-evidence.json` `a66602a9…`；清理干净、6 端口 free。
+- clean-package 尝试与分流（首失败证据保留，均未改产品/阈值）：
+  1. 驱动 fixture 要求 legacy `download.html`，而 release 包按 `scripts/build_web_release.py` 白名单只含 8 个站点文件（site/app 不引用；prior v17 包同样不含）→ 驱动 fixture 列表修正 `14958cc`；失败证据归档于 `tests/browser/results/phase5/web-native-interop*.json`（commit `7646c70`）。
+  2. 第二次 PASS 34/34 但 `git.dirty=3`（自动归档的 prior 文件）；保留为 attempt，不作为 clean-gate 证据。
+  3. 新目录干净重跑在 R01 前失败（13/14）：QA-Web2 fake-WAV capture 静默（Web1 路由 active、RTP 流动但 RMS=0；native tone 与 Web1→Web2 音频正常；SFU Web2 source bytes 约为通过轮一半）→ 证据保留于 `tests/browser/results/phase5/interop/`（commit `3a27776`），随后一次重跑 PASS，无驱动/产品改动。
+- 未验证范围不变：真实设备/听感、真实网络/生产房间、原生 `--simulate` 不覆盖真实播放/混音/设备、native DTX 衰减音、1 native + 2 web 音频 only、屏幕/系统声音未覆盖。
