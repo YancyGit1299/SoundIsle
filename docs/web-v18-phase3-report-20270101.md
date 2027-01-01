@@ -99,7 +99,7 @@ Relay 证据：`poc/RELAY-POC.json` `df78a3f4…`；`WEB-E2E-08.json` `9fdb1347�
 ### 5.3 UDP 损伤段与 RTP
 
 - 目标：`QA-Q3:down`/downlink `delay-jitter-reorder`（base 100 ms、jitter 0–60 ms、reorder 1.5%、hold 40 ms、seed 20270101），执行于 t+1,481.1 s，持续 36.1 s；`injectionOk=true`、`rtpSignal=true`、`jbSignal=true`、`jitterSignal=true`；非目标链路注入 0。
-- 效果：Q3 注入前→注入窗口 `jitterBufferDelayAvgMs` 均值 **29.99→100.32 ms**，`jitterMax` **10→18 ms**，恢复后 `jitterMax` 10 ms；Q3 注入窗口 `packetsReceived=1,189`、`concealedSamples=30,739`、`concealmentEvents=16`、窗口 lost 0；其余 4 客户端窗口 lost 0（各收 1,216–1,219 包）。
+- 效果：Q3 注入前→注入窗口 `jitterBufferDelayAvgMs` 均值 **29.99→100.32 ms**，`jitterMax` **10→18 ms**，恢复后 `jitterMax` 10 ms；Q3 注入窗口 4 条入站流 window packets 合计 **1,189**、`concealedSamples=30,739`、`concealmentEvents=16`、窗口 lost 0；其余 4 客户端窗口 lost 0（各收 1,216–1,219 包）。Relay 侧目标窗口 `received=5,597, rtpReceived=5,466, delayed=5,466, reordered=1,422, dropped=0`；非目标注入 0。
 - 全程 RTP（366 样本，5 客户端）：`zeroRxWindows=0`；结束时累计 lost 全部为 **0**；最大累计 lost 为 QA-Q3 的 **2**（UDP 注入窗口，随后迟到自校正回 0）；`jitterMax`：Q3 20 ms，其余 11 ms；`jitterBufferDelayAvgMs` 最大：Q3 162.67 ms，其余 44.9–52.5 ms；接收包总数（起→止）：T1 724→322,983、T2 732→321,452、Q3 691→321,414、Q4 625→321,383、Q5 566→176,967（Q5 在 join 段真实离开/重进）；出站 Δ：T1 +92,235、T2 +92,642、Q3 +92,639、Q4 +92,606、Q5 +44,364。
 - **33 条 RTP 采样波动均归因到明确动作/启动段**（记录项，非门禁失败）：① 启动 t≈25 s 一次性 priming（各客户端 concealed +2,682…+4,959、events +5…+6，lost 0、无静默窗）；② **QA-T1 真实 mic off（t≈990–1,010 s）**：T2/Q3/Q4/Q5 各累计 `silentConcealedSamples +992,812`（5 s 采样窗整窗无 T1 音频，合计 ≈20.68 s），T1 自身仅 +2,398；③ 恢复后微小再 priming（+436/+872 样本、各 +1 event）；④ UDP 注入窗口 Q3 `packetsLost +2`、`concealedSamples +30,739`、`events +16`。硬判据仍是稳态/恢复轮窗口 lost=0、zeroRx=0、每客户端 4 条入站流字段齐全与连续性；隐藏指标（jitter/JB/concealed）按计划只记录并设宽松 sanity cap，未写死为 0。
 
