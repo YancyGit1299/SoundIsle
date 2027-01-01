@@ -1,0 +1,928 @@
+{
+  "test": "NATIVE-SOAK-30M",
+  "scope": "two real SoundCore.exe --simulate native clients on a local SFU (signaling/RTP/Opus, no mixer) PLUS the real audioMix/outputEngine/inputEngine/record paths with fake device IO and synthetic Opus-fed sources. NOT covered: real audio devices/listening, shared system-sound capture, real network loss, real hotplug, AEC/AGC subjective quality.",
+  "mode": "fake-only",
+  "ok": true,
+  "requestedSeconds": 900,
+  "startedAtUtc": "2027-01-01T15:02:54Z",
+  "endedAtUtc": "2027-01-01T15:17:57Z",
+  "failures": [],
+  "firstFailure": null,
+  "checks": [
+    {
+      "name": "fake_engine.window_completed",
+      "ok": true,
+      "detail": "window=900.016s requested=900s"
+    },
+    {
+      "name": "fake_engine.part_duration",
+      "ok": true,
+      "detail": "fake-process wall=902.531s"
+    },
+    {
+      "name": "fake_only.fake_engine_ok",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fake_only.fake_engine_duration",
+      "ok": true,
+      "detail": "measured=902.02s requested=900s"
+    },
+    {
+      "name": "fake_only.fake_engine_faults",
+      "ok": true,
+      "detail": "executed=14 expected=14 failed=[]"
+    },
+    {
+      "name": "fake_only.fake_engine_full_mode",
+      "ok": true,
+      "detail": "shortMode=False"
+    },
+    {
+      "name": "fake_only.fake_engine_goroutines_bounded",
+      "ok": true,
+      "detail": "baseline=2 afterShutdown=3 max=7 (one persistent audioMix.run)"
+    },
+    {
+      "name": "fake_only.fake_engine_no_hard_clip",
+      "ok": true,
+      "detail": "hardClip=0 limitedSamples=0"
+    },
+    {
+      "name": "fake_only.fake_engine_checks",
+      "ok": true,
+      "detail": "failedChecks=[]"
+    },
+    {
+      "name": "resources.fakeEngine.alive_all_samples",
+      "ok": true,
+      "detail": "alive=30/30"
+    },
+    {
+      "name": "resources.fakeEngine.rss_bounded",
+      "ok": true,
+      "detail": "first=2.45MB baseline=67.16MB last=59.61MB max=67.16MB"
+    },
+    {
+      "name": "resources.fakeEngine.handles_bounded",
+      "ok": true,
+      "detail": "first=3 baseline=149 last=161 max=161"
+    }
+  ],
+  "package": {
+    "version": "0.2.0-rc.15",
+    "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+    "serverSha256": null,
+    "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+    "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+  },
+  "sfu": null,
+  "fakeEngine": {
+    "enabled": true,
+    "wallSeconds": 902.531,
+    "exitCode": 0,
+    "summary": {
+      "ok": true,
+      "durationRequestedSeconds": 900,
+      "durationMeasuredSeconds": 902.0200745,
+      "shortMode": false,
+      "failures": [],
+      "failedChecks": [],
+      "faults": [
+        {
+          "name": "output_write_failure_backoff",
+          "ok": true,
+          "startSec": 60.9028428,
+          "durationSec": 0.7700561,
+          "detail": ""
+        },
+        {
+          "name": "output_queue_stall_watchdog",
+          "ok": true,
+          "startSec": 61.6728989,
+          "durationSec": 1.765048,
+          "detail": ""
+        },
+        {
+          "name": "output_default_disappears_and_changes",
+          "ok": true,
+          "startSec": 63.4379469,
+          "durationSec": 1.0955777,
+          "detail": ""
+        },
+        {
+          "name": "output_explicit_fallback_and_adopt",
+          "ok": true,
+          "startSec": 64.5335246,
+          "durationSec": 0.5469078,
+          "detail": ""
+        },
+        {
+          "name": "output_open_failures_backoff",
+          "ok": true,
+          "startSec": 65.0804324,
+          "durationSec": 1.2803717,
+          "detail": ""
+        },
+        {
+          "name": "input_addbuffer_failure_pipeline_rebuild",
+          "ok": true,
+          "startSec": 66.3608041,
+          "durationSec": 0.3046966,
+          "detail": ""
+        },
+        {
+          "name": "input_default_change_follow",
+          "ok": true,
+          "startSec": 66.6655007,
+          "durationSec": 0.3649134,
+          "detail": ""
+        },
+        {
+          "name": "input_no_done_watchdog",
+          "ok": true,
+          "startSec": 67.0304141,
+          "durationSec": 1.4798554,
+          "detail": ""
+        },
+        {
+          "name": "input_device_disappears_and_changes",
+          "ok": true,
+          "startSec": 120.9010633,
+          "durationSec": 1.1350099,
+          "detail": ""
+        },
+        {
+          "name": "monitor_no_done_watchdog",
+          "ok": true,
+          "startSec": 122.0360732,
+          "durationSec": 1.4813684999999999,
+          "detail": ""
+        },
+        {
+          "name": "underrun_empty_ticks_prebuffer_recovery",
+          "ok": true,
+          "startSec": 123.5174417,
+          "durationSec": 1.3768865,
+          "detail": ""
+        },
+        {
+          "name": "source_starvation_independence",
+          "ok": true,
+          "startSec": 124.8943282,
+          "durationSec": 2.4343365,
+          "detail": ""
+        },
+        {
+          "name": "backlog_burst_bounded",
+          "ok": true,
+          "startSec": 127.3286647,
+          "durationSec": 1.4817038,
+          "detail": ""
+        },
+        {
+          "name": "idle_release_then_resume",
+          "ok": true,
+          "startSec": 180.910718,
+          "durationSec": 5.9419458,
+          "detail": ""
+        }
+      ],
+      "bandChecks": {
+        "baseline": {
+          "total": 15,
+          "ok": 12,
+          "skipped": 3
+        },
+        "mic200_sound50": {
+          "total": 15,
+          "ok": 15,
+          "skipped": 0
+        },
+        "sound_muted": {
+          "total": 15,
+          "ok": 15,
+          "skipped": 0
+        },
+        "mic_muted_sound200": {
+          "total": 15,
+          "ok": 15,
+          "skipped": 0
+        },
+        "deaf_global": {
+          "total": 15,
+          "ok": 15,
+          "skipped": 0
+        },
+        "restored": {
+          "total": 15,
+          "ok": 15,
+          "skipped": 0
+        },
+        "final_clean_tail": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        }
+      },
+      "notices": {
+        "output:输出设备不可用，正在重试…": 4,
+        "output:输出设备已恢复": 4,
+        "output:已切换到所选输出设备": 1,
+        "output:所选输出设备不可用，将使用系统默认设备": 1,
+        "output:所选输出设备不可用，正在使用系统默认输出设备播放": 1,
+        "output:已切换到系统默认输出设备": 1,
+        "mic:麦克风暂不可用，等待设备…": 3,
+        "mic:麦克风已恢复": 3,
+        "monitor:耳返暂不可用，等待设备…": 1,
+        "monitor:耳返已恢复": 1
+      },
+      "underrunEventKinds": {
+        "prebufferResume": 8,
+        "routeReset": 5,
+        "underrun": 2
+      },
+      "outputCounters": {
+        "ticks": 112424,
+        "readyTicks": 89856,
+        "notReadyTicks": 22568,
+        "emptyTicks": 847,
+        "queuedZeroTicks": 1206,
+        "queuedSum": 392445,
+        "queuedMax": 4,
+        "waitingPrimeTicks": 682,
+        "prebufferWaitTicks": 13,
+        "underrunEvents": 2,
+        "routeResetEvents": 5,
+        "prebufferResumeEvents": 8,
+        "primeTimeoutEvents": 0,
+        "deviceOpenTicks": 112063,
+        "deviceOpenTransitions": 13,
+        "deviceOpensObserved": 7,
+        "deviceReleasesObserved": 6,
+        "failingTicks": 349,
+        "maxFailures": 2,
+        "retryPendingTicks": 222,
+        "waitingTicks": 349,
+        "fallbackTicks": 3,
+        "failureEpisodes": 5,
+        "recoveryEpisodes": 5,
+        "fallbackEpisodes": 1,
+        "selectionChanges": 2,
+        "openedEndpointChanges": 14,
+        "endpoints": [
+          "EP-SPK1",
+          "EP-SPK2",
+          "EP-USB",
+          "EP-SPK3"
+        ]
+      },
+      "inputCounters": {
+        "mic": {
+          "ticks": 224523,
+          "readyTicks": 224116,
+          "waitingTicks": 375,
+          "failingTicks": 394,
+          "retryPendingTicks": 125,
+          "fallbackTicks": 0,
+          "openedTicks": 224148,
+          "maxFailures": 1,
+          "failureEpisodes": 3,
+          "recoveryEpisodes": 3,
+          "fallbackEpisodes": 0,
+          "selectionChanges": 0,
+          "deviceOpenChanges": 6,
+          "endpoints": [
+            "EP-MIC",
+            "EP-MIC2",
+            "EP-MIC3"
+          ]
+        },
+        "monitor": {
+          "ticks": 224582,
+          "readyTicks": 224505,
+          "waitingTicks": 63,
+          "failingTicks": 70,
+          "retryPendingTicks": 63,
+          "fallbackTicks": 0,
+          "openedTicks": 224519,
+          "maxFailures": 1,
+          "failureEpisodes": 1,
+          "recoveryEpisodes": 1,
+          "fallbackEpisodes": 0,
+          "selectionChanges": 0,
+          "deviceOpenChanges": 2,
+          "endpoints": [
+            "EP-MON"
+          ]
+        }
+      },
+      "pipeline": {
+        "encOpen": 5,
+        "encClose": 5,
+        "encEncode": 40029,
+        "echoOpen": 5,
+        "echoClose": 5,
+        "echoProcess": 40029,
+        "echoErrors": 0,
+        "chainNew": 5
+      },
+      "sources": [
+        {
+          "id": "peerA",
+          "kind": "mic",
+          "enqueued": 44667,
+          "encoded": 44667,
+          "decoded": 44667,
+          "decodeFails": 0,
+          "paused": false
+        },
+        {
+          "id": "peerA",
+          "kind": "sound",
+          "enqueued": 44761,
+          "encoded": 44761,
+          "decoded": 44761,
+          "decodeFails": 0,
+          "paused": false
+        }
+      ],
+      "sink": {
+        "PreferredID": 3,
+        "PreferredEndpoint": "EP-SPK3",
+        "PreferredOK": true,
+        "OpenedDevices": 9,
+        "OpenFailures": 2,
+        "Releases": 8,
+        "SubmitAttempts": 43857,
+        "SubmitOK": 43855,
+        "WriteFailures": 2,
+        "MaxQueue": 4,
+        "CurrentOpen": true,
+        "CurrentSubmits": 35184,
+        "CurrentWriteFails": 0,
+        "CurrentReleased": false
+      },
+      "bus": {
+        "frames": 43857,
+        "samples": 42102720,
+        "mixPeak": 0.18994140625,
+        "peak": 0.18994140625,
+        "rms": 0.07290999868326839,
+        "peakDbfs": -14.427607019561709,
+        "rmsDbfs": -22.74425819215754,
+        "limitedSamples": 0,
+        "hardClip": 0
+      },
+      "runtime": {
+        "goroutinesBaseline": 2,
+        "goroutinesAfterShutdown": 3,
+        "goroutinesMax": 7,
+        "heapAllocMBFinal": 0.8861618041992188,
+        "heapInuseMBFinal": 1.9375,
+        "heapSysMBFinal": 11.6875,
+        "stackInuseMBFinal": 0.3125,
+        "numGcFinal": 557,
+        "mixRunGoroutinePersistent": true,
+        "maxSourceBufferedSamples": 7680,
+        "maxQueuedBlocks": 4
+      },
+      "finalOutput": {
+        "ready": true,
+        "primed": false,
+        "queued": 4,
+        "waitingPrime": false,
+        "emptyTicks": 0,
+        "primeTicks": 0,
+        "deviceOpen": true,
+        "selection": -1,
+        "hasFallback": false,
+        "failing": false,
+        "failures": 0,
+        "retryPending": false,
+        "retryRemainingMs": 0,
+        "waiting": false,
+        "openedEndpoint": "EP-SPK3"
+      },
+      "finalInputs": {
+        "mic": {
+          "deviceOpen": true,
+          "selection": -1,
+          "hasFallback": false,
+          "failing": false,
+          "failures": 0,
+          "retryPending": false,
+          "retryRemainingMs": 0,
+          "ready": true,
+          "waiting": false,
+          "openedEndpoint": "EP-MIC3",
+          "preferredOk": true,
+          "preferredEndpoint": "EP-MIC3",
+          "lastDoneAgeMs": 12
+        },
+        "monitor": {
+          "deviceOpen": true,
+          "selection": -1,
+          "hasFallback": false,
+          "failing": false,
+          "failures": 0,
+          "retryPending": false,
+          "retryRemainingMs": 0,
+          "ready": true,
+          "waiting": false,
+          "openedEndpoint": "EP-MON",
+          "preferredOk": true,
+          "preferredEndpoint": "EP-MON",
+          "lastDoneAgeMs": 12
+        }
+      }
+    }
+  },
+  "processSamples": [
+    {
+      "tSec": 0.0,
+      "label": "t0",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 0.0,
+          "alive": true,
+          "rssMB": 2.45,
+          "privateMB": 33.3,
+          "handles": 3,
+          "cpuSeconds": 0.0156,
+          "cpuPercent": null
+        }
+      }
+    },
+    {
+      "tSec": 30.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 30.0,
+          "alive": true,
+          "rssMB": 67.16,
+          "privateMB": 54.89,
+          "handles": 149,
+          "cpuSeconds": 1.5938,
+          "cpuPercent": 5.26
+        }
+      }
+    },
+    {
+      "tSec": 60.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 60.0,
+          "alive": true,
+          "rssMB": 66.66,
+          "privateMB": 54.55,
+          "handles": 155,
+          "cpuSeconds": 3.0469,
+          "cpuPercent": 4.84
+        }
+      }
+    },
+    {
+      "tSec": 90.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 90.0,
+          "alive": true,
+          "rssMB": 66.95,
+          "privateMB": 54.79,
+          "handles": 155,
+          "cpuSeconds": 4.625,
+          "cpuPercent": 5.26
+        }
+      }
+    },
+    {
+      "tSec": 120.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 120.0,
+          "alive": true,
+          "rssMB": 65.17,
+          "privateMB": 55.87,
+          "handles": 155,
+          "cpuSeconds": 6.4375,
+          "cpuPercent": 6.04
+        }
+      }
+    },
+    {
+      "tSec": 150.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 150.0,
+          "alive": true,
+          "rssMB": 62.71,
+          "privateMB": 54.77,
+          "handles": 155,
+          "cpuSeconds": 7.875,
+          "cpuPercent": 4.79
+        }
+      }
+    },
+    {
+      "tSec": 180.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 180.0,
+          "alive": true,
+          "rssMB": 63.38,
+          "privateMB": 55.44,
+          "handles": 155,
+          "cpuSeconds": 9.3594,
+          "cpuPercent": 4.95
+        }
+      }
+    },
+    {
+      "tSec": 210.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 210.0,
+          "alive": true,
+          "rssMB": 59.61,
+          "privateMB": 54.77,
+          "handles": 155,
+          "cpuSeconds": 10.9219,
+          "cpuPercent": 5.21
+        }
+      }
+    },
+    {
+      "tSec": 240.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 240.0,
+          "alive": true,
+          "rssMB": 60.71,
+          "privateMB": 56.03,
+          "handles": 155,
+          "cpuSeconds": 12.2812,
+          "cpuPercent": 4.53
+        }
+      }
+    },
+    {
+      "tSec": 270.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 270.0,
+          "alive": true,
+          "rssMB": 60.17,
+          "privateMB": 55.43,
+          "handles": 155,
+          "cpuSeconds": 13.7188,
+          "cpuPercent": 4.79
+        }
+      }
+    },
+    {
+      "tSec": 300.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 300.0,
+          "alive": true,
+          "rssMB": 59.7,
+          "privateMB": 54.78,
+          "handles": 155,
+          "cpuSeconds": 15.3281,
+          "cpuPercent": 5.36
+        }
+      }
+    },
+    {
+      "tSec": 330.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 330.0,
+          "alive": true,
+          "rssMB": 60.02,
+          "privateMB": 54.86,
+          "handles": 155,
+          "cpuSeconds": 17.4844,
+          "cpuPercent": 7.19
+        }
+      }
+    },
+    {
+      "tSec": 360.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 360.0,
+          "alive": true,
+          "rssMB": 60.04,
+          "privateMB": 54.91,
+          "handles": 155,
+          "cpuSeconds": 19.1406,
+          "cpuPercent": 5.52
+        }
+      }
+    },
+    {
+      "tSec": 390.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 390.0,
+          "alive": true,
+          "rssMB": 60.16,
+          "privateMB": 55.02,
+          "handles": 155,
+          "cpuSeconds": 21.2656,
+          "cpuPercent": 7.08
+        }
+      }
+    },
+    {
+      "tSec": 420.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 420.0,
+          "alive": true,
+          "rssMB": 60.09,
+          "privateMB": 55.12,
+          "handles": 155,
+          "cpuSeconds": 23.125,
+          "cpuPercent": 6.2
+        }
+      }
+    },
+    {
+      "tSec": 450.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 450.0,
+          "alive": true,
+          "rssMB": 60.09,
+          "privateMB": 54.95,
+          "handles": 161,
+          "cpuSeconds": 24.5469,
+          "cpuPercent": 4.74
+        }
+      }
+    },
+    {
+      "tSec": 480.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 480.0,
+          "alive": true,
+          "rssMB": 60.89,
+          "privateMB": 55.72,
+          "handles": 161,
+          "cpuSeconds": 26.0469,
+          "cpuPercent": 5.0
+        }
+      }
+    },
+    {
+      "tSec": 510.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 510.0,
+          "alive": true,
+          "rssMB": 59.93,
+          "privateMB": 54.91,
+          "handles": 161,
+          "cpuSeconds": 27.7969,
+          "cpuPercent": 5.83
+        }
+      }
+    },
+    {
+      "tSec": 540.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 540.0,
+          "alive": true,
+          "rssMB": 60.39,
+          "privateMB": 55.38,
+          "handles": 161,
+          "cpuSeconds": 29.3281,
+          "cpuPercent": 5.1
+        }
+      }
+    },
+    {
+      "tSec": 570.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 570.0,
+          "alive": true,
+          "rssMB": 59.97,
+          "privateMB": 54.95,
+          "handles": 161,
+          "cpuSeconds": 30.6719,
+          "cpuPercent": 4.48
+        }
+      }
+    },
+    {
+      "tSec": 600.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 600.0,
+          "alive": true,
+          "rssMB": 59.52,
+          "privateMB": 55.24,
+          "handles": 161,
+          "cpuSeconds": 32.1094,
+          "cpuPercent": 4.79
+        }
+      }
+    },
+    {
+      "tSec": 630.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 630.0,
+          "alive": true,
+          "rssMB": 60.08,
+          "privateMB": 55.37,
+          "handles": 161,
+          "cpuSeconds": 33.6562,
+          "cpuPercent": 5.16
+        }
+      }
+    },
+    {
+      "tSec": 660.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 660.0,
+          "alive": true,
+          "rssMB": 59.94,
+          "privateMB": 55.21,
+          "handles": 161,
+          "cpuSeconds": 35.0625,
+          "cpuPercent": 4.69
+        }
+      }
+    },
+    {
+      "tSec": 690.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 690.0,
+          "alive": true,
+          "rssMB": 60.04,
+          "privateMB": 55.2,
+          "handles": 161,
+          "cpuSeconds": 36.3906,
+          "cpuPercent": 4.43
+        }
+      }
+    },
+    {
+      "tSec": 720.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 720.0,
+          "alive": true,
+          "rssMB": 59.95,
+          "privateMB": 55.22,
+          "handles": 161,
+          "cpuSeconds": 37.8906,
+          "cpuPercent": 5.0
+        }
+      }
+    },
+    {
+      "tSec": 750.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 750.0,
+          "alive": true,
+          "rssMB": 59.99,
+          "privateMB": 55.27,
+          "handles": 161,
+          "cpuSeconds": 39.5312,
+          "cpuPercent": 5.47
+        }
+      }
+    },
+    {
+      "tSec": 780.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 780.0,
+          "alive": true,
+          "rssMB": 59.94,
+          "privateMB": 55.22,
+          "handles": 161,
+          "cpuSeconds": 40.8438,
+          "cpuPercent": 4.38
+        }
+      }
+    },
+    {
+      "tSec": 810.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 810.0,
+          "alive": true,
+          "rssMB": 59.43,
+          "privateMB": 55.3,
+          "handles": 161,
+          "cpuSeconds": 42.3281,
+          "cpuPercent": 4.95
+        }
+      }
+    },
+    {
+      "tSec": 840.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 840.0,
+          "alive": true,
+          "rssMB": 59.83,
+          "privateMB": 55.7,
+          "handles": 161,
+          "cpuSeconds": 43.9844,
+          "cpuPercent": 5.52
+        }
+      }
+    },
+    {
+      "tSec": 870.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 870.0,
+          "alive": true,
+          "rssMB": 59.61,
+          "privateMB": 55.46,
+          "handles": 161,
+          "cpuSeconds": 45.5625,
+          "cpuPercent": 5.26
+        }
+      }
+    }
+  ],
+  "resources": {
+    "fakeEngine": {
+      "samples": 30,
+      "aliveSamples": 30,
+      "baselineSampleTSec": 30.0,
+      "rssMB": {
+        "first": 2.45,
+        "baseline": 67.16,
+        "last": 59.61,
+        "max": 67.16
+      },
+      "privateMB": {
+        "first": 33.3,
+        "last": 55.46
+      },
+      "handles": {
+        "first": 3,
+        "baseline": 149,
+        "last": 161,
+        "max": 161
+      },
+      "cpuPercent": {
+        "avg": 5.24,
+        "max": 7.19
+      }
+    }
+  },
+  "cleanup": {
+    "tempRemoved": true,
+    "portsStateAfter": null,
+    "residualPids": [],
+    "ownPidsExited": true
+  },
+  "evidenceFiles": []
+}

@@ -230,6 +230,37 @@ type outputHooks struct {
 	resetReference func()
 	notice         func(string)
 	waiting        func(bool)
+	// telemetry, when non-nil, receives a read-only snapshot after every tick.
+	// Production passes nil; the native soak harness is the only consumer, so
+	// no snapshot is built and the playout path is unchanged without it.
+	telemetry func(outputTickSnapshot)
+}
+
+// outputTickSnapshot is a read-only view of the output engine published after
+// one 8 ms tick when outputHooks.telemetry is set. It can only be observed
+// through the optional hook: the shipped client passes nil and exposes no way
+// to enable it. Fields mirror the playout governor and route/retry state so the
+// soak harness can count underruns, empty ticks, prebuffer waits, queued blocks,
+// fallback/backoff episodes and idle releases without reaching into the engine.
+type outputTickSnapshot struct {
+	At             time.Time
+	Ready          bool
+	Primed         bool
+	Queued         int
+	WaitingPrime   bool
+	EmptyTicks     int
+	PrimeTicks     int
+	DeviceOpen     bool
+	Selection      int32
+	HasFallback    bool
+	FallbackFor    int32
+	Failing        bool
+	Failures       int
+	RetryPending   bool
+	RetryRemaining time.Duration
+	Waiting        bool
+	OpenedEndpoint string
+	LastQueued     int
 }
 
 // outputEngine implements the rc.9 WinMM-only output route recovery inside
@@ -243,6 +274,7 @@ type outputEngine struct {
 	resetRef  func()
 	notice    func(string)
 	waiting   func(bool)
+	telemetry func(outputTickSnapshot)
 
 	gov *playoutGovernor
 	dev outputDevice
@@ -293,6 +325,7 @@ func newOutputEngine(io outputDeviceIO, hooks outputHooks) *outputEngine {
 		resetRef:  hooks.resetReference,
 		notice:    hooks.notice,
 		waiting:   hooks.waiting,
+		telemetry: hooks.telemetry,
 		gov:       newPlayoutGovernor(),
 	}
 	if e.notice == nil {
@@ -559,7 +592,51 @@ func (e *outputEngine) open(now time.Time, ready bool) bool {
 // tick is one 8 ms mixer step. ready/primed come from audioMix.bufferState and
 // desired from nativeCall.output; now is the tick timestamp. Tests call tick
 // directly with synthetic times, so all timeouts and backoff are deterministic.
+// step contains the real transition; tick wraps it only to publish the optional
+// test-only telemetry snapshot after the transition. Production leaves the hook
+// nil, so observe() is never called there.
 func (e *outputEngine) tick(now time.Time, ready, primed bool, desired int32, retry int32) {
+	e.step(now, ready, primed, desired, retry)
+	if e.telemetry != nil {
+		e.telemetry(e.observe(now, ready, primed))
+	}
+}
+
+// observe builds the telemetry snapshot for one tick. It does not mutate engine
+// state; the only call into the device is the read-only queued() flag poll the
+// engine itself already performs.
+func (e *outputEngine) observe(now time.Time, ready, primed bool) outputTickSnapshot {
+	s := outputTickSnapshot{
+		At:             now,
+		Ready:          ready,
+		Primed:         primed,
+		WaitingPrime:   e.gov.waitingPrime,
+		EmptyTicks:     e.gov.emptyTicks,
+		PrimeTicks:     e.gov.primeTicks,
+		DeviceOpen:     e.dev != nil,
+		Selection:      e.sel,
+		HasFallback:    e.hasFallback,
+		FallbackFor:    e.fallbackFor,
+		Failing:        e.failing,
+		Failures:       e.failures,
+		Waiting:        e.waitingNow,
+		OpenedEndpoint: e.openedEndpoint,
+		LastQueued:     e.lastQueued,
+	}
+	if e.dev != nil {
+		s.Queued = e.dev.queued()
+	}
+	if !e.retryAt.IsZero() {
+		if rem := e.retryAt.Sub(now); rem > 0 {
+			s.RetryPending = true
+			s.RetryRemaining = rem
+		}
+	}
+	return s
+}
+
+// step is the real 8 ms mixer transition (see tick).
+func (e *outputEngine) step(now time.Time, ready, primed bool, desired int32, retry int32) {
 	if retry != e.lastRetry {
 		e.lastRetry = retry
 		e.forceRetry(ready)
@@ -700,6 +777,32 @@ func (winmmInputIO) open(id int32) (captureDevice, error) {
 type captureHooks struct {
 	notice func(string)
 	status func(ready, waiting bool)
+	// observe, when non-nil, receives a read-only route snapshot after every
+	// supervision step. Production leaves it nil; the native soak harness uses
+	// it to count input route/fallback/backoff states.
+	observe func(inputTickSnapshot)
+}
+
+// inputTickSnapshot is a read-only view of the input engine published after one
+// supervision step when captureHooks.observe is set. Like outputTickSnapshot it
+// is test-only: the shipped client never installs an observer.
+type inputTickSnapshot struct {
+	At                time.Time
+	DeviceOpen        bool
+	Selection         int32
+	HasFallback       bool
+	FallbackFor       int32
+	Failing           bool
+	Failures          int
+	RetryPending      bool
+	RetryRemaining    time.Duration
+	Ready             bool
+	Waiting           bool
+	OpenedEndpoint    string
+	PreferredID       int32
+	PreferredEndpoint string
+	PreferredOK       bool
+	LastDoneAge       time.Duration
 }
 
 // inputEngine implements the rc.9 WinMM-only microphone route recovery. It
@@ -712,6 +815,7 @@ type inputEngine struct {
 	monitor bool
 	notice  func(string)
 	status  func(ready, waiting bool)
+	observe func(inputTickSnapshot)
 
 	dev captureDevice
 	pos int
@@ -756,6 +860,7 @@ func newInputEngine(ctx context.Context, io captureIO, monitor bool, hooks captu
 		monitor: monitor,
 		notice:  hooks.notice,
 		status:  hooks.status,
+		observe: hooks.observe,
 	}
 	if e.notice == nil {
 		e.notice = func(string) {}
@@ -1072,8 +1177,49 @@ func (e *inputEngine) markReady(now time.Time) {
 // supervise advances device supervision (selection, preferred polling, the
 // missing-WHDR_DONE watchdog and reopen/backoff). It reports whether a new
 // capture session was opened, in which case record() rebuilds micChain,
-// echoProcessor and the Opus encoder and resets its per-session state.
+// echoProcessor and the Opus encoder and resets its per-session state. step is
+// the real transition; the optional telemetry snapshot is only built when a
+// test installed captureHooks.observe.
 func (e *inputEngine) supervise(now time.Time, desired int32, retry int32) bool {
+	opened := e.step(now, desired, retry)
+	if e.observe != nil {
+		e.observe(e.observeState(now))
+	}
+	return opened
+}
+
+// observeState builds the telemetry snapshot for one supervision step. It is
+// read-only and never calls into the capture device.
+func (e *inputEngine) observeState(now time.Time) inputTickSnapshot {
+	s := inputTickSnapshot{
+		At:                now,
+		DeviceOpen:        e.dev != nil,
+		Selection:         e.sel,
+		HasFallback:       e.hasFallback,
+		FallbackFor:       e.fallbackFor,
+		Failing:           e.failing,
+		Failures:          e.failures,
+		Ready:             e.ready,
+		Waiting:           e.waitingNow,
+		OpenedEndpoint:    e.openedEndpoint,
+		PreferredID:       e.prefID,
+		PreferredEndpoint: e.prefEndpoint,
+		PreferredOK:       e.prefOK,
+	}
+	if !e.retryAt.IsZero() {
+		if rem := e.retryAt.Sub(now); rem > 0 {
+			s.RetryPending = true
+			s.RetryRemaining = rem
+		}
+	}
+	if e.dev != nil && !e.lastDone.IsZero() {
+		s.LastDoneAge = now.Sub(e.lastDone)
+	}
+	return s
+}
+
+// step is the real supervision transition (see supervise).
+func (e *inputEngine) step(now time.Time, desired int32, retry int32) bool {
 	if e.closed || (e.ctx != nil && e.ctx.Err() != nil) {
 		return false
 	}

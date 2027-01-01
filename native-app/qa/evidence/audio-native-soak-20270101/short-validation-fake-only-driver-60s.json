@@ -1,0 +1,563 @@
+{
+  "test": "NATIVE-SOAK-30M",
+  "scope": "two real SoundCore.exe --simulate native clients on a local SFU (signaling/RTP/Opus, no mixer) PLUS the real audioMix/outputEngine/inputEngine/record paths with fake device IO and synthetic Opus-fed sources. NOT covered: real audio devices/listening, shared system-sound capture, real network loss, real hotplug, AEC/AGC subjective quality.",
+  "mode": "fake-only",
+  "ok": true,
+  "requestedSeconds": 60,
+  "startedAtUtc": "2027-01-01T14:57:30Z",
+  "endedAtUtc": "2027-01-01T14:58:33Z",
+  "failures": [],
+  "firstFailure": null,
+  "checks": [
+    {
+      "name": "fake_engine.window_completed",
+      "ok": true,
+      "detail": "window=60.0s requested=60s"
+    },
+    {
+      "name": "fake_engine.part_duration",
+      "ok": true,
+      "detail": "fake-process wall=62.563s"
+    },
+    {
+      "name": "fake_only.fake_engine_ok",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "fake_only.fake_engine_duration",
+      "ok": true,
+      "detail": "measured=62.02s requested=60s"
+    },
+    {
+      "name": "fake_only.fake_engine_faults",
+      "ok": true,
+      "detail": "executed=14 expected=14 failed=[]"
+    },
+    {
+      "name": "fake_only.fake_engine_goroutines_bounded",
+      "ok": true,
+      "detail": "baseline=2 afterShutdown=3 max=7 (one persistent audioMix.run)"
+    },
+    {
+      "name": "fake_only.fake_engine_no_hard_clip",
+      "ok": true,
+      "detail": "hardClip=0 limitedSamples=0"
+    },
+    {
+      "name": "fake_only.fake_engine_checks",
+      "ok": true,
+      "detail": "failedChecks=[]"
+    },
+    {
+      "name": "resources.fakeEngine.alive_all_samples",
+      "ok": true,
+      "detail": "alive=6/6"
+    },
+    {
+      "name": "resources.fakeEngine.rss_bounded",
+      "ok": true,
+      "detail": "first=2.45MB baseline=66.65MB last=67.13MB max=67.25MB"
+    },
+    {
+      "name": "resources.fakeEngine.handles_bounded",
+      "ok": true,
+      "detail": "first=3 baseline=137 last=155 max=155"
+    }
+  ],
+  "package": {
+    "version": "0.2.0-rc.15",
+    "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+    "serverSha256": null,
+    "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+    "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+  },
+  "sfu": null,
+  "fakeEngine": {
+    "enabled": true,
+    "wallSeconds": 62.563,
+    "exitCode": 0,
+    "summary": {
+      "ok": true,
+      "durationRequestedSeconds": 60,
+      "durationMeasuredSeconds": 62.0209216,
+      "shortMode": true,
+      "failures": [],
+      "failedChecks": [],
+      "faults": [
+        {
+          "name": "output_write_failure_backoff",
+          "ok": true,
+          "startSec": 24.3023471,
+          "durationSec": 0.791996,
+          "detail": ""
+        },
+        {
+          "name": "output_queue_stall_watchdog",
+          "ok": true,
+          "startSec": 25.4593454,
+          "durationSec": 1.7668322,
+          "detail": ""
+        },
+        {
+          "name": "output_default_disappears_and_changes",
+          "ok": true,
+          "startSec": 27.5909803,
+          "durationSec": 1.1577411,
+          "detail": ""
+        },
+        {
+          "name": "output_explicit_fallback_and_adopt",
+          "ok": true,
+          "startSec": 29.1144116,
+          "durationSec": 0.5465794,
+          "detail": ""
+        },
+        {
+          "name": "output_open_failures_backoff",
+          "ok": true,
+          "startSec": 30.026861,
+          "durationSec": 0.9112717,
+          "detail": ""
+        },
+        {
+          "name": "input_addbuffer_failure_pipeline_rebuild",
+          "ok": true,
+          "startSec": 31.302796999999998,
+          "durationSec": 0.3046501,
+          "detail": ""
+        },
+        {
+          "name": "input_default_change_follow",
+          "ok": true,
+          "startSec": 31.9717779,
+          "durationSec": 0.0809025,
+          "detail": ""
+        },
+        {
+          "name": "input_no_done_watchdog",
+          "ok": true,
+          "startSec": 32.4181485,
+          "durationSec": 1.480854,
+          "detail": ""
+        },
+        {
+          "name": "input_device_disappears_and_changes",
+          "ok": true,
+          "startSec": 34.2626181,
+          "durationSec": 1.2783398,
+          "detail": ""
+        },
+        {
+          "name": "monitor_no_done_watchdog",
+          "ok": true,
+          "startSec": 35.9050554,
+          "durationSec": 1.481797,
+          "detail": ""
+        },
+        {
+          "name": "underrun_empty_ticks_prebuffer_recovery",
+          "ok": true,
+          "startSec": 37.7533861,
+          "durationSec": 1.3798122,
+          "detail": ""
+        },
+        {
+          "name": "source_starvation_independence",
+          "ok": true,
+          "startSec": 39.4980214,
+          "durationSec": 2.4388003,
+          "detail": ""
+        },
+        {
+          "name": "backlog_burst_bounded",
+          "ok": true,
+          "startSec": 42.3015328,
+          "durationSec": 1.4863213,
+          "detail": ""
+        },
+        {
+          "name": "idle_release_then_resume",
+          "ok": true,
+          "startSec": 44.152031,
+          "durationSec": 5.9387647,
+          "detail": ""
+        }
+      ],
+      "bandChecks": {
+        "baseline": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "mic200_sound50": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "sound_muted": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "mic_muted_sound200": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "deaf_global": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "restored": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "final_clean_tail": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        }
+      },
+      "notices": {
+        "output:输出设备不可用，正在重试…": 4,
+        "output:输出设备已恢复": 4,
+        "output:已切换到所选输出设备": 1,
+        "output:所选输出设备不可用，将使用系统默认设备": 1,
+        "output:所选输出设备不可用，正在使用系统默认输出设备播放": 1,
+        "output:已切换到系统默认输出设备": 1,
+        "mic:麦克风暂不可用，等待设备…": 3,
+        "mic:麦克风已恢复": 3,
+        "monitor:耳返暂不可用，等待设备…": 1,
+        "monitor:耳返已恢复": 1
+      },
+      "underrunEventKinds": {
+        "prebufferResume": 7,
+        "routeReset": 4,
+        "underrun": 2
+      },
+      "outputCounters": {
+        "ticks": 7649,
+        "readyTicks": 5635,
+        "notReadyTicks": 2014,
+        "emptyTicks": 595,
+        "queuedZeroTicks": 954,
+        "queuedSum": 25367,
+        "queuedMax": 4,
+        "waitingPrimeTicks": 599,
+        "prebufferWaitTicks": 15,
+        "underrunEvents": 2,
+        "routeResetEvents": 4,
+        "prebufferResumeEvents": 7,
+        "primeTimeoutEvents": 0,
+        "deviceOpenTicks": 7287,
+        "deviceOpenTransitions": 11,
+        "deviceOpensObserved": 6,
+        "deviceReleasesObserved": 5,
+        "failingTicks": 348,
+        "maxFailures": 2,
+        "retryPendingTicks": 222,
+        "waitingTicks": 348,
+        "fallbackTicks": 2,
+        "failureEpisodes": 4,
+        "recoveryEpisodes": 4,
+        "fallbackEpisodes": 1,
+        "selectionChanges": 2,
+        "openedEndpointChanges": 13,
+        "endpoints": [
+          "EP-SPK1",
+          "EP-SPK2",
+          "EP-USB",
+          "EP-SPK3"
+        ]
+      },
+      "inputCounters": {
+        "mic": {
+          "ticks": 15229,
+          "readyTicks": 14820,
+          "waitingTicks": 375,
+          "failingTicks": 395,
+          "retryPendingTicks": 125,
+          "fallbackTicks": 0,
+          "openedTicks": 14854,
+          "maxFailures": 1,
+          "failureEpisodes": 3,
+          "recoveryEpisodes": 3,
+          "fallbackEpisodes": 0,
+          "selectionChanges": 0,
+          "deviceOpenChanges": 6,
+          "endpoints": [
+            "EP-MIC",
+            "EP-MIC2",
+            "EP-MIC3"
+          ]
+        },
+        "monitor": {
+          "ticks": 15249,
+          "readyTicks": 15172,
+          "waitingTicks": 63,
+          "failingTicks": 70,
+          "retryPendingTicks": 63,
+          "fallbackTicks": 0,
+          "openedTicks": 15186,
+          "maxFailures": 1,
+          "failureEpisodes": 1,
+          "recoveryEpisodes": 1,
+          "fallbackEpisodes": 0,
+          "selectionChanges": 0,
+          "deviceOpenChanges": 2,
+          "endpoints": [
+            "EP-MON"
+          ]
+        }
+      },
+      "pipeline": {
+        "encOpen": 5,
+        "encClose": 5,
+        "encEncode": 2614,
+        "echoOpen": 5,
+        "echoClose": 5,
+        "echoProcess": 2614,
+        "echoErrors": 0,
+        "chainNew": 5
+      },
+      "sources": [
+        {
+          "id": "peerA",
+          "kind": "mic",
+          "enqueued": 2739,
+          "encoded": 2739,
+          "decoded": 2739,
+          "decodeFails": 0,
+          "paused": false
+        },
+        {
+          "id": "peerA",
+          "kind": "sound",
+          "enqueued": 2811,
+          "encoded": 2811,
+          "decoded": 2811,
+          "decodeFails": 0,
+          "paused": false
+        }
+      ],
+      "sink": {
+        "PreferredID": 3,
+        "PreferredEndpoint": "EP-SPK3",
+        "PreferredOK": true,
+        "OpenedDevices": 9,
+        "OpenFailures": 2,
+        "Releases": 8,
+        "SubmitAttempts": 2618,
+        "SubmitOK": 2616,
+        "WriteFailures": 2,
+        "MaxQueue": 4,
+        "CurrentOpen": true,
+        "CurrentSubmits": 644,
+        "CurrentWriteFails": 0,
+        "CurrentReleased": false
+      },
+      "bus": {
+        "frames": 2618,
+        "samples": 2513280,
+        "mixPeak": 0.18853759765625,
+        "peak": 0.18853759765625,
+        "rms": 0.07001934706305074,
+        "peakDbfs": -14.492040619885723,
+        "rmsDbfs": -23.095638867773975,
+        "limitedSamples": 0,
+        "hardClip": 0
+      },
+      "runtime": {
+        "goroutinesBaseline": 2,
+        "goroutinesAfterShutdown": 3,
+        "goroutinesMax": 7,
+        "heapAllocMBFinal": 0.7555770874023438,
+        "heapInuseMBFinal": 1.671875,
+        "heapSysMBFinal": 7.6875,
+        "stackInuseMBFinal": 0.3125,
+        "numGcFinal": 39,
+        "mixRunGoroutinePersistent": true,
+        "maxSourceBufferedSamples": 7680,
+        "maxQueuedBlocks": 4
+      },
+      "finalOutput": {
+        "ready": false,
+        "primed": false,
+        "queued": 4,
+        "waitingPrime": false,
+        "emptyTicks": 0,
+        "primeTicks": 0,
+        "deviceOpen": true,
+        "selection": -1,
+        "hasFallback": false,
+        "failing": false,
+        "failures": 0,
+        "retryPending": false,
+        "retryRemainingMs": 0,
+        "waiting": false,
+        "openedEndpoint": "EP-SPK3"
+      },
+      "finalInputs": {
+        "mic": {
+          "deviceOpen": true,
+          "selection": -1,
+          "hasFallback": false,
+          "failing": false,
+          "failures": 0,
+          "retryPending": false,
+          "retryRemainingMs": 0,
+          "ready": true,
+          "waiting": false,
+          "openedEndpoint": "EP-MIC3",
+          "preferredOk": true,
+          "preferredEndpoint": "EP-MIC3",
+          "lastDoneAgeMs": 8
+        },
+        "monitor": {
+          "deviceOpen": true,
+          "selection": -1,
+          "hasFallback": false,
+          "failing": false,
+          "failures": 0,
+          "retryPending": false,
+          "retryRemainingMs": 0,
+          "ready": true,
+          "waiting": false,
+          "openedEndpoint": "EP-MON",
+          "preferredOk": true,
+          "preferredEndpoint": "EP-MON",
+          "lastDoneAgeMs": 8
+        }
+      }
+    }
+  },
+  "processSamples": [
+    {
+      "tSec": 0.0,
+      "label": "t0",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 0.0,
+          "alive": true,
+          "rssMB": 2.45,
+          "privateMB": 33.3,
+          "handles": 3,
+          "cpuSeconds": 0.0,
+          "cpuPercent": null
+        }
+      }
+    },
+    {
+      "tSec": 10.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 10.0,
+          "alive": true,
+          "rssMB": 66.65,
+          "privateMB": 54.36,
+          "handles": 137,
+          "cpuSeconds": 0.4531,
+          "cpuPercent": 4.53
+        }
+      }
+    },
+    {
+      "tSec": 20.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 20.0,
+          "alive": true,
+          "rssMB": 66.5,
+          "privateMB": 54.46,
+          "handles": 149,
+          "cpuSeconds": 0.9844,
+          "cpuPercent": 5.31
+        }
+      }
+    },
+    {
+      "tSec": 30.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 30.0,
+          "alive": true,
+          "rssMB": 66.74,
+          "privateMB": 54.56,
+          "handles": 155,
+          "cpuSeconds": 1.7031,
+          "cpuPercent": 7.19
+        }
+      }
+    },
+    {
+      "tSec": 40.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 40.0,
+          "alive": true,
+          "rssMB": 67.25,
+          "privateMB": 54.82,
+          "handles": 155,
+          "cpuSeconds": 2.2969,
+          "cpuPercent": 5.94
+        }
+      }
+    },
+    {
+      "tSec": 50.0,
+      "label": "periodic",
+      "processes": {
+        "fakeEngine": {
+          "tSec": 50.0,
+          "alive": true,
+          "rssMB": 67.13,
+          "privateMB": 54.63,
+          "handles": 155,
+          "cpuSeconds": 2.6875,
+          "cpuPercent": 3.91
+        }
+      }
+    }
+  ],
+  "resources": {
+    "fakeEngine": {
+      "samples": 6,
+      "aliveSamples": 6,
+      "baselineSampleTSec": 10.0,
+      "rssMB": {
+        "first": 2.45,
+        "baseline": 66.65,
+        "last": 67.13,
+        "max": 67.25
+      },
+      "privateMB": {
+        "first": 33.3,
+        "last": 54.63
+      },
+      "handles": {
+        "first": 3,
+        "baseline": 137,
+        "last": 155,
+        "max": 155
+      },
+      "cpuPercent": {
+        "avg": 5.38,
+        "max": 7.19
+      }
+    }
+  },
+  "cleanup": {
+    "tempRemoved": true,
+    "portsStateAfter": null,
+    "residualPids": [],
+    "ownPidsExited": true
+  },
+  "evidenceFiles": []
+}

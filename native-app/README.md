@@ -41,6 +41,7 @@
 - **设备意图保留与重试身份校验（rc.13）**：C# 记住上次明确选择的稳定 endpoint 键（pendingInKey/pendingOutKey，仅 `ep:`）；设备消失、列表刷新回默认时不丢意图；设备重现后点“重试设备”先选回该设备再重试（仍不自动切回；旧 core/idx: 键除外）。引擎在 fallback/forceRetry 期间保留 `selEndpoint`，重试仅接受当前序号仍映射到记忆 endpoint 的显式设备；若序号被其他设备复用则拒绝并再次回退默认（避免误开/误采）。列表只对 `ep:` 键跨刷新匹配；跟随 fallback 默认时就地采纳不重开；空闲输出重试不延迟提示；点击重试立即提示“已请求重试所选设备”。详见 [rc.13 记录](docs/native-audio-rc13-device-intent-safety-20261230.md)。
 - **验证加强（rc.14，无音频行为变化）**：C# 设备列表选择/pending 意图/重试目标抽为纯函数 `native/DeviceRouting.cs`，`SoundIsle.cs` 调用它；新增无窗口 C# 控制台测试 `qa/DeviceRoutingTests.cs`（**39 项检查全部通过**，运行器 `qa/test_device_routing.py`）。新增 Go JSON 协议解码测试（C# 实际小写字段 `agc`/`retryRoute` → `op` → `handle`）与 AGC 全发送链测量：安静语音 AGC 开 vs 关 **+8.54 dB**，纯噪声 **+10.79 dB**（无削波），量化了 AGC 收益与底噪代价。Go 顶层测试 **190 个**。详见 [rc.14 记录](docs/native-audio-rc14-verification-hardening-20261230.md)。
 - **独立共享声音音量与静音（rc.15，已批准缺口）**：每成员、每音轨类型独立播放增益（`kind:"mic"` 语音 / `kind:"sound"` 共享声音，各 0–200%、默认 100%）；共享声音独立静音只把该成员 `sound` 轨置 0（保留画面、语音不受影响；全局闭耳仍同时静音两者、耳返不变）。协议：`{"t":"volume","id","kind","volume"}` 与新增 `{"t":"mute","id","kind","muted"}`；旧 `{t:"volume",id,volume}`（无 kind）仍按语音；确认事件保留旧 `value` 并追加 `kind/volume/muted`。C# 成员区新增「共享声音」按钮/对话框（滑杆 0–200% +「静音共享声音（保留画面）」+ 保存/取消，按成员记忆，取消静音恢复之前音量，仅对正在共享的成员启用），成员列表显示“共享声音 N%/静音”；原「成员音量」对话框行为不变，只改为显式发送 `kind:"mic"`。纯逻辑在 `native/VolumeRouting.cs`，无窗口 C# 测试 **120 项通过**；Go 新增 **11 个顶层测试**（真实 `audioMix` PCM 帧的独立增益/静音/夹紧/软限幅/闭耳/耳返、按 kind 协议状态、C# JSON 解码、确认事件、离线/离开清理、并发），Go 顶层测试共 **201 个**。`--simulate` 仍不经过混音器（未改），混音由 PCM 帧单测直接验证。详见 [rc.15 记录](docs/native-audio-rc15-shared-sound-volume-20270101.md) 与 [路线图/发布说明](docs/native-roadmap-release-notes-20270101.md)。
+- **测试专用 fake device/engine 注入与 NATIVE-SOAK-30M（phase 4b）**：生产代码只增加 nil 默认的只读遥测/测试钩子（`outputHooks.telemetry`、`captureHooks.observe`、`audioMix.testHooks`、`recordHooks.observe`），成品二进制无 fake 模式/测试 CLI/测试环境变量，默认值/策略不变。新增 `app/audio_soak_*_test.go`（`SOUNDISLE_SOAK_SECONDS` 门控，默认 skip）用 fake 实时 waveOut/waveIn 驱动真实 `audioMix.run`/`outputEngine`/`playoutGovernor`/`record`/`inputEngine`/`micChain`/AEC(AGC 关)/libopus 与真实 Opus 环回源；注入 14 项故障（写失败、队列卡死、默认设备消失/切换、显式 fallback、打开退避、AddBuffer 失败、无 DONE、麦克风/耳返消失、欠载/prebuffer、源停顿、积压突发、5 秒空闲释放），在 fake sink 实际 PCM 上以 500/750/1600 Hz 频带功率比验证 `mic`/`sound` 独立增益与静音、全局 deaf、耳返（如 mic200/sound50 = 4.0/0.25/1.0，静音 = 0，deaf 下耳返仍 1.0），HardClip=0、队列/缓冲有界、goroutine 关停后仅余常驻 `audioMix.run`。新增 `qa/native_soak.py`：`--fake-only` 离线验证；完整模式在独占窗口并行运行 2× `SoundCore --simulate`（本地 SFU，仅 mic，不启动 LoopbackCapture）与 fake-engine 实时 soak，采样进程 RSS/句柄/CPU、SFU `/stats`（脱敏）、事件/RTP 增长与清理/端口复核。离线短验证 120s/60s 与 driver fake-only 60s 均 PASS；NATIVE-SOAK-30M 结果、证据与未验证边界见 [rc.15 soak 记录](docs/native-soak-rc15-20270101.md) 与 `qa/evidence/audio-native-soak-20270101/`。
 - **本地链路验证**：Go 单测、真实 loopback helper 集成测试、真实 gdigrab 窗口测试、两路 headless SoundCore + 本地 SFU 的麦克风/系统声音冒烟，以及真实 1080p60 共享下的原生观看观察均完成；详细数据见 [原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)。
 
 尚未完成、下一轮优先：
@@ -52,7 +53,7 @@
 - **AGC 真实听感未验收（rc.10）**：AGC 为默认关闭的实验选项；真实麦克风/房间中的底噪、泵动、呼吸/键盘声放大与实时切换瞬态未测；勾选不跨应用重启持久化。需真实耳机/麦克风对比后再决定是否默认开启。
 - **设备列表真机验收未做（rc.11）**：Go 快照/变化检测与只读设备列表测试、C# 编译已通过，但真实 USB/蓝牙插拔时的界面刷新、序号移动选择保持、设置面板打开时刷新及 2 s 列表与 500 ms 路由轮询的竞态未真机验收；C# 选择逻辑只经编译/静态检查。
 - **“重试设备”真机验收未做（rc.12–rc.14）**：输出/输入 `forceRetry`、序号复用拒绝、列表重置后恢复、fallback 默认就地采纳有假设备+合成时钟测试；C# 设备选择/意图/重试目标的纯逻辑现有 39 项 C# 测试（无窗口/无设备），但 WinForms 事件绑定、控件与真实点击仍未验收。真实“拔出>2s→列表回默认→插回→重试一键选回”、序号复用、退避中重试、仍不可用提示、耳返重试与按钮界面观感未真机验收。
-- **共享声音音量/静音真机与听感未验收（rc.15）**：Go 混音（真实 PCM 帧单测）、协议解码/状态、C# 纯逻辑（120 项）与离线构建已通过；但 WinForms 新按钮/对话框的真实点击、成员徽标渲染/截断、三按钮行布局、真实双人通话中「静音共享声音仍看画面 / 取消恢复音量 / 与语音独立 / 全局闭耳同时静音」的主观听感，以及真实系统声音采集 + 音量调节链路均**未验收**；本地 SFU 冒烟（含共享声音）、fake-engine soak 与 30 分钟长稳仍待补。状态仅本次会话记忆（离线/离开清空）；**新 UI + 旧 core 混装会把 `kind:"sound"` 当语音音量，必须同包**；`kind:"mic"` 静音仅协议/核心支持，C# 无对应 UI。
+- **共享声音音量/静音真机与听感未验收（rc.15）**：Go 混音（真实 PCM 帧单测）、协议解码/状态、C# 纯逻辑（120 项）与离线构建已通过；fake-engine 实时 soak（真实混音/播控/路由路径 + fake 设备）与 `NATIVE-SOAK-30M`（2× `--simulate` 本地 SFU + fake-engine 并行）已实现并完成离线短验证，30 分钟独占窗口结果见 [rc.15 soak 记录](docs/native-soak-rc15-20270101.md)；但 WinForms 新按钮/对话框的真实点击、成员徽标渲染/截断、三按钮行布局、真实双人通话中「静音共享声音仍看画面 / 取消恢复音量 / 与语音独立 / 全局闭耳同时静音」的主观听感，以及真实系统声音采集 + 音量调节链路均**未验收**；含共享声音的本地 SFU 冒烟仍待无通话窗口补跑。状态仅本次会话记忆（离线/离开清空）；**新 UI + 旧 core 混装会把 `kind:"sound"` 当语音音量，必须同包**；`kind:"mic"` 静音仅协议/核心支持，C# 无对应 UI。
 - **原生观看端 1080p60**：大关键帧截断已修复并通过本机实看；但“2 秒以上延迟”在本机诊断中未复现，仍需在高动态真实游戏、不同网络和不同发送端下继续验证。网页端语音卡顿属于独立的网页/发送端问题，不受原生端修复影响。
 - NVENC、Intel QSV、Windows 10、真实安装器的 HKCU 卸载项/设置应用、代码签名：本机无对应硬件或按约束未执行。
 
@@ -78,7 +79,7 @@ python -X utf8 native/build_native.py --tests
 
 - 当前只有 Windows 11、AMD RX 7900 XT；无 NVIDIA/Intel 硬件、无 Windows 10、无完整游戏。
 - 60fps 窗口采集在合成 640×360 窗口上接近 60fps；真实 1080p 高动态游戏窗口未验证。
-- 系统声音当前仅 Win11（Build 20348+）；Win10 禁用且提示。真实通话回声/真实扬声器外放、音频设备切换、蓝牙、30 分钟长稳未验证。
+- 系统声音当前仅 Win11（Build 20348+）；Win10 禁用且提示。真实通话回声/真实扬声器外放、真实音频设备切换、蓝牙与真机 30 分钟长稳未验证；fake 设备/引擎的实时 soak 与本地 SFU `--simulate`（仅 mic）长稳见 [rc.15 soak 记录](docs/native-soak-rc15-20270101.md)，两者不等价于真实设备/听感。
 - 原生自动降采集分辨率/恢复尚未实现；40fps 底线与切换频率策略仍只存在于网页端。
 - 远端语音缓冲为自适应 60–140ms，另有约 40ms 预缓冲；麦克风新增 AEC preprocess 约 20ms 固有延迟。真实双人通话的可懂度、回声消除、设备延迟对齐与长稳仍需现场验收。
 - 系统声音仍为 48kHz 单声道平均降混 + 单声道输出；立体声端到端受现有 SFU/SDP 限制；WASAPI 事件驱动未实现；蓝牙/USB 自动恢复（WinMM 轮询）已在 rc.9 实现但尚待真机动态验收。
@@ -100,6 +101,7 @@ python -X utf8 native/build_native.py --tests
 - [原生音频 rc.13 设备意图/重试安全记录](docs/native-audio-rc13-device-intent-safety-20261230.md)
 - [原生音频 rc.14 验证加强记录](docs/native-audio-rc14-verification-hardening-20261230.md)
 - [原生音频 rc.15 独立共享声音音量记录](docs/native-audio-rc15-shared-sound-volume-20270101.md)
+- [原生 rc.15 fake device/engine soak 与 NATIVE-SOAK-30M 记录](docs/native-soak-rc15-20270101.md)
 - [原生路线图与发布说明（2027-01-01）](docs/native-roadmap-release-notes-20270101.md)
 - [原生 rc.14 真机验收清单](docs/native-rc14-real-device-acceptance-20270101.md)
 - [原生设备路由与 WASAPI 评估](docs/native-device-routing-evaluation-20261230.md)

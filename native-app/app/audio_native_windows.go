@@ -248,6 +248,10 @@ type recordHooks struct {
 	echo    func() (echoSession, error)
 	chain   func() *micChain
 	notice  func(string)
+	// observe, when set by tests, receives the input engine's read-only route
+	// state after each supervision step (the native soak harness uses it).
+	// Production always leaves it nil.
+	observe func(inputTickSnapshot)
 }
 
 func encodeVoice() uintptr {
@@ -450,6 +454,21 @@ type audioMix struct {
 	echoRef *echoReference
 	stats   audioBusStats
 	sumSq   float64
+	// testHooks is nil in production. The native soak test installs it to run
+	// the real mixer/playout loop against fake devices and observe engine
+	// telemetry; production never sets it and takes the unchanged WinMM path.
+	testHooks *audioMixTestHooks
+}
+
+// audioMixTestHooks are the optional injection points for audioMix.run. They
+// exist only so tests (the native soak harness) can drive the real
+// playback/mixing/playout path with fake sinks and collect telemetry without
+// exposing a test mode in the shipped binary. Every field is nil in production.
+type audioMixTestHooks struct {
+	outputIO  outputDeviceIO
+	telemetry func(outputTickSnapshot)
+	notice    func(string)
+	refReset  func()
 }
 type audioSource struct {
 	pcm     []int16
@@ -711,7 +730,26 @@ func (m *audioMix) run() {
 	// keeps the existing 8 ms tick, 8-slot ring, 4 in-flight cap, 40 ms
 	// prebuffer and 5 s idle release, and adds WinMM-only default following,
 	// explicit-device fallback, a queue-progress watchdog and bounded backoff.
-	eng := newOutputEngine(winmmOutputIO{}, outputHooks{
+	var (
+		io        outputDeviceIO = winmmOutputIO{}
+		telemetry func(outputTickSnapshot)
+		noticeFn  = note
+		resetRef  = m.resetEchoRef
+	)
+	if h := m.testHooks; h != nil {
+		if h.outputIO != nil {
+			io = h.outputIO
+		}
+		telemetry = h.telemetry
+		if h.notice != nil {
+			noticeFn = h.notice
+		}
+		if h.refReset != nil {
+			reset := m.resetEchoRef
+			resetRef = func() { reset(); h.refReset() }
+		}
+	}
+	eng := newOutputEngine(io, outputHooks{
 		takeFrame: m.takeFramePCM,
 		publish: func(frame *[audioOutFrameSamples]int16, at time.Time) {
 			// Keep the original reference timestamp: the submit instant, not
@@ -722,9 +760,10 @@ func (m *audioMix) run() {
 		// them whenever the mixer releases its waveOut handle (default switch,
 		// explicit fallback, write failure, watchdog or idle release) so the
 		// AEC never subtracts a reference that the new endpoint is not playing.
-		resetReference: m.resetEchoRef,
-		notice:         note,
+		resetReference: resetRef,
+		notice:         noticeFn,
 		waiting:        m.n.outputWaiting.Store,
+		telemetry:      telemetry,
 	})
 	ticker := time.NewTicker(8 * time.Millisecond)
 	defer ticker.Stop()
@@ -904,7 +943,7 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 		// record is the only goroutine holding the waveIn handle. The engine
 		// keeps the "user wants the mic on" intent alive across device failures
 		// and reports every new session so the pipeline is rebuilt above.
-		eng = newInputEngine(ctx, capture, monitor, captureHooks{
+		ch := captureHooks{
 			notice: noticeFn,
 			status: func(ready, waiting bool) {
 				n.micReady.Store(ready)
@@ -915,7 +954,11 @@ func (n *nativeCall) record(ctx context.Context, l *link, monitor bool) error {
 					emit(M{"t": "level", "value": 0})
 				}
 			},
-		})
+		}
+		if hooks != nil {
+			ch.observe = hooks.observe
+		}
+		eng = newInputEngine(ctx, capture, monitor, ch)
 		// A retry clicked while the mic was off is consumed by the previous
 		// session; the fresh session starts from the current generation and
 		// performs its normal first open without an extra forced retry.

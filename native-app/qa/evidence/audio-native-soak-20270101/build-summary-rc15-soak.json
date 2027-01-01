@@ -1,0 +1,119 @@
+{
+  "note": "reduced from temporary --no-zip build report (not final package); tests run separately",
+  "version": "0.2.0-rc.15",
+  "elapsed_s": 3.93,
+  "generated_at_utc": "2027-01-01T14:59:09Z",
+  "tests": "not run (pass --tests)",
+  "source_tree_sha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3",
+  "package_files": [
+    {
+      "name": "BUILD-INFO.json",
+      "bytes": 187674,
+      "sha256": "32ec2495081e1f16c1da947e584cebf6d4c76589ab50b1a28c3926f07817c3a6"
+    },
+    {
+      "name": "Install-SoundIsle.ps1",
+      "bytes": 9105,
+      "sha256": "178a3f356a1bb9e71518df4ecc23488950150c639def721d5caea9c039fd5c2a"
+    },
+    {
+      "name": "LICENSE",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "name": "LoopbackCapture.exe",
+      "bytes": 48128,
+      "sha256": "8de6d95691952d99bf47a69b56ed6a464c9e399663a0149a185ad67b5f78d03d"
+    },
+    {
+      "name": "OPUS-LICENSE.txt",
+      "bytes": 1945,
+      "sha256": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551"
+    },
+    {
+      "name": "README.txt",
+      "bytes": 43002,
+      "sha256": "693a04eb542211fceb84169b073578311c0fed751d716ff90806e0818c71e780"
+    },
+    {
+      "name": "SHA256SUMS",
+      "bytes": 1384,
+      "sha256": "e7e658dfc7dae8ad68bef02509d87e86d1d377af32c2c2133752dbf9a4d1f996"
+    },
+    {
+      "name": "SPEEXDSP-LICENSE.txt",
+      "bytes": 7725,
+      "sha256": "46157a785ab28382abde2e73d61a4a7c0502f4ea33cfabda8961e0a2fcdf241c"
+    },
+    {
+      "name": "SoundCore.exe",
+      "bytes": 14266368,
+      "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+    },
+    {
+      "name": "SoundIsle.exe",
+      "bytes": 68608,
+      "sha256": "0ed56b21bd9955f9ebab52133a39cdc8eb08d3b55cbc9682ccf6fbcd58e94106"
+    },
+    {
+      "name": "THIRD_PARTY.txt",
+      "bytes": 43980,
+      "sha256": "1535acc6d388f4afae371742c5793c8ca2f352ea5ca840db6e6aabecd8f6d5d1"
+    },
+    {
+      "name": "Uninstall-SoundIsle.ps1",
+      "bytes": 8401,
+      "sha256": "e8317ea436dc19c131e496510a11303584ce4414719b15b7866b443fc3dd28f6"
+    },
+    {
+      "name": "VERSION",
+      "bytes": 12,
+      "sha256": "9ed54e18dcf70eb3a261b64973a23a6e7b1418b5cbcf900925c0f1b85b5d3d31"
+    },
+    {
+      "name": "ffmpeg.exe",
+      "bytes": 110590976,
+      "sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07"
+    },
+    {
+      "name": "ffplay.exe",
+      "bytes": 112080896,
+      "sha256": "b548206c6ecfef75675816c04eda3ca7414dea31ce02ddfc016fd804e0c6a897"
+    },
+    {
+      "name": "libopus.dll",
+      "bytes": 463872,
+      "sha256": "1b7eb801a17e37bfc4023369e0be10a5fcec51358302dab5754b0487807e96c2"
+    },
+    {
+      "name": "使用说明.txt",
+      "bytes": 11469,
+      "sha256": "940abcbe1bbfbedac587fd6db40960ede4c441290ad2621aa91c5e60eced78c3"
+    },
+    {
+      "name": "安装与卸载.txt",
+      "bytes": 4178,
+      "sha256": "3ff32e65f3793f7001939d97e1601fe30e7d866697aa3a063c49899b72e116aa"
+    }
+  ],
+  "sha256sums": {
+    "BUILD-INFO.json": "32ec2495081e1f16c1da947e584cebf6d4c76589ab50b1a28c3926f07817c3a6",
+    "Install-SoundIsle.ps1": "178a3f356a1bb9e71518df4ecc23488950150c639def721d5caea9c039fd5c2a",
+    "LICENSE": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+    "LoopbackCapture.exe": "8de6d95691952d99bf47a69b56ed6a464c9e399663a0149a185ad67b5f78d03d",
+    "OPUS-LICENSE.txt": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551",
+    "README.txt": "693a04eb542211fceb84169b073578311c0fed751d716ff90806e0818c71e780",
+    "SPEEXDSP-LICENSE.txt": "46157a785ab28382abde2e73d61a4a7c0502f4ea33cfabda8961e0a2fcdf241c",
+    "SoundCore.exe": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+    "SoundIsle.exe": "0ed56b21bd9955f9ebab52133a39cdc8eb08d3b55cbc9682ccf6fbcd58e94106",
+    "THIRD_PARTY.txt": "1535acc6d388f4afae371742c5793c8ca2f352ea5ca840db6e6aabecd8f6d5d1",
+    "Uninstall-SoundIsle.ps1": "e8317ea436dc19c131e496510a11303584ce4414719b15b7866b443fc3dd28f6",
+    "VERSION": "9ed54e18dcf70eb3a261b64973a23a6e7b1418b5cbcf900925c0f1b85b5d3d31",
+    "ffmpeg.exe": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+    "ffplay.exe": "b548206c6ecfef75675816c04eda3ca7414dea31ce02ddfc016fd804e0c6a897",
+    "libopus.dll": "1b7eb801a17e37bfc4023369e0be10a5fcec51358302dab5754b0487807e96c2",
+    "使用说明.txt": "940abcbe1bbfbedac587fd6db40960ede4c441290ad2621aa91c5e60eced78c3",
+    "安装与卸载.txt": "3ff32e65f3793f7001939d97e1601fe30e7d866697aa3a063c49899b72e116aa"
+  }
+}

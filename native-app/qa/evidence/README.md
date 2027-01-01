@@ -2,6 +2,14 @@
 
 所有日志/JSON 均为小文本，随仓库保留；大的便携 ZIP 与视频产物在 `qa/dist/`、`qa/capture/results/`（已 gitignore）。
 
+## `audio-native-soak-20270101/` — phase 4b：测试专用 fake device/engine 注入与 NATIVE-SOAK-30M（rc.15）
+
+- 生产代码仅新增 nil 默认的只读遥测/测试钩子（`outputHooks.telemetry`、`captureHooks.observe`、`audioMix.testHooks`、`recordHooks.observe`），成品无 fake 模式/测试 CLI/测试环境变量；AGC 仍默认关，生产默认/策略/SFU/协议未改。新增测试文件 `app/audio_soak_*_test.go`（不进 `SoundCore.exe`）与 `qa/native_soak.py`；详见 `../../docs/native-soak-rc15-20270101.md` 与 `summary.md`。
+- **fake-engine 离线验证**：`short-validation-fake-engine-120s.json`（真实 `audioMix`/`outputEngine`/`record`/`inputEngine`/AEC/libopus + fake 实时设备 + 真实 Opus 环回源；14/14 故障、57 checks、0 失败、`HardClip=0`；频带比 4/0.25/0/1 等）；`short-validation-fake-only-driver-60s.json`（driver 进程采样/清理验证，RSS/句柄稳定）；`offline-full-schedule-900s-summary.json` + `offline-full-schedule-900s-telemetry.json`（完整模式 15 个 60s 周期、14 故障、91 频带检查、713s 干净尾段，实测 902s）。
+- **NATIVE-SOAK-30M**：`native-soak-30m-summary.json`（driver 脱敏摘要：2× `--simulate` 本地 SFU 仅 mic 客户端 + fake-engine 并行，实际墙钟、事件、SFU `/stats` 时间序列、进程 RSS/句柄/CPU 时间序列、清理/端口复核）+ `fake-engine-telemetry.json`（完整 fake-engine 遥测：14 故障、逐状态频带、欠载/路由事件、通知、采样与资源）。结果与数值见 `summary.md` / `docs/native-soak-rc15-20270101.md`。
+- 离线回归：`go-test-offline-skip-port.log`（跳过端口绑定测试；205 顶层测试通过）、`go-vet.log`、`go-test-list.txt`、`csharp-volume-routing.json/.log`（120/120）、`csharp-device-routing.json/.log`（39/39）、`build-summary-rc15-soak.json`（临时 `--no-zip` 构建，源码树 `498ade54…`、`SoundCore.exe e6c2a8bb…`）、`verify-package.log`（18 文件 `ok:true`）、`selfcheck-codec.log`/`selfcheck-loopback.log`。完整无限制 Go 测试（含 17838 端口绑定测试）在独占窗口清理后补跑，日志 `go-test-full.log`。
+- 未验证：真实音频设备/听感、真实 USB/蓝牙热插拔、真实网络丢包、真实系统共享声音采集与回声、WinForms 真实点击、AEC/AGC 听感、端到端立体声、Win10/NVIDIA/QSV。raw 运行日志（含本机路径）仅保留在 gitignore 的 `qa/sandbox/phase4-soak/runs/`。
+
 ## `audio-native-rc15-20270101/` — 当前候选 `0.2.0-rc.15` 的独立共享声音音量/静音验证
 
 - rc.15 新增每成员独立的共享声音音量（0–200%，默认 100%）与静音（保留画面、不影响语音），协议 `{"t":"volume","id","kind":"mic"|"sound","volume"}` 与 `{"t":"mute","id","kind","muted"}`；旧无 kind 音量仍按语音；确认事件保留 `value` 并增加 `kind/volume/muted`。Go 混音按 `audioSource.kind` 取独立增益；C# 新增 `VolumeRouting.cs`、共享声音按钮/对话框与成员徽标。**候选，仅临时目录构建验证（未写 `qa/dist/`、无最终 ZIP/标签）**。
