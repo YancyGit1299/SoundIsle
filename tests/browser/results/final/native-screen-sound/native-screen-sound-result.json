@@ -1,0 +1,899 @@
+{
+  "test": "NATIVE-SCREEN-SOUND-FAKE-HELPER",
+  "schema": "fake-loopback-native-screen-sound/v1",
+  "ok": true,
+  "runId": "run-202701011807033",
+  "startedAt": "2027-01-01T18:07:03.391Z",
+  "endedAt": "2027-01-01T18:07:13.127Z",
+  "durationMs": 9737,
+  "scope": {
+    "fakeLoopbackCapture": true,
+    "realSystemAudioCapture": false,
+    "realListening": false,
+    "productionTouched": false,
+    "nativeCandidateModified": false,
+    "notes": "LoopbackCapture.exe is a test-only 750 Hz/amp 2000 synthetic PCM helper in a TEMP copy of the clean rc.15 package; SoundCore.exe is unchanged. Real system sound capture, echo exclusion and listening quality are NOT verified."
+  },
+  "environment": {
+    "host": {
+      "capturedAt": "2027-01-01T18:07:04.765Z",
+      "freeMemMB": 5574,
+      "totalMemMB": 15417,
+      "freeMemPct": 36.2,
+      "cpuLoadPct": 63
+    },
+    "node": "v24.22.3",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "helper": {
+    "kind": "test-only-fake-loopback",
+    "source": "scripts/e2e/fixtures/fake-loopback/FakeLoopbackCapture.cs",
+    "sourceSha256": "b47ba434b7230500cb46d3322e596d9045f16adae5243b6d580d0bac9902947a",
+    "exeLabel": "tests/browser/results/final/native-screen-sound/bin/FakeLoopbackCapture.exe",
+    "sha256": "2536db4368017e55789414b72ff4fc0e5157e729b4fc6612a349b8121fa2df7c",
+    "bytes": 6656,
+    "checkSupport": {
+      "status": 0,
+      "stdout": "supported build=26300 min=20348 fake-loopback=1",
+      "markerPresent": true
+    },
+    "format": {
+      "sampleRate": 48000,
+      "channels": 1,
+      "bitsPerSample": 16,
+      "frequencyHz": 750,
+      "amplitude": 2000,
+      "frameSamples": 960,
+      "frameMs": 20,
+      "frameBytes": 1920
+    }
+  },
+  "package": {
+    "version": "0.2.0-rc.15",
+    "files": 19,
+    "sourceSoundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+    "tempCopySoundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+    "sourceHelperSha256": "bcedcde6f28e8c73434720380880e7c0a0114d67fc9be83390bc6c12bf2a54e6",
+    "fakeHelperSha256": "2536db4368017e55789414b72ff4fc0e5157e729b4fc6612a349b8121fa2df7c",
+    "soundCoreMatchesExpected": true,
+    "helperReplaced": true,
+    "originalUnchanged": true,
+    "localSfuSha256": "cbb6562d223f7ff2acb0193334f8b1e8f6a4eb21815a2522268131cbac4182ee"
+  },
+  "ports": {
+    "before": [
+      {
+        "name": "normal-http-17836",
+        "port": 17836,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "normal-ws-17837",
+        "port": 17837,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "sfu-udp-17838",
+        "port": 17838,
+        "protocol": "udp",
+        "free": true
+      },
+      {
+        "name": "sfu-tcp-17839",
+        "port": 17839,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "front-door-18080",
+        "port": 18080,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "sfu-stats-18081",
+        "port": 18081,
+        "protocol": "tcp",
+        "free": true
+      }
+    ],
+    "after": [
+      {
+        "name": "normal-http-17836",
+        "port": 17836,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "normal-ws-17837",
+        "port": 17837,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "sfu-udp-17838",
+        "port": 17838,
+        "protocol": "udp",
+        "free": true
+      },
+      {
+        "name": "sfu-tcp-17839",
+        "port": 17839,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "front-door-18080",
+        "port": 18080,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "sfu-stats-18081",
+        "port": 18081,
+        "protocol": "tcp",
+        "free": true
+      }
+    ]
+  },
+  "timeline": {
+    "sfuReadyMs": 2043,
+    "joinedMs": 2939,
+    "shareSentMs": 2985,
+    "serverSawScreenMs": 2991,
+    "watchSentMs": 2991,
+    "encoderMs": 3451,
+    "soundControlsMs": 3452,
+    "sentMs": 4462,
+    "gotSoundMs": 4463,
+    "decodedMs": 5056,
+    "statsMs": 9390
+  },
+  "native": {
+    "sender": {
+      "name": "QA-Sender",
+      "eventCounts": {
+        "capabilities": 1,
+        "devices": 1,
+        "servers": 1,
+        "controls": 4,
+        "hello": 1,
+        "joined": 1,
+        "transport": 1,
+        "connection": 2,
+        "peer": 1,
+        "state": 3,
+        "usage": 7,
+        "encoder": 1,
+        "encode": 5,
+        "capture": 5,
+        "sent": 5
+      },
+      "connection": [
+        "connecting",
+        "connected"
+      ],
+      "controls": [
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": true,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": true,
+          "sound": true,
+          "deaf": false
+        }
+      ],
+      "gotAudio": [],
+      "notices": [],
+      "encoder": [
+        {
+          "name": "vp8",
+          "requested": "vp8",
+          "fallback": false,
+          "hardware": false,
+          "source": "screen",
+          "codec": "vp8",
+          "width": 1280,
+          "height": 720,
+          "target": 60
+        }
+      ],
+      "sent": [
+        {
+          "fps": 62,
+          "name": "vp8",
+          "source": "screen",
+          "codec": "vp8"
+        },
+        {
+          "fps": 60,
+          "name": "vp8",
+          "source": "screen",
+          "codec": "vp8"
+        },
+        {
+          "fps": 60,
+          "name": "vp8",
+          "source": "screen",
+          "codec": "vp8"
+        },
+        {
+          "fps": 61,
+          "name": "vp8",
+          "source": "screen",
+          "codec": "vp8"
+        },
+        {
+          "fps": 59,
+          "name": "vp8",
+          "source": "screen",
+          "codec": "vp8"
+        }
+      ],
+      "decoded": {
+        "events": 0,
+        "first": null,
+        "last": null,
+        "max": null
+      },
+      "capture": [
+        {
+          "fps": 60
+        },
+        {
+          "fps": 60
+        },
+        {
+          "fps": 60
+        },
+        {
+          "fps": 60
+        },
+        {
+          "fps": 60
+        }
+      ],
+      "encode": [
+        {
+          "fps": 60
+        },
+        {
+          "fps": 60
+        },
+        {
+          "fps": 60
+        },
+        {
+          "fps": 60
+        },
+        {
+          "fps": 60
+        }
+      ],
+      "nonJsonLines": 0,
+      "stderrBytes": 0
+    },
+    "viewer": {
+      "name": "QA-Viewer",
+      "eventCounts": {
+        "capabilities": 1,
+        "devices": 1,
+        "servers": 1,
+        "controls": 3,
+        "hello": 1,
+        "joined": 1,
+        "transport": 1,
+        "connection": 2,
+        "state": 2,
+        "gotAudio": 1,
+        "received": 5,
+        "decoded": 9
+      },
+      "connection": [
+        "connecting",
+        "connected"
+      ],
+      "controls": [
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "micWaiting": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        }
+      ],
+      "gotAudio": [
+        {
+          "frames": 30,
+          "kind": "sound"
+        }
+      ],
+      "notices": [],
+      "encoder": [],
+      "sent": [],
+      "decoded": {
+        "events": 9,
+        "first": 19,
+        "last": 261,
+        "max": 261
+      },
+      "capture": [],
+      "encode": [],
+      "nonJsonLines": 0,
+      "stderrBytes": 0
+    }
+  },
+  "sfu": {
+    "beforeShare": {
+      "capturedAt": 1798826826380,
+      "uptimeSeconds": 1,
+      "goroutines": 71,
+      "userCount": 2,
+      "users": [
+        {
+          "name": "QA-Sender",
+          "ch": 0,
+          "mic": false,
+          "screen": true,
+          "sound": false,
+          "deaf": false
+        },
+        {
+          "name": "QA-Viewer",
+          "ch": 0,
+          "mic": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        }
+      ],
+      "sources": [],
+      "totals": {
+        "sources": 0,
+        "outputs": 0,
+        "queueDrops": 0
+      }
+    },
+    "s1": {
+      "capturedAt": 1798826830265,
+      "uptimeSeconds": 4,
+      "goroutines": 92,
+      "userCount": 2,
+      "users": [
+        {
+          "name": "QA-Sender",
+          "ch": 0,
+          "mic": false,
+          "screen": true,
+          "sound": true,
+          "deaf": false
+        },
+        {
+          "name": "QA-Viewer",
+          "ch": 0,
+          "mic": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        }
+      ],
+      "sources": [
+        {
+          "ownerName": "QA-Sender",
+          "slot": "screen",
+          "watchers": 1,
+          "ageSeconds": 3,
+          "packetsIn": 1151,
+          "bytesIn": 1256745,
+          "upstream": {
+            "rttMs": 0.5355,
+            "packetsReceived": 1151,
+            "packetsLost": 0,
+            "bytesReceived": 1242933,
+            "jitterMs": 2.219,
+            "nackCount": 0,
+            "pliCount": 1,
+            "firCount": 0
+          },
+          "outputs": [
+            {
+              "viewerName": "QA-Viewer",
+              "queue": 0,
+              "queueCapacity": 160,
+              "dropped": 0,
+              "packetsSent": 1101,
+              "bytesSent": 1198250,
+              "nackPackets": 0,
+              "nackRequests": 0,
+              "pliRequests": 1,
+              "firRequests": 0,
+              "rrReports": 4,
+              "fractionLost": 0,
+              "totalLost": 0,
+              "jitterMs": 1.356,
+              "viewerRttMs": 1.3981
+            }
+          ]
+        },
+        {
+          "ownerName": "QA-Sender",
+          "slot": "sound",
+          "watchers": 1,
+          "ageSeconds": 3,
+          "packetsIn": 190,
+          "bytesIn": 30500,
+          "upstream": {
+            "rttMs": 0.5355,
+            "packetsReceived": 190,
+            "packetsLost": 0,
+            "bytesReceived": 28220,
+            "jitterMs": 8.976,
+            "nackCount": 0,
+            "pliCount": 0,
+            "firCount": 0
+          },
+          "outputs": [
+            {
+              "viewerName": "QA-Viewer",
+              "queue": 0,
+              "queueCapacity": 160,
+              "dropped": 0,
+              "packetsSent": 186,
+              "bytesSent": 29629,
+              "nackPackets": 0,
+              "nackRequests": 0,
+              "pliRequests": 0,
+              "firRequests": 0,
+              "rrReports": 4,
+              "fractionLost": 0,
+              "totalLost": 0,
+              "jitterMs": 6.771,
+              "viewerRttMs": 1.3981
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0
+      }
+    },
+    "s2": {
+      "capturedAt": 1798826832779,
+      "uptimeSeconds": 7,
+      "goroutines": 92,
+      "userCount": 2,
+      "users": [
+        {
+          "name": "QA-Sender",
+          "ch": 0,
+          "mic": false,
+          "screen": true,
+          "sound": true,
+          "deaf": false
+        },
+        {
+          "name": "QA-Viewer",
+          "ch": 0,
+          "mic": false,
+          "screen": false,
+          "sound": false,
+          "deaf": false
+        }
+      ],
+      "sources": [
+        {
+          "ownerName": "QA-Sender",
+          "slot": "screen",
+          "watchers": 1,
+          "ageSeconds": 5,
+          "packetsIn": 1993,
+          "bytesIn": 2172579,
+          "upstream": {
+            "rttMs": 1.5796000000000001,
+            "packetsReceived": 1993,
+            "packetsLost": 0,
+            "bytesReceived": 2148663,
+            "jitterMs": 0.762,
+            "nackCount": 0,
+            "pliCount": 1,
+            "firCount": 0
+          },
+          "outputs": [
+            {
+              "viewerName": "QA-Viewer",
+              "queue": 0,
+              "queueCapacity": 160,
+              "dropped": 0,
+              "packetsSent": 1943,
+              "bytesSent": 2114084,
+              "nackPackets": 0,
+              "nackRequests": 0,
+              "pliRequests": 1,
+              "firRequests": 0,
+              "rrReports": 6,
+              "fractionLost": 0,
+              "totalLost": 0,
+              "jitterMs": 1.411,
+              "viewerRttMs": 1.3981
+            }
+          ]
+        },
+        {
+          "ownerName": "QA-Sender",
+          "slot": "sound",
+          "watchers": 1,
+          "ageSeconds": 6,
+          "packetsIn": 316,
+          "bytesIn": 50304,
+          "upstream": {
+            "rttMs": 1.5796000000000001,
+            "packetsReceived": 316,
+            "packetsLost": 0,
+            "bytesReceived": 46512,
+            "jitterMs": 9.423,
+            "nackCount": 0,
+            "pliCount": 0,
+            "firCount": 0
+          },
+          "outputs": [
+            {
+              "viewerName": "QA-Viewer",
+              "queue": 0,
+              "queueCapacity": 160,
+              "dropped": 0,
+              "packetsSent": 312,
+              "bytesSent": 49433,
+              "nackPackets": 0,
+              "nackRequests": 0,
+              "pliRequests": 0,
+              "firRequests": 0,
+              "rrReports": 6,
+              "fractionLost": 0,
+              "totalLost": 0,
+              "jitterMs": 6.375,
+              "viewerRttMs": 1.3981
+            }
+          ]
+        }
+      ],
+      "totals": {
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0
+      }
+    },
+    "delta": {
+      "windowMs": 2500,
+      "sources": [
+        {
+          "ownerName": "QA-Sender",
+          "slot": "screen",
+          "packetsInDelta": 842,
+          "bytesInDelta": 915834,
+          "packetsIn": 1993,
+          "bytesIn": 2172579,
+          "upstream": {
+            "rttMs": 1.5796000000000001,
+            "packetsReceived": 1993,
+            "packetsLost": 0,
+            "bytesReceived": 2148663,
+            "jitterMs": 0.762,
+            "nackCount": 0,
+            "pliCount": 1,
+            "firCount": 0
+          },
+          "outputs": [
+            {
+              "viewerName": "QA-Viewer",
+              "packetsSentDelta": 842,
+              "bytesSentDelta": 915834,
+              "droppedDelta": 0,
+              "dropped": 0,
+              "packetsSent": 1943
+            }
+          ]
+        },
+        {
+          "ownerName": "QA-Sender",
+          "slot": "sound",
+          "packetsInDelta": 126,
+          "bytesInDelta": 19804,
+          "packetsIn": 316,
+          "bytesIn": 50304,
+          "upstream": {
+            "rttMs": 1.5796000000000001,
+            "packetsReceived": 316,
+            "packetsLost": 0,
+            "bytesReceived": 46512,
+            "jitterMs": 9.423,
+            "nackCount": 0,
+            "pliCount": 0,
+            "firCount": 0
+          },
+          "outputs": [
+            {
+              "viewerName": "QA-Viewer",
+              "packetsSentDelta": 126,
+              "bytesSentDelta": 19804,
+              "droppedDelta": 0,
+              "dropped": 0,
+              "packetsSent": 312
+            }
+          ]
+        }
+      ],
+      "queueDropsDelta": 0,
+      "droppedDelta": 0,
+      "droppedAbsolute": 0,
+      "complete": true
+    }
+  },
+  "assertions": [
+    {
+      "name": "SAFE-001 ports free before start",
+      "ok": true,
+      "detail": "[{\"name\":\"normal-http-17836\",\"port\":17836,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"normal-ws-17837\",\"port\":17837,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"sfu-udp-17838\",\"port\":17838,\"protocol\":\"udp\",\"free\":true},{\"name\":\"sfu-tcp-17839\",\"port\":17839,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"front-door-18080\",\"port\":18080,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"sfu-stats-18081\",\"port\":18081,\"protocol\":\"tcp\",\"free\":true}]"
+    },
+    {
+      "name": "FIXTURE-001 clean rc.15 candidate package complete",
+      "ok": true,
+      "detail": "5 runtime files present"
+    },
+    {
+      "name": "FIXTURE-002 source SoundCore.exe is expected clean rc.15 candidate",
+      "ok": true,
+      "detail": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+    },
+    {
+      "name": "HELPER-001 fake LoopbackCapture built + --check-support exit 0",
+      "ok": true,
+      "detail": "supported build=26300 min=20348 fake-loopback=1"
+    },
+    {
+      "name": "HELPER-002 temp package replaces ONLY LoopbackCapture.exe; SoundCore unchanged",
+      "ok": true,
+      "detail": "SoundCore=e6c2a8bbe7a5… helper=2536db436801…"
+    },
+    {
+      "name": "SCREEN-001 SFU sees sender screen=true before watch",
+      "ok": true,
+      "detail": "QA-Sender screen=true"
+    },
+    {
+      "name": "SCREEN-002 sender encoder event from simulate screen share",
+      "ok": true,
+      "detail": "{\"name\":\"vp8\",\"requested\":\"vp8\",\"fallback\":false,\"hardware\":false,\"source\":\"screen\",\"codec\":\"vp8\",\"width\":1280,\"height\":720,\"target\":60}"
+    },
+    {
+      "name": "SCREEN-003 quality \"360\" falls back to 1280x720@60 (honest actual)",
+      "ok": true,
+      "detail": "width=1280 height=720 target=60 (quality \"360\" is not a native mode; default 720p60)"
+    },
+    {
+      "name": "SOUND-001 sender controls screen=true AND sound=true (fake helper active)",
+      "ok": true,
+      "detail": "screen=true sound=true"
+    },
+    {
+      "name": "SCREEN-004 sender sent fps reported",
+      "ok": true,
+      "detail": "fps=62 name=vp8 source=screen codec=vp8"
+    },
+    {
+      "name": "SOUND-002 viewer decoded + reported sound frames=30 (fake helper -> Opus -> SFU -> viewer)",
+      "ok": true,
+      "detail": "{\"frames\":30,\"kind\":\"sound\"}"
+    },
+    {
+      "name": "SCREEN-005 viewer decoded screen frames (headless ffmpeg null decode; >0 and >=5)",
+      "ok": true,
+      "detail": "decoded events=3 first=19 last=79"
+    },
+    {
+      "name": "SFU-001 two users; sender screen+sound true, mic false; viewer clean",
+      "ok": true,
+      "detail": "{\"users\":[{\"name\":\"QA-Sender\",\"ch\":0,\"mic\":false,\"screen\":true,\"sound\":true,\"deaf\":false},{\"name\":\"QA-Viewer\",\"ch\":0,\"mic\":false,\"screen\":false,\"sound\":false,\"deaf\":false}]}"
+    },
+    {
+      "name": "SFU-002 sources are exactly screen+sound (no mic) with viewer outputs",
+      "ok": true,
+      "detail": "{\"sourceKeys\":[\"QA-Sender|screen\",\"QA-Sender|sound\"],\"outputs\":2,\"soundWatchers\":1,\"screenWatchers\":1}"
+    },
+    {
+      "name": "SFU-003 sound source packets/bytes grow end-to-end",
+      "ok": true,
+      "detail": "{\"windowMs\":2500,\"packetsInDelta\":126,\"bytesInDelta\":19804,\"packetsSentDelta\":126,\"bytesSentDelta\":19804}"
+    },
+    {
+      "name": "SFU-004 screen source packets/bytes grow end-to-end",
+      "ok": true,
+      "detail": "{\"windowMs\":2500,\"packetsInDelta\":842,\"bytesInDelta\":915834,\"packetsSentDelta\":842,\"bytesSentDelta\":915834}"
+    },
+    {
+      "name": "SFU-005 no queue drops / dropped / significant loss in window",
+      "ok": true,
+      "detail": "{\"queueDropsDelta\":0,\"droppedDelta\":0,\"complete\":true,\"upLostSound\":0,\"upLostScreen\":0,\"outLostSound\":0,\"outLostScreen\":0,\"soundFractionLost\":0,\"screenFractionLost\":0,\"soundJitterMs\":6.375,\"screenJitterMs\":1.411}"
+    },
+    {
+      "name": "NATIVE-001 no unexpected notices/error notices on either native client",
+      "ok": true,
+      "detail": "{\"senderNotices\":[],\"viewerNotices\":[]}"
+    },
+    {
+      "name": "NATIVE-002 connection stayed healthy (connecting->connected only)",
+      "ok": true,
+      "detail": "{\"sender\":[\"connecting\",\"connected\"],\"viewer\":[\"connecting\",\"connected\"]}"
+    },
+    {
+      "name": "NATIVE-003 sender final controls screen+sound true",
+      "ok": true,
+      "detail": "[{\"mic\":false,\"active\":false,\"micReady\":false,\"micWaiting\":false,\"screen\":true,\"sound\":true,\"deaf\":false}]"
+    },
+    {
+      "name": "NATIVE-004 viewer got sound frames=30 only (no mic in this run)",
+      "ok": true,
+      "detail": "[{\"frames\":30,\"kind\":\"sound\"}]"
+    },
+    {
+      "name": "CLEANUP-001 client processes exited",
+      "ok": true,
+      "detail": "senderExit=0 viewerExit=0"
+    },
+    {
+      "name": "CLEANUP-002 local SFU stopped",
+      "ok": true,
+      "detail": "{\"code\":1,\"signal\":null}"
+    },
+    {
+      "name": "CLEANUP-003 ports free after stop",
+      "ok": true,
+      "detail": "[{\"name\":\"normal-http-17836\",\"port\":17836,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"normal-ws-17837\",\"port\":17837,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"sfu-udp-17838\",\"port\":17838,\"protocol\":\"udp\",\"free\":true},{\"name\":\"sfu-tcp-17839\",\"port\":17839,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"front-door-18080\",\"port\":18080,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"sfu-stats-18081\",\"port\":18081,\"protocol\":\"tcp\",\"free\":true}]"
+    },
+    {
+      "name": "CLEANUP-004 original clean package untouched (SoundCore+helper hashes)",
+      "ok": true,
+      "detail": "SoundCore=e6c2a8bbe7a5… helper=bcedcde6f28e…"
+    },
+    {
+      "name": "CLEANUP-005 temp package/workdir removed",
+      "ok": true,
+      "detail": "removed"
+    },
+    {
+      "name": "CLEANUP-006 ports free after cleanup (final)",
+      "ok": true,
+      "detail": "[{\"name\":\"normal-http-17836\",\"port\":17836,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"normal-ws-17837\",\"port\":17837,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"sfu-udp-17838\",\"port\":17838,\"protocol\":\"udp\",\"free\":true},{\"name\":\"sfu-tcp-17839\",\"port\":17839,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"front-door-18080\",\"port\":18080,\"protocol\":\"tcp\",\"free\":true},{\"name\":\"sfu-stats-18081\",\"port\":18081,\"protocol\":\"tcp\",\"free\":true}]"
+    },
+    {
+      "name": "CLEANUP-007 no first-failure early abort",
+      "ok": true,
+      "detail": "no failures"
+    }
+  ],
+  "failures": [],
+  "cleanup": {
+    "clientExit": {
+      "sender": {
+        "code": 0,
+        "signal": null,
+        "at": 1798826832797
+      },
+      "viewer": {
+        "code": 0,
+        "signal": null,
+        "at": 1798826832797
+      }
+    },
+    "sfuStop": {
+      "code": 1,
+      "signal": null,
+      "exited": true,
+      "forced": true
+    },
+    "portsFreeAfterFinal": true,
+    "portsAfterFinal": [
+      {
+        "name": "normal-http-17836",
+        "port": 17836,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "normal-ws-17837",
+        "port": 17837,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "sfu-udp-17838",
+        "port": 17838,
+        "protocol": "udp",
+        "free": true
+      },
+      {
+        "name": "sfu-tcp-17839",
+        "port": 17839,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "front-door-18080",
+        "port": 18080,
+        "protocol": "tcp",
+        "free": true
+      },
+      {
+        "name": "sfu-stats-18081",
+        "port": 18081,
+        "protocol": "tcp",
+        "free": true
+      }
+    ],
+    "originalPackageHashesBefore": {
+      "soundCore": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "helper": "bcedcde6f28e8c73434720380880e7c0a0114d67fc9be83390bc6c12bf2a54e6"
+    },
+    "tempRemoved": true,
+    "keptTemp": false
+  },
+  "unverified": [
+    "real system audio capture (WASAPI/process loopback)",
+    "real speakers/microphone and human listening quality",
+    "echo exclusion / AEC / AGC subjective quality",
+    "real Windows audio devices, hotplug and Bluetooth",
+    "production SFU/network conditions"
+  ]
+}

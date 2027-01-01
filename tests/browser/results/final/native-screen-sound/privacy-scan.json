@@ -1,0 +1,19 @@
+{
+  "kind": "soundisle.automation.privacy-scan",
+  "rules": "see scripts/automation/lib/result.mjs privacyFindings + local OS account name",
+  "files": [
+    {
+      "file": "native-screen-sound-result.json",
+      "bytes": 24760,
+      "sha256": "0fff9b65456f3fe3c401d7cc54310a745e4791ed5973af128428c91be9c9e774",
+      "findings": []
+    },
+    {
+      "file": "audio-sfu-smoke-full-fake-helper.json",
+      "bytes": 933,
+      "sha256": "e22764935f694bda8dbc1117a5b00b06fa4a1366e22f8bbf9fa836a546539754",
+      "findings": []
+    }
+  ],
+  "ok": true
+}
