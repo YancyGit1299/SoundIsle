@@ -1,0 +1,67 @@
+{
+  "schema": "SoundIsle native stdin/stdout JSON lines (protocol additions in 0.2.0-rc.15)",
+  "notes": [
+    "C# writes one JSON object per line to SoundCore stdin (JavaScriptSerializer); Go emits one JSON object per line to stdout (encoding/json). Key order is not significant; Go encodes map keys alphabetically.",
+    "kind is required on new volume/mute messages. Only kind:\"sound\" selects shared-sound playback; a missing or unknown kind falls back to kind:\"mic\" (legacy rc.14 meaning).",
+    "volume is a percentage clamped to 0..200 with a default of 100. mute is an overlay: the remembered volume is kept, the effective gain becomes 0, and clearing mute restores the remembered volume. Muting never changes the other kind's gain.",
+    "kind:\"mic\" mute is accepted by Go for symmetry (independent voice mute overlay) and covered by tests, but rc.15 C# has no per-member voice-mute UI; the existing voice volume dialog (0% = silent) and global deaf are unchanged. C# never sends mic mute.",
+    "Shared-sound state is per member and session-only: a member's state is forgotten on server left, and all state is cleared when the client goes offline. Defaults afterwards are 100% and unmuted.",
+    "New UI + old core is NOT supported for the new controls: an old core ignores kind/mute and would treat kind:\"sound\" volume as the legacy voice volume. Use the same-package SoundIsle.exe + SoundCore.exe."
+  ],
+  "csharp_to_core": {
+    "voice_volume_legacy_rc14": {"t": "volume", "id": "peer", "volume": 130},
+    "voice_volume_new": {"t": "volume", "id": "peer", "kind": "mic", "volume": 130},
+    "sound_volume": {"t": "volume", "id": "peer", "kind": "sound", "volume": 80},
+    "sound_mute": {"t": "mute", "id": "peer", "kind": "sound", "muted": true},
+    "sound_unmute": {"t": "mute", "id": "peer", "kind": "sound", "muted": false},
+    "mic_mute_protocol_only": {"t": "mute", "id": "peer", "kind": "mic", "muted": true}
+  },
+  "csharp_save_sound_dialog_emits_in_order": [
+    {"t": "volume", "id": "peer", "kind": "sound", "volume": 80},
+    {"t": "mute", "id": "peer", "kind": "sound", "muted": true}
+  ],
+  "core_confirmations_emitted_on_stdout": {
+    "after_legacy_voice_volume_130": {"t": "volume", "id": "peer", "kind": "mic", "volume": 130, "value": 130, "muted": false},
+    "after_new_voice_volume_130": {"t": "volume", "id": "peer", "kind": "mic", "volume": 130, "value": 130, "muted": false},
+    "after_sound_volume_80": {"t": "volume", "id": "peer", "kind": "sound", "volume": 80, "value": 80, "muted": false},
+    "after_sound_volume_80_while_muted": {"t": "volume", "id": "peer", "kind": "sound", "volume": 80, "value": 80, "muted": true},
+    "after_sound_mute_true": {"t": "mute", "id": "peer", "kind": "sound", "muted": true, "volume": 80},
+    "after_sound_mute_false": {"t": "mute", "id": "peer", "kind": "sound", "muted": false, "volume": 80},
+    "after_mic_mute_true": {"t": "mute", "id": "peer", "kind": "mic", "muted": true, "volume": 130}
+  },
+  "old_core_to_new_ui_legacy_event": {
+    "event": {"t": "volume", "id": "peer", "value": 130},
+    "handled_as": "kind mic volume 130 (no kind defaults to mic); no reply is posted, so there is no loop"
+  },
+  "semantics": {
+    "state": {
+      "peerVolume": "map[peerId]int, microphone/voice playback gain 0..200, default 100 (name kept from rc.14 for compatibility)",
+      "micMuted": "map[peerId]bool, voice mute overlay (protocol only)",
+      "soundVolume": "map[peerId]int, shared-sound playback gain 0..200, default 100",
+      "soundMuted": "map[peerId]bool, shared-sound mute overlay"
+    },
+    "effective_gain": {
+      "mic": "0 if micMuted[peer] else clamp(peerVolume[peer] or 100)",
+      "sound": "0 if soundMuted[peer] else clamp(soundVolume[peer] or 100)",
+      "monitor": "always 100% (raw/3 ear monitor; ignores per-peer gains and mutes)",
+      "global_deaf": "existing mutedSink drops/zeros all non-monitor sources (both mic and sound); per-peer settings are preserved"
+    },
+    "clamping": "0..200 at message decode/handle and again in the mixer for direct map writers",
+    "reset": {
+      "server_left_for_peer": "delete peer from peerVolume, micMuted, soundVolume, soundMuted",
+      "offline_or_leave": "clear all four maps; late mixer reads fall back to 100% / unmuted",
+      "room_move": "state is kept until offline/leave (consistent with the C# client, which does not clear on move)",
+      "mute_overlay": "mute=true stores only the flag; unmute deletes the flag and reveals the remembered volume"
+    }
+  },
+  "confirmations": {
+    "volume": "Additive: legacy t/id/value are kept; kind, volume and muted are added. Older consumers that only read t/id/value still see a voice-compatible event for legacy and mic volume.",
+    "mute": "New in rc.15: t/id/kind/muted/volume, where volume is the remembered (not effective) level.",
+    "csharp_handling": "SoundIsle.cs handles volume/mute events by updating its dictionaries via VolumeRouting.ApplyEvent and never posts back; legacy {t,id,value} without kind is treated as voice."
+  },
+  "examples_verified_by": [
+    "app/audio_volume_test.go: TestNativeVolumeMuteJSONDecoding (C# JSON -> op -> handle in normal and --simulate modes)",
+    "app/audio_volume_test.go: TestVolumeMuteConfirmationEvents (actual emitted confirmation fields)",
+    "qa/VolumeRoutingTests.cs: exact JavaScriptSerializer JSON strings for volume/mute messages"
+  ]
+}

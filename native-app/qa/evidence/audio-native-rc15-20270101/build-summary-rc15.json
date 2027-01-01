@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0-rc.15",
+  "tests": "go test -tags soundnative ./...: PASS",
+  "elapsed_s": 8.47,
+  "generated_at_utc": "2027-01-01T14:25:51Z",
+  "source_tree_sha256": "b640e24bbde77e1f479b7e0016b2ad301cd34dec0a0d1f5b2c73ec7746af15f5",
+  "git_commit": "1f6edd4d5035b8f4b7c0a7e037fa4258da07957d",
+  "files": 18,
+  "artifacts": {
+    "SoundCore.exe": {
+      "sha256": "4448bf7d4a7a133fe784ec46cc9971c1796a24566e19890c4cd3c055c59e5f35",
+      "bytes": 14258688
+    },
+    "SoundIsle.exe": {
+      "sha256": "204c4f4c1b41993b9de318ea965813d73dd87f8f4aed228b6ef2b4776548cd99",
+      "bytes": 68608
+    },
+    "LoopbackCapture.exe": {
+      "sha256": "398055d80a07ccca445abe6a647ed53cc1caca0ae61cb2ae5cc1c1326ca4f78d",
+      "bytes": 48128
+    }
+  },
+  "audit_ok": "passed",
+  "build_out": "qa/sandbox/phase4-rc15-tests/SoundIsle-Windows-x64 (temporary, not final release)"
+}

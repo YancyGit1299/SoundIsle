@@ -10,7 +10,7 @@
 | 路径 | 用途 |
 | --- | --- |
 | `../native/build_native.py` | 一条命令离线构建 + 审计 + 打便携 ZIP（Go / C# UI / Go 系统声音已集成的 `LoopbackCapture.exe` / 运行时 / 许可） |
-| `VERSION` | 候选包版本（当前 `0.2.0-rc.14`，QA 候选，不代表线上发布版本） |
+| `VERSION` | 候选包版本（当前 `0.2.0-rc.15`，QA 候选，不代表线上发布版本；rc.15 仅临时目录构建验证，最终 ZIP/标签待 lead 复核打包） |
 | `licenses/THIRD_PARTY.txt` | 手工汇总许可证快照（`native/` 原目录没有该文件）：既有 Go 运行时/模块快照（34,325 B，`06d40801…`，原样保留）+ 2026-12-30 追加的 go-speexdsp v0.2.0 BSD-3 LICENSE/NOTICE/THIRD_PARTY.md/SpeexDSP COPYING（共 43,980 B，`1535acc6…`）；来源/哈希见 `licenses/README.md` |
 | `package/使用说明.txt` | 打包进便携包的用户说明（含系统声音、720p90、采集/编码/发送统计、回退提示） |
 | `package/安装与卸载.txt` | 打包进便携包的安装/卸载/升级/回退说明 |
@@ -22,8 +22,9 @@
 | `harness/run_window_capture_live.py` | 启动合成窗口并运行应用自带的 `TestWindowCaptureLive`（生产 gdigrab 路径） |
 | `audio_sfu_smoke.py` | 两路 headless `SoundCore --simulate` + 本地 SFU 双链路冒烟：模拟麦克风（mic 轨道）与系统声音（sound 轨道）分别解码 30 帧；`--mic-only` 跳过系统声音捕获（通话活跃时的隐私安全模式）；**完整模式使用进程排除回环（排除 SoundCore），会采到其他应用音频（包括通话），只能在无通话/无隐私音频的窗口运行**；不连接生产 |
 | `DeviceRoutingTests.cs`、`test_device_routing.py` | rc.14 纯 C# 设备选择/意图/重试目标测试（39 项检查，无窗口/无音频设备/不联网）；`python -X utf8 qa/test_device_routing.py` 编译运行并输出 checks/failures JSON |
+| `VolumeRoutingTests.cs`、`test_volume_routing.py` | rc.15 纯 C# 共享声音音量/静音、成员徽标与 JSON 控制消息测试（**120 项检查**，无窗口/无音频设备/不联网；用与 `SoundIsle.Post` 相同的 `JavaScriptSerializer` 校验 `kind:"mic"/"sound"` volume/mute JSON）；`python -X utf8 qa/test_volume_routing.py` 编译运行并输出 checks/failures JSON |
 | `verify_package.py` | 独立包审计（目录 + ZIP；当前 18 文件白名单，含 `SPEEXDSP-LICENSE.txt`；SHA256SUMS、BUILD-INFO、helper、敏感文件、ZIP 路径安全） |
-| `dist/` | 当前 `0.2.0-rc.14` 便携目录、ZIP（87,658,430 B，`19e55c84…`）、build report、verify report；`previous-0.2.0-rc.1/`…`previous-0.2.0-rc.13/` 历史快照（已 gitignore） |
+| `dist/` | 当前保留的 `0.2.0-rc.14` 便携目录、ZIP（87,658,430 B，`19e55c84…`）、build report、verify report；`previous-0.2.0-rc.1/`…`previous-0.2.0-rc.13/` 历史快照（已 gitignore）。rc.15 源码仅在 `qa/sandbox/phase4-rc15-tests/` 临时构建验证（18 文件、`ok:true`），未写入 `dist/` |
 | `evidence/final-rc.7-licenses/` | rc.7 许可/包核对：verify 日志与报告、codec 自检、THIRD_PARTY/SPEEXDSP-LICENSE 哈希与嵌入逐字校验（go-speexdsp 许可文本、vendor、rc.7 哈希） |
 | `evidence/audio-native-rc7-20261230/` | rc.7 原生音频（AEC/抖动/麦克风/系统声音）验证记录（历史） |
 | `evidence/audio-native-rc8-20261230/` | rc.8 FEC/DTX 验证记录：离线测试/vet、FEC 真实 libopus 对比、DTX 时序、mic-only 本地 SFU 冒烟、build/verify；完整系统声音冒烟因活跃通话跳过 |
@@ -33,6 +34,7 @@
 | `evidence/audio-native-rc12-20261230/` | rc.12 重试设备验证记录（历史）：离线测试/vet、输出/输入重试与退避专项（含 `-count=5`）、mic-only 本地 SFU 冒烟、build/verify |
 | `evidence/audio-native-rc13-20261230/` | rc.13 设备意图/重试安全验证记录（历史）：离线测试/vet、重试/序号复用拒绝/列表重置恢复专项（含 `-count=5`）、mic-only 本地 SFU 冒烟、build/verify |
 | `evidence/audio-native-rc14-20261230/` | rc.14 验证加强记录：Go 离线测试/vet、AGC 全发送链/JSON 协议专项（含 `-count=5`）、C# 设备路由 39 项单测 JSON/日志、mic-only 本地 SFU 冒烟、build/verify；C# 单测仅纯逻辑，完整系统声音冒烟因隐私跳过 |
+| `evidence/audio-native-rc15-20270101/` | rc.15 独立共享声音音量/静音记录：Go 全量 **201** 测试/vet、新增 11 项 `-count=5`、C# `VolumeRouting` **120** 项 + `DeviceRouting` 39 项 JSON/日志、`protocol-examples.json`、`build-summary-rc15.json`、build/verify 与 codec/loopback 自检；`--tests --no-zip` 临时构建；**未做**真实音频/可见窗口/SFU 冒烟/30 分钟长稳 |
 | `evidence/final-rc.3/` | rc.3 历史构建/审计/codec/helper `--check-support`/沙箱安装卸载/可复现性日志 |
 | `evidence/audio-fix-20261230/` | rc.4/rc.6 语音接收修复的本地 SFU 冒烟 JSON、构建/审计日志（修复说明见 `../docs/native-audio-video-fixes-20261230.md`） |
 | `evidence/video-latency-20261230/` | 原生观看端大关键帧/延迟诊断记录；原始截图和运行日志仅保留在本机、未提交 Git（含本机画面/路径信息） |
@@ -48,6 +50,10 @@
 ```powershell
 # 1. 最终候选构建（含 LoopbackCapture.exe，来自 audio-spike/src）+ Go 测试 + 便携 ZIP
 python -X utf8 native/build_native.py --tests
+
+# 1b. 纯 C# 逻辑单测（无窗口/无音频设备/不联网；rc.14 设备路由 + rc.15 共享声音音量）
+python -X utf8 qa/test_device_routing.py
+python -X utf8 qa/test_volume_routing.py
 
 # 2. 独立审计目录 + ZIP
 python -X utf8 qa/verify_package.py --json-out qa/dist/verify-report.json

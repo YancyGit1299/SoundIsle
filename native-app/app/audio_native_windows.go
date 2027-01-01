@@ -455,6 +455,11 @@ type audioSource struct {
 	pcm     []int16
 	monitor bool
 	id      string
+	// kind is the remote track kind: audioKindMic ("mic", voice) or
+	// audioKindSound ("sound", shared system sound). Legacy sources without a
+	// kind keep the original microphone/voice gain; monitor sources ignore
+	// gains entirely (raw/3 ear-monitor path).
+	kind string
 }
 
 func newAudioMix(n *nativeCall) *audioMix {
@@ -481,14 +486,29 @@ func (m *audioMix) drop(s *audioSource) { m.Lock(); delete(m.sources, s); m.Unlo
 
 // takeFrameFloat consumes exactly one 20 ms output frame from every source that
 // has a complete frame available, converts each PCM16 sample to a full-scale
-// float32 and sums it scaled by the member's 0..200% volume. Keeping partial
-// frames in place is important: WebRTC peers can send 10 ms Opus frames, and
-// splitting one of those into a zero-filled output block would insert an
-// audible hole every 20 ms. The caller's buffer is cleared first.
+// float32 and sums it scaled by that source's independent 0..200% gain (voice
+// from peerVolume, shared sound from soundVolume with soundMuted as a 0% mute
+// overlay). Keeping partial frames in place is important: WebRTC peers can send
+// 10 ms Opus frames, and splitting one of those into a zero-filled output block
+// would insert an audible hole every 20 ms. The caller's buffer is cleared
+// first.
 func (m *audioMix) takeFrameFloat(sum *[audioOutFrameSamples]float32) bool {
 	m.Lock()
 	defer m.Unlock()
 	return m.takeFrameFloatLocked(sum)
+}
+
+// sourceGain resolves the playback gain for one remote source from the
+// independent per-peer mic/sound state. Monitor sources never call this (they
+// play raw/3); legacy sources without a kind, and any unknown kind, keep the
+// original microphone/voice mapping. volumeMu is read on every 20 ms frame, so
+// a volume/mute command takes effect on the next mixed frame; frames already
+// buffered for a source are consumed with the new gain (muting never drops the
+// timing of a live source).
+func (n *nativeCall) sourceGain(id, kind string) int {
+	n.volumeMu.RLock()
+	defer n.volumeMu.RUnlock()
+	return n.peerGainLocked(id, kind)
 }
 
 func (m *audioMix) takeFrameFloatLocked(sum *[audioOutFrameSamples]float32) bool {
@@ -503,15 +523,12 @@ func (m *audioMix) takeFrameFloatLocked(sum *[audioOutFrameSamples]float32) bool
 		if len(s.pcm) < audioOutFrameSamples {
 			continue
 		}
-		gain := 100
+		// Monitors stay at 100% (raw/3); remote sources use their own kind's
+		// gain, clamped again inside peerGainLocked for direct map writers.
+		gain := audioGainDefault
 		if !s.monitor && s.id != "" {
-			m.n.volumeMu.RLock()
-			if v, ok := m.n.peerVolume[s.id]; ok {
-				gain = v
-			}
-			m.n.volumeMu.RUnlock()
+			gain = m.n.sourceGain(s.id, s.kind)
 		}
-		gain = max(0, min(200, gain))
 		scale := float32(gain) / float32(100*32768)
 		for i, v := range s.pcm[:audioOutFrameSamples] {
 			sum[i] += float32(v) * scale
@@ -1025,7 +1042,7 @@ func (l *link) audioIn(t *webrtc.TrackRemote, id, kind string) {
 	}
 	defer oDecodeFree.Call(dec)
 	var pcmBuf [5760]int16
-	s := audioSource{id: id}
+	s := audioSource{id: id, kind: kind}
 	defer l.n.mix.drop(&s)
 
 	// Keep reading independently of the playout clock: a packet that arrives

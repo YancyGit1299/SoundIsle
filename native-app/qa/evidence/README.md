@@ -2,7 +2,15 @@
 
 所有日志/JSON 均为小文本，随仓库保留；大的便携 ZIP 与视频产物在 `qa/dist/`、`qa/capture/results/`（已 gitignore）。
 
-## `audio-native-rc14-20261230/` — 当前候选包 `0.2.0-rc.14` 的验证加强
+## `audio-native-rc15-20270101/` — 当前候选 `0.2.0-rc.15` 的独立共享声音音量/静音验证
+
+- rc.15 新增每成员独立的共享声音音量（0–200%，默认 100%）与静音（保留画面、不影响语音），协议 `{"t":"volume","id","kind":"mic"|"sound","volume"}` 与 `{"t":"mute","id","kind","muted"}`；旧无 kind 音量仍按语音；确认事件保留 `value` 并增加 `kind/volume/muted`。Go 混音按 `audioSource.kind` 取独立增益；C# 新增 `VolumeRouting.cs`、共享声音按钮/对话框与成员徽标。**候选，仅临时目录构建验证（未写 `qa/dist/`、无最终 ZIP/标签）**。
+- `go-test-rc15.log`、`go-vet-rc15.log`：离线全量测试/vet 通过（**201 个顶层测试**，最终 `ok soundisle 4.216s`；`go-test-list-rc15.txt` 为测试清单）；`verification-volume-tests-rc15.log`：11 个新增测试 `-v`；`verification-repeat5-rc15.log`：新增 11 项 `-count=5` 通过（0.176s）；`go-test-rc15-skip-port.log`：端口冲突期间跳过两个绑定 17838 的旧测试后的通过记录（4.275s）。
+- `csharp-volume-routing.log/.json`：`checks=120, failures=0`（纯逻辑，无窗口/无音频设备/不联网；`JavaScriptSerializer` 校验精确 JSON）；`csharp-device-routing.log/.json`：`checks=39, failures=0`（rc.14 回归）。
+- `protocol-examples.json`：请求/确认事件/旧事件兼容/状态语义示例；`build-summary-rc15.json`：临时构建版本、源码树 `b640e24b…` 与产物哈希；`build-rc15.log`（`--tests` 构建）、`verify-rc15.log`（18 文件 `ok:true`，`VERSION == 0.2.0-rc.15`）、`selfcheck-codec-rc15.log`/`selfcheck-loopback-rc15.log`：自检通过。
+- 未做：真实音频/可见窗口/真实点击/SFU 冒烟/30 分钟长稳；`--simulate` 不经过混音器（混音由真实 PCM 帧单测覆盖）。全量 Go 测试两次因 Phase 3 web 测试的 `SoundIsle-v18-e2e-server` 占用 UDP 17838 失败，每次均先跑通 `-skip` 版本，服务器释放后重跑无限制全量通过。实现、协议、数值与风险见 `../../docs/native-audio-rc15-shared-sound-volume-20270101.md` 与 `../../docs/native-roadmap-release-notes-20270101.md`。
+
+## `audio-native-rc14-20261230/` — rc.14 的验证加强（历史）
 
 - rc.14 与 rc.13 音频/设备行为相同；新增 C# 设备路由纯逻辑/39 项无窗口单测、C# 小写 JSON（`agc`/`retryRoute`）解码测试、AGC 全发送链测量；`SoundIsle.exe` 现由 `SoundIsle.cs`+`DeviceRouting.cs` 编译。构建于 2026-12-30 09:03（18 文件，ZIP 87,658,430 B，sha256 `19e55c84…`，源码树 `e824c5d0…`）。
 - `go-test-rc14.log`、`go-vet-rc14.log`：离线测试/vet 通过（190 个顶层测试）；`verification-tests-rc14.log`：AGC 处理器/全发送链（语音 +8.54 dB、噪声 +10.79 dB）、JSON 协议解码、settings/retryRoute 输出；`verification-repeat5-rc14.log`：新增/重点测试 `-count=5` 通过。

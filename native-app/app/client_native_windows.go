@@ -31,15 +31,58 @@ func note(msg string) { emit(M{"t": "notice", "msg": msg}) }
 func init()           { platformClient = runNative }
 
 type op struct {
-	T, Name, Text, ID, Encoder, Quality, File, Source string
-	Ch, Volume, Gate, Input, Output                   int
-	Value, Test, Sound, AGC                           bool
+	T, Name, Text, ID, Encoder, Quality, File, Source, Kind string
+	Ch, Volume, Gate, Input, Output                         int
+	Value, Test, Sound, AGC, Muted                          bool
 }
 type feed struct {
 	source *websocket.Conn
 	msg    M
 }
 type internal struct{ fn func() }
+
+// Remote playback gains are independent per member and per kind:
+//
+//	mic   - the member's microphone/voice playback (the legacy peerVolume map)
+//	sound - the member's shared system-sound playback (soundVolume + soundMuted)
+//
+// Values are percentages clamped to 0..200 with a 100% default. The mixer
+// applies them under volumeMu in audio_native_windows.go; the volume/mute
+// control messages below update the same state under the write lock.
+const (
+	audioKindMic     = "mic"
+	audioKindSound   = "sound"
+	audioGainMin     = 0
+	audioGainMax     = 200
+	audioGainDefault = 100
+)
+
+// peerKind normalizes the kind of a volume/mute control message. Only an
+// explicit "sound" selects shared-sound playback; anything else (including the
+// legacy rc.14 {t:"volume",id,volume} message without a kind) is the member's
+// microphone/voice gain, so old C# clients and tests keep their meaning.
+func peerKind(kind string) string {
+	if strings.EqualFold(kind, audioKindSound) {
+		return audioKindSound
+	}
+	return audioKindMic
+}
+
+func clampPlaybackGain(v int) int { return max(audioGainMin, min(audioGainMax, v)) }
+
+// volumeEvent and muteEvent build the confirmations emitted after a control
+// message. Volume events keep the legacy {t,id,value} fields (rc.14 consumers
+// ignore the extras) and add kind/volume/muted; mute events are new in rc.15.
+// The reported volume is the remembered level; while muted the effective gain
+// is 0. The C# UI only updates its dictionaries from these events, never posts
+// back, so confirmations cannot loop.
+func volumeEvent(id, kind string, volume int, muted bool) M {
+	return M{"t": "volume", "id": id, "kind": kind, "volume": volume, "value": volume, "muted": muted}
+}
+func muteEvent(id, kind string, muted bool, volume int) M {
+	return M{"t": "mute", "id": id, "kind": kind, "muted": muted, "volume": volume}
+}
+
 type nativeCall struct {
 	c                                                  *websocket.Conn
 	inbox                                              chan internal
@@ -62,7 +105,10 @@ type nativeCall struct {
 	// when its generation changes. Main loop only.
 	inputRetry, outputRetry atomic.Int32
 	volumeMu                sync.RWMutex
-	peerVolume              map[string]int
+	peerVolume              map[string]int  // microphone/voice playback gain, 0..200 (kept name for rc.14 compat)
+	micMuted                map[string]bool // optional per-member voice mute overlay (protocol kind:"mic"; no rc.15 UI)
+	soundVolume             map[string]int  // shared-sound playback gain, 0..200
+	soundMuted              map[string]bool // shared-sound mute overlay, independent of deaf and of the mic gain
 	micEnabled              atomic.Bool
 	// Capture health for the UI. micReady means the input session has actually
 	// delivered a block since its last open; micWaiting means a failure episode
@@ -85,6 +131,65 @@ type nativeCall struct {
 	// inputHooks is set only by tests to substitute capture/DSP constructors.
 	inputHooks *recordHooks
 	test       bool
+}
+
+// peerVolumeLocked returns the remembered (clamped, default 100) gain for one
+// peer/kind without applying its mute overlay. The caller must hold volumeMu.
+func (n *nativeCall) peerVolumeLocked(id, kind string) int {
+	volumes := n.peerVolume
+	if kind == audioKindSound {
+		volumes = n.soundVolume
+	}
+	if v, ok := volumes[id]; ok {
+		return clampPlaybackGain(v)
+	}
+	return audioGainDefault
+}
+
+// peerMutedLocked reports whether the kind's mute overlay is set for one peer.
+// The caller must hold volumeMu.
+func (n *nativeCall) peerMutedLocked(id, kind string) bool {
+	if kind == audioKindSound {
+		return n.soundMuted[id]
+	}
+	return n.micMuted[id]
+}
+
+// peerGainLocked resolves the effective gain used by the mixer: the remembered
+// volume, or 0 while the kind's mute overlay is set. Mute never overwrites the
+// remembered volume, so clearing it restores the previous level. The caller
+// must hold volumeMu (shared or exclusive).
+func (n *nativeCall) peerGainLocked(id, kind string) int {
+	if n.peerMutedLocked(id, kind) {
+		return 0
+	}
+	return n.peerVolumeLocked(id, kind)
+}
+
+// clearPeerAudio forgets every per-peer playback gain and mute overlay. It runs
+// when this client goes offline so a later session starts from 100% defaults;
+// the mixer reads the same maps under volumeMu.
+func (n *nativeCall) clearPeerAudio() {
+	n.volumeMu.Lock()
+	clear(n.peerVolume)
+	clear(n.micMuted)
+	clear(n.soundVolume)
+	clear(n.soundMuted)
+	n.volumeMu.Unlock()
+}
+
+// forgetPeerAudio drops one departed peer's gains and mute overlays when the
+// server reports "left". Buffered frames are discarded separately by audioIn.
+func (n *nativeCall) forgetPeerAudio(id string) {
+	if id == "" {
+		return
+	}
+	n.volumeMu.Lock()
+	delete(n.peerVolume, id)
+	delete(n.micMuted, id)
+	delete(n.soundVolume, id)
+	delete(n.soundMuted, id)
+	n.volumeMu.Unlock()
 }
 
 func (n *nativeCall) post(f func()) { n.inbox <- internal{f} }
@@ -175,6 +280,9 @@ func (n *nativeCall) detach() {
 }
 func (n *nativeCall) bye() {
 	n.detach()
+	// Per-peer playback gains/mutes are session state: clear them offline so a
+	// rejoin starts from the 100%/unmuted defaults (C# clears its maps too).
+	n.clearPeerAudio()
 	n.joined = false
 	if n.c != nil {
 		n.c.Close()
@@ -330,6 +438,11 @@ func (n *nativeCall) receive(m M, f op) {
 			n.bye()
 		}
 	case "left", "state", "peer", "squads", "chat":
+		if t == "left" {
+			if id, ok := m["id"].(string); ok {
+				n.forgetPeerAudio(id)
+			}
+		}
 		if n.watching != "" {
 			if t == "left" && m["id"] == n.watching {
 				n.watch("")
@@ -411,17 +524,59 @@ func (n *nativeCall) handle(f op) {
 	case "leave":
 		n.bye()
 	case "volume":
+		// v1: {t:"volume",id,volume}                   -> microphone/voice gain
+		// v2: {t:"volume",id,kind:"mic"|"sound",volume} -> independent gain
 		if f.ID == "" {
 			return
 		}
-		v := max(0, min(200, f.Volume))
+		kind := peerKind(f.Kind)
+		v := clampPlaybackGain(f.Volume)
 		n.volumeMu.Lock()
-		if n.peerVolume == nil {
-			n.peerVolume = map[string]int{}
+		if kind == audioKindSound {
+			if n.soundVolume == nil {
+				n.soundVolume = map[string]int{}
+			}
+			n.soundVolume[f.ID] = v
+		} else {
+			if n.peerVolume == nil {
+				n.peerVolume = map[string]int{}
+			}
+			n.peerVolume[f.ID] = v
 		}
-		n.peerVolume[f.ID] = v
+		muted := n.peerMutedLocked(f.ID, kind)
 		n.volumeMu.Unlock()
-		emit(M{"t": "volume", "id": f.ID, "value": v})
+		emit(volumeEvent(f.ID, kind, v, muted))
+	case "mute":
+		// {t:"mute",id,kind:"mic"|"sound",muted:true|false}. Mute is an overlay:
+		// the remembered volume is kept and restored once muted becomes false.
+		if f.ID == "" {
+			return
+		}
+		kind := peerKind(f.Kind)
+		n.volumeMu.Lock()
+		if kind == audioKindSound {
+			if n.soundMuted == nil {
+				n.soundMuted = map[string]bool{}
+			}
+			if f.Muted {
+				n.soundMuted[f.ID] = true
+			} else {
+				delete(n.soundMuted, f.ID)
+			}
+		} else {
+			if n.micMuted == nil {
+				n.micMuted = map[string]bool{}
+			}
+			if f.Muted {
+				n.micMuted[f.ID] = true
+			} else {
+				delete(n.micMuted, f.ID)
+			}
+		}
+		muted := n.peerMutedLocked(f.ID, kind)
+		volume := n.peerVolumeLocked(f.ID, kind)
+		n.volumeMu.Unlock()
+		emit(muteEvent(f.ID, kind, muted, volume))
 	case "deaf":
 		n.muted = !n.muted
 		n.mutedSink.Store(n.muted)
@@ -537,6 +692,9 @@ func runNative() {
 	n.threshold.Store(-48)
 	n.test = len(os.Args) > 1 && os.Args[1] == "--simulate"
 	n.peerVolume = map[string]int{}
+	n.micMuted = map[string]bool{}
+	n.soundVolume = map[string]int{}
+	n.soundMuted = map[string]bool{}
 	n.mix = newAudioMix(n)
 	defer n.bye()
 	n.systemSoundOK = systemAudioSupport()

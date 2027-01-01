@@ -44,6 +44,8 @@ class Island : Form {
  int shareViewers=-1,capFps=-1,encFps=-1,sentFps=-1,recvFps=-1;
  Dictionary<string,Obj> peers=new Dictionary<string,Obj>();
  Dictionary<string,int> peerVolume=new Dictionary<string,int>();
+ Dictionary<string,int> soundVolume=new Dictionary<string,int>();
+ Dictionary<string,bool> soundMuted=new Dictionary<string,bool>();
  List<Obj> servers=new List<Obj>();
  string[] rooms={"第一小队","第二小队","第三小队","第四小队","第五小队"};
  Button[] squad=new Button[5];int ch;
@@ -176,6 +178,8 @@ class Island : Form {
  }
  class Row{public string id,label,name;public bool cast;public override string ToString(){return label;}}
  int VolumeOf(string id){int v;return peerVolume.TryGetValue(id,out v)?v:100;}
+ int SoundVolumeOf(string id){return VolumeRouting.VolumeOf(soundVolume,id);}
+ bool SoundMutedOf(string id){return VolumeRouting.MutedOf(soundMuted,id);}
  void AdjustVolume(){
   var r=roster.SelectedItem as Row;
   if(r==null||r.id==own){Tell("请选择一位队友");return;}
@@ -185,7 +189,28 @@ class Island : Form {
    track.ValueChanged+=delegate{label.Text="音量   "+track.Value+"%"+(track.Value==0?"   （已静音）":"");};
    var ok=Btn(d,"保存",230,112,142,36,delegate{d.DialogResult=DialogResult.OK;});
    Btn(d,"取消",72,112,142,36,d.Close);
-   if(d.ShowDialog(this)==DialogResult.OK){peerVolume[r.id]=track.Value;Post(new{t="volume",id=r.id,volume=track.Value});UpdateUI();}
+   if(d.ShowDialog(this)==DialogResult.OK){Post(VolumeRouting.SaveVoice(peerVolume,r.id,track.Value));UpdateUI();}
+  }
+ }
+ void AdjustSound(){
+  var r=roster.SelectedItem as Row;
+  if(r==null||r.id==own){Tell("请选择一位队友");return;}
+  int current=SoundVolumeOf(r.id);bool muted=SoundMutedOf(r.id);
+  using(var d=new Form{Text="共享声音  /  "+r.name,ClientSize=new Size(450,232),StartPosition=FormStartPosition.CenterParent,BackColor=pane,MaximizeBox=false,MinimizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
+   var label=L(d,VolumeRouting.SoundDialogLabel(current,muted),24,20,402,30,text,17,true);
+   var track=Place(d,new TrackBar{Minimum=0,Maximum=200,TickFrequency=25,LargeChange=10,SmallChange=5,Value=current},24,54,402,36);
+   var mute=Place(d,new CheckBox{Text="静音共享声音（保留画面）",Checked=muted,ForeColor=text,Font=F(14)},24,98,402,30);
+   track.ValueChanged+=delegate{label.Text=VolumeRouting.SoundDialogLabel(track.Value,mute.Checked);};
+   mute.CheckedChanged+=delegate{label.Text=VolumeRouting.SoundDialogLabel(track.Value,mute.Checked);};
+   L(d,"只调整该队友的共享声音，不影响语音音量；静音后仍显示画面。",24,136,402,28,sub,13);
+   Btn(d,"取消",124,178,120,36,d.Close);
+   Btn(d,"保存",266,178,160,36,delegate{d.DialogResult=DialogResult.OK;});
+   if(d.ShowDialog(this)==DialogResult.OK){
+    // Emit kind:"sound" volume first (the core remembers the level even while
+    // muted), then the independent mute overlay. Voice state is untouched.
+    foreach(var m in VolumeRouting.SaveSound(soundVolume,soundMuted,r.id,track.Value,mute.Checked))Post(m);
+    UpdateUI();
+   }
   }
  }
  void Watch(){
@@ -195,12 +220,15 @@ class Island : Form {
   Post(new{t="watch",id=r.id});
  }
  Button volumeButton;
+ Button soundButton;
  void WatchButton(){
   var r=roster.SelectedItem as Row;
   watch.Enabled=online&&(watched!=""||r!=null&&r.cast);
   watch.Text=watched!=""?"停止观看":"观看所选屏幕";
   Accent(watch,watched!=""?rose:watch.Enabled?purple:chip);
   volumeButton.Enabled=online&&r!=null&&r.id!=own;Accent(volumeButton,volumeButton.Enabled?mint:chip);
+  soundButton.Enabled=VolumeRouting.CanAdjustSound(online,r!=null,r!=null&&r.id==own,r!=null&&r.cast);
+  Accent(soundButton,soundButton.Enabled?mint:chip);
  }
  void UpdateUI(){
   emptyList.Visible=!online;
@@ -220,7 +248,7 @@ class Island : Form {
   if(online)roster.Items.Add(new Row{id=own,name=nickname,label=nickname+"   (我)"+(sharing?"    共享中":"")+(live?"    开麦":"    静音")});
   foreach(var p in peers.Values.Where(p=>I(p,"ch")==ch).OrderByDescending(p=>B(p,"screen"))){
    bool cast=B(p,"screen");string id=S(p,"id");
-   var row=new Row{id=id,name=S(p,"name"),cast=cast,label=S(p,"name")+"   · "+VolumeOf(id)+"%" +(cast?"    共享中":"")+(B(p,"mic")?"    开麦":"    静音")+(B(p,"deaf")?"    闭耳":"")};
+   var row=new Row{id=id,name=S(p,"name"),cast=cast,label=VolumeRouting.RosterLabel(S(p,"name"),VolumeOf(id),cast,B(p,"mic"),B(p,"deaf"),SoundVolumeOf(id),SoundMutedOf(id))};
    roster.Items.Add(row);if((old!=null&&old.id==id)||(cast&&roster.SelectedIndex<0))roster.SelectedItem=row;
   }
   roster.EndUpdate();WatchButton();
@@ -263,16 +291,27 @@ class Island : Form {
    case "hello":own=S(o,"id");break;
    case "joined":
     online=true;busy=false;hosting=B(o,"owner");peers.Clear();history.Clear();
+    VolumeRouting.ClearAll(peerVolume,soundVolume,soundMuted);
     foreach(Obj p in A(o,"members"))Peer(p);
     hint.ForeColor=sub;hint.Text="语音仅限当前小队   ·   文字消息全房间可见";
     goto case "squads";
    case "squads":
     if(A(o,"names").Length==5)rooms=A(o,"names").Select(v=>Convert.ToString(v)).ToArray();break;
    case "state":case "peer":Peer(o["info"] as Obj);break;
-   case "left":peers.Remove(S(o,"id"));break;
+   case "left":peers.Remove(S(o,"id"));VolumeRouting.ForgetPeer(peerVolume,soundVolume,soundMuted,S(o,"id"));break;
+   case "volume":case "mute": {
+    // Core confirmations: {t:"volume",id,kind,volume,value,muted} and
+    // {t:"mute",id,kind,muted,volume}. Old cores only sent {t:"volume",id,value},
+    // which maps to the voice gain. Only local dictionaries are updated here;
+    // nothing is posted back, so these events cannot loop.
+    bool hasVolume=Has(o,"volume")||Has(o,"value");
+    int value=Has(o,"volume")?I(o,"volume"):I(o,"value");
+    VolumeRouting.ApplyEvent(peerVolume,soundVolume,soundMuted,S(o,"id"),S(o,"kind"),hasVolume,value,Has(o,"muted"),B(o,"muted"));
+    break;
+   }
    case "chat":var src=S(o,"src");Chat(peers.ContainsKey(src)?S(peers[src],"name"):"队友",S(o,"text"));return;
    case "offline":
-    line.Clear();peerVolume.Clear();
+    line.Clear();VolumeRouting.ClearAll(peerVolume,soundVolume,soundMuted);
     online=busy=hosting=sharing=live=testing=false;watched="";peers.Clear();status.Text="●  未连接";status.ForeColor=sub;codec.Text="";history.Clear();break;
    case "transport":
     ch=I(o,"ch");status.Text="●  正在接入";codec.Text=S(o,"codec").EndsWith("H264")?"H.264":"VP8 兼容";break;
@@ -397,8 +436,9 @@ class Island : Form {
   };
   roster.SelectedIndexChanged+=delegate{WatchButton();};
   roster.MouseUp+=delegate(object sender,MouseEventArgs e){if(e.Button==MouseButtons.Right){int i=roster.IndexFromPoint(e.Location);if(i>=0){roster.SelectedIndex=i;AdjustVolume();}}};
-  watch=Btn(main,"观看所选屏幕",20,394,144,38,Watch);
-  volumeButton=Btn(main,"调整队友音量",174,394,144,38,AdjustVolume);
+  watch=Btn(main,"观看所选屏幕",20,394,118,38,Watch);
+  volumeButton=Btn(main,"成员音量",144,394,88,38,AdjustVolume);
+  soundButton=Btn(main,"共享声音",238,394,90,38,AdjustSound);
   history=Place(main,new RichTextBox{ReadOnly=true,BackColor=ink,ForeColor=text,BorderStyle=BorderStyle.None,DetectUrls=false,Font=F(14)},340,148,296,230);
   line=Edit(main,340,399,216,300);send=Btn(main,"发送",564,394,72,38,SendChat);
   line.KeyDown+=delegate(object s,KeyEventArgs e){if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;SendChat();}};

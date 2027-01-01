@@ -1,7 +1,7 @@
 # 音岛 SoundIsle · Windows 应用端构建、打包与采集验证
 
 > 适用范围：`native-app/`（`SoundCore.exe` + `SoundIsle.exe` + `LoopbackCapture.exe` + 随包 FFmpeg/FFplay/libopus）。
-> **后续状态（2026-12-30 09:03 构建）：** 当前候选包为 `0.2.0-rc.14`（音频/设备行为与 rc.13 相同；验证加强：C# 设备路由纯逻辑/39 项单测、JSON 协议解码、AGC 全发送链测量；`SoundIsle.exe` 现由 `SoundIsle.cs`+`DeviceRouting.cs` 编译；许可集与 18 文件白名单不变）。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备评估见 §13；rc.9 设备恢复见 §14；rc.10 AGC 见 §15；rc.11 列表刷新见 §16；rc.12 重试设备见 §17；rc.13 设备意图/重试安全见 §18；rc.14 验证加强见 §19、`qa/evidence/audio-native-rc14-20261230/` 与 [native-audio-rc14-verification-hardening-20261230.md](native-audio-rc14-verification-hardening-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§19 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
+> **后续状态（2027-01-01 更新，候选 `0.2.0-rc.15`）：** 当前源码候选为 `0.2.0-rc.15`（独立共享声音音量/静音：Go `kind` 协议与按音轨混音、C# 共享声音按钮/对话框、C# `VolumeRouting.cs` 120 项单测、Go 201 个顶层测试；AGC 默认关、SFU/设备/限幅/抖动行为不变）。本轮**未生成最终 ZIP/标签/部署**，仅临时目录 `--tests --no-zip` 构建审计通过（18 文件）；最后一个已审计并保留的包仍是 rc.14（见 §19 与 `qa/dist/`）。rc.15 细节见 §20、[native-audio-rc15-shared-sound-volume-20270101.md](native-audio-rc15-shared-sound-volume-20270101.md) 与 [路线图/发布说明](native-roadmap-release-notes-20270101.md)。rc.7 的许可/vendor 细节见 §12；rc.8 产物/测试与设备评估见 §13；rc.9 设备恢复见 §14；rc.10 AGC 见 §15；rc.11 列表刷新见 §16；rc.12 重试设备见 §17；rc.13 设备意图/重试安全见 §18；rc.14 验证加强见 §19、`qa/evidence/audio-native-rc14-20261230/` 与 [native-audio-rc14-verification-hardening-20261230.md](native-audio-rc14-verification-hardening-20261230.md)。本文主体仍是 rc.3 的历史快照；最新打包状态以 §12–§20 为准。构建命令仍为 `python -X utf8 native/build_native.py --tests`。
 > 本文档与 `native-app/qa/**`、`native/build_native.py` 为本轮交付物；**不修改 Go/C# 应用源码、`audio-spike`、`native/runtime` 或线上后端**。
 > 状态时间：2026-12-30 05:43（Asia/Shanghai）。可见窗口短测已获 lead/用户确认（“可以，现在跑”）并于 05:33–05:36 执行；之后未再启动可见窗口。完整 SoundIsle 端到端/游戏/系统声音双端通话仍未验证。
 
@@ -634,3 +634,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$inst\Uninstall-SoundIsle.p
 - **实现**：新增 `native/DeviceRouting.cs`（纯函数：稳定键、选择解析、意图记忆、重试目标）；`SoundIsle.cs` 改调用它；`build_native.py` 源码列表/csc 输入加入该文件；新增 `qa/DeviceRoutingTests.cs` 与 `qa/test_device_routing.py`；新增 Go `TestNativeControlJSONDecoding`、`TestAGCFullTransmitChainSpeechAndNoise`。**无音频/设备行为变更**。
 - **冒烟**：当前源码本地 server + 新包 `--mic-only` **4/4**（30 帧）；完整系统声音冒烟因隐私未运行。
 - **未验证/边界**：C# 单测仅纯逻辑，不覆盖 WinForms 事件/控件/实际点击；真实设备/AGC 听感/WASAPI/立体声/30 分钟长稳仍未验收；其他残余同 rc.13 文档 §5。详见 [rc.14 记录](native-audio-rc14-verification-hardening-20261230.md) §6。
+
+---
+
+## 20. 2027-01-01 更新：rc.15（独立共享声音音量/静音；候选，未最终打包）
+
+- **版本/产物**：`0.2.0-rc.15`（`qa/VERSION`）；`python -X utf8 native/build_native.py --tests --out qa/sandbox/phase4-rc15-tests/SoundIsle-Windows-x64 --no-zip` 成功（**8.5s**，Go 测试 PASS，18 文件）；源码树 `b640e24bbde77e1f479b7e0016b2ad301cd34dec0a0d1f5b2c73ec7746af15f5`。**未生成最终 ZIP、未打标签、未写 `qa/dist/`**；临时构建 `SoundCore.exe` 14,258,688 B `4448bf7d…`、`SoundIsle.exe` 68,608 B `204c4f4c…`（.NET 4.x csc 非确定性，以源码树哈希为准）、`LoopbackCapture.exe` 48,128 B `398055d8…`。
+- **关键改动**：Go 每成员独立 `soundVolume`/`soundMuted`/`micMuted` + 保留 `peerVolume`（语音）；`op.Kind/Muted`；`volume`/`mute` 处理与确认事件；`audioSource.kind` 按音轨类型取增益；`audioIn` 传 kind；`bye`/`left` 清理。C# 新增 `native/VolumeRouting.cs` 与 120 项纯逻辑测试；`SoundIsle.cs` 新增共享声音按钮/对话框/成员徽标/确认事件处理，语音对话框行为不变但显式发 `kind:"mic"`；`build_native.py` 源码身份与 csc 输入加入 `VolumeRouting.cs`。协议为 `{"t":"volume","id","kind":"mic"|"sound","volume"}` 与 `{"t":"mute","id","kind","muted"}`；旧无 kind 音量仍按 mic；确认事件保留 `value` 并增加 `kind/volume/muted`；新 UI + 旧 core 不兼容共享声音控制（需同包）。
+- **测试**：Go 全量 `-tags soundnative -count=1 ./...` PASS（最终 `ok soundisle 4.216s`，**201 个顶层测试** = 190 + 新增 11）；`go vet` PASS；新增 11 项 `-count=5` PASS（0.176s）；C# `qa/test_volume_routing.py` → `{"checks":120,"failures":0}`；`qa/test_device_routing.py` → `{"checks":39,"failures":0}`。全量 Go 测试两次因 Phase 3 web 测试在另一 worktree 启动的 `SoundIsle-v18-e2e-server` 占用 UDP 17838 失败（环境冲突）；每次均先以 `-skip` 跑通其余测试（4.355s/4.275s），服务器释放后无限制全量重跑通过（4.216s），并完成带 `--tests` 的构建。
+- **包审计/自检**：`verify_package.py --dir <临时目录> --expect-version 0.2.0-rc.15` → `ok:true`（18 文件，白名单/许可不变）；`SoundCore.exe --codec-test` 退出 0；`LoopbackCapture.exe --check-support` → `supported build=26300 min=20348`。
+- **未验证/边界**：真实 WinForms 按钮/对话框/徽标点击与渲染、真实双人听感（共享声音静音保留画面、取消恢复、与语音/闭耳独立）、真实系统声音链路、本地 SFU 冒烟、fake-engine soak、30 分钟长稳均未做；`--simulate` 不经过混音器（混音由真实 `audioMix` PCM 帧单测覆盖）；状态仅本次会话记忆；`kind:"mic"` 静音无 C# UI；`-race` 因本机无 C 编译器未运行。详见 [rc.15 记录](native-audio-rc15-shared-sound-volume-20270101.md)、[路线图/发布说明](native-roadmap-release-notes-20270101.md) 与 `qa/evidence/audio-native-rc15-20270101/`。
