@@ -1,17 +1,17 @@
 {
   "schemaVersion": "1.0",
   "kind": "soundisle.automation.result",
-  "runId": "run-20270101T100435Z-commit-web.node-639e6402ea9d",
+  "runId": "run-20270101T103004Z-commit-web.node-10c62808cb14",
   "suiteId": "web.node",
   "title": "SoundIsle Node 回归（静态/纯函数/诊断格式/自动化结果器）",
   "tier": "commit",
-  "startedAt": "2027-01-01T10:04:35.463Z",
-  "finishedAt": "2027-01-01T10:04:37.694Z",
-  "durationMs": 2231,
+  "startedAt": "2027-01-01T10:30:04.111Z",
+  "finishedAt": "2027-01-01T10:30:06.111Z",
+  "durationMs": 2000,
   "status": "pass",
   "git": {
     "branch": "test/web-audio-v18",
-    "head": "639e6402ea9dfa4592c90ad3a5a17878e3cda929",
+    "head": "10c62808cb1419de784153a8192d59075e1fb4b1",
     "dirty": []
   },
   "environment": {
@@ -371,6 +371,33 @@
       "roundId": null
     },
     {
+      "id": "NODE-7a12159a52",
+      "category": "static",
+      "name": "validateResult rejects forged gate/summary, optional-only pass, and tampered blockers",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-45e678aaf5",
+      "category": "static",
+      "name": "enrichRoundDeltas handles explicit null placeholders on later rounds and flags counter resets",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-a47beaf186",
+      "category": "static",
+      "name": "schema 3 completeness reports missing new fields instead of treating them as pass",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
       "id": "NODE-caaddc9329",
       "category": "static",
       "name": "capture resolution switching keeps the 40 fps floor and lowers first at 720p then 540p",
@@ -697,8 +724,8 @@
   ],
   "rounds": [],
   "summary": {
-    "assertionsTotal": 71,
-    "assertionsPassed": 71,
+    "assertionsTotal": 74,
+    "assertionsPassed": 74,
     "assertionsFailed": 0,
     "assertionsSkipped": 0,
     "clients": 0,
