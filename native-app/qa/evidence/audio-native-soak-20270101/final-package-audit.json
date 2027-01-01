@@ -1,0 +1,62 @@
+{
+  "kind": "soundisle.native.final-package-audit",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T17:12:12.685Z",
+  "version": "0.2.0-rc.15",
+  "build": {
+    "builtAtUtc": "2027-01-01T17:11:38Z",
+    "sourceCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+    "nativeAppTrackedDirty": false,
+    "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3"
+  },
+  "buildCommand": "python -X utf8 native/build_native.py --tests --out qa/dist/SoundIsle-Windows-x64 --zip qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+  "gitHeadAtCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+  "files": 19,
+  "zip": {
+    "path": "native-app/qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+    "releaseCopy": "release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+    "bytes": 87664631,
+    "sha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d",
+    "releaseCopySha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d"
+  },
+  "binaries": {
+    "SoundCore": {
+      "bytes": 14266368,
+      "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+    },
+    "SoundIsle": {
+      "bytes": 68608,
+      "sha256": "5e6b1a022c30e0fc6e765f6aea454d867fd0eb100dc1dcda94e7588131f8211d"
+    },
+    "LoopbackCapture": {
+      "bytes": 48128,
+      "sha256": "cf3e21cd5277b9889d1b3948452ba7371ffaecfe81cf187362181b89ecf401ba"
+    }
+  },
+  "verifyPackage": {
+    "ok": true,
+    "errors": [],
+    "bytes": 87664631,
+    "files": 18,
+    "version": "0.2.0-rc.15"
+  },
+  "cleanGateRelationship": {
+    "cleanGatePackage": "qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 (built from 13063fb, dirty=false)",
+    "cleanGateSoundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+    "sameSourceTree": true,
+    "soundCoreIdentical": true,
+    "note": "Final ZIP built from clean HEAD after the docs/evidence commit; Go source tree and SoundCore.exe hash are identical to the clean-gate package (SoundIsle.exe/LoopbackCapture.exe are rebuilt by csc and non-deterministic as known). NATIVE-SOAK-30M and interop clean-gate ran on the 13063fb clean package; final ZIP is the audited release artifact."
+  },
+  "deployment": {
+    "performed": false,
+    "note": "ZIP copied to repo release/ for delivery only; no tag, no installer run, no deploy."
+  },
+  "unverified": [
+    "real-device-listening",
+    "real-system-sound-capture",
+    "real-winforms-ui",
+    "real-network",
+    "production-deployment"
+  ],
+  "testsDuringBuild": "build_native.py --tests executed Go tests successfully (build exit 0)."
+}
