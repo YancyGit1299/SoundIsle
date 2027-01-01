@@ -1,0 +1,319 @@
+{
+  "kind": "soundisle.release-gate-summary",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T17:49:39.597Z",
+  "releaseCandidates": {
+    "web": {
+      "version": "web-v18-schema3",
+      "packageDir": "release/web-v18-schema3",
+      "tgz": "release/SoundIsle-Web-v18-schema3.tgz",
+      "tgzBytes": 79630,
+      "tgzSha256": "c81c9f0a29318b89d48b9fe36c6a5bb9f6539002ba2ba35514cc162af3cb7d52",
+      "builtAtCommit": "074ccd2",
+      "packageCommittedAt": "14993a9",
+      "audit": "tests/browser/results/phase5/web-package-audit.json",
+      "auditSha256": "1373929c7c4dc50d2cd4930785fc0b39f1be585d1144ac5c54f8feb8aa984c18",
+      "deployed": false
+    },
+    "native": {
+      "version": "0.2.0-rc.15",
+      "zip": "native-app/qa/dist/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+      "releaseCopy": "release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip",
+      "zipBytes": 87664631,
+      "zipSha256": "4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d",
+      "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+      "sourceTreeSha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3",
+      "buildCommit": "79485f7d44a6ee47f5004e1aaf9db46a101f9efc",
+      "nativeAppTrackedDirty": false,
+      "audit": "native-app/qa/evidence/audio-native-soak-20270101/final-package-audit.json",
+      "auditSha256": "810e9fe4f26f59d9401b8aa60b1fc1c183470fc4f200d60609a3fface3c18e17",
+      "deployed": false
+    }
+  },
+  "gates": {
+    "node": {
+      "status": "pass",
+      "assertions": "100/100",
+      "head": "cdf26f7cf555d9ef00f87e81e75fad84758981b1",
+      "dirty": 0,
+      "file": "tests/browser/results/phase5/node-tests.json",
+      "sha256": "e0bb2865ad9efdbf090fd69c145d4dfa42c255c53644ac7d6851bcd852c3e8d9",
+      "runId": "run-20270101T174723Z-commit-web.node-cdf26f7cf555"
+    },
+    "chrome": {
+      "status": "pass",
+      "suites": "12/12",
+      "assertions": "458/458",
+      "safety": "14/14",
+      "head": "b61eed2",
+      "dirty": 0,
+      "file": "tests/browser/results/summary.json",
+      "sha256": "1b39ee81913c7e09b20ccf70516ac5562a9b202fce194e86bdcbe742c2cb59ca",
+      "note": "sanitized Chrome summary (raw harness output kept only in gitignored latest.json/latest-report.md)"
+    },
+    "webSoak": {
+      "status": "pass",
+      "assertions": "379/379",
+      "rounds": 63,
+      "exports": 15,
+      "tier": "release",
+      "head": "69cf255e39764f549b1be23d595b3ad3d0b490a8",
+      "dirty": 0,
+      "file": "tests/browser/results/phase3/WEB-SOAK-30M.json",
+      "sha256": "740cd8c136b0ff762a56dc2cf12b1523f9ee4b7ff29f5f69b5bb4918a80f5524"
+    },
+    "relayPoc": {
+      "status": "pass",
+      "assertions": "14/14",
+      "head": "930db2060ed2b0fe546f6b2817e35dc3b45594ea",
+      "dirty": 0,
+      "file": "tests/browser/results/phase5/poc-clean/RELAY-POC.json",
+      "sha256": "ac320b57a9f7d6e47bf91a3c6c284d449e1f1b6a04fd16b05619ed88e75c35fa"
+    },
+    "e2e": {
+      "status": "pass",
+      "scenarios": "11/11",
+      "assertions": "616/616",
+      "rounds": 57,
+      "exports": 286,
+      "file": "tests/browser/results/phase5/e2e/summary.json",
+      "sha256": "df0952c4018935af91947b7ad846023a7f6d1c74629226081bd858420ecff3fc",
+      "perScenario": [
+        {
+          "id": "WEB-E2E-01",
+          "status": "pass",
+          "assertions": "61/61",
+          "rounds": 4,
+          "exports": 20,
+          "head": "437acb8d",
+          "dirty": 0,
+          "sha256": "95c5ebb7950048c34364a7ca089e6336c255e35f9d61f7be7eabca5d5c9a01d8"
+        },
+        {
+          "id": "WEB-E2E-02",
+          "status": "pass",
+          "assertions": "77/77",
+          "rounds": 9,
+          "exports": 44,
+          "head": "968027a0",
+          "dirty": 0,
+          "sha256": "e9b0f00000a7d894c34a5d2eb0c4444edad2ea9c4fef4d037d14c63f58722bd1"
+        },
+        {
+          "id": "WEB-E2E-03",
+          "status": "pass",
+          "assertions": "57/57",
+          "rounds": 6,
+          "exports": 32,
+          "head": "cea14e0f",
+          "dirty": 0,
+          "sha256": "2cf1920328ff0a75071013a9d7fb12e339d378aee32ba36d6fba3b0a742833e8"
+        },
+        {
+          "id": "WEB-E2E-04",
+          "status": "pass",
+          "assertions": "54/54",
+          "rounds": 6,
+          "exports": 30,
+          "head": "8616a745",
+          "dirty": 0,
+          "sha256": "e3e1607cad0bce5e3d648e62c894aa2426fbfae0b95c08ec76edece856f078d7"
+        },
+        {
+          "id": "WEB-E2E-05",
+          "status": "pass",
+          "assertions": "79/79",
+          "rounds": 7,
+          "exports": 35,
+          "head": "0d0263d7",
+          "dirty": 0,
+          "sha256": "a6b69947f978f179af312907f57b93fcb856b80ff9ebb3f7173fbc4b70f5f7cc"
+        },
+        {
+          "id": "WEB-E2E-06",
+          "status": "pass",
+          "assertions": "56/56",
+          "rounds": 6,
+          "exports": 30,
+          "head": "ddc9b585",
+          "dirty": 0,
+          "sha256": "49a2aa2188515b42b3535b853fc88cf6041d0439b3e47bbce802b31948f80f14"
+        },
+        {
+          "id": "WEB-E2E-07",
+          "status": "pass",
+          "assertions": "78/78",
+          "rounds": 5,
+          "exports": 25,
+          "head": "b9e50701",
+          "dirty": 0,
+          "sha256": "ec0148025f7126a5f6f0188f896768cd2d22de8bb113e6366f4a065124a0a064"
+        },
+        {
+          "id": "WEB-E2E-08",
+          "status": "pass",
+          "assertions": "36/36",
+          "rounds": 4,
+          "exports": 20,
+          "head": "45f6f331",
+          "dirty": 0,
+          "sha256": "b2c2fa6423c9135cef25cde4b7b247310657f961a4084b5e495e01a70acb8b38"
+        },
+        {
+          "id": "WEB-E2E-09",
+          "status": "pass",
+          "assertions": "36/36",
+          "rounds": 4,
+          "exports": 20,
+          "head": "952ee537",
+          "dirty": 0,
+          "sha256": "22011e3326c789e46b7e936e65a27e86bd998bce78ed8df40b6c9962a5081143"
+        },
+        {
+          "id": "WEB-E2E-10",
+          "status": "pass",
+          "assertions": "37/37",
+          "rounds": 4,
+          "exports": 20,
+          "head": "199992a3",
+          "dirty": 0,
+          "sha256": "fc3374c9963d9ee0b6beacf4569b574f9dc55aa0b8b5a4f5ef285b19cfc46389"
+        },
+        {
+          "id": "WEB-E2E-11",
+          "status": "pass",
+          "assertions": "45/45",
+          "rounds": 2,
+          "exports": 10,
+          "head": "370f8893",
+          "dirty": 0,
+          "sha256": "1733a095952eb1a080b350ebcf9a56e3dd1f34956fe2635fe7a83eeb0616ba91"
+        }
+      ]
+    },
+    "mini": {
+      "status": "pass",
+      "assertions": "123/123",
+      "rounds": 16,
+      "exports": 15,
+      "head": "58b722b7d37263d57d637997de7823de9ff39088",
+      "dirty": 0,
+      "file": "tests/browser/results/phase5/mini/WEB-SMOKE-MINI.json",
+      "sha256": "3f637358a98ccae06bc4738ad5061e0f949b67b01f6fc22090905cb4a1e34d47"
+    },
+    "interop": {
+      "status": "pass",
+      "assertions": "34/34",
+      "rounds": 5,
+      "clients": 3,
+      "webHead": "3a27776c42076eacb73dbe01357f74a504d50b8a",
+      "webDirty": 0,
+      "nativeHead": "13063fb392663e460f8f91c144fa765e821e2a09",
+      "nativeDirtyApp": 0,
+      "file": "tests/browser/results/phase5/interop-clean/web-native-interop.json",
+      "sha256": "0044ab4980addc448f876153bb7782277af647e49bf906db95f8c8e3429a9a1c"
+    },
+    "nativeSoak": {
+      "status": "pass",
+      "checks": "46/46",
+      "windowSeconds": 1800,
+      "file": "native-app/qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json",
+      "sha256": "7a0415e9b49e5b8f7e6c3b7c7dfa7a701b88d4857d004b7d37c5fb4138a5414f"
+    },
+    "nativeTests": {
+      "go": "205/205",
+      "csharpVolume": "120/120",
+      "csharpDevice": "39/39",
+      "sfuSmoke": "3 functional PASS + 1 explicit skip (system-sound capture NOT verified)",
+      "postGateFile": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json",
+      "sha256": "9dfb8276e2b41c9f0a7c5abfc78aca1c76d3013b9e861acc743f6a8341a203e3",
+      "status": "pass",
+      "note": "SFU smoke has 3 functional PASS + 1 explicit skip (system-sound capture NOT verified; skip is not pass)"
+    },
+    "privacy": {
+      "phase5Files": 351,
+      "phase5Findings": 0,
+      "file": "tests/browser/results/phase5/privacy-scan.json",
+      "sha256": "eb860bd9923573161e8a5a9795e4072d197b6d86246a0009fd75786a74d00da2",
+      "status": "pass",
+      "note": "phase5 unified/diagnostic JSON only; Chrome harness raw output excluded and removed from repo (sanitized summary.json retained as Phase 1 precedent)"
+    }
+  },
+  "triage": [
+    {
+      "id": "interop-fixture-download-html",
+      "status": "fixed-test-only",
+      "evidence": "tests/browser/results/phase5/web-native-interop*.json (archived prior)",
+      "fixCommit": "14958cc"
+    },
+    {
+      "id": "interop-web2-pre-r01-silent-capture",
+      "status": "transient-fixture-flake-rerun-pass",
+      "evidence": "tests/browser/results/phase5/interop/web-native-interop.json + failure",
+      "cleanPass": "tests/browser/results/phase5/interop-clean/web-native-interop.json"
+    },
+    {
+      "id": "e2e08-negative-cumulative-packetslost",
+      "status": "fixed-test-contract",
+      "evidence": "tests/browser/results/phase5/triage/WEB-E2E-08-r02-negative-packetsLost/",
+      "fixCommit": "689a418"
+    },
+    {
+      "id": "e2e10-nontarget-jb-glitch",
+      "status": "fixed-test-expectation",
+      "evidence": "tests/browser/results/phase5/triage/WEB-E2E-10-r02-baseline-jb-glitch/",
+      "fixCommit": "199992a"
+    },
+    {
+      "id": "native-sfu-smoke-temp-write",
+      "status": "triage-temp-redirect-then-pass",
+      "evidence": "native-app/qa/evidence/audio-native-soak-20270101/clean-post-gate-summary.json"
+    },
+    {
+      "id": "soak-r63-r90-metadata",
+      "status": "cosmetic-documented",
+      "evidence": "docs/automation/PHASE3-SOAK-RESULTS-20270101.md §8"
+    }
+  ],
+  "workspace": {
+    "webHeadAtSummary": "799be556873d7287d98b73b5fc9ff63ab5779103",
+    "nativeHeadAtSummary": "3c9470fbf483fcd0c89edb8dd971f934e2a68fa8",
+    "codeTreeWeb": "site/* unchanged since 074ccd2; later commits are test-contract/scenario/evidence/docs only",
+    "codeTreeNative": "Go/C# product source unchanged since 13063fb; final ZIP built from clean 79485f7"
+  },
+  "deployment": {
+    "performed": false,
+    "webOnline": "v17 unchanged",
+    "tagsCreated": false,
+    "commandsNotRun": [
+      "release/web-v18-schema3/update-web.sh",
+      "release/web-v18-schema3/install-beta.sh",
+      "Install-SoundIsle.ps1",
+      "native-app/qa/dist/SoundIsle-Windows-x64/Install-SoundIsle.ps1"
+    ]
+  },
+  "realPersonSpotCheck": {
+    "performed": false,
+    "requiredSentence": "自动化通过，真实设备听感待验证"
+  },
+  "unverified": [
+    "real-device-listening",
+    "real-headphones-speakers-bluetooth-usb",
+    "real-aec-agc-ns-subjective",
+    "real-autoplay-policy",
+    "physical-output-device-hotplug",
+    "real-screen-system-sound-capture",
+    "real-microphone-hardware-switch",
+    "real-network-wan-nat-turn-firewall",
+    "audio-video-same-pc-impairment",
+    "real-winforms-ui-click-layout",
+    "native-real-playback-mixer-devices",
+    "native-system-sound-capture",
+    "audio-only-interop-limits",
+    "native-simulate-dtx-attenuated-tone",
+    "chrome-159-only",
+    "memory-rss-hard-thresholds-need-3-baselines",
+    "production-room",
+    "deployment"
+  ]
+}
