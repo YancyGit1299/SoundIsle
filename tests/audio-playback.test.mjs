@@ -1,4 +1,4 @@
-// Regression checks for the v17 diagnostics build's unchanged remote-audio playback path.
+// Regression checks for the v18 diagnostics build's unchanged remote-audio playback path.
 // Run with: node --test tests/audio-playback.test.mjs
 //
 // Real Chrome 159 outputs silence when a MediaStream <audio> element is routed through
@@ -247,7 +247,7 @@ test('autoplay unlock, suspended output self-heal and onpause recovery are prese
   assert.match(app, /async function unlockAudio\(\)\{[\s\S]*?await resumeOutputContext\('unlock'\);/);
   assert.match(app, /const results=await Promise\.allSettled\(routes\.map\(r=>r\.element\?playRemoteAudio\(r\.element\):Promise\.resolve\(false\)\)\);/);
   // onpause recovery must work for an always-muted anchor (no a.muted early return).
-  assert.match(attachSource, /a\.onpause=\(\)=>\{[^\n]*if\(!a\.isConnected\|\|!a\.srcObject\)return;setTimeout\(\(\)=>\{if\(a\.isConnected&&a\.srcObject&&a\.paused\)playRemoteAudio\(a\)\},250\)\};/);
+  assert.match(attachSource, /a\.onpause=\(\)=>\{[\s\S]*?if\(!a\.isConnected\|\|!a\.srcObject\)return;setTimeout\(\(\)=>\{if\(a\.isConnected&&a\.srcObject&&a\.paused\)playRemoteAudio\(a\)\},250\)\s*\};/);
   assert.doesNotMatch(attachSource, /if\(!a\.isConnected\|\|!a\.srcObject\|\|a\.muted\)return/);
   assert.match(app, /function maybeClearUnlock\(\)\{/);
   assert.match(app, /if\(state==='running'\)\{outputResumeError=null;restoreRemotePlayback\('context-running'\)\}/);
@@ -311,8 +311,8 @@ test('audio worklet loads gate.js relative to the app script for sub-path deploy
   assert.match(app, /await ensureGateModule\(ac\);/);
   assert.doesNotMatch(app, /moduleReady\?\?=ac\.audioWorklet\.addModule/);
   assert.equal(
-    new URL('gate.js', 'https://wwryuyin.online/beta/audio-v17/app.js?v=20270101-diagnostics1').href,
-    'https://wwryuyin.online/beta/audio-v17/gate.js',
+    new URL('gate.js', 'https://wwryuyin.online/beta/audio-v18/app.js?v=20270101-schema3').href,
+    'https://wwryuyin.online/beta/audio-v18/gate.js',
   );
 });
 
@@ -322,13 +322,13 @@ test('gate AudioWorklet module cache is bound to the current input AudioContext 
   assert.match(app, /if\(gateModuleCtx===ac&&moduleReady\)return moduleReady;/);
   assert.match(app, /await ensureGateModule\(ac\);\n    if\(ctx!==ac\|\|ac\.state==='closed'\)throw Error\('输入音频上下文已关闭'\);/);
   // closeInputAudio drops the cached module promise for the closed context before creating a new one on rejoin.
-  const closeFn = app.slice(app.indexOf('function closeInputAudio(){'), app.indexOf('// Web audio v17:'));
+  const closeFn = app.slice(app.indexOf('function closeInputAudio(){'), app.indexOf('// Web audio v18:'));
   assert.match(closeFn, /ctx=null;\n if\(gateModuleCtx===ac\)\{gateModuleCtx=null;moduleReady=null\}/);
 
   const start = app.indexOf('let moduleReady=null,gateModuleCtx=null');
   const end = app.indexOf('const storedInputVolume=');
   assert.ok(start > 0 && end > start, 'gate module loader block is present');
-  const gateContext = { gateModuleURL: '/beta/audio-v17/gate.js' };
+  const gateContext = { gateModuleURL: '/beta/audio-v18/gate.js' };
   vm.createContext(gateContext);
   new vm.Script(
     `${app.slice(start, end)}\n;globalThis.__gate={ensureGateModule,state:()=>({ctx:gateModuleCtx,ready:moduleReady})};`,
@@ -341,7 +341,7 @@ test('gate AudioWorklet module cache is bound to the current input AudioContext 
   const p1b = ensureGateModule(ac1);
   assert.equal(p1b, p1, 'concurrent loads on the same context share one addModule promise');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, '/beta/audio-v17/gate.js');
+  assert.equal(calls[0].url, '/beta/audio-v18/gate.js');
   assert.equal(state().ctx, ac1);
   resolveFirst();
   await p1;
@@ -368,11 +368,11 @@ test('gate AudioWorklet module cache is bound to the current input AudioContext 
   assert.equal(calls.filter((call) => call.ac === 3).length, 2);
 });
 
-test('cache-busted assets, v17 label, diagnostics UI and unlock styling are shipped', () => {
-  assert.match(html, /app\.js\?v=20270101-diagnostics1/);
-  assert.match(html, /performance\.js\?v=20270101-diagnostics1/);
-  assert.match(html, /style\.css\?v=20270101-diagnostics1/);
-  assert.match(html, /<p id="audioBeta"><b>网页音频诊断版 v17-diagnostics1<\/b> · web-v17-diagnostics1<\/p>/);
+test('cache-busted assets, v18 label, diagnostics UI and unlock styling are shipped', () => {
+  assert.match(html, /app\.js\?v=20270101-schema3/);
+  assert.match(html, /performance\.js\?v=20270101-schema3/);
+  assert.match(html, /style\.css\?v=20270101-schema3/);
+  assert.match(html, /<p id="audioBeta"><b>网页音频诊断版 v18-schema3<\/b> · web-v18-schema3<\/p>/);
   assert.match(html, /<section id="audioDiag" class="adjust">/);
   assert.match(html, /<pre id="audioDiagText"/);
   assert.match(html, /id="audioDiagRefresh"/);

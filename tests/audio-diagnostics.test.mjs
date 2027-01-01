@@ -1,5 +1,5 @@
 // Regression checks for remote-audio diagnostics, reason classification and the
-// v17-diagnostics1 WebRTC RTP / export additions. These are deterministic Node checks
+// v18-schema3 WebRTC RTP / export additions. These are deterministic Node checks
 // of the pure helpers plus source/UI contracts; real signal-level browser acceptance
 // lives in tests/browser/ and the real-SFU E2E lives in scripts/e2e/.
 // Run with: node --test tests/audio-diagnostics.test.mjs
@@ -224,7 +224,7 @@ test('audioDiagnostics and audioRouteStats expose the agreed route, source and s
   // Top-level diagnostics.
   for (const token of [
     'version:AUDIO_TEST_TAG,betaLabel:AUDIO_BETA_LABEL,appVersion:AUDIO_CACHE_VERSION',
-    'activeRoutes:routes.length,sourcesCreated,sourcesReleased,elementsCreated,elementsReleased,routesCreated,routesReleased,',
+    'activeRoutes:routes.length,sourcesCreated,sourcesReleased,elementsCreated,elementsReleased,routesCreated,routesReplaced,routesReleased,',
     'activeElements,anchorElements:activeElements,streamSources:sourcesCreated-sourcesReleased,mediaStreamSources:sourcesCreated-sourcesReleased,activeStreamSources:sourcesCreated-sourcesReleased,mediaElementSources:0,activeMediaElementSources:0,gains:routes.length,',
     'unlockRequired,autoplayBlocked:unlockRequired,unlockArmed,unlockVisible:',
     'routes,recentRoutes:audioRouteHistory.map(r=>({...r})),sharedAudio:sharedAudioDiagnostics(routes),summary',
@@ -247,7 +247,7 @@ test('audioDiagnostics and audioRouteStats expose the agreed route, source and s
   for (const token of [
     'readyState,paused:elementPaused,muted:elementMuted,anchorMuted:elementMuted,anchorPaused:elementPaused,routeMuted:st.muted,effectiveMuted:st.muted,autoplayBlocked:unlockRequired,',
     'trackReadyState:t?.readyState||\'none\',trackState:t?.readyState||\'none\',trackMuted,trackEnded,',
-    'trackEvents:{...route.events.track},elementEvents:{...route.events.element},',
+    'trackEvents:{...route.events.track},elementEvents:{...route.events.element},elementTransitions:{...route.elementTransitions},',
     'contextState:ctxState,outputState:ctxState,',
     'sink:outputSinkRequested,requestedSink:outputSinkRequested,appliedSink:outputSinkApplied,',
     'sinkError:outputSinkError?{...outputSinkError}:null,',
@@ -267,7 +267,7 @@ test('audioDiagnostics and audioRouteStats expose the agreed route, source and s
   // audioRouteStats mirrors active counts, source counters, sink and output context state.
   for (const token of [
     'activeRoutes:diag.activeRoutes,streamSources:diag.streamSources,mediaStreamSources:diag.streamSources,mediaElementSources:0,activeMediaElementSources:0,gains:diag.gains,audioElements:diag.activeElements,anchors:diag.activeElements,',
-    'sourcesCreated:diag.sourcesCreated,sourcesReleased:diag.sourcesReleased,elementsCreated:diag.elementsCreated,elementsReleased:diag.elementsReleased,routesCreated:diag.routesCreated,routesReleased:diag.routesReleased,',
+    'sourcesCreated:diag.sourcesCreated,sourcesReleased:diag.sourcesReleased,elementsCreated:diag.elementsCreated,elementsReleased:diag.elementsReleased,routesCreated:diag.routesCreated,routesReplaced:diag.routesReplaced,routesReleased:diag.routesReleased,',
     'outputContextState:diag.output.state,outputCtxState:diag.output.state,outputContext:{...diag.output},sink:diag.output.sink,requestedSink:diag.output.requestedSink,appliedSink:diag.output.appliedSink,sinkError:diag.output.sinkError,',
     'recentRoutes:diag.recentRoutes,summary:diag.summary',
   ]) assert.ok(statsFn.includes(token), token);
@@ -306,8 +306,8 @@ test('diagnostics include copyable human-readable causes and the beta tag', () =
   assert.match(modalFn, /\$\('modal'\)\.showModal\(\);\n if\(prefs\)renderAudioDiagnostics\(\)/);
   assert.match(html, /<section id="audioDiag" class="adjust">/);
   assert.match(html, /<pre id="audioDiagText" tabindex="0" aria-label="远端音频诊断">/);
-  assert.match(html, /<button type="button" id="audioDiagRefresh" class="plain">刷新<\/button><button type="button" id="audioDiagCopy" class="plain">复制<\/button><button type="button" id="audioDiagExport" class="plain" title="导出含 WebRTC RTP、设备与网络信息的 JSON 诊断文件">导出诊断<\/button>/);
-  assert.match(html, /<p id="audioBeta"><b>网页音频诊断版 v17-diagnostics1<\/b> · web-v17-diagnostics1<\/p>/);
+  assert.match(html, /<button type="button" id="audioDiagRefresh" class="plain">刷新<\/button><button type="button" id="audioDiagCopy" class="plain">复制<\/button><button type="button" id="audioDiagExport" class="plain" title="导出已脱敏的 WebRTC RTP\/运行态 JSON 诊断（不含昵称、设备标识、IP 或本地路径）">导出诊断<\/button>/);
+  assert.match(html, /<p id="audioBeta"><b>网页音频诊断版 v18-schema3<\/b> · web-v18-schema3<\/p>/);
   assert.match(css, /#audioDiagText\{[^}]*white-space:pre-wrap/);
   assert.match(css, /#audioBeta\{/);
 });
@@ -354,9 +354,9 @@ test('runtime wiring for route diagnostics, release, sink and stereo evidence is
   assert.match(app, /try\{audioBus\?\.disconnect\(\);audioLimiter\?\.disconnect\(\);audioOutputGuard\?\.disconnect\(\)\}catch\{\}/);
 });
 
-test('v17 diagnostics expose WebRTC RTP fields and a full JSON export without changing audio code', () => {
+test('v18 diagnostics expose WebRTC RTP fields and a full JSON export without changing audio code', () => {
   // ---- UI affordances: copy + export, with a clear privacy-relevant title. ----
-  assert.match(html, /id="audioDiagExport"[^>]*title="导出含 WebRTC RTP、设备与网络信息的 JSON 诊断文件"[^>]*>导出诊断<\/button>/);
+  assert.match(html, /id="audioDiagExport"[^>]*title="导出已脱敏的 WebRTC RTP\/运行态 JSON 诊断（不含昵称、设备标识、IP 或本地路径）"[^>]*>导出诊断<\/button>/);
   // ---- Source contract: read stats from the existing up/down PeerConnections. ----
   assert.match(app, /async function collectRtpAudioStats\(\)\{/);
   assert.match(app, /const \[upStats,downStats\]=await Promise\.all\(\[up&&typeof up\.getStats==='function'\?up\.getStats\(\):null,down&&typeof down\.getStats==='function'\?down\.getStats\(\):null\]\);/);
@@ -375,14 +375,16 @@ test('v17 diagnostics expose WebRTC RTP fields and a full JSON export without ch
   assert.match(collectFn, /out\.raw=\{up:upRows,down:downRows\};/);
 
   // ---- Bundle + runtime contract ----
-  assert.match(app, /const bundle=\{schema:2,kind:'soundisle-web-audio-diagnostics',version:AUDIO_TEST_TAG,cacheVersion:AUDIO_CACHE_VERSION,generatedAt:Date\.now\(\),generatedAtIso:new Date\(\)\.toISOString\(\),app,runtime,rtp\};/);
-  assert.match(app, /bundle\.diagnosticsText=audioDiagnosticsText\(app\)\+'\\n'\+formatRtpDiagnosticsText\(bundle\);/);
+  assert.match(app, /const bundle=\{schema:3,kind:'soundisle-web-audio-diagnostics',version:AUDIO_TEST_TAG,cacheVersion:AUDIO_CACHE_VERSION,generatedAt:Date\.now\(\),generatedAtIso:new Date\(\)\.toISOString\(\),app,runtime,rtp\};/);
+  assert.match(app, /const sanitized=diagnosticsSanitizeBundle\(bundle\);/);
+  assert.match(app, /diagnosticsApplyWindow\(sanitized\);/);
+  assert.match(app, /sanitized\.diagnosticsText=audioDiagnosticsText\(sanitized\.app\)\+'\\n'\+formatRtpDiagnosticsText\(sanitized\);/);
   assert.match(app, /routeCount:audioRoutes\.size/);
   assert.match(app, /inputContextState:typeof ctx!=='undefined'\?\(ctx\?\.state\?\?null\):null/);
   assert.match(app, /elementEventTotals,elementPauseCount:elementEventTotals\.pause/);
   assert.match(app, /const runtime=await collectDiagnosticsRuntime\(app\);/);
   assert.match(app, /function diagnosticsRouteSignal\(route\)\{/);
-  assert.match(app, /const routeSignals=\[\.\.\.audioRoutes\.values\(\)\]\.map\(route=>/);
+  assert.match(app, /const routeSignals=activeRoutes\.map\(route=>/);
   assert.match(app, /routeSignals,\n  deviceChanges:audioDeviceChanges,devices,/);
   assert.match(app, /an\.getByteTimeDomainData\(buf\)/);
   const runtimeFn = app.slice(app.indexOf('async function collectDiagnosticsRuntime(){'), app.indexOf('function formatRtpMetric('));
@@ -396,11 +398,16 @@ test('v17 diagnostics expose WebRTC RTP fields and a full JSON export without ch
   assert.match(app, /let diagBusy=0;/);
 
   // ---- Format the same shape the browser/E2E bundle produces and check the text ----
-  const formatSource = app.slice(app.indexOf('function formatRtpMetric('), app.indexOf('async function buildAudioDiagnosticsBundle(){'));
+  const formatSource = app.slice(app.indexOf('function formatRtpMetric('), app.indexOf('async function buildAudioDiagnosticsBundleInner(){'));
   const fmtContext = {};
   vm.createContext(fmtContext);
   new vm.Script(`${formatSource};globalThis.__fmt={formatRtpDiagnosticsText};`).runInContext(fmtContext);
   const text = fmtContext.__fmt.formatRtpDiagnosticsText({
+    schema: 3,
+    productionTouched: false,
+    realListening: false,
+    privacy: { sanitized: true },
+    sampling: { sequence: 2, firstSample: false, previousCapturedAt: Date.UTC(2027, 0, 1, 7, 59, 45), capturedAt: Date.UTC(2027, 0, 1, 8, 0, 0), windowMs: 15000 },
     app: {
       output: { state: 'running' },
       activeRoutes: 4,
@@ -411,6 +418,8 @@ test('v17 diagnostics expose WebRTC RTP fields and a full JSON export without ch
     },
     runtime: {
       inputContextState: 'running',
+      elementTransitions: { pause: 3, resume: 2, currentlyPaused: 0, firstPauseAt: 1798790400000, firstResumeAt: 1798790405000, lastAbnormalAt: 1798790410000, lastAbnormalReason: 'pause', windowDelta: { pause: 1, resume: 1 } },
+      routeCounters: { created: 4, replaced: 1, released: 1, active: 4, windowDelta: { created: 1, replaced: 1, released: 1, active: 0 } },
       routeSignals: [
         { routeId: 'r1', peerName: 'QA-T2', kind: 'mic', speaking: true, rms: 0.21473, peak: 0.5, rmsDb: -13.36 },
         { routeId: 'r2', peerName: 'QA-Q3', kind: 'mic', speaking: false, rms: 0.00262, peak: 0.01, rmsDb: -51.63 },
@@ -418,24 +427,32 @@ test('v17 diagnostics expose WebRTC RTP fields and a full JSON export without ch
     },
     rtp: {
       capturedAt: Date.UTC(2027, 0, 1, 8, 0, 0),
+      sdp: { audioLevelOffered: true, audioLevelNegotiated: false },
       inbound: [{
         id: 'in1', trackKind: 'mic', peerName: 'QA-T2', trackIdentifier: 'track-a',
         packetsLost: 3, jitter: 0.0123, jitterBufferDelay: 0.5, jitterBufferEmittedCount: 50,
-        concealedSamples: 480, audioLevel: 0.03125, bytesReceived: 12345, packetsReceived: 100,
+        jitterBufferDelayAvgMs: 10, concealedSamples: 480, silentConcealedSamples: 2, concealmentEvents: 1,
+        audioLevel: 0.03125, bytesReceived: 12345, packetsReceived: 100,
+        windowDelta: { packetsReceived: 25, packetsLost: 1, bytesReceived: 3000, concealedSamples: 120, silentConcealedSamples: 2, jitterBufferDelayAvgMs: 11.5 },
       }],
-      outbound: [{ senderKind: 'mic', mid: '0', bytesSent: 23456, packetsSent: 200, retransmittedPacketsSent: 1, nackCount: 2, targetBitrate: 32000 }],
+      outbound: [{ senderKind: 'mic', mid: '0', bytesSent: 23456, packetsSent: 200, retransmittedPacketsSent: 1, nackCount: 2, targetBitrate: 32000, windowDelta: { bytesSent: 2500, packetsSent: 20, retransmittedPacketsSent: 0 } }],
       remoteInbound: [{ fractionLost: 0.01, roundTripTime: 0.03, jitter: 0.004 }],
       candidatePairs: [{ currentRoundTripTime: 0.02, availableOutgoingBitrate: 500000, availableIncomingBitrate: 500000 }],
     },
   });
   assert.ok(text.includes('===== WebRTC 音频 RTP 统计（2027-01-01T08:00:00.000Z）====='));
   assert.ok(text.includes('关键摘要: AudioContext 输出=running · 输入=running · route 数量=4 · audio 元素事件 pause/playing/ended/error=3/2/0/0'));
+  assert.ok(text.includes('元素暂停/恢复配对: pause=3 · resume=2 · 当前暂停=0'));
+  assert.ok(text.includes('route 计数: 创建=4 · 替换=1 · 释放=1 · 活跃=4 · Δ窗口 创建/替换/释放=1/1/1'));
+  assert.ok(text.includes('诊断范围: schema=3 · productionTouched=false · realListening=false · 已脱敏=true'));
+  assert.ok(text.includes('SDP audioLevel 扩展: offered=true · negotiated=false'));
+  assert.ok(text.includes('Δ窗口: packetsReceived=25 · packetsLost=1 · bytesReceived=3000 · concealedSamples=120 · silentConcealedSamples=2 · jitterBufferDelayAvgMs=11.5'));
   assert.ok(text.includes('本机路由实测信号（复用现有 AnalyserNode；非 RTP audioLevel）：'));
   assert.ok(text.includes('[mic] QA-T2 · RMS=0.21473 · RMS dB=-13.36 · peak=0.5 · speaking=true'));
   assert.ok(text.includes('[mic] QA-Q3 · RMS=0.00262 · RMS dB=-51.63 · peak=0.01 · speaking=false'));
   for (const label of [
-    'packetsLost=3', 'jitter=12.3ms', 'jitterBufferDelay=0.5s（累计）（平均 10ms）',
-    'concealedSamples=480', 'audioLevel=0.03125', 'bytesReceived=12345',
+    'packetsLost=3', 'jitter=12.3ms', 'jitterBufferDelay=0.5s（累计）（平均 10ms）', 'jitterBufferDelayAvgMs=10',
+    'concealedSamples=480', 'silentConcealedSamples=2', 'concealmentEvents=1', 'audioLevel=0.03125', 'bytesReceived=12345',
     'bytesSent=23456', 'packetsSent=200', 'retransmittedPacketsSent=1',
     'fractionLost=0.01', 'roundTripTime=30ms', 'availableOutgoingBitrate=500000',
   ]) assert.ok(text.includes(label), label);
@@ -443,13 +460,13 @@ test('v17 diagnostics expose WebRTC RTP fields and a full JSON export without ch
   assert.ok(text.includes('[mic] bytesSent=23456'), 'outbound sender maps to mic kind');
   assert.match(app, /function formatRtpDiagnosticsText\(bundle\)\{/);
 
-  // ---- No audio behavior changes in v17: the added diagnostics block only reads. ----
-  const v17Block = app.slice(app.indexOf('// v17 diagnostics-only additions.'), app.indexOf('function paint(p){'));
-  assert.ok(v17Block.length > 4000, 'v17 diagnostics block is present');
+  // ---- No audio behavior changes in v18: the added diagnostics block only reads. ----
+  const v18Block = app.slice(app.indexOf('// v18 schema 3 diagnostics-only additions.'), app.indexOf('function paint(p){'));
+  assert.ok(v18Block.length > 4000, 'v18 diagnostics block is present');
   for (const api of [
     'createMediaStreamSource', 'createMediaElementSource', 'createGain', 'createAnalyser',
     '.connect(', '.disconnect(', 'setParameters', 'setSinkId', '.send(', 'maxBitrate', 'RTCPeerConnection',
-  ]) assert.ok(!v17Block.includes(api), `diagnostics-only block must not call ${api}`);
+  ]) assert.ok(!v18Block.includes(api), `diagnostics-only block must not call ${api}`);
   // Speech halo continues to reuse the existing route source / input processor analyser.
   assert.match(perf, /function speechMeter\(p,route\)\{\n const node=route\?\.src,ac=route\?\.ctx\|\|node\?\.context;/);
   assert.match(perf, /return bindSpeechMeter\(p,node,ac,\{register:an=>\{route\.speechAnalyser=an\}\}\)/);
@@ -457,13 +474,13 @@ test('v17 diagnostics expose WebRTC RTP fields and a full JSON export without ch
   assert.doesNotMatch(app.replace(/\/\/.*$/gm, ''), /createMediaElementSource\s*\(/);
 });
 
-test('the v17-diagnostics1 label and cache-busting version are consistent across assets and tests', () => {
-  assert.match(html, /app\.js\?v=20270101-diagnostics1/);
-  assert.match(html, /performance\.js\?v=20270101-diagnostics1/);
-  assert.match(html, /style\.css\?v=20270101-diagnostics1/);
-  assert.match(html, /网页音频诊断版 v17-diagnostics1/);
-  assert.match(html, /web-v17-diagnostics1/);
-  assert.match(app, /const AUDIO_TEST_TAG='web-v17-diagnostics1',AUDIO_BETA_LABEL='网页音频诊断版 v17-diagnostics1',AUDIO_CACHE_VERSION='20270101-diagnostics1';/);
+test('the v18-schema3 label and cache-busting version are consistent across assets and tests', () => {
+  assert.match(html, /app\.js\?v=20270101-schema3/);
+  assert.match(html, /performance\.js\?v=20270101-schema3/);
+  assert.match(html, /style\.css\?v=20270101-schema3/);
+  assert.match(html, /网页音频诊断版 v18-schema3/);
+  assert.match(html, /web-v18-schema3/);
+  assert.match(app, /const AUDIO_TEST_TAG='web-v18-schema3',AUDIO_BETA_LABEL='网页音频诊断版 v18-schema3',AUDIO_CACHE_VERSION='20270101-schema3';/);
   assert.match(app, /window\.soundIsleAudioDebug=\{\n get outputCtx\(\)\{return outputCtx\},\n get audioBus\(\)\{return audioBus\},\n get audioLimiter\(\)\{return audioLimiter\},\n get outputGuard\(\)\{return audioOutputGuard\},\n get audioOutputGuard\(\)\{return audioOutputGuard\},\n get routes\(\)\{return \[\.\.\.audioRoutes\.values\(\)\]\},\n get history\(\)\{return audioRouteHistory\.slice\(\)\},\n diagnostics:audioDiagnostics,stats:audioRouteStats,diagnosticsFull:buildAudioDiagnosticsBundle\n\};/);
   assert.match(app, /diagnostics:audioDiagnostics,stats:audioRouteStats,diagnosticsFull:buildAudioDiagnosticsBundle/);
 });

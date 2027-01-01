@@ -1,8 +1,8 @@
-# SoundIsle Web 音频诊断 v17 · 真实无头 Chrome 验收
+# SoundIsle Web 音频诊断 v18 · 真实无头 Chrome 验收
 
-本目录是从 `test/web-audio-v15`、`test/web-audio-v16` 延续、为 `test/web-audio-v17`（`web-v17-diagnostics1`）维护的**可复跑真实浏览器验收**：在真实、隔离的 headless Chrome 中加载真实 `site/index.html` + `site/app.js` + `site/gate.js`，用 WebAudio 合成远端音轨、真实 RTCRtpSender、真实 AudioWorklet 与故障注入验证网页音频改动。v17 只增加内置 RTP/运行态诊断和“导出诊断”JSON，不改变音频行为。
+本目录是从 `test/web-audio-v15`、`test/web-audio-v16` 延续、为 `test/web-audio-v18`（`web-v18-schema3`）维护的**可复跑真实浏览器验收**：在真实、隔离的 headless Chrome 中加载真实 `site/index.html` + `site/app.js` + `site/gate.js`，用 WebAudio 合成远端音轨、真实 RTCRtpSender、真实 AudioWorklet 与故障注入验证网页音频改动。v18 只增加内置 RTP/运行态诊断和“导出诊断”JSON，不改变音频行为。
 
-> 结论先行：真实 Chrome 159 中 `<audio srcObject=MediaStream>` 经 `createMediaElementSource` 接入 WebAudio 后输出恒为静音（WAV 对照正常，真实本地 P2P 远端轨道也静音）。因此应用采用 `createMediaStreamSource → 每路 Gain → 共享 bus → DynamicsCompressor → 单输出 AudioContext → setSinkId` + 每路一个恒 muted 的 `<audio>` 解码锚点。v16 修复 5 人全开麦断续：说话高亮不再为每条远端 mic 另建 MediaStreamSource，而是复用路由 Source 上的 Analyser；本机输入表也复用 gate/gain，不再二次拉取 outgoing track。v17 保持该音频图不变，新增用现有 Analyser 只读测量路由信号、`up`/`down` 的 RTP 指标、AudioContext/route/暂停统计和真实 JSON 导出。证据由 `architecture`、`routing`、`lifecycle`、`five-mics`、`diagnostics` 组在每次验收中重新实测，见 `results/summary.md` 与 `results/summary.json`；真实入站 RTP 另由 `scripts/e2e/five-client-sfu.mjs` 覆盖。
+> 结论先行：真实 Chrome 159 中 `<audio srcObject=MediaStream>` 经 `createMediaElementSource` 接入 WebAudio 后输出恒为静音（WAV 对照正常，真实本地 P2P 远端轨道也静音）。因此应用采用 `createMediaStreamSource → 每路 Gain → 共享 bus → DynamicsCompressor → 单输出 AudioContext → setSinkId` + 每路一个恒 muted 的 `<audio>` 解码锚点。v16 修复 5 人全开麦断续：说话高亮不再为每条远端 mic 另建 MediaStreamSource，而是复用路由 Source 上的 Analyser；本机输入表也复用 gate/gain，不再二次拉取 outgoing track。v18 保持该音频图不变，新增用现有 Analyser 只读测量路由信号、`up`/`down` 的 RTP 指标、AudioContext/route/暂停统计和真实 JSON 导出。证据由 `architecture`、`routing`、`lifecycle`、`five-mics`、`diagnostics` 组在每次验收中重新实测，见 `results/summary.md` 与 `results/summary.json`；真实入站 RTP 另由 `scripts/e2e/five-client-sfu.mjs` 覆盖。
 
 ## 复跑
 
@@ -24,20 +24,20 @@ node scripts/browser/run-audio-acceptance.mjs --list
 
 退出码：`0` 全部通过；`1` 有断言失败或页面运行错误；`2` 基础设施错误（Chrome/CDP/静态服务/参数）或每组无断言。
 
-### 真实 SFU 五客户端 E2E（v17 诊断）
+### 真实 SFU 五客户端 E2E（v18 诊断）
 
-浏览器组没有 SFU 应答，不能产出真实入站 RTP。v17 的完整 RTP 指标由独立 E2E 验证：本地临时启动真实 SoundIsle SFU（club 模式）+ 本地 HTTP/WS 门户 + 5 个隔离 Chrome + 各自 fake-audio WAV（2 人说话、3 人开麦近静音），全员 200%，并调用每个客户端的 `window.soundIsleAudioDebug.diagnosticsFull()` 检查 4 条真实入站音频流、peer 映射与所有要求字段；QA-T1 的完整 bundle（含原始 `getStats()` 行）另存为 `tests/browser/results/v17-diagnostics-e2e-QA-T1.json`。
+浏览器组没有 SFU 应答，不能产出真实入站 RTP。v18 的完整 RTP 指标由独立 E2E 验证：本地临时启动真实 SoundIsle SFU（club 模式）+ 本地 HTTP/WS 门户 + 5 个隔离 Chrome + 各自 fake-audio WAV（2 人说话、3 人开麦近静音），全员 200%，并调用每个客户端的 `window.soundIsleAudioDebug.diagnosticsFull()` 检查 4 条真实入站音频流、peer 映射与所有要求字段；QA-T1 的完整 bundle（含原始 `getStats()` 行）另存为 `tests/browser/results/v18-diagnostics-e2e-QA-T1.json`。
 
 ```powershell
 # 前提：本地 SFU 可执行文件由当前原生源码构建（见 scripts/e2e/five-client-sfu.mjs 文件头）
 node scripts/e2e/five-client-sfu.mjs `
-  --server $env:TEMP\SoundIsle-v17-e2e-server.exe `
-  --web-dir release/web-v17-diagnostics1/web `
-  --out tests/browser/results/five-client-sfu-e2e.json `
-  --diagnostics-out tests/browser/results/v17-diagnostics-e2e-QA-T1.json
+  --server $env:TEMP\SoundIsle-v18-e2e-server.exe `
+  --web-dir release/web-v18-schema3/web `
+  --out tests/browser/results/v18-five-client-sfu-e2e.json `
+  --diagnostics-out tests/browser/results/v18-diagnostics-e2e-QA-T1.json
 ```
 
-脚本只监听/连接 `127.0.0.1`，不会进入生产固定房间；使用合成 WAV 与 Chrome fake 设备。结果与边界见 `docs/web-v17-diagnostics-report-20270101.md`。
+脚本只监听/连接 `127.0.0.1`，不会进入生产固定房间；使用合成 WAV 与 Chrome fake 设备。Phase 1 结果、失败分流与未验证范围见 `docs/web-v18-phase1-report-20270101.md`；历史 v17 验收见 `docs/web-v17-diagnostics-report-20270101.md`。
 
 ## 运行方式与隔离保证
 
@@ -45,7 +45,7 @@ node scripts/e2e/five-client-sfu.mjs `
 - `scripts/browser/lib/cdp.mjs` 用 `--remote-debugging-port=0` 启动**全新** Chrome 并读取临时 profile 里的 `DevToolsActivePort`；**绝不连接已有 Chrome 调试端口**。固定参数：`--headless=new`、临时 `--user-data-dir`、`--mute-audio`、`--autoplay-policy=no-user-gesture-required`、`--use-fake-device-for-media-stream`、`--use-fake-ui-for-media-stream`。无可见窗口；运行结束 `taskkill /T` 只杀本次进程树并删除临时 profile。
 - 页面只加载本地站点；CDP `Network` 记录所有请求，`safety` 断言无外部请求、无 `/stats`/`/pc/*`、未接用户调试端口。本地 P2P loopback 是页面内两个 `RTCPeerConnection`（真实 Opus 收发），不经网络/SFU。
 - 无 SFU 应答，因此页面 15s 媒体 watchdog 在 `joinRoom()` 中被清除（并每 3s 续清）；`offer` 会真实发出并被本地桩记录，但不会收到 answer。这是测试夹具行为，不是应用改动。
-- v17 导出组会临时设置 Chrome `Browser.setDownloadBehavior` 到 OS 临时目录 `soundisle-diag-download-*`，读取并解析下载的 JSON 后立即删除该目录；不使用用户下载目录。
+- v18 导出组会临时设置 Chrome `Browser.setDownloadBehavior` 到 OS 临时目录 `soundisle-diag-download-*`，读取并解析下载的 JSON 后立即删除该目录；不使用用户下载目录。
 
 ## 分组
 
@@ -56,10 +56,10 @@ node scripts/e2e/five-client-sfu.mjs `
 | `volume` | 成员音量/共享音量通过真实 UI 滑杆 100→200→0%：读 `gainNodeValue`/`targetGain` + Analyser RMS 实测约 2×/0.5×/0；共享静音按钮、`#deaf`、成员 `mic:false` 分类独立；全程元素 volume=1。 |
 | `lifecycle` | 30 个合成成员同时播放（真实锚点 currentTime 前进、抽样 RMS）；批量 `#leave` 与逐个 `removePerson`；5 轮 150 路由；原型计数 + CDP `queryObjects`/GC 堆检查归零；`#leave` 关闭输出/输入 AudioContext；房间内最后一个远端退出时释放全部路由节点但共享输出上下文可保留（与 lead 确认语义）。 |
 | `output` | 输出设备：真实 `setSinkId` 到 Chrome **Fake Audio Output 1**（基线）；故障注入 `setSinkId` 拒绝 → 回退默认/清空两个下拉/toast/`sinkError`/`device-failed`/恢复播放；清除注入后重新选择恢复；隐藏设备 + 合成 `devicechange` 设备消失 → 回退/恢复。**非真实蓝牙/USB 硬件测试。** |
-| `diagnostics` | `audioDiagnostics()` 分类 + 设置面板 UI：`ok`、注入 `play()` NotAllowedError → `autoplay-blocked` + `#unlock` + 恢复、真实 `track.stop()` → `track-ended`（recentRoutes/UI）、合成 track mute/unmute → `track-muted`、真实 `outputCtx.suspend()`（阻塞 resume 观察 `output-suspended` + 恢复；另测真实 suspend 自愈）、常驻 muted 锚点**不误报** `element-muted`（纯分类函数分支存在）。**v17 追加**：真实点击 `#audioDiagExport`，经 Chrome 下载落到临时目录并由 Node 读取解析 JSON；断言 schema=2 / kind / version、route 数量与 `app.activeRoutes` 一致、AudioContext 输入/输出状态、element pause 事件与计数、只读 `routeSignals`、原始 stats 行、UI 按钮恢复与隐私 toast。本组无 SFU 应答，真实入站/出站 RTP 行由真实 SFU E2E 验证。 |
+| `diagnostics` | `audioDiagnostics()` 分类 + 设置面板 UI：`ok`、注入 `play()` NotAllowedError → `autoplay-blocked` + `#unlock` + 恢复、真实 `track.stop()` → `track-ended`（recentRoutes/UI）、合成 track mute/unmute → `track-muted`、真实 `outputCtx.suspend()`（阻塞 resume 观察 `output-suspended` + 恢复；另测真实 suspend 自愈）、常驻 muted 锚点**不误报** `element-muted`（纯分类函数分支存在）。**v18 追加**：真实暂停→恢复远端 `<audio>` 锚点，校验 pause/resume 配对、首次时间戳与窗口增量；真实点击 `#audioDiagExport`，经 Chrome 下载落到临时目录并由 Node 读取解析 JSON；断言 schema=3 / kind / version、范围与未验证字段、脱敏别名/无本地路径、route 数量与 `app.activeRoutes` 一致、route 计数、AudioContext 输入/输出状态、element pause 事件与计数、只读 `routeSignals`、原始 stats 行、UI 按钮恢复与脱敏 toast。本组无 SFU 应答，真实入站/出站 RTP 行由真实 SFU E2E 验证。 |
 | `bitrate` | 真实 `RTCRtpSender.getParameters()/setParameters()`：mic=32000、sound=96000；屏幕 7 档 maxBitrate/maxFramerate、文字 scene、scaled/多人 fan-out 通过真实 sender；纯函数预算（`SHARE_EGRESS_BUDGET=150M`）不变；2 声道合成共享声音路径无单声道节点；立体声能力/本端 SDP/尝试失败（Chrome 拒绝改 fmtp）/无远端应答 limitation；假 `getDisplayMedia` 启动真实共享路径 → `limit('sound')` 96000。 |
 | `gate` | 真实 `AudioWorklet`（OfflineAudioContext）：`site/gate.js` `speech-gate`；正常/轻声（-42dBFS）开门、低噪(-60)/高噪(-40, t=0)/渐变(-60→-40/500ms)不误开、词尾 hold+release（4ms RMS 包络：t95/t50/t10/t1，实测约 100/103/110/119ms）、-65 直通（含低噪通过 vs -48 静音）、400% 热信号峰值<0.95、低电平 4× 线性、滞回、`{db,open}` 心跳。 |
-| `defaults` | HTML/JS 默认输入音量 100%、阈值 -48、降噪开；真实 fake 麦克风开麦后高通 65Hz，关降噪→20Hz，开→65Hz；保存值（150%/-40dB/noise off）保留、恢复默认 100%/-48；版本 20270101-diagnostics1 / v17-diagnostics1 / 刷新·复制·导出 UI 标记；“恢复默认”与 localStorage。 |
+| `defaults` | HTML/JS 默认输入音量 100%、阈值 -48、降噪开；真实 fake 麦克风开麦后高通 65Hz，关降噪→20Hz，开→65Hz；保存值（150%/-40dB/noise off）保留、恢复默认 100%/-48；版本 20270101-schema3 / v18-schema3 / 刷新·复制·导出 UI 标记；“恢复默认”与 localStorage。 |
 | `rejoin` | 真回归：初始入房开麦 → 离开（输入/输出 AudioContext 关闭、processors/tracks/电平表/DOM 清空）→ 重新加入 → 再次开麦 ×2 轮。验证 `ensureGateModule` 绑定输入 ctx：每轮新的输入 ctx 都重新 `addModule(/gate.js)`（累计 1→2→3 次、ctxId 各不相同且均成功），`speech-gate` 为真实 `AudioWorkletNode`、filter 65Hz、tracks.mic live、无 `InvalidStateError`/未捕获错误；新开麦 + 远端共享声音同时运行。 |
 | `five-mics` | **5 人全开麦卡顿回归**：本机真实 fake 麦克风开麦 + 4 路远端合成 mic（全部 mic=true、成员音量 200%；1 路 amp 0.25 说话 + 3 路 amp 0.0001 开麦近静音），在真实 `#mic` 点击与 `receive`/`attach` 后检查：每路远端音轨只有 **1 个** App MediaStreamSource（即路由 Source，旧 speechMeter 重复源=0）；全房间仅 5 个 Source（4 路由 + 1 本机输入采集）；本机 outgoing track 无二次 Source；4 路远端路由均有同 outputCtx 的 Analyser；说话高亮/静音清除；真实 master 最终峰值 <1.0 且 RMS>0.02。 |
 | `multi-talker` | 8 路高电平合成远端语音（不同频率，amp 0.30–0.34，成员音量 200% → route Gain 2）同时播放；QA Analyser 分别接 `audioBus` 输出（limiter 前）、`audioLimiter` 输出（limiter 后）与**最终进入 destination 的 master 输出节点**（`outputGuard` 安全 WaveShaper；无 guard 时自动回退为 limiter），经零增益支路，不改路由；三个窗口约 0.8–1.3s 真实采样。**硬断言**：最终 guard 输出峰值 `< 1.0` 且 `< 0.99`（无硬削波/爆音）、最终 RMS >0.02 且 >0.1 可听、guard 确实把 limiter 过冲压到 1.0 以下、主 limiter 显著介入（limiter 输入→输出峰值/RMS 比均 <0.75、`DynamicsCompressor.reduction` < -1 dB）、整体最终峰值 < 无保护理论峰值 50%。历史证据：加 guard 前同场景 limiter 输出峰值 1.1626（稳态过冲），修复后保留 limiter 后过冲值作为对照。 |

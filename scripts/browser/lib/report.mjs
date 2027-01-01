@@ -107,7 +107,7 @@ export function renderReport({ meta, suites, safety, findings }) {
   const lines = [];
   const env = meta.environment;
   const summary = meta.summary;
-  lines.push('# SoundIsle 网页音频诊断 v17 · 真实无头 Chrome 验收报告', '');
+  lines.push('# SoundIsle 网页音频诊断 v18 · 真实无头 Chrome 验收报告', '');
   lines.push(`- 生成时间：${meta.generatedAtIso}`);
   lines.push(`- 结果文件：\`${meta.jsonPath}\`（同内容最新副本 \`${meta.latestJsonPath}\`）`);
   lines.push(`- 复跑命令：\`${meta.replayCommand}\``);

@@ -42,7 +42,7 @@ function closeInputAudio(){
  if(gateModuleCtx===ac){gateModuleCtx=null;moduleReady=null}
  try{if(ac.state!=='closed')ac.close().catch(()=>{})}catch{}
 }
-// Web audio v17: every remote voice/shared-sound route uses the same chain (audio behavior unchanged from v16):
+// Web audio v18 (schema 3 diagnostics): every remote voice/shared-sound route uses the same chain (audio behavior unchanged from v16/v17):
 // MediaStreamAudioSourceNode(route.stream) -> per-route GainNode -> shared bus GainNode
 // -> DynamicsCompressor limiter -> the single outputCtx (latencyHint:'interactive') -> one setSinkId.
 // Real Chrome 159 outputs silence when a MediaStream <audio> element is routed through a
@@ -51,11 +51,11 @@ function closeInputAudio(){
 // always muted, never used for volume/mute); it never emits audio directly.
 // No MediaStream destination node and no second transcode/stream. Mute (deaf/shared mute/level 0)
 // is written to the route GainNode target (0); anchors stay muted and a.muted is diagnostic only.
-const AUDIO_TEST_TAG='web-v17-diagnostics1',AUDIO_BETA_LABEL='网页音频诊断版 v17-diagnostics1',AUDIO_CACHE_VERSION='20270101-diagnostics1';
+const AUDIO_TEST_TAG='web-v18-schema3',AUDIO_BETA_LABEL='网页音频诊断版 v18-schema3',AUDIO_CACHE_VERSION='20270101-schema3';
 const AUDIO_BITRATES={mic:32000,sound:96000};
 const AUDIO_INPUT_DEFAULT=100,AUDIO_HIGHPASS={on:65,off:20};
 const OUTPUT_LATENCY_HINT='interactive';
-// Resolve gate.js next to app.js so the beta can be served from a sub-path (e.g. /beta/audio-v17/).
+// Resolve gate.js next to app.js so the beta can be served from a sub-path (e.g. /beta/audio-v18/).
 const gateModuleURL=(()=>{try{return new URL('gate.js',document.currentScript?.src||location.href).href}catch{return 'gate.js'}})();
 // <audio-diagnostics-pure>
 // Pure helpers shared by the runtime routes and Node regression tests (no DOM/audio globals).
@@ -165,9 +165,12 @@ let outputCtx=null,audioBus=null,audioLimiter=null,audioOutputGuard=null,outputC
 let outputCreateCount=0,outputCloseCount=0,outputResumeAttempts=0,outputResumeFailures=0,outputResumeError=null,outputLastState='',outputStateEvents=[];
 let outputSinkRequested='',outputSinkApplied='',outputSinkError=null,outputSinkErrors=[],outputSinkEvents=[],sinkEpoch=0,closingOutput=false;
 let unlockRequired=false,audioDeviceChanges=0,audioLastDeviceChangeAt=0,audioOutputs=[];
-let sourcesCreated=0,sourcesReleased=0,elementsCreated=0,elementsReleased=0,routesCreated=0,routesReleased=0,soundLimitCalls=0;
+let sourcesCreated=0,sourcesReleased=0,elementsCreated=0,elementsReleased=0,routesCreated=0,routesReleased=0,routesReplaced=0,soundLimitCalls=0;
 const audioGains=new WeakMap(),audioRoutes=new Map(),audioRouteByElement=new WeakMap(),audioRouteHistory=[];
 const audioNegotiation={attempt:null,local:null,remote:null,stats:null,capabilities:[],trackChannels:null,updatedAt:0,limitation:''};
+// v18 schema 3 diagnostics state (read-only observers; never part of the audio path).
+const elementTransitionState={pause:0,resume:0,firstPauseAt:null,firstResumeAt:null,lastAbnormalAt:null,lastAbnormalReason:''};
+let diagPrevSample=null,diagSampleSeq=0,diagBuildChain=Promise.resolve();
 function outputStateName(){return outputCtx?outputCtx.state:(outputClosed?'closed':'none')}
 function audioSinkSupported(){return !!((outputCtx&&typeof outputCtx.setSinkId==='function')||(typeof AudioContext!=='undefined'&&typeof AudioContext.prototype.setSinkId==='function'))}
 function audioMuteState(route){return muteStateFor(route,deaf,peers.get(route.peerId))}
@@ -715,6 +718,12 @@ function addPerson(info){
  let p={...info,tracks:{},audios:{},audioRoutes:{},level:1,speaking:false};p.main=showTile(p,'voice');p.share=showTile(p,'screen');peers.set(p.id,p);return p
 }
 function routeEvent(route,group,type){try{const e=route.events[group];e[type]=(e[type]||0)+1;e.last=type;e.lastAt=Date.now()}catch{}}
+function noteRouteAbnormal(route,reason,at=Date.now()){
+ try{
+  if(route?.elementTransitions){route.elementTransitions.lastAbnormalAt=at;route.elementTransitions.lastAbnormalReason=reason}
+  elementTransitionState.lastAbnormalAt=at;elementTransitionState.lastAbnormalReason=reason
+ }catch{}
+}
 function releaseAudioRoute(p,k,reason='replace'){
  const route=p?.audioRoutes?.[k];
  if(k==='mic'&&p?.stopMeter){p.stopMeter();p.stopMeter=null}
@@ -754,7 +763,7 @@ function releaseAudioRoute(p,k,reason='replace'){
  if(p.audioRoutes)delete p.audioRoutes[k];
  if(p.audios)delete p.audios[k];
  if(a)elementsReleased++;
- routesReleased++;route.released=true;route.releasedAt=Date.now();route.endReason=reason;
+ routesReleased++;if(reason==='replace')routesReplaced++;route.released=true;route.releasedAt=Date.now();route.endReason=reason;
  // Drop node/stream/element references from the released route object.
  route.element=null;route.src=null;route.gain=null;route.gainConnected=false;route.stream=null;route.track=null;route.ctx=null;route.speechAnalyser=null;route.trackEnded=false;
  scheduleDiagnostics();
@@ -766,6 +775,7 @@ function createAudioRoute(p,k,t){
   level:k==='sound'?p.share.soundLevel:p.level,shareMuted:k==='sound'&&!!p.share.soundMuted,
   trackMutedFlag:!!t.muted,trackEnded:t.readyState==='ended',muted:false,targetGain:0,muteReason:'',
   events:{track:{mute:0,unmute:0,ended:0,last:'',lastAt:0},element:{play:0,playing:0,pause:0,ended:0,error:0,last:'',lastAt:0}},
+  elementTransitions:{pause:0,resume:0,pausedSeen:false,firstPauseAt:null,firstResumeAt:null,lastPauseAt:null,lastResumeAt:null,lastAbnormalAt:null,lastAbnormalReason:''},
   playError:null,lastPlayError:null,playFailures:0,playSuccesses:0,playBlocked:false,
   chainFailed:false,chainError:null,src:null,gain:null,gainConnected:false,ctx:null,speechAnalyser:null,listeners:[],createdAt:Date.now()
  };
@@ -781,15 +791,25 @@ function createAudioRoute(p,k,t){
  const onTrackEnded=()=>{
   if(!audioRoutes.has(route.id))return;
   route.events.track.ended++;route.trackEnded=true;route.events.track.last='ended';route.events.track.lastAt=Date.now();
+  noteRouteAbnormal(route,'track-ended',route.events.track.lastAt);
   scheduleDiagnostics();
   if(p.tracks?.[k]===t&&audioRoutes.get(route.id)===route)attach(p,k,null)
  };
  t.addEventListener('mute',onTrackMute);t.addEventListener('unmute',onTrackUnmute);t.addEventListener('ended',onTrackEnded);
  route.listeners.push([t,'mute',onTrackMute],[t,'unmute',onTrackUnmute],[t,'ended',onTrackEnded]);
- a.onplaying=()=>{route.events.element.playing++;route.events.element.last='playing';route.events.element.lastAt=Date.now();scheduleDiagnostics()};
- a.onpause=()=>{route.events.element.pause++;route.events.element.last='pause';route.events.element.lastAt=Date.now();scheduleDiagnostics();if(!a.isConnected||!a.srcObject)return;setTimeout(()=>{if(a.isConnected&&a.srcObject&&a.paused)playRemoteAudio(a)},250)};
- a.onended=()=>{route.events.element.ended++;route.events.element.last='ended';route.events.element.lastAt=Date.now();scheduleDiagnostics()};
- a.onerror=()=>{route.events.element.error++;route.events.element.last='error';route.events.element.lastAt=Date.now();scheduleDiagnostics()};
+ a.onplaying=()=>{
+  const at=Date.now(),tr=route.elementTransitions;
+  if(tr.pausedSeen){tr.resume++;if(tr.firstResumeAt==null)tr.firstResumeAt=at;tr.lastResumeAt=at;tr.pausedSeen=false;elementTransitionState.resume++;if(elementTransitionState.firstResumeAt==null)elementTransitionState.firstResumeAt=at}
+  route.events.element.playing++;route.events.element.last='playing';route.events.element.lastAt=at;scheduleDiagnostics()
+ };
+ a.onpause=()=>{
+  const at=Date.now(),tr=route.elementTransitions;
+  if(!tr.pausedSeen){tr.pausedSeen=true;tr.pause++;if(tr.firstPauseAt==null)tr.firstPauseAt=at;tr.lastPauseAt=at;elementTransitionState.pause++;if(elementTransitionState.firstPauseAt==null)elementTransitionState.firstPauseAt=at}
+  noteRouteAbnormal(route,'pause',at);
+  route.events.element.pause++;route.events.element.last='pause';route.events.element.lastAt=at;scheduleDiagnostics();if(!a.isConnected||!a.srcObject)return;setTimeout(()=>{if(a.isConnected&&a.srcObject&&a.paused)playRemoteAudio(a)},250)
+ };
+ a.onended=()=>{const at=Date.now();route.events.element.ended++;route.events.element.last='ended';route.events.element.lastAt=at;noteRouteAbnormal(route,'ended',at);scheduleDiagnostics()};
+ a.onerror=()=>{const at=Date.now();route.events.element.error++;route.events.element.last='error';route.events.element.lastAt=at;noteRouteAbnormal(route,'error',at);scheduleDiagnostics()};
  $('audios').append(a);
  ensureBoostedAudio(a,route);
  setAudioGain(a,route.level,{shareMuted:route.shareMuted});
@@ -871,6 +891,7 @@ async function playRemoteAudio(a){
    route.lastPlayError={name,message,at:Date.now()};
    if(name!=='AbortError')route.playError=route.lastPlayError;
    route.playBlocked=name==='NotAllowedError';
+   if(name!=='AbortError')noteRouteAbnormal(route,'play-failed',route.lastPlayError.at);
   }
   if(name==='NotAllowedError'){armAudioUnlock();return false}
   if(name!=='AbortError')console.warn('远端语音播放失败',e);
@@ -932,7 +953,7 @@ function routeDiagnostics(route){
   volume:a?.volume??null,currentTime:a?.currentTime??null,
   trackReadyState:t?.readyState||'none',trackState:t?.readyState||'none',trackMuted,trackEnded,
   track:{id:t?.id||'',kind:t?.kind||'audio',readyState:t?.readyState||'none',muted:!!t?.muted,enabled:t?.enabled!==false,trackMutedFlag:!!route.trackMutedFlag,settings:{channelCount:trackSettings.channelCount??null,sampleRate:trackSettings.sampleRate??null}},
-  trackEvents:{...route.events.track},elementEvents:{...route.events.element},
+  trackEvents:{...route.events.track},elementEvents:{...route.events.element},elementTransitions:{...route.elementTransitions},
   contextState:ctxState,outputState:ctxState,
   outputCtxState:ctxState,
   sink:outputSinkRequested,requestedSink:outputSinkRequested,appliedSink:outputSinkApplied,
@@ -998,7 +1019,7 @@ function audioDiagnostics(){
   outputContextState:ctxState,outputCtxState:ctxState,outputCtx:output,
   sink:outputSinkRequested,requestedSink:outputSinkRequested,appliedSink:outputSinkApplied,sinkError:outputSinkError?{...outputSinkError}:null,
   config:{inputVolumeDefault:AUDIO_INPUT_DEFAULT,inputHighpass:{noiseOn:AUDIO_HIGHPASS.on,noiseOff:AUDIO_HIGHPASS.off},soundMaxBitrate:AUDIO_BITRATES.sound,micMaxBitrate:AUDIO_BITRATES.mic,outputLatencyHint:OUTPUT_LATENCY_HINT},
-  activeRoutes:routes.length,sourcesCreated,sourcesReleased,elementsCreated,elementsReleased,routesCreated,routesReleased,
+  activeRoutes:routes.length,sourcesCreated,sourcesReleased,elementsCreated,elementsReleased,routesCreated,routesReplaced,routesReleased,
   activeElements,anchorElements:activeElements,streamSources:sourcesCreated-sourcesReleased,mediaStreamSources:sourcesCreated-sourcesReleased,activeStreamSources:sourcesCreated-sourcesReleased,mediaElementSources:0,activeMediaElementSources:0,gains:routes.length,
   unlockRequired,autoplayBlocked:unlockRequired,unlockArmed,unlockVisible:!$('unlock')?.hidden,deaf,userMuted:deaf,
   deviceChanges:audioDeviceChanges,lastDeviceChangeAt:audioLastDeviceChangeAt,outputs:audioOutputs.map(d=>({...d})),
@@ -1010,7 +1031,7 @@ function audioRouteStats(){
  return {
   version:diag.version,generatedAt:diag.generatedAt,
   activeRoutes:diag.activeRoutes,streamSources:diag.streamSources,mediaStreamSources:diag.streamSources,mediaElementSources:0,activeMediaElementSources:0,gains:diag.gains,audioElements:diag.activeElements,anchors:diag.activeElements,
-  sourcesCreated:diag.sourcesCreated,sourcesReleased:diag.sourcesReleased,elementsCreated:diag.elementsCreated,elementsReleased:diag.elementsReleased,routesCreated:diag.routesCreated,routesReleased:diag.routesReleased,
+  sourcesCreated:diag.sourcesCreated,sourcesReleased:diag.sourcesReleased,elementsCreated:diag.elementsCreated,elementsReleased:diag.elementsReleased,routesCreated:diag.routesCreated,routesReplaced:diag.routesReplaced,routesReleased:diag.routesReleased,
   outputContextState:diag.output.state,outputCtxState:diag.output.state,outputContext:{...diag.output},sink:diag.output.sink,requestedSink:diag.output.requestedSink,appliedSink:diag.output.appliedSink,sinkError:diag.output.sinkError,
   routes:diag.routes.map(r=>({id:r.id,peerId:r.peerId,peerName:r.peerName,kind:r.kind,sourceKind:r.sourceKind,readyState:r.readyState,paused:r.paused,anchorPaused:r.anchorPaused,muted:r.muted,anchorMuted:r.anchorMuted,routeMuted:r.routeMuted,effectiveMuted:r.effectiveMuted,volume:r.volume,trackReadyState:r.trackReadyState,trackState:r.trackState,trackMuted:r.trackMuted,trackEnded:r.trackEnded,level:r.level,targetGain:r.targetGain,gainNodeValue:r.gainNodeValue,muteReason:r.muteReason,muteReasons:r.muteReasons,userMuted:r.userMuted,shareMuted:r.shareMuted,memberMuted:r.memberMuted,contextState:r.contextState,outputCtxState:r.outputCtxState,autoplayBlocked:r.autoplayBlocked,playError:r.playError,resumeError:r.resumeError,reason:r.reason,reasons:r.reasons,conclusion:r.conclusion,chain:r.chain,anchor:r.anchor})),
   recentRoutes:diag.recentRoutes,summary:diag.summary
@@ -1035,7 +1056,7 @@ function audioDiagnosticsText(diag=audioDiagnostics()){
   lines.push('['+r.kind+'] '+(r.peerName||r.peerId)+' · 结论: '+r.conclusion+' ['+r.reason+']');
   lines.push('  音量 level='+Math.round(r.level*100)+'% → targetGain='+Number(r.targetGain.toFixed(3))+' · GainNode='+(r.gainNodeValue==null?'—':Number(r.gainNodeValue.toFixed(3)))+' · routeMuted='+r.routeMuted+' · 锚点 anchorMuted='+r.anchorMuted+' anchorPaused='+r.anchorPaused+' volume='+r.volume+' readyState='+r.readyState);
   lines.push('  track: readyState='+r.trackReadyState+' · muted='+r.trackMuted+' · ended='+r.trackEnded+' · mute/unmute/ended 事件='+r.trackEvents.mute+'/'+r.trackEvents.unmute+'/'+r.trackEvents.ended+(r.trackEvents.last?'（最近 '+r.trackEvents.last+'）':''));
-  lines.push('  mute 原因='+(r.muteReason||'无')+'（deaf='+r.userMuted+' share='+r.shareMuted+' member='+r.memberMuted+'；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error='+r.elementEvents.pause+'/'+r.elementEvents.playing+'/'+r.elementEvents.ended+'/'+r.elementEvents.error);
+  lines.push('  mute 原因='+(r.muteReason||'无')+'（deaf='+r.userMuted+' share='+r.shareMuted+' member='+r.memberMuted+'；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error='+r.elementEvents.pause+'/'+r.elementEvents.playing+'/'+r.elementEvents.ended+'/'+r.elementEvents.error+' · 暂停/恢复配对='+((r.elementTransitions?.pause)??0)+'/'+((r.elementTransitions?.resume)??0)+' · 首次暂停='+formatDiagTime(r.elementTransitions?.firstPauseAt)+' · 首次恢复='+formatDiagTime(r.elementTransitions?.firstResumeAt)+' · 最后异常='+formatDiagTime(r.elementTransitions?.lastAbnormalAt)+(r.elementTransitions?.lastAbnormalReason?'（'+r.elementTransitions.lastAbnormalReason+'）':''));
   lines.push('  output='+r.contextState+' · autoplayBlocked='+r.autoplayBlocked+' · sink='+(r.sink||'默认')+' · sink错误='+(r.sinkError?r.sinkError.name+': '+r.sinkError.message:'无')+' · play 失败='+(r.playError?r.playError.name+': '+r.playError.message:'无')+'（失败/成功 '+r.playFailures+'/'+r.playSuccesses+'）');
   lines.push('  chain: '+r.chain.sourceKind+' source='+r.chain.sourceCreated+' MediaElementSource='+r.chain.mediaElementSource+' gain='+r.chain.gainNode+' anchor='+r.chain.anchorElement+' fallback='+r.chain.fallback+' · channels: track='+(r.channels.trackSettingsChannelCount??'—')+' source='+(r.channels.sourceChannelCount??'—')+' gain='+(r.channels.gainChannelCount??'—')+' bus='+(r.channels.busChannelCount??'—')+' limiter='+(r.channels.limiterChannelCount??'—'));
   lines.push('  reasons: '+r.reasons.join(', '));
@@ -1053,8 +1074,8 @@ function audioDiagnosticsText(diag=audioDiagnostics()){
  lines.push('输入默认值: '+diag.config.inputVolumeDefault+'% · 高通: 降噪开 '+diag.config.inputHighpass.noiseOn+'Hz / 关 '+diag.config.inputHighpass.noiseOff+'Hz');
  return lines.join('\n');
 }
-// v17 diagnostics-only additions. These helpers read WebRTC stats and local UI
-// state on demand; they never touch audio nodes, routes, gains, bitrate or SFU.
+// v18 schema 3 diagnostics-only additions. These helpers read WebRTC stats and
+// local UI state on demand; they never touch audio nodes, routes, gains, bitrate or SFU.
 function diagnosticsStatRows(stats){
  const rows=[];
  if(!stats)return rows;
@@ -1094,7 +1115,7 @@ function diagnosticsRouteSignal(route){
  }catch{return null}
 }
 async function collectRtpAudioStats(){
- const out={capturedAt:Date.now(),capturedAtIso:new Date().toISOString(),inbound:[],outbound:[],remoteInbound:[],candidatePairs:[],codecs:[],error:null,raw:{up:[],down:[]}};
+ const out={capturedAt:Date.now(),capturedAtIso:new Date().toISOString(),inbound:[],outbound:[],remoteInbound:[],candidatePairs:[],codecs:[],sdp:{audioLevelOffered:false,audioLevelNegotiated:false},error:null,raw:{up:[],down:[]}};
  try{
   const [upStats,downStats]=await Promise.all([up&&typeof up.getStats==='function'?up.getStats():null,down&&typeof down.getStats==='function'?down.getStats():null]);
   const upRows=diagnosticsStatRows(upStats),downRows=diagnosticsStatRows(downStats);
@@ -1110,8 +1131,14 @@ async function collectRtpAudioStats(){
    const kindBySender=new Map();for(const k of ['mic','sound','screen'])if(senders?.[k])kindBySender.set(senders[k],k);
    await Promise.all((up?.getSenders?.()||[]).map(async sender=>{const kind=kindBySender.get(sender)||['mic','sound','screen'].find(k=>senders?.[k]?.track&&senders[k].track.id===sender.track?.id);if(!kind)return;try{for(const s of (await sender.getStats()).values())if(s.type==='outbound-rtp'&&s.kind==='audio')outboundMeta.set(s.id,kind)}catch{}}));
   }catch{}
-  out.inbound=downRows.filter(s=>s.type==='inbound-rtp'&&s.kind==='audio').map(s=>{const own=inboundMeta.get(s.id)||(s.trackIdentifier?index.get(s.trackIdentifier):null);return {id:s.id,ssrc:s.ssrc??null,kind:s.kind||'audio',trackIdentifier:s.trackIdentifier||null,peerName:own?.name||null,peerId:own?.peerId||null,trackKind:own?.kind||null,packetsReceived:s.packetsReceived??null,packetsLost:s.packetsLost??null,bytesReceived:s.bytesReceived??null,jitter:s.jitter??null,jitterBufferDelay:s.jitterBufferDelay??null,jitterBufferEmittedCount:s.jitterBufferEmittedCount??null,concealedSamples:s.concealedSamples??null,totalSamplesReceived:s.totalSamplesReceived??null,totalAudioEnergy:s.totalAudioEnergy??null,audioLevel:s.audioLevel??null,codecId:s.codecId??null,fecPacketsReceived:s.fecPacketsReceived??null,fecPacketsDiscarded:s.fecPacketsDiscarded??null}});
-  out.outbound=upRows.filter(s=>s.type==='outbound-rtp'&&s.kind==='audio').map(s=>({id:s.id,ssrc:s.ssrc??null,kind:s.kind||'audio',mid:s.mid??null,senderKind:outboundMeta.get(s.id)||(s.mid!=null?(mids[s.mid]||null):null),mediaSourceId:s.mediaSourceId??null,packetsSent:s.packetsSent??null,bytesSent:s.bytesSent??null,retransmittedPacketsSent:s.retransmittedPacketsSent??null,retransmittedBytesSent:s.retransmittedBytesSent??null,nackCount:s.nackCount??null,pliCount:s.pliCount??null,firCount:s.firCount??null,packetsDiscarded:s.packetsDiscarded??null,targetBitrate:s.targetBitrate??null,active:s.active??null,codecId:s.codecId??null}));
+  const audioLevelExt='urn:ietf:params:rtp-hdrext:ssrc-audio-level';
+  try{
+   const sdpTexts={upLocal:up?.localDescription?.sdp||'',upRemote:up?.remoteDescription?.sdp||'',downLocal:down?.localDescription?.sdp||'',downRemote:down?.remoteDescription?.sdp||''};
+   out.sdp.audioLevelOffered=Object.values(sdpTexts).some(t=>t.includes(audioLevelExt));
+   out.sdp.audioLevelNegotiated=(sdpTexts.upLocal.includes(audioLevelExt)&&sdpTexts.upRemote.includes(audioLevelExt))||(sdpTexts.downLocal.includes(audioLevelExt)&&sdpTexts.downRemote.includes(audioLevelExt));
+  }catch{}
+  out.inbound=downRows.filter(s=>s.type==='inbound-rtp'&&s.kind==='audio').map(s=>{const own=inboundMeta.get(s.id)||(s.trackIdentifier?index.get(s.trackIdentifier):null),jitter=s.jitter??null,jbd=s.jitterBufferDelay??null,jbe=s.jitterBufferEmittedCount??null;return {id:s.id,ssrc:s.ssrc??null,kind:s.kind||'audio',trackIdentifier:s.trackIdentifier||null,peerName:own?.name||null,peerId:own?.peerId||null,trackKind:own?.kind||null,packetsReceived:s.packetsReceived??null,packetsLost:s.packetsLost??null,bytesReceived:s.bytesReceived??null,jitter:jitter,jitterMs:typeof jitter==='number'?Number((jitter*1000).toFixed(3)):null,jitterBufferDelay:jbd,jitterBufferEmittedCount:jbe,jitterBufferDelayAvgMs:typeof jbd==='number'&&jbe>0?Number((jbd/jbe*1000).toFixed(3)):null,concealedSamples:s.concealedSamples??null,silentConcealedSamples:s.silentConcealedSamples??null,concealmentEvents:s.concealmentEvents??null,jitterBufferTargetDelay:s.jitterBufferTargetDelay??null,jitterBufferMinimumDelay:s.jitterBufferMinimumDelay??null,insertedSamplesForDeceleration:s.insertedSamplesForDeceleration??null,removedSamplesForAcceleration:s.removedSamplesForAcceleration??null,totalProcessingDelay:s.totalProcessingDelay??null,totalSamplesDuration:s.totalSamplesDuration??null,totalSamplesReceived:s.totalSamplesReceived??null,totalAudioEnergy:s.totalAudioEnergy??null,audioLevel:s.audioLevel??null,codecId:s.codecId??null,fecPacketsReceived:s.fecPacketsReceived??null,fecPacketsDiscarded:s.fecPacketsDiscarded??null,windowDelta:null}});
+  out.outbound=upRows.filter(s=>s.type==='outbound-rtp'&&s.kind==='audio').map(s=>({id:s.id,ssrc:s.ssrc??null,kind:s.kind||'audio',mid:s.mid??null,senderKind:outboundMeta.get(s.id)||(s.mid!=null?(mids[s.mid]||null):null),mediaSourceId:s.mediaSourceId??null,packetsSent:s.packetsSent??null,bytesSent:s.bytesSent??null,retransmittedPacketsSent:s.retransmittedPacketsSent??null,retransmittedBytesSent:s.retransmittedBytesSent??null,nackCount:s.nackCount??null,pliCount:s.pliCount??null,firCount:s.firCount??null,packetsDiscarded:s.packetsDiscarded??null,targetBitrate:s.targetBitrate??null,active:s.active??null,codecId:s.codecId??null,windowDelta:null}));
   out.remoteInbound=upRows.filter(s=>s.type==='remote-inbound-rtp').map(s=>({id:s.id,localId:s.localId??null,ssrc:s.ssrc??null,roundTripTime:s.roundTripTime??null,roundTripTimeMeasurements:s.roundTripTimeMeasurements??null,fractionLost:s.fractionLost??null,totalRoundTripTime:s.totalRoundTripTime??null,jitter:s.jitter??null}));
   out.candidatePairs=[...upRows,...downRows].filter(s=>s.type==='candidate-pair'&&s.state==='succeeded').map(s=>({id:s.id,state:s.state,nominated:s.nominated??null,currentRoundTripTime:s.currentRoundTripTime??null,availableOutgoingBitrate:s.availableOutgoingBitrate??null,availableIncomingBitrate:s.availableIncomingBitrate??null,bytesSent:s.bytesSent??null,bytesReceived:s.bytesReceived??null,requestsSent:s.requestsSent??null,responsesReceived:s.responsesReceived??null,localCandidateId:s.localCandidateId??null,remoteCandidateId:s.remoteCandidateId??null}));
   out.codecs=[...upRows,...downRows].filter(s=>s.type==='codec'&&/audio\/opus/i.test(s.mimeType||'')).map(s=>({id:s.id,mimeType:s.mimeType,payloadType:s.payloadType??null,clockRate:s.clockRate??null,channels:s.channels??null,sdpFmtpLine:s.sdpFmtpLine||''}));
@@ -1123,54 +1150,160 @@ async function collectDiagnosticsRuntime(app=null){
  try{devices=(await navigator.mediaDevices?.enumerateDevices?.()||[]).filter(d=>d.kind==='audioinput'||d.kind==='audiooutput').map(d=>({kind:d.kind,label:d.label||'',deviceId:d.deviceId||'',groupId:d.groupId||''}))}catch{}
  const selected=$('outDevice')?.value||'';
  const elementEventTotals=(app?.routes||[]).reduce((a,r)=>{for(const k of ['pause','playing','ended','error'])a[k]+=r.elementEvents?.[k]||0;return a},{pause:0,playing:0,ended:0,error:0});
- const routeSignals=[...audioRoutes.values()].map(route=>{const p=peers.get(route.peerId);return {routeId:route.id,peerName:p?.name||route.peerName||'',kind:route.kind,speaking:!!p?.speaking,...(diagnosticsRouteSignal(route)||{rms:null,peak:null,rmsDb:null})}});
+ const activeRoutes=[...audioRoutes.values()];
+ const routePauseCount=activeRoutes.reduce((n,r)=>n+(r.elementTransitions?.pause||0),0),routeResumeCount=activeRoutes.reduce((n,r)=>n+(r.elementTransitions?.resume||0),0);
+ const currentlyPaused=activeRoutes.filter(r=>r.element?.paused).length;
+ const routeSignals=activeRoutes.map(route=>{const p=peers.get(route.peerId);return {routeId:route.id,peerId:route.peerId,peerName:p?.name||route.peerName||'',kind:route.kind,speaking:!!p?.speaking,...(diagnosticsRouteSignal(route)||{rms:null,peak:null,rmsDb:null})}});
+ const elementTransitions={pause:elementTransitionState.pause,resume:elementTransitionState.resume,firstPauseAt:elementTransitionState.firstPauseAt,firstResumeAt:elementTransitionState.firstResumeAt,lastAbnormalAt:elementTransitionState.lastAbnormalAt,lastAbnormalReason:elementTransitionState.lastAbnormalReason,currentlyPaused,activeRoutePauseCount:routePauseCount,activeRouteResumeCount:routeResumeCount,windowDelta:null};
+ const routeCounters={created:routesCreated,replaced:routesReplaced,released:routesReleased,active:audioRoutes.size,windowDelta:null};
+ const liveTracks={mic:!!tracks?.mic,screen:!!tracks?.screen,sound:!!tracks?.sound};
+ const dormantSendTransceivers={};for(const k of slots)dormantSendTransceivers[k]=!!senders?.[k]&&!senders[k].track;
  let sendersInfo=null;
  try{sendersInfo={};for(const k of ['mic','sound','screen']){const s=senders?.[k];if(!s)continue;let params=null;try{params=s.getParameters?.()}catch{};sendersInfo[k]={trackSettings:(()=>{try{return s.track?.getSettings?.()||null}catch{return null}})(),encodings:params?.encodings||null}}}catch{}
  return {
   userAgent:navigator.userAgent||'',platform:navigator.platform||'',language:navigator.language||'',hardwareConcurrency:navigator.hardwareConcurrency??null,visibility:document.visibilityState,
   inputContextState:typeof ctx!=='undefined'?(ctx?.state??null):null,inputContextSampleRate:typeof ctx!=='undefined'?(ctx?.sampleRate??null):null,
-  outputContextState:outputCtx?.state??null,routeCount:audioRoutes.size,elementEventTotals,elementPauseCount:elementEventTotals.pause,selectedOutput:selected,selectedOutputLabel:devices.find(d=>d.kind==='audiooutput'&&d.deviceId===selected)?.label||'',
+  outputContextState:outputCtx?.state??null,routeCount:audioRoutes.size,routeCounters,elementEventTotals,elementPauseCount:elementEventTotals.pause,elementTransitions,liveTracks,dormantSendTransceivers,selectedOutput:selected,selectedOutputLabel:devices.find(d=>d.kind==='audiooutput'&&d.deviceId===selected)?.label||'',
   routeSignals,
   deviceChanges:audioDeviceChanges,devices,
-  peers:[...peers.values()].map(p=>({name:p.name||'',isSelf:p===self,ch:p.ch??null,mic:!!p.mic,screen:!!p.screen,sound:!!p.sound,deaf:!!p.deaf,speaking:!!p.speaking,level:p.level??null,audioKinds:Object.keys(p.audioRoutes||{}).map(k=>({kind:k,routeLevel:p.audioRoutes[k]?.level,targetGain:p.audioRoutes[k]?.targetGain}))})),
+  peers:[...peers.values()].map(p=>({peerId:p.id,name:p.name||'',isSelf:p===self,ch:p.ch??null,mic:!!p.mic,screen:!!p.screen,sound:!!p.sound,deaf:!!p.deaf,speaking:!!p.speaking,level:p.level??null,audioKinds:Object.keys(p.audioRoutes||{}).map(k=>({kind:k,routeLevel:p.audioRoutes[k]?.level,targetGain:p.audioRoutes[k]?.targetGain}))})),
   selfTrack:tracks?.mic?{id:tracks.mic.id,readyState:tracks.mic.readyState,enabled:tracks.mic.enabled,muted:tracks.mic.muted,settings:(()=>{try{return tracks.mic.getSettings?.()||null}catch{return null}})()}:null,
   senders:sendersInfo,
   elements:[...document.querySelectorAll('#audios audio')].map((a,i)=>({index:i,paused:a.paused,muted:a.muted,volume:a.volume,readyState:a.readyState,currentTime:a.currentTime,connected:a.isConnected,trackIds:(a.srcObject?.getAudioTracks?.()||[]).map(t=>t.id)}))
  }
 }
+// v18 schema 3 privacy filter: diagnostics may keep technical counters, but never
+// peer names/ids, device identifiers/labels, IP addresses, local paths, tokens,
+// room codes, credentials or raw audio. Applied before text/JSON export.
+function diagnosticsSanitizeBundle(rawBundle){
+ const clone=JSON.parse(JSON.stringify(rawBundle)),app=clone.app||{},runtime=clone.runtime||{},rtp=clone.rtp||{};
+ const idMap=new Map(),nameMap=new Map(),routeMap=new Map();let peerSeq=0;
+ const link=(id,name)=>{
+  let alias=(id&&idMap.get(id))||(name&&nameMap.get(name))||null;
+  if(!alias)alias='成员'+(++peerSeq);
+  if(id&&!idMap.has(id))idMap.set(id,alias);
+  if(name&&!nameMap.has(name))nameMap.set(name,alias);
+  return alias;
+ };
+ const routes=[...(app.routes||[]),...(app.recentRoutes||[])];
+ for(const r of routes){const alias=link(r.peerId,r.peerName),newId=alias+'-'+(r.kind||'audio');routeMap.set(r.routeId||r.id,newId);routeMap.set(r.id,newId)}
+ for(const r of rtp.inbound||[])link(r.peerId,r.peerName);
+ for(const p of runtime.peers||[])link(p.peerId,p.name);
+ for(const p of runtime.peers||[]){if(p.peerId)p.peerId=idMap.get(p.peerId)||'成员?';if(p.name)p.name=nameMap.get(p.name)||'成员?'}
+ for(const r of routes){
+  const alias=(r.peerId&&idMap.get(r.peerId))||(r.peerName&&nameMap.get(r.peerName))||'成员?';
+  const newId=routeMap.get(r.routeId||r.id)||(alias+'-'+(r.kind||'audio'));
+  if(r.peerId)r.peerId=alias;if(r.peerName)r.peerName=alias;
+  r.id=newId;if('routeId' in r)r.routeId=newId;
+ }
+ for(const s of runtime.routeSignals||[]){if(s.peerId)s.peerId=idMap.get(s.peerId)||'成员?';if(s.peerName)s.peerName=nameMap.get(s.peerName)||s.peerName;if(s.routeId&&routeMap.has(s.routeId))s.routeId=routeMap.get(s.routeId)}
+ for(const r of rtp.inbound||[]){if(r.peerId)r.peerId=idMap.get(r.peerId)||'成员?';if(r.peerName)r.peerName=nameMap.get(r.peerName)||r.peerName}
+ // Device labels/ids: keep counts and kind only, never real names or stable ids.
+ const devAlias=new Map();let inSeq=0,outSeq=0;
+ const aliasDevice=(kind,label)=>{const key=(kind||'audio')+'|'+(label||'');if(!devAlias.has(key))devAlias.set(key,(kind==='audiooutput'?'输出设备':'输入设备')+(kind==='audiooutput'?++outSeq:++inSeq));return devAlias.get(key)};
+ if(runtime.selectedOutputLabel!==undefined)runtime.selectedOutputLabel=aliasDevice('audiooutput',runtime.selectedOutputLabel);
+ for(const d of runtime.devices||[]){if(typeof d.label==='string')d.label=aliasDevice(d.kind,d.label);if(d.deviceId)d.deviceId='<redacted-device-id>';if(d.groupId)d.groupId='<redacted-device-id>'}
+ if(runtime.selectedOutput)runtime.selectedOutput='<redacted-device-id>';
+ for(const o of app.outputs||[]){if(typeof o.label==='string')o.label=aliasDevice('audiooutput',o.label);if(o.deviceId)o.deviceId='<redacted-device-id>'}
+ const redactSink=v=>typeof v==='string'&&v?'<redacted-device-id>':v;
+ if(app.output){for(const k of ['sink','requestedSink','appliedSink','sinkId'])if(k in app.output)app.output[k]=redactSink(app.output[k]);if(app.output.sinkError&&app.output.sinkError.sink)app.output.sinkError.sink='<redacted-device-id>';for(const e of app.output.sinkEvents||[])if(e.requested)e.requested='<redacted-device-id>';for(const e of app.output.sinkErrors||[])if(e.sink)e.sink='<redacted-device-id>'}
+ for(const r of routes){if(r.sink!==undefined)r.sink=redactSink(r.sink);if(r.sinkError&&r.sinkError.sink)r.sinkError.sink='<redacted-device-id>';for(const e of r.sinkEvents||[])if(e.requested)e.requested='<redacted-device-id>';for(const e of r.sinkErrors||[])if(e.sink)e.sink='<redacted-device-id>'}
+ // Generic scrub: IPs, drive/home paths, credentials and room identifiers.
+ const ipv4=/(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/g;
+ const sensitive=/^(?:token|access|accesstoken|invite|invitetoken|authorization|password|passwd|secret|privatekey|room|roomcode|roomid|sessiontoken|cookie|headers)$/i;
+ const cleanString=s=>{if(typeof s!=='string')return s;let x=s.replace(ipv4,'<redacted-ip>');x=x.replace(/[A-Za-z]:\\[^\s"']*/g,'<redacted-path>').replace(/\\\\[^\s"']+/g,'<redacted-path>').replace(/\/(?:Users|home|root|tmp)\/[^\s"']*/g,'<redacted-path>');return x};
+ const walk=(obj,depth=0)=>{
+  if(depth>40||!obj||typeof obj!=='object')return;
+  if(Array.isArray(obj)){for(let i=0;i<obj.length;i++){const v=obj[i];if(typeof v==='string')obj[i]=cleanString(v);else if(v&&typeof v==='object')walk(v,depth+1)}return}
+  for(const k of Object.keys(obj)){
+   if(sensitive.test(k)){delete obj[k];continue}
+   const v=obj[k];
+   if(['address','ip','relatedAddress','relatedIp'].includes(k)&&typeof v==='string'){if(v!=='')obj[k]='<redacted-ip>';continue}
+   if(['deviceId','groupId','sinkId'].includes(k)&&typeof v==='string'){if(v)obj[k]='<redacted-device-id>';continue}
+   if(typeof v==='string')obj[k]=cleanString(v);else if(v&&typeof v==='object')walk(v,depth+1)
+  }
+ };
+ walk(clone);
+ clone.productionTouched=!!fixedClub;clone.realListening=false;
+ clone.unverified=[
+  {id:'real-device-listening',area:'真实设备与人耳听感',reason:'本诊断由网页运行时生成，不包含真实耳机/扬声器、真机蓝牙、声学回声或 AGC/降噪听感验收。'},
+  {id:'rtp-audio-level',area:'RTP audioLevel',reason:'若 SFU/SDP 未协商 ssrc-audio-level，Chrome 的 audioLevel 可能为 0；请对照 routeSignals 与本机输出 RMS，不能据此判定无声。'},
+  {id:'production-room',area:'生产房间/真实网络',reason:'本地自动化不得进入生产固定 club 房间；该字段仅表示诊断来源主机，不代表真实网络听感已验证。'}
+ ];
+ clone.privacy={sanitized:true,peerAliases:true,deviceAliases:true,ipRedacted:true,pathsRedacted:true,rawAudioStored:false,credentialsRedacted:true};
+ return clone;
+}
+const DIAG_WINDOW_INBOUND=['packetsReceived','packetsLost','bytesReceived','jitterBufferDelay','jitterBufferEmittedCount','concealedSamples','silentConcealedSamples','concealmentEvents','fecPacketsReceived','fecPacketsDiscarded','totalSamplesReceived','insertedSamplesForDeceleration','removedSamplesForAcceleration'];
+const DIAG_WINDOW_OUTBOUND=['packetsSent','bytesSent','retransmittedPacketsSent','retransmittedBytesSent','nackCount','pliCount','firCount','packetsDiscarded'];
+function diagnosticsApplyWindow(bundle){
+ const prev=diagPrevSample,now=bundle.rtp?.capturedAt||Date.now(),inMap=new Map(),outMap=new Map();
+ for(const r of bundle.rtp?.inbound||[]){
+  const k=String(r.ssrc??r.id??''),curr={};for(const f of DIAG_WINDOW_INBOUND)curr[f]=typeof r[f]==='number'?r[f]:null;
+  const p=prev?.inbound?.get(k);
+  if(p){const d={};for(const f of DIAG_WINDOW_INBOUND)d[f]=(curr[f]!=null&&p[f]!=null)?curr[f]-p[f]:null;d.jitterBufferDelayAvgMs=(d.jitterBufferEmittedCount>0&&d.jitterBufferDelay!=null)?Number((d.jitterBufferDelay/d.jitterBufferEmittedCount*1000).toFixed(3)):null;r.windowDelta=d}else r.windowDelta=null;
+  inMap.set(k,curr);
+ }
+ for(const r of bundle.rtp?.outbound||[]){
+  const k=String(r.ssrc??r.mid??r.id??''),curr={};for(const f of DIAG_WINDOW_OUTBOUND)curr[f]=typeof r[f]==='number'?r[f]:null;
+  const p=prev?.outbound?.get(k);
+  if(p){const d={};for(const f of DIAG_WINDOW_OUTBOUND)d[f]=(curr[f]!=null&&p[f]!=null)?curr[f]-p[f]:null;r.windowDelta=d}else r.windowDelta=null;
+  outMap.set(k,curr);
+ }
+ const rc=bundle.runtime?.routeCounters;
+ if(rc){const curr={created:rc.created,replaced:rc.replaced,released:rc.released,active:rc.active};rc.windowDelta=prev?.routeCounters?Object.fromEntries(Object.keys(curr).map(k=>[k,curr[k]-prev.routeCounters[k]])):null;var rcCurr=curr}
+ const et=bundle.runtime?.elementTransitions;
+ if(et){const curr={pause:et.pause,resume:et.resume};et.windowDelta=prev?.elementTransitions?{pause:curr.pause-prev.elementTransitions.pause,resume:curr.resume-prev.elementTransitions.resume}:null;var etCurr=curr}
+ bundle.sampling={sequence:++diagSampleSeq,firstSample:!prev,previousCapturedAt:prev?.at??null,capturedAt:now,windowMs:prev?Math.max(0,now-prev.at):null};
+ diagPrevSample={at:now,inbound:inMap,outbound:outMap,routeCounters:rcCurr||null,elementTransitions:etCurr||null};
+ return bundle;
+}
 function formatRtpMetric(v,digits=3){return typeof v==='number'&&Number.isFinite(v)?String(Number(v.toFixed(digits))):'—'}
+function formatDiagTime(v){return typeof v==='number'&&Number.isFinite(v)?new Date(v).toISOString():'—'}
 function formatRtpDiagnosticsText(bundle){
- const lines=[],rtp=bundle.rtp||{},app=bundle.app||{},runtime=bundle.runtime||{};
+ const lines=[],rtp=bundle.rtp||{},app=bundle.app||{},runtime=bundle.runtime||{},sampling=bundle.sampling||{},et=runtime.elementTransitions||{},rc=runtime.routeCounters||{};
  lines.push('');
  lines.push('===== WebRTC 音频 RTP 统计（'+new Date(rtp.capturedAt||Date.now()).toISOString()+'）=====');
+ lines.push('诊断范围: schema='+bundle.schema+' · productionTouched='+!!bundle.productionTouched+' · realListening='+!!bundle.realListening+' · 已脱敏='+!!bundle.privacy?.sanitized+' · 采样序号='+(sampling.sequence??'—')+(sampling.firstSample?'（首样本，无窗口增量）':'（窗口 '+(sampling.windowMs??'—')+'ms）'));
  const ev=runtime.elementEventTotals||(app.routes||[]).reduce((a,r)=>{for(const k of ['pause','playing','ended','error'])a[k]+=r.elementEvents?.[k]||0;return a},{pause:0,playing:0,ended:0,error:0});
-  lines.push('关键摘要: AudioContext 输出='+(app.output?.state??'—')+' · 输入='+(runtime.inputContextState??'—')+' · route 数量='+(app.activeRoutes??'—')+' · audio 元素事件 pause/playing/ended/error='+ev.pause+'/'+ev.playing+'/'+ev.ended+'/'+ev.error);
-  lines.push('本机路由实测信号（复用现有 AnalyserNode；非 RTP audioLevel）'+(runtime.routeSignals?.length?'：':'：—'));
-  for(const s of runtime.routeSignals||[])lines.push('  ['+(s.kind||'audio')+'] '+(s.peerName||s.routeId)+' · RMS='+formatRtpMetric(s.rms,5)+' · RMS dB='+formatRtpMetric(s.rmsDb,2)+' · peak='+formatRtpMetric(s.peak,5)+' · speaking='+!!s.speaking);
+ lines.push('关键摘要: AudioContext 输出='+(app.output?.state??'—')+' · 输入='+(runtime.inputContextState??'—')+' · route 数量='+(app.activeRoutes??'—')+' · audio 元素事件 pause/playing/ended/error='+ev.pause+'/'+ev.playing+'/'+ev.ended+'/'+ev.error);
+ lines.push('元素暂停/恢复配对: pause='+(et.pause??'—')+' · resume='+(et.resume??'—')+' · 当前暂停='+(et.currentlyPaused??'—')+' · 首次暂停='+formatDiagTime(et.firstPauseAt)+' · 首次恢复='+formatDiagTime(et.firstResumeAt)+' · 最后异常='+formatDiagTime(et.lastAbnormalAt)+(et.lastAbnormalReason?'（'+et.lastAbnormalReason+'）':''));
+ lines.push('route 计数: 创建='+(rc.created??'—')+' · 替换='+(rc.replaced??'—')+' · 释放='+(rc.released??'—')+' · 活跃='+(rc.active??'—')+(rc.windowDelta?' · Δ窗口 创建/替换/释放='+rc.windowDelta.created+'/'+rc.windowDelta.replaced+'/'+rc.windowDelta.released:''));
+ lines.push('本机路由实测信号（复用现有 AnalyserNode；非 RTP audioLevel）'+(runtime.routeSignals?.length?'：':'：—'));
+ for(const s of runtime.routeSignals||[])lines.push('  ['+(s.kind||'audio')+'] '+(s.peerName||s.routeId)+' · RMS='+formatRtpMetric(s.rms,5)+' · RMS dB='+formatRtpMetric(s.rmsDb,2)+' · peak='+formatRtpMetric(s.peak,5)+' · speaking='+!!s.speaking);
  if(rtp.error)lines.push('RTP 读取错误: '+(rtp.error.name||'Error')+' · '+(rtp.error.message||''));
+ lines.push('SDP audioLevel 扩展: offered='+!!rtp.sdp?.audioLevelOffered+' · negotiated='+!!rtp.sdp?.audioLevelNegotiated);
  lines.push('入站音频（远端 → 本机）:');
  if(rtp.inbound?.length){
   for(const r of rtp.inbound){
-   const avg=r.jitterBufferDelay!=null&&r.jitterBufferEmittedCount>0?r.jitterBufferDelay/r.jitterBufferEmittedCount:null;
-   lines.push('  ['+(r.trackKind||'audio')+'] '+(r.peerName||r.trackIdentifier||r.id)+' · packetsLost='+formatRtpMetric(r.packetsLost,0)+' · jitter='+(typeof r.jitter==='number'?formatRtpMetric(r.jitter*1000,3)+'ms':'—')+' · jitterBufferDelay='+(typeof r.jitterBufferDelay==='number'?formatRtpMetric(r.jitterBufferDelay,4)+'s（累计）':'—')+(avg!=null?'（平均 '+formatRtpMetric(avg*1000,2)+'ms）':'')+' · concealedSamples='+formatRtpMetric(r.concealedSamples,0)+' · audioLevel='+formatRtpMetric(r.audioLevel,5)+' · bytesReceived='+formatRtpMetric(r.bytesReceived,0)+' · packetsReceived='+formatRtpMetric(r.packetsReceived,0))
+   const avg=r.jitterBufferDelayAvgMs??(r.jitterBufferDelay!=null&&r.jitterBufferEmittedCount>0?r.jitterBufferDelay/r.jitterBufferEmittedCount*1000:null);
+   lines.push('  ['+(r.trackKind||'audio')+'] '+(r.peerName||r.trackIdentifier||r.id)+' · packetsLost='+formatRtpMetric(r.packetsLost,0)+' · jitter='+(typeof r.jitter==='number'?formatRtpMetric(r.jitter*1000,3)+'ms':'—')+' · jitterBufferDelay='+(typeof r.jitterBufferDelay==='number'?formatRtpMetric(r.jitterBufferDelay,4)+'s（累计）':'—')+(avg!=null?'（平均 '+formatRtpMetric(avg,2)+'ms）':'—')+' · jitterBufferDelayAvgMs='+formatRtpMetric(r.jitterBufferDelayAvgMs,3)+' · concealedSamples='+formatRtpMetric(r.concealedSamples,0)+' · silentConcealedSamples='+formatRtpMetric(r.silentConcealedSamples,0)+' · concealmentEvents='+formatRtpMetric(r.concealmentEvents,0)+' · audioLevel='+formatRtpMetric(r.audioLevel,5)+' · bytesReceived='+formatRtpMetric(r.bytesReceived,0)+' · packetsReceived='+formatRtpMetric(r.packetsReceived,0));
+   if(r.windowDelta)lines.push('    Δ窗口: packetsReceived='+formatRtpMetric(r.windowDelta.packetsReceived,0)+' · packetsLost='+formatRtpMetric(r.windowDelta.packetsLost,0)+' · bytesReceived='+formatRtpMetric(r.windowDelta.bytesReceived,0)+' · concealedSamples='+formatRtpMetric(r.windowDelta.concealedSamples,0)+' · silentConcealedSamples='+formatRtpMetric(r.windowDelta.silentConcealedSamples,0)+' · jitterBufferDelayAvgMs='+formatRtpMetric(r.windowDelta.jitterBufferDelayAvgMs,3));
   }
  }else lines.push('  （无入站 RTP 数据：可能尚未收到媒体，或浏览器未提供）');
  lines.push('出站音频（本机 → 远端）:');
  if(rtp.outbound?.length){
-  for(const r of rtp.outbound)lines.push('  ['+(r.senderKind||r.mid||'audio')+'] bytesSent='+formatRtpMetric(r.bytesSent,0)+' · packetsSent='+formatRtpMetric(r.packetsSent,0)+' · retransmittedPacketsSent='+formatRtpMetric(r.retransmittedPacketsSent,0)+' · nackCount='+formatRtpMetric(r.nackCount,0)+' · targetBitrate='+formatRtpMetric(r.targetBitrate,0))
+  for(const r of rtp.outbound){lines.push('  ['+(r.senderKind||r.mid||'audio')+'] bytesSent='+formatRtpMetric(r.bytesSent,0)+' · packetsSent='+formatRtpMetric(r.packetsSent,0)+' · retransmittedPacketsSent='+formatRtpMetric(r.retransmittedPacketsSent,0)+' · nackCount='+formatRtpMetric(r.nackCount,0)+' · targetBitrate='+formatRtpMetric(r.targetBitrate,0));if(r.windowDelta)lines.push('    Δ窗口: bytesSent='+formatRtpMetric(r.windowDelta.bytesSent,0)+' · packetsSent='+formatRtpMetric(r.windowDelta.packetsSent,0)+' · retransmittedPacketsSent='+formatRtpMetric(r.windowDelta.retransmittedPacketsSent,0))}
  }else lines.push('  （无出站 RTP 数据）');
  if(rtp.remoteInbound?.length)for(const r of rtp.remoteInbound)lines.push('远端接收报告: fractionLost='+formatRtpMetric(r.fractionLost,4)+' · roundTripTime='+(typeof r.roundTripTime==='number'?formatRtpMetric(r.roundTripTime*1000,1)+'ms':'—')+' · jitter='+(typeof r.jitter==='number'?formatRtpMetric(r.jitter*1000,3)+'ms':'—'));
  if(rtp.candidatePairs?.length)for(const c of rtp.candidatePairs)lines.push('候选对: currentRoundTripTime='+(typeof c.currentRoundTripTime==='number'?formatRtpMetric(c.currentRoundTripTime*1000,1)+'ms':'—')+' · availableOutgoingBitrate='+formatRtpMetric(c.availableOutgoingBitrate,0)+' · availableIncomingBitrate='+formatRtpMetric(c.availableIncomingBitrate,0));
+ if(bundle.unverified?.length){lines.push('');lines.push('未验证范围（本诊断不代表以下项目已验收）:');for(const u of bundle.unverified)lines.push('  - '+(u.area||u.id)+': '+(u.reason||''))}
  return lines.join('\n')
 }
-async function buildAudioDiagnosticsBundle(){
+async function buildAudioDiagnosticsBundleInner(){
  const app=audioDiagnostics();
  let rtp=null;
- try{rtp=await collectRtpAudioStats()}catch(e){rtp={capturedAt:Date.now(),capturedAtIso:new Date().toISOString(),inbound:[],outbound:[],remoteInbound:[],candidatePairs:[],codecs:[],error:{name:e?.name||'Error',message:e?.message||String(e)},raw:{up:[],down:[]}}}
+ try{rtp=await collectRtpAudioStats()}catch(e){rtp={capturedAt:Date.now(),capturedAtIso:new Date().toISOString(),inbound:[],outbound:[],remoteInbound:[],candidatePairs:[],codecs:[],sdp:{audioLevelOffered:false,audioLevelNegotiated:false},error:{name:e?.name||'Error',message:e?.message||String(e)},raw:{up:[],down:[]}}}
  const runtime=await collectDiagnosticsRuntime(app);
- const bundle={schema:2,kind:'soundisle-web-audio-diagnostics',version:AUDIO_TEST_TAG,cacheVersion:AUDIO_CACHE_VERSION,generatedAt:Date.now(),generatedAtIso:new Date().toISOString(),app,runtime,rtp};
- bundle.diagnosticsText=audioDiagnosticsText(app)+'\n'+formatRtpDiagnosticsText(bundle);
- return bundle
+ const bundle={schema:3,kind:'soundisle-web-audio-diagnostics',version:AUDIO_TEST_TAG,cacheVersion:AUDIO_CACHE_VERSION,generatedAt:Date.now(),generatedAtIso:new Date().toISOString(),app,runtime,rtp};
+ const sanitized=diagnosticsSanitizeBundle(bundle);
+ diagnosticsApplyWindow(sanitized);
+ sanitized.diagnosticsText=audioDiagnosticsText(sanitized.app)+'\n'+formatRtpDiagnosticsText(sanitized);
+ return sanitized
+}
+function buildAudioDiagnosticsBundle(){
+ const run=diagBuildChain.then(buildAudioDiagnosticsBundleInner);
+ diagBuildChain=run.catch(()=>{});
+ return run
 }
 function downloadDiagnosticsBundle(bundle){
  const d=new Date(bundle.generatedAt||Date.now()),p=n=>String(n).padStart(2,'0');
@@ -1233,7 +1366,7 @@ $('audioDiagExport').onclick=async()=>{
   const name=downloadDiagnosticsBundle(bundle);
   $('audioDiagText').textContent=bundle.diagnosticsText;
   const stamp=$('audioDiagUpdated');if(stamp)stamp.textContent='已生成 '+name+' · 于 '+new Date().toLocaleTimeString();
-  toast('声音诊断已生成（含队友/设备/网络信息，仅发给项目团队）；如未自动下载，请复制文本框');
+  toast('声音诊断已生成（已脱敏：不含昵称/设备标识/IP/本地路径；仅发给项目团队）；如未自动下载，请复制文本框');
  }catch(e){toast('导出诊断失败：'+(e?.message||e))}
  finally{delete btn.dataset.busy;btn.disabled=false;btn.textContent=old;setTimeout(()=>{diagBusy=Math.max(0,diagBusy-1)},2500)}
 };

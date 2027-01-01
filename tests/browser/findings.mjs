@@ -13,7 +13,7 @@ export default function buildFindings(suiteResults) {
   const finPeak = Math.max(...fw.map(w => w.finalPeak ?? w.postPeak), 0);
   const finRms = Math.max(...fw.map(w => w.finalRms ?? w.postRms), 0);
   const fmt = (v, d = 4) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(d) : '—');
-  const diag = suiteResults.find(s => s.id === 'diagnostics')?.evidence?.v17DiagnosticsExport || {};
+  const diag = suiteResults.find(s => s.id === 'diagnostics')?.evidence?.v18DiagnosticsExport || {};
   const dd = diag.direct || {};
   const dr = dd.runtime || {};
   const da = dd.app || {};
@@ -23,22 +23,25 @@ export default function buildFindings(suiteResults) {
   const ev = dr.elementEventTotals || {};
   return [
     {
-      title: 'v17 诊断版：内置 RTP 指标与一键导出；音频行为与 v16 相同',
+      title: 'v18-schema3 诊断版：RTP/暂停恢复/route 计数 + 窗口增量 + 脱敏导出；音频行为与 v17 相同',
       paragraphs: [
-        'v17 从 `test/web-audio-v16`（`c0efbdb`）切出，只增加诊断：保留 v16 的统一远端路由与单 MediaStreamSource、说话高亮复用现有 AnalyserNode、成员语音/共享声音独立音量与静音、输入门限/压缩/限幅、AGC/原生行为、SFU、码率与 UDP 缓冲区全部不变。设置面板新增“导出诊断”，与“复制”一起即时读取 `up`/`down` 的 `getStats()`，输出入站/出站/远端报告/候选对/原始 stats，以及 AudioContext、route 数量、audio 元素暂停计数、设备变化和本机路由实测信号。',
-        '真实无头 Chrome 中点击“导出诊断”确实经浏览器下载 JSON 并可由 Node 解析：下载文件与 bundle 的 schema/kind/version 一致，按钮恢复原文，toast 提示文件含队友/设备/网络信息。浏览器验收组没有 SFU 应答，因此真实入站/出站 RTP 行由 `scripts/e2e/five-client-sfu.mjs` 在本地真实 SFU 上另行验证；网页文本中若当前无 RTP 行会明确写“无入站/出站 RTP 数据”。',
+        'v18 从 v17 线上版本（`test/web-audio-v17`，`5d9422d`）切出，只增加诊断：保留 v17 的统一远端路由与单 MediaStreamSource、说话高亮复用现有 AnalyserNode、成员语音/共享声音独立音量与静音、输入门限/压缩/限幅、AGC/原生行为、SFU、码率与 UDP 缓冲区全部不变。设置面板“导出诊断”/“复制”即时读取 `up`/`down` 的 `getStats()`，输出入站/出站/远端报告/候选对/原始 stats，以及 AudioContext、route 数量、audio 元素暂停计数、设备变化和本机路由实测信号。',
+        '**schema 3 新增**：规范字段 `silentConcealedSamples`、`concealmentEvents`、`jitterBufferDelayAvgMs`、`jitterMs`；暂停/恢复配对与首次暂停/首次恢复/最后异常时间（`runtime.elementTransitions` 及每 route）；每次导出与上次导出的窗口增量（`windowDelta`/`sampling`）；route 创建/替换/释放/活跃计数（`routeCounters`）；`productionTouched`、`realListening` 与 `unverified[]` 范围声明。导出前应用内脱敏：成员/设备别名、IP 与本地路径替换、token/房间码/密码/私钥等敏感键删除，不保存原始音频。真实无头 Chrome 中点击“导出诊断”确实经浏览器下载 JSON 并经 Node 解析；按钮恢复原文，toast 说明已脱敏。',
+        '真实入站/出站 RTP 行由 `scripts/e2e/five-client-sfu.mjs` 在本地真实 SFU 上另行验证（本地 SFU + 合成 WAV，不是生产固定房间或真人听感）；网页文本中若当前无 RTP 行会明确写“无入站/出站 RTP 数据”。',
       ],
       table: [
         ['真实点击导出得到的文件', `${diag.downloadName || '—'}（${diag.downloadBytes ?? '—'} 字节）`],
         ['bundle 元数据', `${dd.kind || '—'} · schema ${dd.schema ?? '—'} · ${dd.version || '—'} / ${dd.cacheVersion || '—'}`],
+        ['范围/隐私', `productionTouched=${dd.productionTouched ?? '—'} · realListening=${dd.realListening ?? '—'} · 已脱敏=${dd.privacy?.sanitized ?? '—'} · 未验证项 ${Array.isArray(dd.unverified) ? dd.unverified.length : '—'}`],
+        ['route 计数 / 暂停-恢复配对', `created=${dr.routeCounters?.created ?? '—'} · replaced=${dr.routeCounters?.replaced ?? '—'} · released=${dr.routeCounters?.released ?? '—'} · active=${dr.routeCounters?.active ?? '—'} · pause=${dr.elementTransitions?.pause ?? '—'} / resume=${dr.elementTransitions?.resume ?? '—'}`],
         ['AudioContext / route / 暂停计数', `输出 ${da.outputState || '—'} · 输入 ${dr.inputContextState || '—'} · route ${dr.routeCount ?? '—'} · 当前暂停元素 ${(dr.elements || []).filter(e => e.paused).length} · 事件 pause/playing/ended/error=${ev.pause ?? '—'}/${ev.playing ?? '—'}/${ev.ended ?? '—'}/${ev.error ?? '—'}`],
-        ['只读的现有 Analyser 路由信号', `[${routeSignal.kind || '—'}] ${routeSignal.peerName || '—'} · RMS ${fmt(routeSignal.rms, 5)} · RMS dB ${fmt(routeSignal.rmsDb, 2)} · speaking=${routeSignal.speaking ?? '—'}`],
+        ['只读的现有 Analyser 路由信号（别名）', `[${routeSignal.kind || '—'}] ${routeSignal.peerName || '—'} · RMS ${fmt(routeSignal.rms, 5)} · RMS dB ${fmt(routeSignal.rmsDb, 2)} · speaking=${routeSignal.speaking ?? '—'}`],
         ['本无 SFU 环境的 RTP 行', `inbound=${(dp.inbound || []).length} · outbound=${(dp.outbound || []).length} · raw getStats up=${dp.rawUp ?? '—'} / down=${dp.rawDown ?? '—'}`],
       ],
       bullets: [
-        '字段读取/格式化已有 Node 静态回归与浏览器导出回归；真实 SFU E2E 另外断言每客户端 4 条入站音频流、peer 映射、packetsLost/jitter/jitterBufferDelay/concealedSamples/audioLevel/bytesReceived、出站 bytesSent/packetsSent 与文本标签。该 E2E 是本地真实 SFU + 合成 WAV，不是生产固定房间或真人听感。',
+        '本组真实暂停→恢复一次远端 `<audio>` 锚点，断言 pause/resume 配对从 0→1、首次暂停/恢复时间戳、`windowDelta={pause:1,resume:1}`、route 计数窗口增量，以及本地 SFU E2E 的每客户端 4 条入站流与出站字段。schema 2（v17）兼容读取由 `tests/automation-result.test.mjs` 用仓库内真实 v17 诊断文件验证；缺少 schema 3 新字段时明确列为缺失，不能当 pass。',
         '本机 SFU 未协商 `ssrc-audio-level` 时 Chrome 的 RTP `audioLevel` 为 0；诊断因此另附 `runtime.routeSignals`，它通过**已存在的**说话高亮 AnalyserNode 只读取样（不新建 Source、不做额外解码），用于区分“RTP 在走但本机路由无声”。该字段不是 RTP 指标，报告中应与 `rtp.inbound[].audioLevel` 分开解读。',
-        '导出 JSON 包含队友名称、设备名称、音频端点/候选地址等诊断信息；UI 导出 toast 已提示“仅发给项目团队”。线上仍应先强制刷新确认版本，再按 5 人测试流程在卡顿当下导出。',
+        '导出 JSON 已脱敏：成员/设备为别名，IP/候选地址与本地路径替换为 `<redacted-*>`，token/房间码/密码/私钥等敏感键删除；仍请仅发给项目团队。v18 尚未部署到线上；线上仍为 v17-diagnostics1。真实设备听感/生产固定房间不在自动化覆盖内。',
       ],
     },
     {
@@ -49,17 +52,17 @@ export default function buildFindings(suiteResults) {
       ],
       table: [
         ['v15-beta1 历史对照（routing）：2 条远端路由 → App MediaStreamSource', '3（2 路由 + 1 speechMeter）'],
-        ['v16 本次（routing）：2 条远端路由 → App MediaStreamSource', '2（2 路由 + 0 电平表）'],
+        ['v18 本次（继承 v16 修复；routing）：2 条远端路由 → App MediaStreamSource', '2（2 路由 + 0 电平表）'],
         ['v15-beta1 历史对照（lifecycle）：30 条远端路由 → App MediaStreamSource', '60（30 路由 + 30 speechMeter）'],
-        ['v16 本次（lifecycle）：30 条远端路由 → App MediaStreamSource', '30（仅路由；meterSources=0）'],
-        ['v16 本次（five-mics，5 人/4 远端全开麦、全员 200%）：每路远端 App MediaStreamSource', '1（就是路由 Source；旧重复源=0）'],
+        ['v18 本次（继承 v16 修复；lifecycle）：30 条远端路由 → App MediaStreamSource', '30（仅路由；meterSources=0）'],
+        ['v18 本次（five-mics，5 人/4 远端全开麦、全员 200%）：每路远端 App MediaStreamSource', '1（就是路由 Source；旧重复源=0）'],
         [`five-mics：本机 + 4 远端全房间 App MediaStreamSource`, `${ff.audit?.appSourcesCreated ?? '—'}（4 路由 + 1 本机输入采集）`],
         [`five-mics：真实 master 最终输出（3 个窗口）`, `峰值 ${fmt(finPeak)}（<1.0）；RMS ${fmt(finRms)}（>0.02）`],
       ],
       bullets: [
         '5 人全开麦下，房间内每个客户端都同时受影响的共同因素是重复的远端音频图；本机把某人音量调到 >100% 又额外触发旧 MediaElementSource 路径。说话者最近一次静音后高亮清除、路由仍保留，验证新 Analyser 高亮确实由路由信号驱动而不是仅存在节点。',
         '`five-mics` 通过真实 `#mic` 点击打开本机假麦克风，并直接注入 4 条合成远端音轨（1 路 amp 0.25 说话 + 3 路 amp 0.0001 开麦近静音），4 路成员音量均设 200%；记录每路轨道的 App Source 数、路由 Source/Analyser、说话高亮、静音后清除与 master 最终输出。',
-        '边界：本报告为 v17 诊断增强构建；音频图与 v16 相同。本组仍是隔离 headless Chrome + 合成音轨、无 SFU 应答；本地真实 SFU 五客户端 E2E 另行验证，真人 5 人房间/真实声卡听感仍待参与者复验。',
+        '边界：本报告为 v18 诊断增强构建；音频图与 v17 相同。本组仍是隔离 headless Chrome + 合成音轨、无 SFU 应答；本地真实 SFU 五客户端 E2E 另行验证，真人 5 人房间/真实声卡听感仍待参与者复验。',
       ],
     },
     {

@@ -240,7 +240,55 @@ export default {
     r.ok('stateEvents 记录 suspended → running 自愈轨迹', suspended.heal.stateEvents.includes('suspended') && suspended.heal.stateEvents.lastIndexOf('running') > suspended.heal.stateEvents.lastIndexOf('suspended'), JSON.stringify(suspended.heal.stateEvents));
     r.equal('诊断全流程无未捕获页面错误', (suspended.errors || []).length, 0);
 
-    // ---------- v17: full bundle (RTP + runtime) and real JSON download from the settings UI ----------
+    // ---------- v18 schema 3: pause→resume pair, timestamps, and per-export window deltas ----------
+    const transitionTest = await callPageFn(page, async () => {
+      const modal = document.getElementById('modal');
+      if (modal.open) document.getElementById('close').click();
+      await __qa.sleep(150);
+      const beforeAnchorEl = document.querySelector('#audios audio');
+      const beforeAnchor = beforeAnchorEl ? { paused: beforeAnchorEl.paused, currentTime: beforeAnchorEl.currentTime } : null;
+      const d0 = await window.soundIsleAudioDebug.diagnosticsFull();
+      if (beforeAnchorEl) beforeAnchorEl.pause();
+      await __qa.sleep(1400);
+      const d1 = await window.soundIsleAudioDebug.diagnosticsFull();
+      const afterAnchorEl = document.querySelector('#audios audio');
+      return {
+        beforeAnchor,
+        afterAnchor: afterAnchorEl ? { paused: afterAnchorEl.paused, currentTime: afterAnchorEl.currentTime } : null,
+        firstSample: d0.sampling,
+        secondSample: d1.sampling,
+        beforeTransitions: d0.runtime.elementTransitions,
+        transitions: d1.runtime.elementTransitions,
+        routeCounters: d1.runtime.routeCounters,
+        delta: d1.runtime.elementTransitions.windowDelta,
+        routeCountDelta: d1.runtime.routeCounters.windowDelta,
+        errors: __qa.snapshot().errors,
+      };
+    });
+    r.evidence('v18Transitions', {
+      beforeAnchor: transitionTest.beforeAnchor, afterAnchor: transitionTest.afterAnchor,
+      firstSample: transitionTest.firstSample, secondSample: transitionTest.secondSample,
+      beforeTransitions: transitionTest.beforeTransitions, transitions: transitionTest.transitions,
+      routeCounters: transitionTest.routeCounters, delta: transitionTest.delta, routeCountDelta: transitionTest.routeCountDelta,
+    });
+    r.ok('v18 pause→resume 配对：真实 anchor.pause() 后自动恢复，windowDelta.pause≥1、resume≥1，当前 paused 元素回到 0',
+      transitionTest.afterAnchor && transitionTest.afterAnchor.paused === false
+      && transitionTest.delta && transitionTest.delta.pause >= 1 && transitionTest.delta.resume >= 1
+      && transitionTest.transitions.currentlyPaused === 0
+      && transitionTest.transitions.pause >= transitionTest.beforeTransitions.pause + 1
+      && transitionTest.transitions.resume >= transitionTest.beforeTransitions.resume + 1,
+      JSON.stringify({ before: transitionTest.beforeAnchor, after: transitionTest.afterAnchor, delta: transitionTest.delta, beforeT: transitionTest.beforeTransitions, afterT: transitionTest.transitions }));
+    r.ok('v18 首次暂停/首次恢复/最后异常时间已记录（epoch ms），且两次导出带 sampling 窗口与 routeCounters.windowDelta',
+      typeof transitionTest.transitions.firstPauseAt === 'number' && typeof transitionTest.transitions.firstResumeAt === 'number'
+      && typeof transitionTest.transitions.lastAbnormalAt === 'number' && transitionTest.transitions.lastAbnormalAt >= transitionTest.transitions.firstPauseAt
+      && transitionTest.firstSample?.firstSample === true && transitionTest.secondSample?.firstSample === false
+      && typeof transitionTest.secondSample?.windowMs === 'number' && transitionTest.secondSample.windowMs > 0
+      && transitionTest.routeCounters && transitionTest.routeCounters.windowDelta
+      && typeof transitionTest.routeCounters.created === 'number' && typeof transitionTest.routeCounters.released === 'number'
+      && ['created', 'replaced', 'released', 'active'].every(k => typeof transitionTest.routeCounters.windowDelta[k] === 'number'),
+      JSON.stringify({ transitions: transitionTest.transitions, firstSample: transitionTest.firstSample, secondSample: transitionTest.secondSample, routeCounters: transitionTest.routeCounters }));
+
+    // ---------- v18: full bundle (RTP + runtime) and real JSON download from the settings UI ----------
     const downloadDir = await mkdtemp(path.join(tmpdir(), 'soundisle-diag-download-'));
     let downloadSetup = 'none';
     let exportUi = null;
@@ -306,22 +354,28 @@ export default {
       for (const k of ['pause', 'playing', 'ended', 'error']) acc[k] += route.elementEvents?.[k] || 0;
       return acc;
     }, { pause: 0, playing: 0, ended: 0, error: 0 });
-    r.evidence('v17DiagnosticsExport', {
+    r.evidence('v18DiagnosticsExport', {
       downloadSetup, downloadName, downloadBytes: downloaded ? JSON.stringify(downloaded).length : 0,
       direct: {
         schema: direct.schema, kind: direct.kind, version: direct.version, cacheVersion: direct.cacheVersion,
+        sampling: direct.sampling, productionTouched: direct.productionTouched, realListening: direct.realListening,
+        privacy: direct.privacy, unverified: direct.unverified,
         app: { activeRoutes: appState.activeRoutes, outputState: appState.output?.state, summary: appState.summary?.reason },
         runtime: {
           routeCount: runtime.routeCount, outputContextState: runtime.outputContextState,
           inputContextState: runtime.inputContextState, elementEventTotals: runtime.elementEventTotals,
           elementPauseCount: runtime.elementPauseCount, deviceCount: runtime.devices?.length,
           elementCount: runtime.elements?.length,
+          elementTransitions: runtime.elementTransitions, routeCounters: runtime.routeCounters,
+          liveTracks: runtime.liveTracks, dormantSendTransceivers: runtime.dormantSendTransceivers,
+          deviceLabels: (runtime.devices || []).map(d => d.label),
           routeSignals: runtime.routeSignals,
         },
         rtp: {
           error: rtp.error, inbound: rtp.inbound?.length, outbound: rtp.outbound?.length,
           remoteInbound: rtp.remoteInbound?.length, candidatePairs: rtp.candidatePairs?.length,
           rawUp: rtp.raw?.up?.length, rawDown: rtp.raw?.down?.length,
+          sdp: rtp.sdp,
           inboundKeys: rtp.inbound?.[0] ? Object.keys(rtp.inbound[0]) : [],
           outboundKeys: rtp.outbound?.[0] ? Object.keys(rtp.outbound[0]) : [],
         },
@@ -330,6 +384,8 @@ export default {
         schema: downloaded.schema, kind: downloaded.kind, version: downloaded.version,
         generatedAt: downloaded.generatedAt, activeRoutes: downloaded.app?.activeRoutes,
         rtpKeys: Object.keys(downloaded.rtp || {}), textLength: downloaded.diagnosticsText?.length,
+        productionTouched: downloaded.productionTouched, realListening: downloaded.realListening,
+        unverifiedCount: downloaded.unverified?.length, privacy: downloaded.privacy,
       } : null,
       ui: {
         done: exportUi?.done, stamp: exportUi?.stamp, toast: exportUi?.toast,
@@ -337,34 +393,48 @@ export default {
         beforeStamp: exportUi?.beforeStamp, textLength: exportUi?.text?.length,
       },
     });
-    r.ok('v17 诊断导出：真实浏览器中点击 #audioDiagExport 后生成并下载 JSON 文件',
-      downloadSetup !== 'none' && !downloadSetup.startsWith('failed') && exportUi?.done === true && !!downloaded && /^soundisle-web-v17-diagnostics1-diagnostics-\d{8}-\d{6}\.json$/.test(downloadName || ''),
+    r.ok('v18 诊断导出：真实浏览器中点击 #audioDiagExport 后生成并下载 JSON 文件',
+      downloadSetup !== 'none' && !downloadSetup.startsWith('failed') && exportUi?.done === true && !!downloaded && /^soundisle-web-v18-schema3-diagnostics-\d{8}-\d{6}\.json$/.test(downloadName || ''),
       JSON.stringify({ downloadSetup, downloadName, done: exportUi?.done, hasDownloaded: !!downloaded }));
-    r.ok('v17 bundle 元数据：schema=2、kind=soundisle-web-audio-diagnostics、版本与缓存一致',
-      direct.schema === 2 && direct.kind === 'soundisle-web-audio-diagnostics' && direct.version === 'web-v17-diagnostics1' && direct.cacheVersion === '20270101-diagnostics1' && downloaded?.schema === 2 && downloaded?.kind === 'soundisle-web-audio-diagnostics' && downloaded?.version === 'web-v17-diagnostics1',
+    r.ok('v18 bundle 元数据：schema=3、kind=soundisle-web-audio-diagnostics、版本与缓存一致',
+      direct.schema === 3 && direct.kind === 'soundisle-web-audio-diagnostics' && direct.version === 'web-v18-schema3' && direct.cacheVersion === '20270101-schema3' && downloaded?.schema === 3 && downloaded?.kind === 'soundisle-web-audio-diagnostics' && downloaded?.version === 'web-v18-schema3',
       JSON.stringify({ schema: direct.schema, kind: direct.kind, version: direct.version, cache: direct.cacheVersion, downloadedKind: downloaded?.kind }));
-    r.ok('v17 诊断带 AudioContext/route/audio 元素暂停统计：输入输出状态、routeCount 与 app.activeRoutes 一致、pause 计数可复算',
+    r.ok('v18 诊断带 AudioContext/route/audio 元素暂停统计：输入输出状态、routeCount 与 app.activeRoutes 一致、pause 计数可复算',
       runtime.outputContextState === 'running' && runtime.routeCount === appState.activeRoutes && runtime.routeCount >= 1
       && Object.prototype.hasOwnProperty.call(runtime, 'inputContextState')
       && JSON.stringify(runtime.elementEventTotals) === JSON.stringify(sumEvents)
       && runtime.elementPauseCount === sumEvents.pause
       && Object.prototype.hasOwnProperty.call(runtime, 'elementPauseCount'),
       JSON.stringify({ output: runtime.outputContextState, input: runtime.inputContextState, runtimeRouteCount: runtime.routeCount, appRoutes: appState.activeRoutes, elementEvents: runtime.elementEventTotals, sumEvents }));
-    r.ok('v17 诊断从现有 route AnalyserNode 只读测到本机路由信号（不新建 Source/不改音频图），并写入 runtime.routeSignals 与文本',
+    r.ok('v18 诊断从现有 route AnalyserNode 只读测到本机路由信号（不新建 Source/不改音频图），并写入 runtime.routeSignals 与文本',
       Array.isArray(runtime.routeSignals) && runtime.routeSignals.length === runtime.routeCount
       && runtime.routeSignals.every(s => s && typeof s.rms === 'number' && typeof s.peak === 'number' && s.peerName && (s.speaking === true || s.speaking === false))
       && runtime.routeSignals.some(s => s.rms > 0.005)
       && exportUi?.text.includes('本机路由实测信号（复用现有 AnalyserNode；非 RTP audioLevel）')
-      && exportUi?.text.includes('[mic] QA诊断 · RMS='),
+      && /\[mic\] 成员\d+ · RMS=/.test(exportUi?.text || '')
+      && runtime.routeSignals.every(s => /^成员\d+$/.test(s.peerName || '')),
       JSON.stringify({ routeSignals: runtime.routeSignals, hasLine: exportUi?.text.includes('本机路由实测信号') }));
-    r.ok('v17 RTP 采集返回入站/出站/远端报告/候选对/原始 stats 结构且无读取错误',
+    const rawCandidates = [...(rtp.raw?.down || []), ...(rtp.raw?.up || [])].filter(row => row.type === 'local-candidate' || row.type === 'remote-candidate');
+    r.ok('v18 schema 3 范围与隐私脱敏：productionTouched=false、realListening=false、unverified/privacy 完整；无真实昵称、设备ID、IP 或本地路径',
+      direct.productionTouched === false && direct.realListening === false
+      && Array.isArray(direct.unverified) && direct.unverified.length >= 3 && direct.unverified.every(u => u.id && u.area && u.reason)
+      && direct.privacy?.sanitized === true
+      && (runtime.devices || []).every(d => /^(输入|输出)设备\d+$/.test(d.label || '') && (!d.deviceId || d.deviceId === '<redacted-device-id>') && (!d.groupId || d.groupId === '<redacted-device-id>'))
+      && (appState.routes || []).every(r => /^成员\d+$/.test(r.peerName || '') && /^成员\d+-/.test(r.id || '') && /^成员\d+$/.test(r.peerId || ''))
+      && (runtime.peers || []).every(p => /^成员\d+$/.test(p.name || '') && /^成员\d+$/.test(p.peerId || ''))
+      && rawCandidates.every(row => (!row.address || row.address === '<redacted-ip>') && (!row.ip || row.ip === '<redacted-ip>') && (!row.relatedAddress || row.relatedAddress === '<redacted-ip>'))
+      && !JSON.stringify(downloaded || {}).includes('QA诊断') && !(exportUi?.text || '').includes('QA诊断')
+      && !/[A-Za-z]:\\|\/Users\/|\/home\/|\/tmp\//.test(JSON.stringify(downloaded || {}))
+      && !/(?:token|password|privateKey|roomCode|inviteToken)/i.test(Object.keys(downloaded || {}).join(',')),
+      JSON.stringify({ scope: { productionTouched: direct.productionTouched, realListening: direct.realListening, unverified: direct.unverified?.map(u => u.id), privacy: direct.privacy }, devices: runtime.devices?.map(d => d.label), routes: appState.routes?.map(r => `${r.id}/${r.peerName}`), rawCandidates: rawCandidates.slice(0, 2).map(r => ({ address: r.address, ip: r.ip })) }));
+    r.ok('v18 RTP 采集返回入站/出站/远端报告/候选对/原始 stats 结构且无读取错误',
       rtp.error === null && Array.isArray(rtp.inbound) && Array.isArray(rtp.outbound) && Array.isArray(rtp.remoteInbound)
       && Array.isArray(rtp.candidatePairs) && Array.isArray(rtp.codecs)
       && Array.isArray(rtp.raw?.up) && Array.isArray(rtp.raw?.down),
       JSON.stringify({ error: rtp.error, keys: Object.keys(rtp), rawUp: rtp.raw?.up?.length, rawDown: rtp.raw?.down?.length }));
-    const inboundKeys = ['packetsReceived', 'packetsLost', 'bytesReceived', 'jitter', 'jitterBufferDelay', 'jitterBufferEmittedCount', 'concealedSamples', 'audioLevel'];
-    const outboundKeys = ['packetsSent', 'bytesSent', 'retransmittedPacketsSent', 'nackCount', 'targetBitrate'];
-    r.ok('v17 RTP 行包含约定指标键（若本环境无对应 RTP 流则记录为空数组，真实入站由真实 SFU E2E 覆盖）',
+    const inboundKeys = ['packetsReceived', 'packetsLost', 'bytesReceived', 'jitter', 'jitterMs', 'jitterBufferDelay', 'jitterBufferEmittedCount', 'jitterBufferDelayAvgMs', 'concealedSamples', 'silentConcealedSamples', 'concealmentEvents', 'audioLevel', 'windowDelta'];
+    const outboundKeys = ['packetsSent', 'bytesSent', 'retransmittedPacketsSent', 'nackCount', 'targetBitrate', 'windowDelta'];
+    r.ok('v18 RTP 行包含约定指标键（若本环境无对应 RTP 流则记录为空数组，真实入站由真实 SFU E2E 覆盖）',
       (rtp.inbound || []).every(row => inboundKeys.every(k => Object.prototype.hasOwnProperty.call(row, k)))
       && (rtp.outbound || []).every(row => outboundKeys.every(k => Object.prototype.hasOwnProperty.call(row, k)))
       && (downloaded?.rtp?.error === null),
@@ -375,8 +445,8 @@ export default {
     // also require every metric label in the formatted text.
     const hasRtpRows = (rtp.inbound?.length || 0) + (rtp.outbound?.length || 0) > 0;
     const rtpTextLabels = ['packetsLost=', 'jitter=', 'jitterBufferDelay=', 'concealedSamples=', 'audioLevel=', 'bytesReceived=', 'bytesSent='];
-    r.ok('v17 导出的 UI 文本含基础诊断 + RTP 关键摘要（AudioContext/route/pause；本无 SFU 环境无 RTP 行，指标标签由静态测试与真实 SFU E2E 覆盖）',
-      exportUi?.text.includes('SoundIsle 远端音频诊断 · 网页音频诊断版 v17-diagnostics1')
+    r.ok('v18 导出的 UI 文本含基础诊断 + RTP 关键摘要（AudioContext/route/pause；本无 SFU 环境无 RTP 行，指标标签由静态测试与真实 SFU E2E 覆盖）',
+      exportUi?.text.includes('SoundIsle 远端音频诊断 · 网页音频诊断版 v18-schema3')
       && exportUi?.text.includes('===== WebRTC 音频 RTP 统计')
       && exportUi?.text.includes('关键摘要: AudioContext 输出=running')
       && exportUi?.text.includes('route 数量=' + appState.activeRoutes)
@@ -384,11 +454,15 @@ export default {
       && exportUi?.text.includes('入站音频（远端 → 本机）')
       && exportUi?.text.includes('出站音频（本机 → 远端）')
       && exportUi?.text.includes('本机路由实测信号（复用现有 AnalyserNode；非 RTP audioLevel）')
+      && exportUi?.text.includes('诊断范围: schema=3 · productionTouched=false · realListening=false · 已脱敏=true')
+      && exportUi?.text.includes('元素暂停/恢复配对: pause=')
+      && exportUi?.text.includes('route 计数: 创建=')
+      && exportUi?.text.includes('未验证范围（本诊断不代表以下项目已验收）')
       && (!hasRtpRows || rtpTextLabels.every(k => exportUi?.text.includes(k))),
       JSON.stringify({ stamp: exportUi?.stamp, hasRtp: exportUi?.text.includes('===== WebRTC 音频 RTP 统计'), hasRtpRows, inbound: rtp.inbound?.length || 0, outbound: rtp.outbound?.length || 0, tail: exportUi?.text.slice(-500) }));
-    r.ok('v17 导出完成后按钮恢复、toast 含隐私提示，已下载 JSON 包含完整 bundle',
+    r.ok('v18 导出完成后按钮恢复、toast 含隐私提示，已下载 JSON 包含完整 bundle',
       exportUi?.buttonText === '导出诊断' && exportUi?.buttonDisabled === false
-      && /声音诊断已生成/.test(exportUi?.toast || '') && exportUi?.toast.includes('仅发给项目团队')
+      && /声音诊断已生成/.test(exportUi?.toast || '') && exportUi?.toast.includes('已脱敏') && exportUi?.toast.includes('仅发给项目团队')
       && downloaded?.diagnosticsText?.startsWith('SoundIsle 远端音频诊断')
       && downloaded?.diagnosticsText?.includes('===== WebRTC 音频 RTP 统计')
       && downloaded?.diagnosticsText?.includes('关键摘要:')
@@ -396,11 +470,11 @@ export default {
       && downloaded?.runtime?.routeCount === runtime.routeCount
       && typeof downloaded?.generatedAt === 'number' && downloaded?.generatedAt >= (direct.generatedAt || 0),
       JSON.stringify({ buttonText: exportUi?.buttonText, disabled: exportUi?.buttonDisabled, toast: exportUi?.toast, downloadedTextLength: downloaded?.diagnosticsText?.length }));
-    r.equal('v17 导出流程无新增页面错误', (exportUi?.errors || []).length, 0);
+    r.equal('v18 导出流程无新增页面错误', (exportUi?.errors || []).length, 0);
 
     r.note('play NotAllowedError、track mute/unmute 为注入/合成事件；track.stop() 与 outputCtx.suspend() 是真实浏览器 API；output-suspended 的纯分类通过临时阻塞 outputCtx.resume 并抑制 armAudioUnlock 观察，随后恢复并验证自愈。');
     r.note('元素 muted：常驻 muted 锚点是新架构的设计状态，浏览器运行路径不会触发 element-muted；本组在真实 Chrome 中调用应用纯分类函数验证该分支存在，并验证正常锚点不被误报。');
-    r.note('v17 导出：本组真实点击导出按钮、经 Chrome 下载落盘并解析 JSON；无 SFU 应答，因此真实入站 RTP 指标（packetsLost/jitter/jitterBufferDelay/concealedSamples/audioLevel/bytesReceived）由 scripts/e2e/five-client-sfu.mjs 在本地真实 SFU 上覆盖。导出文件含队友名称、设备名称与网络诊断信息，仅发项目团队。');
+    r.note('v18 导出：本组真实点击导出按钮、经 Chrome 下载落盘并解析 schema 3 JSON；无 SFU 应答，因此真实入站 RTP 指标（packetsLost/jitter/jitterBufferDelay/concealedSamples/audioLevel/bytesReceived）由 scripts/e2e/five-client-sfu.mjs 在本地真实 SFU 上覆盖。导出文件已脱敏：不含昵称、peer/设备标识、IP、本地路径、token、房间码、密码、私钥或原始音频；仅发项目团队。');
     r.note('未验证：真实自动播放策略（本验收 Chrome 启用 --autoplay-policy=no-user-gesture-required，NotAllowedError 由故障注入产生）、真实设备中断/蓝牙断开导致的 outputCtx interrupted。');
   },
 };

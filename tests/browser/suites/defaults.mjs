@@ -59,12 +59,12 @@ export default {
       micMaxBitrate: 32000,
       outputLatencyHint: 'interactive',
     });
-    r.equal('版本标签 web-v17-diagnostics1', fresh.diag.version, 'web-v17-diagnostics1');
-    r.equal('beta 文案 网页音频诊断版 v17-diagnostics1', fresh.diag.betaLabel, '网页音频诊断版 v17-diagnostics1');
-    r.equal('缓存/应用版本 20270101-diagnostics1', fresh.diag.appVersion, '20270101-diagnostics1');
-    r.include('app.js 引用带缓存版本 20270101-diagnostics1', fresh.appScript, '20270101-diagnostics1');
-    r.include('performance.js 引用带缓存版本 20270101-diagnostics1', fresh.perfScript, '20270101-diagnostics1');
-    r.include('style.css 引用带缓存版本 20270101-diagnostics1', fresh.cssHref, '20270101-diagnostics1');
+    r.equal('版本标签 web-v18-schema3', fresh.diag.version, 'web-v18-schema3');
+    r.equal('beta 文案 网页音频诊断版 v18-schema3', fresh.diag.betaLabel, '网页音频诊断版 v18-schema3');
+    r.equal('缓存/应用版本 20270101-schema3', fresh.diag.appVersion, '20270101-schema3');
+    r.include('app.js 引用带缓存版本 20270101-schema3', fresh.appScript, '20270101-schema3');
+    r.include('performance.js 引用带缓存版本 20270101-schema3', fresh.perfScript, '20270101-schema3');
+    r.include('style.css 引用带缓存版本 20270101-schema3', fresh.cssHref, '20270101-schema3');
     r.equal('未入房时无远端路由，summary=idle', fresh.diag.summary.reason, 'idle');
 
     // ---- Settings panel: diagnostics UI + beta marker ----
@@ -84,8 +84,8 @@ export default {
     });
     r.evidence('diagnosticsUi', { ...ui, textLength: ui.text.length, textHead: ui.text.split('\n').slice(0, 8) });
     r.ok('设置面板打开且诊断区域可见', ui.modalOpen && ui.sectionVisible && ui.heading === '音视频设置');
-    r.include('标记文案：网页音频诊断版 v17-diagnostics1 · web-v17-diagnostics1', ui.beta, '网页音频诊断版 v17-diagnostics1');
-    r.include('标记含 web-v17-diagnostics1', ui.beta, 'web-v17-diagnostics1');
+    r.include('标记文案：网页音频诊断版 v18-schema3 · web-v18-schema3', ui.beta, '网页音频诊断版 v18-schema3');
+    r.include('标记含 web-v18-schema3', ui.beta, 'web-v18-schema3');
     r.include('诊断文本为可读文本（含标题/输出上下文/总体结论/共享声音/输入默认值）', ui.text, 'SoundIsle 远端音频诊断');
     r.include('诊断文本含总体结论（无路由 idle）', ui.text, '当前没有远端音频');
     r.include('诊断文本含输入默认值 100%', ui.text, '输入默认值: 100%');

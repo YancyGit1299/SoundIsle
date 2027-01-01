@@ -1,0 +1,1335 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soundisle.local/schemas/automation-result.v1.schema.json",
+  "title": "SoundIsle automation test result v1 (proposal)",
+  "description": "Proposal only (2027-01-01). Common machine-readable result envelope for web, native, interop and soak automation. No product code emits this schema yet.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "kind",
+    "runId",
+    "suiteId",
+    "title",
+    "tier",
+    "startedAt",
+    "finishedAt",
+    "durationMs",
+    "status",
+    "git",
+    "environment",
+    "scope",
+    "criteria",
+    "assertions",
+    "rounds",
+    "summary",
+    "artifacts",
+    "unverified",
+    "gate"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "kind": {
+      "const": "soundisle.automation.result"
+    },
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "suiteId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "e.g. web.node, web.chrome, web.e2e, web.soak, native.go, native.cs, native.sfu-smoke, native.soak, interop.web-native"
+    },
+    "scenarioId": {
+      "type": "string",
+      "description": "Stable scenario/test ID, e.g. WEB-E2E-01 or NATIVE-AUDIO-07"
+    },
+    "title": {
+      "type": "string"
+    },
+    "tier": {
+      "enum": [
+        "commit",
+        "release",
+        "diagnostic"
+      ]
+    },
+    "startedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finishedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "enum": [
+        "pass",
+        "fail",
+        "error",
+        "blocked",
+        "skipped"
+      ]
+    },
+    "git": {
+      "type": "object",
+      "required": [
+        "branch",
+        "head",
+        "dirty"
+      ],
+      "properties": {
+        "branch": {
+          "type": "string"
+        },
+        "head": {
+          "type": "string"
+        },
+        "dirty": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "nativeHead": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "environment": {
+      "type": "object",
+      "description": "OS, Node/Chrome/SFU/native binary versions and hashes, package hashes, impairment settings, local-only flags.",
+      "additionalProperties": true
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "criteria": {
+      "type": "object",
+      "description": "Scenario parameters, rounds planned, thresholds and threshold provenance.",
+      "additionalProperties": true
+    },
+    "assertions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/assertion"
+      }
+    },
+    "rounds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/round"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "cleanup": {
+      "$ref": "#/$defs/cleanup"
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    },
+    "unverified": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unverified"
+      }
+    },
+    "gate": {
+      "$ref": "#/$defs/gate"
+    },
+    "triage": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/triage"
+        }
+      ]
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "required": [
+        "evidenceLevels",
+        "productionTouched",
+        "realListening",
+        "syntheticAudio",
+        "realMicrophone",
+        "realSpeaker",
+        "realBluetooth",
+        "realNetwork"
+      ],
+      "properties": {
+        "evidenceLevels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "unit",
+              "real-browser",
+              "real-native",
+              "local-sfu",
+              "real-network",
+              "synthetic-audio",
+              "fault-injection",
+              "soak"
+            ]
+          }
+        },
+        "productionTouched": {
+          "const": false,
+          "description": "Automated test runs must not touch production fixed club room or production services."
+        },
+        "realListening": {
+          "const": false,
+          "description": "Automation never claims human listening; use false here and record human spot check separately."
+        },
+        "syntheticAudio": {
+          "type": "boolean"
+        },
+        "realMicrophone": {
+          "type": "boolean"
+        },
+        "realSpeaker": {
+          "type": "boolean"
+        },
+        "realBluetooth": {
+          "type": "boolean"
+        },
+        "realNetwork": {
+          "type": "boolean"
+        },
+        "faultInjection": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "assertion": {
+      "type": "object",
+      "required": [
+        "id",
+        "category",
+        "name",
+        "status",
+        "severity"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable assertion ID, e.g. WEB-GRAPH-001, WEB-RTP-004, NATIVE-AUDIO-002"
+        },
+        "category": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "skip"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "blocker",
+            "major",
+            "minor",
+            "info"
+          ]
+        },
+        "expected": {},
+        "actual": {},
+        "detail": {
+          "type": "string"
+        },
+        "roundId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Defaults true. Required skip/fail blocks gate; required:false skip is recorded as unverified, never pass."
+        }
+      },
+      "additionalProperties": true
+    },
+    "round": {
+      "type": "object",
+      "required": [
+        "roundId",
+        "phase",
+        "clients"
+      ],
+      "properties": {
+        "roundId": {
+          "type": "string"
+        },
+        "phase": {
+          "type": "string",
+          "description": "e.g. warmup, baseline, impairment, recovery, churn, soak, after-release"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finishedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "impairment": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "clients": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/client"
+          }
+        },
+        "extra": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "client": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "role"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "description": "talker, quiet, viewer, sharer, source, etc."
+        },
+        "type": {
+          "enum": [
+            "web",
+            "native",
+            "process"
+          ]
+        },
+        "graph": {
+          "$ref": "#/$defs/graph"
+        },
+        "rtp": {
+          "$ref": "#/$defs/rtp"
+        },
+        "playback": {
+          "$ref": "#/$defs/playback"
+        },
+        "signal": {
+          "$ref": "#/$defs/signal"
+        },
+        "diagnostics": {
+          "$ref": "#/$defs/diagnostics"
+        },
+        "native": {
+          "$ref": "#/$defs/native"
+        },
+        "extra": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "graph": {
+      "type": "object",
+      "properties": {
+        "activeRoutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "routeIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remoteTracks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "peerId": {
+                "type": "string"
+              },
+              "peerName": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "mic",
+                  "sound"
+                ]
+              },
+              "trackId": {
+                "type": "string"
+              },
+              "sources": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "meterSources": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "routeAnalyserReused": {
+                "type": "boolean"
+              },
+              "sourceKind": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "routeSources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputCaptureSources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "speechMeterSources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "otherSources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mediaElementSources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mediaDestinationsForRemote": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "activeGains": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "activeAnalysers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "activeAudioElements": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "liveTracks": {
+          "type": "object",
+          "properties": {
+            "mic": {
+              "type": "boolean"
+            },
+            "screen": {
+              "type": "boolean"
+            },
+            "sound": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
+        },
+        "screenNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sharedSoundNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dormantSendTransceivers": {
+          "type": "object",
+          "description": "Informational: negotiation transceivers without a live track; not counted as WebAudio share nodes.",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "counters": {
+          "$ref": "#/$defs/counters"
+        },
+        "countersDelta": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/countersDelta"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "counters": {
+      "type": "object",
+      "description": "Cumulative app counters; compare deltas across rounds.",
+      "properties": {
+        "sourcesCreated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sourcesReleased": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "routesCreated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "routesReleased": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "elementsCreated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "elementsReleased": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputCreateCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outputCloseCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "routesReplaced": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "rtp": {
+      "type": "object",
+      "properties": {
+        "sdp": {
+          "type": "object",
+          "properties": {
+            "audioLevelOffered": {
+              "type": "boolean"
+            },
+            "audioLevelNegotiated": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": true
+        },
+        "inbound": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "peerName",
+              "packetsReceived",
+              "packetsLost",
+              "bytesReceived"
+            ],
+            "properties": {
+              "peerName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "trackKind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "packetsReceived": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "packetsLost": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "bytesReceived": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "jitterMs": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "jitterBufferDelayCumulativeSeconds": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "jitterBufferDelayAvgMs": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "jitterBufferEmittedCount": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "concealedSamples": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "silentConcealedSamples": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "concealmentEvents": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "audioLevel": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "fecPacketsReceived": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "fecPacketsDiscarded": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "windowDelta": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "outbound": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "senderKind",
+              "packetsSent",
+              "bytesSent"
+            ],
+            "properties": {
+              "senderKind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mid": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "packetsSent": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "bytesSent": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "retransmittedPacketsSent": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "nackCount": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "targetBitrate": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "windowDelta": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "error": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "playback": {
+      "type": "object",
+      "properties": {
+        "inputContextState": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outputContextState": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "elementEvents": {
+          "type": "object",
+          "properties": {
+            "pause": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "playing": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ended": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "error": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        "elementTransitions": {
+          "type": "object",
+          "description": "Added in diagnostics schema 3: pause=false->true and resume=true->false after a pause; initial first play is not a resume.",
+          "properties": {
+            "pause": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "resume": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "currentlyPaused": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "firstPauseAt": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "firstResumeAt": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "lastAbnormalAt": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "lastAbnormalReason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "windowDelta": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "routePauseCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "routeResumeCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "playFailures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sinkError": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "deviceChanges": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "signal": {
+      "type": "object",
+      "properties": {
+        "windowMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "windows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "silentWindows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "meanRms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "peak": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "minRms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "maxRms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "routeSignals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "peerName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "rms": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "peak": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "speaking": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "diagnostics": {
+      "type": "object",
+      "properties": {
+        "exported": {
+          "type": "boolean"
+        },
+        "schema": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requiredFieldsComplete": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "textSectionsComplete": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "compatMode": {
+          "type": "boolean"
+        },
+        "sanitized": {
+          "type": "boolean"
+        },
+        "missingFields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "native": {
+      "type": "object",
+      "description": "Optional native-specific metrics (also allowed inside client.extra).",
+      "properties": {
+        "route": {
+          "type": "object",
+          "properties": {
+            "created": {
+              "type": "integer"
+            },
+            "replaced": {
+              "type": "integer"
+            },
+            "released": {
+              "type": "integer"
+            },
+            "active": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": true
+        },
+        "audio": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "jitter": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "fps": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "devices": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "cleanup": {
+      "type": "object",
+      "properties": {
+        "chromeClosed": {
+          "type": "boolean"
+        },
+        "nativeProcessesStopped": {
+          "type": "boolean"
+        },
+        "sfuStopped": {
+          "type": "boolean"
+        },
+        "proxyStopped": {
+          "type": "boolean"
+        },
+        "tempDirsRemoved": {
+          "type": "boolean"
+        },
+        "portsFree": {
+          "type": "boolean"
+        },
+        "gcAudit": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "artifact": {
+      "type": "object",
+      "required": [
+        "kind",
+        "path"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "redacted": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "unverified": {
+      "type": "object",
+      "required": [
+        "id",
+        "area",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "area": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string"
+        },
+        "suggestedCheck": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "gate": {
+      "type": "object",
+      "required": [
+        "required",
+        "eligible",
+        "blockers"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "eligible": {
+          "type": "boolean"
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "assertionsTotal",
+        "assertionsPassed",
+        "assertionsFailed",
+        "assertionsSkipped",
+        "clients",
+        "rounds"
+      ],
+      "properties": {
+        "assertionsTotal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assertionsPassed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assertionsFailed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assertionsSkipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "clients": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metricsSummary": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "triage": {
+      "type": "object",
+      "required": [
+        "performed",
+        "buckets"
+      ],
+      "properties": {
+        "performed": {
+          "type": "boolean"
+        },
+        "buckets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "bucket",
+              "owner",
+              "severity",
+              "assertionIds",
+              "nextAction"
+            ],
+            "properties": {
+              "bucket": {
+                "type": "string",
+                "pattern": "^TRIAGE-[A-Z-]+$"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "blocker",
+                  "major",
+                  "minor",
+                  "info"
+                ]
+              },
+              "confidence": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "assertionIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "nextAction": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "openQuestions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "countersDelta": {
+      "type": "object",
+      "description": "Per-round delta for graph.counters (same keys; cumulative values remain in counters); first round may be null.",
+      "properties": {
+        "sourcesCreated": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sourcesReleased": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "routesCreated": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "routesReplaced": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "routesReleased": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "elementsCreated": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "elementsReleased": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "outputCreateCount": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "outputCloseCount": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

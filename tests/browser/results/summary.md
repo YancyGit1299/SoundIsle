@@ -1,14 +1,14 @@
-# SoundIsle 网页音频诊断 v17 · 真实无头 Chrome 验收报告
+# SoundIsle 网页音频诊断 v18 · 真实无头 Chrome 验收报告
 
-- 生成时间：2027-01-01T08:22:59.450Z
+- 生成时间：2027-01-01T10:02:29.276Z
 - 结果文件：`tests/browser/results/summary.json`（同内容最新副本 `tests/browser/results/summary.json`）
 - 复跑命令：`node scripts/browser/run-audio-acceptance.mjs --group=all`
-- Git：分支 `test/web-audio-v17` @ `34b5ab7`
+- Git：分支 `test/web-audio-v18` @ `5d9422d`；工作区改动：`scripts/browser/lib/report.mjs`、`scripts/browser/run-audio-acceptance.mjs`、`scripts/build_web_release.py`、`scripts/e2e/five-client-sfu.mjs`、`site/app.js`、`site/index.html`、`site/style.css`、`tests/audio-diagnostics.test.mjs`、`tests/audio-playback.test.mjs`、`tests/browser/README.md`、`tests/browser/findings.mjs`、`tests/browser/suites/defaults.mjs`、`tests/browser/suites/diagnostics.mjs`、`tests/screen-share.test.mjs`、`docs/automation/`、`scripts/automation/`、`tests/audio-schema3.test.mjs`、`tests/automation-result.test.mjs`
 - 环境：Node v24.22.3；Chrome Chrome/159.0.8154.113（@d5259508ce2741a8a95a777bc5322901f84ffbf2）；平台 win32 x64
 - Chrome 参数：`--headless=new --user-data-dir=<isolated-temp-profile> --mute-audio --autoplay-policy=no-user-gesture-required --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --remote-debugging-port=0 --no-first-run --no-default-browser-check --disable-extensions --disable-background-networking --disable-component-update --disable-sync --disable-default-apps --disable-domain-reliability --disable-client-side-phishing-detection --disable-background-mode --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --no-pings --disable-features=Translate,MediaRouter,OptimizationHints,InterestFeedContentSuggestions,CalculateNativeWinOcclusion --window-size=1280,960 --hide-scrollbars about:blank`
 - 隔离 profile：`<isolated-temp-profile>/soundisle-browser-qa-XXXXXX (deleted after run)`（临时目录，运行结束删除）
 - 本地静态服务：`http://127.0.0.1:<ephemeral-port>`（仅 127.0.0.1；/ws 为本地信令桩，无 SFU、无生产请求）
-- 汇总：**12/12 组通过**，断言 455/455 通过
+- 汇总：**12/12 组通过**，断言 458/458 通过
 
 > 说明：本报告只把“真实 Chrome 中执行”的页面代码、真实 WebAudio/WebRTC/AudioWorklet 行为计为浏览器验收；合成音频、故障注入、合成成员/消息、以及在页面内驱动的内部函数均在对应位置明确标注。**没有**连接生产、SFU、真实蓝牙/USB 设备或真人 30 人。
 
@@ -23,23 +23,27 @@
 
 ## 重要发现
 
-### v17 诊断版：内置 RTP 指标与一键导出；音频行为与 v16 相同
+### v18-schema3 诊断版：RTP/暂停恢复/route 计数 + 窗口增量 + 脱敏导出；音频行为与 v17 相同
 
-v17 从 `test/web-audio-v16`（`c0efbdb`）切出，只增加诊断：保留 v16 的统一远端路由与单 MediaStreamSource、说话高亮复用现有 AnalyserNode、成员语音/共享声音独立音量与静音、输入门限/压缩/限幅、AGC/原生行为、SFU、码率与 UDP 缓冲区全部不变。设置面板新增“导出诊断”，与“复制”一起即时读取 `up`/`down` 的 `getStats()`，输出入站/出站/远端报告/候选对/原始 stats，以及 AudioContext、route 数量、audio 元素暂停计数、设备变化和本机路由实测信号。
+v18 从 v17 线上版本（`test/web-audio-v17`，`5d9422d`）切出，只增加诊断：保留 v17 的统一远端路由与单 MediaStreamSource、说话高亮复用现有 AnalyserNode、成员语音/共享声音独立音量与静音、输入门限/压缩/限幅、AGC/原生行为、SFU、码率与 UDP 缓冲区全部不变。设置面板“导出诊断”/“复制”即时读取 `up`/`down` 的 `getStats()`，输出入站/出站/远端报告/候选对/原始 stats，以及 AudioContext、route 数量、audio 元素暂停计数、设备变化和本机路由实测信号。
 
-真实无头 Chrome 中点击“导出诊断”确实经浏览器下载 JSON 并可由 Node 解析：下载文件与 bundle 的 schema/kind/version 一致，按钮恢复原文，toast 提示文件含队友/设备/网络信息。浏览器验收组没有 SFU 应答，因此真实入站/出站 RTP 行由 `scripts/e2e/five-client-sfu.mjs` 在本地真实 SFU 上另行验证；网页文本中若当前无 RTP 行会明确写“无入站/出站 RTP 数据”。
+**schema 3 新增**：规范字段 `silentConcealedSamples`、`concealmentEvents`、`jitterBufferDelayAvgMs`、`jitterMs`；暂停/恢复配对与首次暂停/首次恢复/最后异常时间（`runtime.elementTransitions` 及每 route）；每次导出与上次导出的窗口增量（`windowDelta`/`sampling`）；route 创建/替换/释放/活跃计数（`routeCounters`）；`productionTouched`、`realListening` 与 `unverified[]` 范围声明。导出前应用内脱敏：成员/设备别名、IP 与本地路径替换、token/房间码/密码/私钥等敏感键删除，不保存原始音频。真实无头 Chrome 中点击“导出诊断”确实经浏览器下载 JSON 并经 Node 解析；按钮恢复原文，toast 说明已脱敏。
+
+真实入站/出站 RTP 行由 `scripts/e2e/five-client-sfu.mjs` 在本地真实 SFU 上另行验证（本地 SFU + 合成 WAV，不是生产固定房间或真人听感）；网页文本中若当前无 RTP 行会明确写“无入站/出站 RTP 数据”。
 
 | 测量 | 结果 |
 |---|---|
-| 真实点击导出得到的文件 | soundisle-web-v17-diagnostics1-diagnostics-20270101-162236.json（21883 字节） |
-| bundle 元数据 | soundisle-web-audio-diagnostics · schema 2 · web-v17-diagnostics1 / 20270101-diagnostics1 |
-| AudioContext / route / 暂停计数 | 输出 running · 输入 running · route 1 · 当前暂停元素 0 · 事件 pause/playing/ended/error=0/1/0/0 |
-| 只读的现有 Analyser 路由信号 | [mic] QA诊断 · RMS 0.02018 · RMS dB -33.90 · speaking=true |
+| 真实点击导出得到的文件 | soundisle-web-v18-schema3-diagnostics-20270101-180206.json（23762 字节） |
+| bundle 元数据 | soundisle-web-audio-diagnostics · schema 3 · web-v18-schema3 / 20270101-schema3 |
+| 范围/隐私 | productionTouched=false · realListening=false · 已脱敏=true · 未验证项 3 |
+| route 计数 / 暂停-恢复配对 | created=2 · replaced=1 · released=1 · active=1 · pause=1 / resume=1 |
+| AudioContext / route / 暂停计数 | 输出 running · 输入 running · route 1 · 当前暂停元素 0 · 事件 pause/playing/ended/error=1/2/0/0 |
+| 只读的现有 Analyser 路由信号（别名） | [mic] 成员1 · RMS 0.02164 · RMS dB -33.29 · speaking=true |
 | 本无 SFU 环境的 RTP 行 | inbound=0 · outbound=0 · raw getStats up=17 / down=1 |
 
-- 字段读取/格式化已有 Node 静态回归与浏览器导出回归；真实 SFU E2E 另外断言每客户端 4 条入站音频流、peer 映射、packetsLost/jitter/jitterBufferDelay/concealedSamples/audioLevel/bytesReceived、出站 bytesSent/packetsSent 与文本标签。该 E2E 是本地真实 SFU + 合成 WAV，不是生产固定房间或真人听感。
+- 本组真实暂停→恢复一次远端 `<audio>` 锚点，断言 pause/resume 配对从 0→1、首次暂停/恢复时间戳、`windowDelta={pause:1,resume:1}`、route 计数窗口增量，以及本地 SFU E2E 的每客户端 4 条入站流与出站字段。schema 2（v17）兼容读取由 `tests/automation-result.test.mjs` 用仓库内真实 v17 诊断文件验证；缺少 schema 3 新字段时明确列为缺失，不能当 pass。
 - 本机 SFU 未协商 `ssrc-audio-level` 时 Chrome 的 RTP `audioLevel` 为 0；诊断因此另附 `runtime.routeSignals`，它通过**已存在的**说话高亮 AnalyserNode 只读取样（不新建 Source、不做额外解码），用于区分“RTP 在走但本机路由无声”。该字段不是 RTP 指标，报告中应与 `rtp.inbound[].audioLevel` 分开解读。
-- 导出 JSON 包含队友名称、设备名称、音频端点/候选地址等诊断信息；UI 导出 toast 已提示“仅发给项目团队”。线上仍应先强制刷新确认版本，再按 5 人测试流程在卡顿当下导出。
+- 导出 JSON 已脱敏：成员/设备为别名，IP/候选地址与本地路径替换为 `<redacted-*>`，token/房间码/密码/私钥等敏感键删除；仍请仅发给项目团队。v18 尚未部署到线上；线上仍为 v17-diagnostics1。真实设备听感/生产固定房间不在自动化覆盖内。
 
 ### 5 人全开麦断续/机器人音 → 修复重复 SpeechMeter MediaStreamSource，并让 >100% 音量不再走 MediaElementSource
 
@@ -50,16 +54,16 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | 测量 | 结果 |
 |---|---|
 | v15-beta1 历史对照（routing）：2 条远端路由 → App MediaStreamSource | 3（2 路由 + 1 speechMeter） |
-| v16 本次（routing）：2 条远端路由 → App MediaStreamSource | 2（2 路由 + 0 电平表） |
+| v18 本次（继承 v16 修复；routing）：2 条远端路由 → App MediaStreamSource | 2（2 路由 + 0 电平表） |
 | v15-beta1 历史对照（lifecycle）：30 条远端路由 → App MediaStreamSource | 60（30 路由 + 30 speechMeter） |
-| v16 本次（lifecycle）：30 条远端路由 → App MediaStreamSource | 30（仅路由；meterSources=0） |
-| v16 本次（five-mics，5 人/4 远端全开麦、全员 200%）：每路远端 App MediaStreamSource | 1（就是路由 Source；旧重复源=0） |
+| v18 本次（继承 v16 修复；lifecycle）：30 条远端路由 → App MediaStreamSource | 30（仅路由；meterSources=0） |
+| v18 本次（five-mics，5 人/4 远端全开麦、全员 200%）：每路远端 App MediaStreamSource | 1（就是路由 Source；旧重复源=0） |
 | five-mics：本机 + 4 远端全房间 App MediaStreamSource | 5（4 路由 + 1 本机输入采集） |
-| five-mics：真实 master 最终输出（3 个窗口） | 峰值 0.6397（<1.0）；RMS 0.4520（>0.02） |
+| five-mics：真实 master 最终输出（3 个窗口） | 峰值 0.6398（<1.0）；RMS 0.4522（>0.02） |
 
 - 5 人全开麦下，房间内每个客户端都同时受影响的共同因素是重复的远端音频图；本机把某人音量调到 >100% 又额外触发旧 MediaElementSource 路径。说话者最近一次静音后高亮清除、路由仍保留，验证新 Analyser 高亮确实由路由信号驱动而不是仅存在节点。
 - `five-mics` 通过真实 `#mic` 点击打开本机假麦克风，并直接注入 4 条合成远端音轨（1 路 amp 0.25 说话 + 3 路 amp 0.0001 开麦近静音），4 路成员音量均设 200%；记录每路轨道的 App Source 数、路由 Source/Analyser、说话高亮、静音后清除与 master 最终输出。
-- 边界：本报告为 v17 诊断增强构建；音频图与 v16 相同。本组仍是隔离 headless Chrome + 合成音轨、无 SFU 应答；本地真实 SFU 五客户端 E2E 另行验证，真人 5 人房间/真实声卡听感仍待参与者复验。
+- 边界：本报告为 v18 诊断增强构建；音频图与 v17 相同。本组仍是隔离 headless Chrome + 合成音轨、无 SFU 应答；本地真实 SFU 五客户端 E2E 另行验证，真人 5 人房间/真实声卡听感仍待参与者复验。
 
 ### 真实 Chrome 159：`createMediaElementSource` 无法输出 MediaStream 音频 → 改用 `createMediaStreamSource` + 常驻 muted 锚点
 
@@ -97,15 +101,15 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 
 加入安全限幅前的一次同场景实测（历史运行）：master limiter（threshold=-6dB、knee=6、ratio=12、attack=2ms、release=180ms）虽已显著介入（输入峰值 4.31 → limiter 后 1.16，−14.3dB 增益衰减），但 limiter 后峰值仍达 1.1626（三个窗口 1.163/1.150/1.150，稳态也过冲），超过满刻度约 16%——WebAudio DynamicsCompressor 不是 brickwall。按 lead 要求未放宽断言，web-app 在 limiter 后、destination 前增加 WaveShaper 安全软限幅 `outputGuard`（≤0.70 透明、渐近上限 0.98、2x oversample）。
 
-修复后本次实测：最终 guard 输出峰值 0.9216（<1.0 且 <0.99）、最终 RMS 0.4474（可听），limiter 后过冲 1.1452 仍保留为证据（由后级 guard 压低 0.2236）；主 limiter 仍显著介入（峰值比 0.271、RMS 比 0.355、reduction -13.79 dB）；整体最终峰值仅为无保护理论相干峰值（≈5.08）的 18.1%。
+修复后本次实测：最终 guard 输出峰值 0.9216（<1.0 且 <0.99）、最终 RMS 0.4354（可听），limiter 后过冲 1.1804 仍保留为证据（由后级 guard 压低 0.2588）；主 limiter 仍显著介入（峰值比 0.276、RMS 比 0.349、reduction -13.97 dB）；整体最终峰值仅为无保护理论相干峰值（≈5.08）的 18.1%。
 
 | 测量 | 结果 |
 |---|---|
-| 8 路高电平合成语音：无保护理论相干峰值 / 实测 limiter 前峰值 | ≈5.08 / 4.2272（limiter 前 RMS 1.2762） |
+| 8 路高电平合成语音：无保护理论相干峰值 / 实测 limiter 前峰值 | ≈5.08 / 4.2816（limiter 前 RMS 1.2746） |
 | 修复前 limiter 输出峰值 / RMS / 最大衰减（历史运行） | 1.1626 / 0.4448 / −14.32 dB（过冲 >1.0，当时失败） |
-| 修复后 limiter 输出峰值（保留为证据） | 1.1452（仍过冲，由后级 guard 处理） |
-| 修复后最终 guard 输出峰值 / RMS | **0.9216** / **0.4474**（<1.0、<0.99，RMS>0.02 且 >0.1） |
-| guard 降幅 / 整体相对无保护理论峰值 | 0.2236 / 18.1% |
+| 修复后 limiter 输出峰值（保留为证据） | 1.1804（仍过冲，由后级 guard 处理） |
+| 修复后最终 guard 输出峰值 / RMS | **0.9216** / **0.4354**（<1.0、<0.99，RMS>0.02 且 >0.1） |
+| guard 降幅 / 整体相对无保护理论峰值 | 0.2588 / 18.1% |
 
 - 实测为 8 条不同频率正弦合成音轨，不是真人 30 人/真实 SFU 混音；但经过真实应用路由、共享 bus、DynamicsCompressor 与 WaveShaper，并由真实 AnalyserNode 在最终输出节点采样。
 - 同时验证 `window.soundIsleAudioDebug.outputGuard` 存在、最终进入 destination 的节点确为 WaveShaperNode（不是仅暴露未接线）；limiter 参数不再固定旧值，测试只要求其为真实 DynamicsCompressor 并显著介入。
@@ -121,12 +125,12 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ Chrome 使用 --use-fake-ui-for-media-stream | pass |  |  |
 | ✅ Chrome 使用 --remote-debugging-port=0（随机端口，不接用户现有调试端口） | pass |  |  |
 | ✅ Chrome 使用隔离临时 --user-data-dir | pass | `<isolated OS temp profile, removed after run>` |  |
-| ✅ 本地静态服务仅绑定 127.0.0.1 且端口不在 servers.js 桌面端口段 20000–47000 | pass | `62540` |  |
+| ✅ 本地静态服务仅绑定 127.0.0.1 且端口不在 servers.js 桌面端口段 20000–47000 | pass | `49419` |  |
 | ✅ 浏览器版本来自本次新启动的 Chrome 且强制 --headless=new | pass | `Chrome/159.0.8154.113` |  |
 | ✅ Chrome 页面无未捕获异常（所有测试组） | pass | `[]` |  |
 | ✅ 页面未发起任何外部网络请求（仅 127.0.0.1 本地静态服务/WS 与页面内 blob/data） | pass | `[]` |  |
 | ✅ 页面未请求 /stats 或 /pc/*（本地服务拒绝记录为空） | pass | `[]` |  |
-| ✅ 页面未访问生产域名或用户现有 Chrome 调试端口 | pass | `{"chromePort":62541}` |  |
+| ✅ 页面未访问生产域名或用户现有 Chrome 调试端口 | pass | `{"chromePort":53817}` |  |
 | ✅ 本地信令桩确实收到真实加入流程（join）+ offer | pass | `{"joinRequests":17,"offers":17}` |  |
 
 ## 分组结果
@@ -134,13 +138,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | 分组 | 说明 | 状态 | 断言 | 耗时 |
 |---|---|---|---|---|
 | [architecture](#architecture) | 证据：MediaElementSource 对 MediaStream 静音 vs MediaStreamSource+锚点可听（合成音轨 + 本地 P2P 远端轨道 + WAV 对照） | ✅ PASS | 13/13 | 5.7s |
-| [routing](#routing) | 远端统一 WebAudio 链路：StreamSource→Gain→Bus→Limiter→输出、真实 RMS、默认 100% 经 WebAudio、100→200%、开麦与锚点自愈不中断、语音+共享声音同时 | ✅ PASS | 49/49 | 6.1s |
-| [volume](#volume) | 音量 0–200% 与独立静音：成员语音/共享声音各自音量、共享静音按钮、deaf、成员静音分类（真实 GainNode + Analyser RMS + diag） | ✅ PASS | 44/44 | 13.8s |
-| [lifecycle](#lifecycle) | 30 个合成成员同时播放；批量/逐个 removePerson 后路由/Source/Gain/DOM 归零；5 轮 150 路由无增长、GC 后堆对象归零、leave 关闭输出/输入 AudioContext | ✅ PASS | 66/66 | 10.7s |
+| [routing](#routing) | 远端统一 WebAudio 链路：StreamSource→Gain→Bus→Limiter→输出、真实 RMS、默认 100% 经 WebAudio、100→200%、开麦与锚点自愈不中断、语音+共享声音同时 | ✅ PASS | 49/49 | 6.2s |
+| [volume](#volume) | 音量 0–200% 与独立静音：成员语音/共享声音各自音量、共享静音按钮、deaf、成员静音分类（真实 GainNode + Analyser RMS + diag） | ✅ PASS | 44/44 | 13.9s |
+| [lifecycle](#lifecycle) | 30 个合成成员同时播放；批量/逐个 removePerson 后路由/Source/Gain/DOM 归零；5 轮 150 路由无增长、GC 后堆对象归零、leave 关闭输出/输入 AudioContext | ✅ PASS | 66/66 | 10.8s |
 | [output](#output) | 输出设备：setSinkId 拒绝→回退默认/清空选择/toast/诊断/恢复播放；devicechange 设备消失→回退；恢复后重新应用（全部为故障注入，非真实蓝牙/USB） | ✅ PASS | 27/27 | 9.0s |
-| [diagnostics](#diagnostics) | 远端音频诊断：NotAllowedError 自动播放拦截、track ended（真实 track.stop）、track mute、输出 context suspended 分类与 UI 展示；常驻 muted 锚点不误报 element-muted | ✅ PASS | 54/54 | 10.8s |
-| [bitrate](#bitrate) | 共享声音码率：真实 RTCRtpSender 上 sound=96000 / mic=32000；屏幕档位预算与多人限码率逻辑不变；立体声证据（能力/本端 SDP/声道路径）；共享启动调用 limit(sound) | ✅ PASS | 39/39 | 1.8s |
-| [gate](#gate) | 真实 AudioWorklet 说话门限：正常/轻声、低噪不误开、词尾释放、-65 直通、400% 限幅（OfflineAudioContext） | ✅ PASS | 50/50 | 2.3s |
+| [diagnostics](#diagnostics) | 远端音频诊断：NotAllowedError 自动播放拦截、track ended（真实 track.stop）、track mute、输出 context suspended 分类与 UI 展示；常驻 muted 锚点不误报 element-muted | ✅ PASS | 57/57 | 12.3s |
+| [bitrate](#bitrate) | 共享声音码率：真实 RTCRtpSender 上 sound=96000 / mic=32000；屏幕档位预算与多人限码率逻辑不变；立体声证据（能力/本端 SDP/声道路径）；共享启动调用 limit(sound) | ✅ PASS | 39/39 | 1.9s |
+| [gate](#gate) | 真实 AudioWorklet 说话门限：正常/轻声、低噪不误开、词尾释放、-65 直通、400% 限幅（OfflineAudioContext） | ✅ PASS | 50/50 | 2.4s |
 | [defaults](#defaults) | 输入默认值 HTML/JS=100%、高通 65Hz（噪声开）、保存值保留、恢复默认、版本与诊断 UI 标记 | ✅ PASS | 55/55 | 2.8s |
 | [rejoin](#rejoin) | 离开→重新加入→再次开麦（2 轮）：新输入 AudioContext 重新 addModule(/gate.js)，speech-gate AudioWorkletNode 成功创建、filter 65Hz、tracks.mic live、无 InvalidStateError、输入/输出 context 关闭 | ✅ PASS | 28/28 | 2.6s |
 | [multi-talker](#multi-talker) | 8 路高电平合成远端语音同时播放（amp 0.30–0.34、成员音量 200%）：master limiter 输出峰值<1.0、限幅显著介入、RMS>0.02 可听（真实 Analyser 接 bus 与 limiter 输出） | ✅ PASS | 15/15 | 4.5s |
@@ -160,15 +164,15 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 页面为真实 Chrome Headless 且文档可见 | pass | `true` |  · visibility=visible |
 | ✅ 合成音轨源上下文 RMS > 0.02（证明 WebAudio 音轨本身有信号） | pass | `0.0354` | [0.02, +∞] · > 0.02 |
 | ✅ 合成 MediaStream → <audio> → MediaElementSource 输出 RMS ≈ 0（Chrome 静音） | pass | `0` | [-∞, 0.0008] · < 0.0008 |
-| ✅ 对照：WAV blob → <audio> → MediaElementSource 输出 RMS > 0.08（机制本身正常） | pass | `0.1414` | [0.08, +∞] · > 0.08 |
-| ✅ 合成 MediaStream + muted <audio> 锚点 → createMediaStreamSource 输出 RMS > 0.02（可听） | pass | `0.0353` | [0.02, +∞] · > 0.02 |
-| ✅ 锚点 + StreamSource RMS 与源音轨 RMS 比例在 0.7–1.3 | pass | `0.9992` | [0.7, 1.3] |
-| ✅ MediaStream 元素仍在播放（paused=false，currentTime>0.3s） | pass | `true` |  · currentTime=1.330701 |
+| ✅ 对照：WAV blob → <audio> → MediaElementSource 输出 RMS > 0.08（机制本身正常） | pass | `0.1413` | [0.08, +∞] · > 0.08 |
+| ✅ 合成 MediaStream + muted <audio> 锚点 → createMediaStreamSource 输出 RMS > 0.02（可听） | pass | `0.0354` | [0.02, +∞] · > 0.02 |
+| ✅ 锚点 + StreamSource RMS 与源音轨 RMS 比例在 0.7–1.3 | pass | `0.9998` | [0.7, 1.3] |
+| ✅ MediaStream 元素仍在播放（paused=false，currentTime>0.3s） | pass | `true` |  · currentTime=1.327381 |
 | ✅ 本地 P2P loopback 两端连接成功（真实远端 track） | pass | `true` |  · {"pc1":"connected","pc2":"connected"} |
-| ✅ 真实远端轨道有 RTP 收包且 audioLevel > 0.01（远端音频确实在流动） | pass | `true` |  · packets=102, audioLevel=0.05044709616382336 |
+| ✅ 真实远端轨道有 RTP 收包且 audioLevel > 0.01（远端音频确实在流动） | pass | `true` |  · packets=102, audioLevel=0.050416577654347365 |
 | ✅ 真实远端轨道 → <audio> → MediaElementSource 输出 RMS ≈ 0（Chrome 静音） | pass | `0` | [-∞, 0.0008] · < 0.0008 |
 | ✅ 同一真实远端轨道 + muted 锚点 → createMediaStreamSource 输出 RMS > 0.01（可听） | pass | `0.0354` | [0.01, +∞] · > 0.01 |
-| ✅ 远端 MediaElementSource 元素也在播放（currentTime>0.3s） | pass | `true` |  · currentTime=1.971564 |
+| ✅ 远端 MediaElementSource 元素也在播放（currentTime>0.3s） | pass | `true` |  · currentTime=1.969122 |
 | ✅ 远端 muted 锚点处于静音且播放中 | pass | `true` |  · {"muted":true,"paused":false} |
 
 <details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
@@ -177,38 +181,38 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 {
   "measurements": {
     "localMediaElementSourceRms": 0,
-    "localMediaElementCurrentTime": 1.330701,
-    "localToneRms": 0.035366960992590554,
-    "localStreamSourceRms": 0.03533779236582687,
-    "wavMediaElementSourceRms": 0.1414362970958069,
+    "localMediaElementCurrentTime": 1.327381,
+    "localToneRms": 0.035359368470716766,
+    "localStreamSourceRms": 0.03535366197333864,
+    "wavMediaElementSourceRms": 0.141347703325228,
     "remoteMediaElementSourceRms": 0,
-    "remoteStreamSourceRms": 0.03539937857228144,
-    "remoteInboundAudioLevel": 0.05044709616382336,
+    "remoteStreamSourceRms": 0.035400014292272686,
+    "remoteInboundAudioLevel": 0.050416577654347365,
     "remoteInboundPackets": 102
   },
   "localMediaElementSource": {
     "rms": 0,
     "peak": 0,
     "elementPaused": false,
-    "elementCurrentTime": 1.330701,
+    "elementCurrentTime": 1.327381,
     "elementReadyState": 4
   },
   "localTone": {
-    "rms": 0.035366960992590554,
+    "rms": 0.035359368470716766,
     "peak": 0.04999999701976776
   },
   "localStreamSource": {
-    "rms": 0.03533779236582687,
+    "rms": 0.03535366197333864,
     "peak": 0.049999989569187164,
     "anchorMuted": true,
     "anchorPaused": false,
-    "anchorCurrentTime": 0.858483
+    "anchorCurrentTime": 0.864923
   },
   "wavMediaElementSource": {
-    "rms": 0.1414362970958069,
+    "rms": 0.141347703325228,
     "peak": 0.19998779892921448,
     "elementPaused": false,
-    "elementCurrentTime": 1.010667
+    "elementCurrentTime": 1.021333
   },
   "remoteWebRtcLoopback": {
     "pcStates": {
@@ -218,7 +222,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "remoteTrackReadyState": "live",
     "remoteTrackSettings": {
       "channelCount": 1,
-      "deviceId": "0f56b210-2b25-4842-b5ae-e7abc8d703a1",
+      "deviceId": "9c91ed6c-db4c-4e49-b7e6-a8d58e482b7c",
       "latency": 0.01,
       "sampleRate": 48000,
       "sampleSize": 16
@@ -227,26 +231,26 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "rms": 0,
       "peak": 0,
       "elementPaused": false,
-      "elementCurrentTime": 1.971564,
+      "elementCurrentTime": 1.969122,
       "elementReadyState": 4
     },
     "streamSource": {
-      "rms": 0.03539937857228144,
-      "peak": 0.05047761648893356,
+      "rms": 0.035400014292272686,
+      "peak": 0.050447095185518265,
       "anchorMuted": true,
       "anchorPaused": false,
-      "anchorCurrentTime": 0.85968
+      "anchorCurrentTime": 0.858477
     },
     "inboundStats": [
       {
         "packetsReceived": 102,
-        "bytesReceived": 7963,
-        "audioLevel": 0.05044709616382336,
+        "bytesReceived": 7975,
+        "audioLevel": 0.050416577654347365,
         "channels": null
       }
     ],
     "inboundPackets": 102,
-    "inboundAudioLevel": 0.05044709616382336
+    "inboundAudioLevel": 0.050416577654347365
   },
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
@@ -260,7 +264,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 
 ## routing
 
-**远端统一 WebAudio 链路：StreamSource→Gain→Bus→Limiter→输出、真实 RMS、默认 100% 经 WebAudio、100→200%、开麦与锚点自愈不中断、语音+共享声音同时** · 状态：✅ PASS · 耗时 6.1s
+**远端统一 WebAudio 链路：StreamSource→Gain→Bus→Limiter→输出、真实 RMS、默认 100% 经 WebAudio、100→200%、开麦与锚点自愈不中断、语音+共享声音同时** · 状态：✅ PASS · 耗时 6.2s
 
 - 分类标签：真实 Chrome 中执行（真实 site/app.js 页面 + 真实 WebAudio 节点图 + AnalyserNode 实测 + fake 麦克风设备）；合成音频（WebAudio oscillator→MediaStreamDestination 合成远端音轨）；页面内 attach/receive 注入 + 清除 15s 媒体 watchdog（本地信令桩，无 SFU）；无故障注入
 - 备注：“远端音频”全部为页面内合成的 WebAudio 音轨（oscillator→MediaStreamDestination）；真实音源/真实 SFU 不在此组范围。
@@ -295,25 +299,25 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 共享声音 真实图路径 = GainNode→GainNode(bus)→DynamicsCompressor→WaveShaper(outputGuard)→destination | pass | `GainNode -> GainNode -> DynamicsCompressorNode -> WaveShaperNode -> AudioDestinationNode` | `GainNode -> GainNode -> DynamicsCompressorNode -> WaveShaperNode -> AudioDestinationNode` |
 | ✅ 共享声音 路由 source 类型=stream、未断开、所属 context=running | pass | `true` |  · {"kind":"stream","disconnected":false,"state":"running"} |
 | ✅ 2 个真实 DOM 锚点均 muted=true、volume=1、paused=false、已连接、无 loop | pass | `[[true,1,false,true,true,false],[true,1,false,true,true,false]]` | `[[true,1,false,true,true,false],[true,1,false,true,true,false]]` |
-| ✅ 语音锚点播放时间前进（>0.25s/0.5s） | pass | `true` |  · 0.25→0.76 |
-| ✅ 共享声音锚点播放时间前进（>0.25s/0.5s） | pass | `true` |  · 0.25→0.76 |
+| ✅ 语音锚点播放时间前进（>0.25s/0.5s） | pass | `true` |  · 0.24→0.74 |
+| ✅ 共享声音锚点播放时间前进（>0.25s/0.5s） | pass | `true` |  · 0.24→0.74 |
 | ✅ 成功给真实路由 GainNode 挂 Analyser 探针（2/2，sourceKind=stream） | pass | `true` |  · [{"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"},{"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"}] |
-| ✅ 默认 100% 语音路由真实 RMS > 0.02（合成音轨 amp 0.05 → 期望 ≈0.0354） | pass | `0.0353` | [0.02, +∞] · rms=0.0353448727505989 |
-| ✅ 默认 100% 共享声音路由真实 RMS > 0.02 | pass | `0.0354` | [0.02, +∞] · rms=0.035355095414880515 |
+| ✅ 默认 100% 语音路由真实 RMS > 0.02（合成音轨 amp 0.05 → 期望 ≈0.0354） | pass | `0.0354` | [0.02, +∞] · rms=0.035360735248243146 |
+| ✅ 默认 100% 共享声音路由真实 RMS > 0.02 | pass | `0.0354` | [0.02, +∞] · rms=0.03535658863925696 |
 | ✅ 100% 时路由 GainNode 实际值≈1（真实 AudioParam） | pass | `true` |  · [1,1] |
 | ✅ 两条路由同时播放（同时采样都能读到真实信号） | pass | `true` |  |
-| ✅ 真实 fake 麦克风已开麦（processor 就绪、highpass 65Hz、AudioWorklet gate 存在） | pass | `true` |  · {"trackId":"c4f01d54-0d93-4a20-aab0-4921d7b11013","readyState":"live","processorCount":1,"filterType":"highpass","highpass":65,"hasGate":true,"selfAudios":2} |
-| ✅ 开麦不产生远端路由/锚点变化：activeRoutes=2、sourcesCreated=2、sourcesReleased=0、routesCreated=2、锚点仍 2 | pass | `true` |  · {"activeRoutes":2,"sourcesCreated":2,"sourcesReleased":0,"routesCreated":2,"activeElements":2,"outputState":"running","summary":"ok","unlockRequired":false,"unlockVisible":false,"playFailures":0,"playBlocked":false,"routes":[{"peerId":"qa-voice","kind":"mic","reason":"ok","anchorPaused":false,"anchorMuted":true,"currentTime":3.409521,"targetGain":1,"gainNodeValue":1},{"peerId":"qa-share","kind":"sound","reason":"ok","anchorPaused":false,"anchorMuted":true,"currentTime":3.408918,"targetGain":1,"gainNodeValue":1}]} |
-| ✅ 开麦后远端语音与共享声音锚点仍播放（paused=false、currentTime 前进） | pass | `true` |  · 3.41→3.82 |
-| ✅ 开麦后语音真实 RMS 仍 > 0.02（未中断） | pass | `0.0354` | [0.02, +∞] · rms=0.035352834696271464 |
-| ✅ 开麦后共享声音真实 RMS 仍 > 0.02（未中断） | pass | `0.0354` | [0.02, +∞] · rms=0.03535680959728424 |
+| ✅ 真实 fake 麦克风已开麦（processor 就绪、highpass 65Hz、AudioWorklet gate 存在） | pass | `true` |  · {"trackId":"9c5bc5b1-8f62-4513-8c77-0a2beded9349","readyState":"live","processorCount":1,"filterType":"highpass","highpass":65,"hasGate":true,"selfAudios":2} |
+| ✅ 开麦不产生远端路由/锚点变化：activeRoutes=2、sourcesCreated=2、sourcesReleased=0、routesCreated=2、锚点仍 2 | pass | `true` |  · {"activeRoutes":2,"sourcesCreated":2,"sourcesReleased":0,"routesCreated":2,"activeElements":2,"outputState":"running","summary":"ok","unlockRequired":false,"unlockVisible":false,"playFailures":0,"playBlocked":false,"routes":[{"peerId":"qa-voice","kind":"mic","reason":"ok","anchorPaused":false,"anchorMuted":true,"currentTime":3.393528,"targetGain":1,"gainNodeValue":1},{"peerId":"qa-share","kind":"sound","reason":"ok","anchorPaused":false,"anchorMuted":true,"currentTime":3.392888,"targetGain":1,"gainNodeValue":1}]} |
+| ✅ 开麦后远端语音与共享声音锚点仍播放（paused=false、currentTime 前进） | pass | `true` |  · 3.39→3.80 |
+| ✅ 开麦后语音真实 RMS 仍 > 0.02（未中断） | pass | `0.0354` | [0.02, +∞] · rms=0.035366095859819306 |
+| ✅ 开麦后共享声音真实 RMS 仍 > 0.02（未中断） | pass | `0.0354` | [0.02, +∞] · rms=0.03535531709449542 |
 | ✅ 开麦触发 resumeRemotePlayback（play 调用次数增加）且无 play 失败/阻塞 | pass | `true` |  · playCalls 4→10 |
 | ✅ 开麦后总体结论=ok、无需解锁、输出仍 running、无未捕获错误 | pass | `true` |  · {"summary":"ok","errors":[]} |
 | ✅ 开麦不自建远端锚点（#audios audio 仍=2） | pass | `2` | `2` |
 | ✅ 人为 pause 锚点后确实处于 paused=true | pass | `true` |  |
-| ✅ muted 锚点暂停后自动自愈：~750ms 内恢复 paused=false、currentTime 前进、play 调用增加 | pass | `true` |  · {"paused":false,"playBefore":10,"playCalls":11,"tBefore":3.823037,"t":4.337095} |
+| ✅ muted 锚点暂停后自动自愈：~750ms 内恢复 paused=false、currentTime 前进、play 调用增加 | pass | `true` |  · {"paused":false,"playBefore":10,"playCalls":11,"tBefore":3.809865,"t":4.314461} |
 | ✅ 自愈后诊断：voice reason=ok、anchorPaused=false、anchorMuted=true（设计静音不算用户静音） | pass | `true` |  · {"reason":"ok","reasons":["ok"],"anchorPaused":false,"anchorMuted":true,"playSuccesses":6,"pauseEvents":1} |
-| ✅ 自愈后两条路由 RMS 仍 > 0.02 | pass | `0.0354` | [0.02, +∞] · voice=0.035364377467549925, sound=0.03535469039388307 |
+| ✅ 自愈后两条路由 RMS 仍 > 0.02 | pass | `0.0353` | [0.02, +∞] · voice=0.03534950944325765, sound=0.03535823284090191 |
 | ✅ 自愈后共享声音 RMS 仍 > 0.02 | pass | `0.0354` | [0.02, +∞] · > 0.02 |
 | ✅ 显式 resumeRemotePlayback() 返回尝试恢复的锚点数=2 | pass | `2` | `2` |
 | ✅ 显式 resumeRemotePlayback() 后锚点 paused=false、RMS > 0.02、最终结论 ok、无未捕获错误 | pass | `true` |  · {"summary":"ok","voiceReason":"ok","anchorPaused":false,"errors":[]} |
@@ -405,7 +409,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
           "effectiveMuted": false,
           "muted": true,
           "volume": 1,
-          "currentTime": 0.250919,
+          "currentTime": 0.238534,
           "readyState": 4,
           "level": 1,
           "targetGain": 1,
@@ -451,7 +455,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
           "effectiveMuted": false,
           "muted": true,
           "volume": 1,
-          "currentTime": 0.250317,
+          "currentTime": 0.237904,
           "readyState": 4,
           "level": 1,
           "targetGain": 1,
@@ -548,13 +552,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     ],
     "graphs": [
       {
-        "trackId": "5a6d4efc-fa16-413b-b60a-0e1814fd4e17",
+        "trackId": "c337df61-ef9f-425d-bdbd-66e8562b3e10",
         "info": {
           "kind": "stream",
           "trackIds": [
-            "5a6d4efc-fa16-413b-b60a-0e1814fd4e17"
+            "c337df61-ef9f-425d-bdbd-66e8562b3e10"
           ],
-          "sourceCreatedAt": 268.19999998807907,
+          "sourceCreatedAt": 287.19999998807907,
           "sourceDisconnected": false,
           "gainValue": 1,
           "gainDisconnected": false,
@@ -565,13 +569,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         }
       },
       {
-        "trackId": "92db1958-82b1-41f3-a3cf-3f2f956dc71c",
+        "trackId": "1f56099e-02c0-4852-bd8a-98db6fc01844",
         "info": {
           "kind": "stream",
           "trackIds": [
-            "92db1958-82b1-41f3-a3cf-3f2f956dc71c"
+            "1f56099e-02c0-4852-bd8a-98db6fc01844"
           ],
-          "sourceCreatedAt": 269.7999999821186,
+          "sourceCreatedAt": 289.40000000596046,
           "sourceDisconnected": false,
           "gainValue": 1,
           "gainDisconnected": false,
@@ -586,7 +590,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       {
         "index": 0,
         "paused": false,
-        "currentTime": 0.250919,
+        "currentTime": 0.238534,
         "muted": true,
         "volume": 1,
         "readyState": 4,
@@ -594,11 +598,11 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "loop": false,
         "connected": true,
         "trackIds": [
-          "5a6d4efc-fa16-413b-b60a-0e1814fd4e17"
+          "c337df61-ef9f-425d-bdbd-66e8562b3e10"
         ],
         "trackStates": [
           {
-            "id": "5a6d4efc-fa16-413b-b60a-0e1814fd4e17",
+            "id": "c337df61-ef9f-425d-bdbd-66e8562b3e10",
             "readyState": "live",
             "muted": false,
             "enabled": true
@@ -608,7 +612,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       {
         "index": 1,
         "paused": false,
-        "currentTime": 0.250317,
+        "currentTime": 0.237904,
         "muted": true,
         "volume": 1,
         "readyState": 4,
@@ -616,11 +620,11 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "loop": false,
         "connected": true,
         "trackIds": [
-          "92db1958-82b1-41f3-a3cf-3f2f956dc71c"
+          "1f56099e-02c0-4852-bd8a-98db6fc01844"
         ],
         "trackStates": [
           {
-            "id": "92db1958-82b1-41f3-a3cf-3f2f956dc71c",
+            "id": "1f56099e-02c0-4852-bd8a-98db6fc01844",
             "readyState": "live",
             "muted": false,
             "enabled": true
@@ -646,13 +650,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     ],
     "rms": [
       {
-        "rms": 0.0353448727505989,
+        "rms": 0.035360735248243146,
         "peak": 0.05000000074505806,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.035355095414880515,
+        "rms": 0.03535658863925696,
         "peak": 0.04999999701976776,
         "gainValue": 1,
         "contextState": "running"
@@ -661,7 +665,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   },
   "openMic": {
     "mic": {
-      "trackId": "c4f01d54-0d93-4a20-aab0-4921d7b11013",
+      "trackId": "9c5bc5b1-8f62-4513-8c77-0a2beded9349",
       "readyState": "live",
       "processorCount": 1,
       "filterType": "highpass",
@@ -688,7 +692,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
           "reason": "ok",
           "anchorPaused": false,
           "anchorMuted": true,
-          "currentTime": 3.409521,
+          "currentTime": 3.393528,
           "targetGain": 1,
           "gainNodeValue": 1
         },
@@ -698,7 +702,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
           "reason": "ok",
           "anchorPaused": false,
           "anchorMuted": true,
-          "currentTime": 3.408918,
+          "currentTime": 3.392888,
           "targetGain": 1,
           "gainNodeValue": 1
         }
@@ -706,13 +710,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     },
     "rms": [
       {
-        "rms": 0.035352834696271464,
+        "rms": 0.035366095859819306,
         "peak": 0.04999999701976776,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.03535680959728424,
+        "rms": 0.03535531709449542,
         "peak": 0.04999999329447746,
         "gainValue": 1,
         "contextState": "running"
@@ -722,26 +726,26 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "paused": false,
       "muted": true,
       "volume": 1,
-      "currentTime": 3.409521,
+      "currentTime": 3.393528,
       "readyState": 4,
       "connected": true,
       "srcObject": true,
       "loop": false,
       "trackIds": [
-        "5a6d4efc-fa16-413b-b60a-0e1814fd4e17"
+        "c337df61-ef9f-425d-bdbd-66e8562b3e10"
       ]
     },
     "after": {
       "paused": false,
       "muted": true,
       "volume": 1,
-      "currentTime": 3.818478,
+      "currentTime": 3.804058,
       "readyState": 4,
       "connected": true,
       "srcObject": true,
       "loop": false,
       "trackIds": [
-        "5a6d4efc-fa16-413b-b60a-0e1814fd4e17"
+        "c337df61-ef9f-425d-bdbd-66e8562b3e10"
       ]
     },
     "playCalls": 10,
@@ -750,10 +754,10 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   "anchorSelfHeal": {
     "justPaused": true,
     "playBefore": 10,
-    "tBefore": 3.823037,
+    "tBefore": 3.809865,
     "auto": {
       "paused": false,
-      "currentTime": 4.337095,
+      "currentTime": 4.314461,
       "playCalls": 11,
       "diag": {
         "reason": "ok",
@@ -769,18 +773,18 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "explicit": {
       "attempted": 2,
       "paused": false,
-      "currentTime": 5.060217,
+      "currentTime": 5.028573,
       "playCalls": 13
     },
     "rms1": [
       {
-        "rms": 0.035364377467549925,
+        "rms": 0.03534950944325765,
         "peak": 0.04999999701976776,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.03535469039388307,
+        "rms": 0.03535823284090191,
         "peak": 0.049999989569187164,
         "gainValue": 1,
         "contextState": "running"
@@ -788,13 +792,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     ],
     "rms2": [
       {
-        "rms": 0.03535923337917948,
+        "rms": 0.03535750178939344,
         "peak": 0.04999999701976776,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.03535494259825877,
+        "rms": 0.03535639573598519,
         "peak": 0.049999985843896866,
         "gainValue": 1,
         "contextState": "running"
@@ -814,7 +818,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 
 ## volume
 
-**音量 0–200% 与独立静音：成员语音/共享声音各自音量、共享静音按钮、deaf、成员静音分类（真实 GainNode + Analyser RMS + diag）** · 状态：✅ PASS · 耗时 13.8s
+**音量 0–200% 与独立静音：成员语音/共享声音各自音量、共享静音按钮、deaf、成员静音分类（真实 GainNode + Analyser RMS + diag）** · 状态：✅ PASS · 耗时 13.9s
 
 - 分类标签：真实 Chrome 中执行（真实 app.js 页面、成员音量/共享音量/静音按钮/#deaf 的真实 UI 事件、真实 GainNode 与 Analyser RMS）；合成音频（oscillator→MediaStreamDestination 合成语音/共享声音）；页面内 attach/receive 注入 + 清除 15s 媒体 watchdog（无 SFU）；无故障注入
 - 备注：成员音量 0% 时应用以 targetGain=0 物理静音，但 reason 仍为 ok（muteReason 为空）；静音分类（deaf/share-muted/member-muted）另行验证。
@@ -824,17 +828,17 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | 断言 | 结果 | 实测 | 期望/范围 |
 |---|---|---|---|
 | ✅ 两条路由 GainNode 探针就绪 | pass | `true` |  · [{"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"},{"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"}] |
-| ✅ 基线：语音 RMS > 0.01（amp 0.02 → 期望 ≈0.0141） | pass | `0.0141` | [0.01, +∞] · rms=0.014137009823724189 |
-| ✅ 基线：共享声音 RMS > 0.01 | pass | `0.0141` | [0.01, +∞] · rms=0.014142044242714745 |
+| ✅ 基线：语音 RMS > 0.01（amp 0.02 → 期望 ≈0.0141） | pass | `0.0141` | [0.01, +∞] · rms=0.01414027350980968 |
+| ✅ 基线：共享声音 RMS > 0.01 | pass | `0.0141` | [0.01, +∞] · rms=0.014141656485421109 |
 | ✅ 基线：两条路由 GainNode≈1、targetGain=1、a.volume=1、锚点 muted=true | pass | `true` |  · {"gain":1,"targetGain":1,"anchorMuted":true,"volume":1} |
 | ✅ 成员音量滑杆由真实“调整成员音量”按钮创建，范围 0–200 | pass | `true` |  · {"range":true,"min":"0","max":"200"} |
 | ✅ 成员音量 200%：level=2、targetGain=2、GainNode≈2（实测诊断值） | pass | `true` |  · {"gain":2,"targetGain":2} |
-| ✅ 成员音量 200%：语音 RMS 约为基线 2 倍（真实信号，1.7–2.3×） | pass | `2` | [1.7, 2.3] · 0.0141→0.0283 |
+| ✅ 成员音量 200%：语音 RMS 约为基线 2 倍（真实信号，1.7–2.3×） | pass | `1.9992` | [1.7, 2.3] · 0.0141→0.0283 |
 | ✅ 成员音量 200% 不影响共享声音音量（sound Gain≈1、RMS≈基线） | pass | `1` | `1` · soundGain=1 |
 | ✅ 成员音量 200% 时共享声音 RMS 仍≈基线（0.8–1.2×） | pass | `1.0001` | [0.8, 1.2] · 0.0141→0.0141 |
 | ✅ 成员音量 0%：targetGain=0、GainNode≈0、语音 RMS≈0（物理静音） | pass | `true` |  · {"gain":0,"rms":0,"targetGain":0,"reason":"ok"} |
-| ✅ 成员音量 0% 时共享声音仍 > 0.01（互不影响） | pass | `0.0141` | [0.01, +∞] · soundRms=0.014143968755985151 |
-| ✅ 成员音量回到 100%：targetGain=1、GainNode≈1、语音 RMS≈基线 | pass | `true` |  · {"gain":1,"ratio":1.0005130355413956} |
+| ✅ 成员音量 0% 时共享声音仍 > 0.01（互不影响） | pass | `0.0141` | [0.01, +∞] · soundRms=0.01414255159545989 |
+| ✅ 成员音量回到 100%：targetGain=1、GainNode≈1、语音 RMS≈基线 | pass | `true` |  · {"gain":1,"ratio":1.0003328454419569} |
 | ✅ 成员音量变化全程 a.volume=1、锚点 muted=true（不用元素音量） | pass | `true` |  |
 | ✅ 共享音量滑杆范围 0–200 | pass | `true` |  · {"range":true,"min":"0","max":"200"} |
 | ✅ 共享音量 50%：level=.5、targetGain=.5、GainNode≈.5 | pass | `true` |  · {"gain":0.5} |
@@ -844,25 +848,25 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 共享音量 200%：共享声音 RMS 约为基线 2 倍（1.75–2.25×） | pass | `2.0001` | [1.75, 2.25] · 0.0141→0.0283 |
 | ✅ 共享音量回到 100%：GainNode≈1、RMS≈基线 | pass | `true` |  |
 | ✅ 独立电平：语音 200% Gain≈2 且共享 50% Gain≈.5 同时成立 | pass | `true` |  · {"voice":2,"sound":0.5} |
-| ✅ 独立电平：语音 RMS 约 2× 基线 | pass | `2.0011` | [1.7, 2.3] · 0.0141→0.0283 |
+| ✅ 独立电平：语音 RMS 约 2× 基线 | pass | `2` | [1.7, 2.3] · 0.0141→0.0283 |
 | ✅ 独立电平：共享声音 RMS 约 0.5× 基线 | pass | `0.5001` | [0.42, 0.58] · 0.0141→0.0071 |
 | ✅ 点击共享静音按钮：sound targetGain=0、GainNode≈0、RMS≈0 | pass | `true` |  · {"gain":0,"rms":0} |
 | ✅ 共享静音分类：shareMuted=true、muteReason=share-muted、effectiveMuted=true、reasons 含 share-muted | pass | `true` |  · {"muteReason":"share-muted","reasons":["share-muted"],"reason":"share-muted"} |
 | ✅ 共享静音时总体结论=share-muted | pass | `share-muted` | `share-muted` |
-| ✅ 共享静音不影响成员语音：voice targetGain=2、GainNode≈2、RMS > 0.02、reason=ok | pass | `true` |  · {"gain":2,"rms":0.028282049684784656,"reason":"ok"} |
+| ✅ 共享静音不影响成员语音：voice targetGain=2、GainNode≈2、RMS > 0.02、reason=ok | pass | `true` |  · {"gain":2,"rms":0.028274593791718358,"reason":"ok"} |
 | ✅ 共享静音时按钮变为“开启共享声音”，两锚点仍 muted=true、volume=1、paused=false | pass | `true` |  · {"text":"开启共享声音","title":"开启此共享画面的声音","shareMuted":true} |
 | ✅ 诊断 UI 展示共享静音结论（share-muted / 共享声音已静音） | pass |  | `share-muted` |
 | ✅ 诊断 UI 展示共享静音中文结论 | pass |  | `共享声音已静音` |
-| ✅ 取消共享静音后：sound targetGain=.5、GainNode≈.5、RMS 恢复≈0.5× 基线、结论 ok、按钮恢复 | pass | `true` |  · {"gain":0.5,"ratio":0.5000455083353317,"summary":"ok"} |
+| ✅ 取消共享静音后：sound targetGain=.5、GainNode≈.5、RMS 恢复≈0.5× 基线、结论 ok、按钮恢复 | pass | `true` |  · {"gain":0.5,"ratio":0.5000073885466204,"summary":"ok"} |
 | ✅ 点击 #deaf：语音/共享 targetGain 均=0、GainNode≈0、RMS≈0 | pass | `true` |  · {"vg":0,"sg":0,"vr":0,"sr":0} |
 | ✅ deaf 分类：userMuted=true、muteReason=deaf、reasons 含 user-deafened、reason=user-deafened | pass | `true` |  · {"voice":"user-deafened","sound":"user-deafened","mute":"deaf"} |
 | ✅ deaf 时总体结论=user-deafened | pass | `user-deafened` | `user-deafened` |
-| ✅ deaf 时锚点仍恒 muted=true、volume=1、paused=false（解码器保持运行） | pass | `true` |  · [{"paused":false,"muted":true,"volume":1,"currentTime":10.259541,"connected":true},{"paused":false,"muted":true,"volume":1,"currentTime":10.258941,"connected":true}] |
+| ✅ deaf 时锚点仍恒 muted=true、volume=1、paused=false（解码器保持运行） | pass | `true` |  · [{"paused":false,"muted":true,"volume":1,"currentTime":10.31129,"connected":true},{"paused":false,"muted":true,"volume":1,"currentTime":10.310742,"connected":true}] |
 | ✅ 诊断 UI 展示用户静音结论（user-deafened） | pass |  | `user-deafened` |
 | ✅ 诊断 UI 展示“用户已关闭声音” | pass |  | `用户已关闭声音` |
-| ✅ 再次点击 #deaf 恢复：targetGain 恢复为语音 2 / 共享 .5，GainNode 恢复，RMS 回升，结论 ok | pass | `true` |  · {"v":{"level":2,"targetGain":2,"gainNodeValue":2,"reason":"ok","reasons":["ok"],"muteReason":"","muteReasons":[],"effectiveMuted":false,"userMuted":false,"userDeafened":false,"memberMuted":false,"shareMuted":false,"anchorMuted":true,"anchorPaused":false,"volume":1,"rms":0.028297959565550958,"currentTime":11.241552},"s":{"level":0.5,"targetGain":0.5,"gainNodeValue":0.5,"reason":"ok","reasons":["ok"],"muteReason":"","muteReasons":[],"effectiveMuted":false,"userMuted":false,"userDeafened":false,"memberMuted":false,"shareMuted":false,"anchorMuted":true,"anchorPaused":false,"volume":1,"rms":0.007071275890187229,"currentTime":11.240947}} |
-| ✅ 成员静音分类：voice memberMuted=true、reason=member-muted、targetGain 仍=2、GainNode≈2、声音仍在（RMS>0.02） | pass | `true` |  · {"reason":"member-muted","targetGain":2,"gain":2,"rms":0.028277458652908916} |
-| ✅ 成员静音不影响共享声音（sound reason=ok、targetGain=.5、RMS≈0.5× 基线） | pass | `true` |  · {"reason":"ok","rms":0.007070661041897231} |
+| ✅ 再次点击 #deaf 恢复：targetGain 恢复为语音 2 / 共享 .5，GainNode 恢复，RMS 回升，结论 ok | pass | `true` |  · {"v":{"level":2,"targetGain":2,"gainNodeValue":2,"reason":"ok","reasons":["ok"],"muteReason":"","muteReasons":[],"effectiveMuted":false,"userMuted":false,"userDeafened":false,"memberMuted":false,"shareMuted":false,"anchorMuted":true,"anchorPaused":false,"volume":1,"rms":0.028289927441736168,"currentTime":11.290257},"s":{"level":0.5,"targetGain":0.5,"gainNodeValue":0.5,"reason":"ok","reasons":["ok"],"muteReason":"","muteReasons":[],"effectiveMuted":false,"userMuted":false,"userDeafened":false,"memberMuted":false,"shareMuted":false,"anchorMuted":true,"anchorPaused":false,"volume":1,"rms":0.007070957923257651,"currentTime":11.289712}} |
+| ✅ 成员静音分类：voice memberMuted=true、reason=member-muted、targetGain 仍=2、GainNode≈2、声音仍在（RMS>0.02） | pass | `true` |  · {"reason":"member-muted","targetGain":2,"gain":2,"rms":0.028284752970482406} |
+| ✅ 成员静音不影响共享声音（sound reason=ok、targetGain=.5、RMS≈0.5× 基线） | pass | `true` |  · {"reason":"ok","rms":0.007071394069844273} |
 | ✅ 成员静音时总体结论=member-muted | pass | `member-muted` | `member-muted` |
 | ✅ 诊断 UI 展示成员静音结论（member-muted） | pass |  | `member-muted` |
 | ✅ 诊断 UI 展示“成员已静音麦克风” | pass |  | `成员已静音麦克风` |
@@ -875,13 +879,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   "baseline": {
     "rms": [
       {
-        "rms": 0.014137009823724189,
+        "rms": 0.01414027350980968,
         "peak": 0.019999999552965164,
         "gainValue": 1,
         "contextState": "running"
       },
       {
-        "rms": 0.014142044242714745,
+        "rms": 0.014141656485421109,
         "peak": 0.019999997690320015,
         "gainValue": 1,
         "contextState": "running"
@@ -924,9 +928,9 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "muteReason": "",
         "anchorMuted": true,
         "anchorVolume": 1,
-        "rms": 0.028274320655769243,
+        "rms": 0.02826967597937365,
         "soundGain": 1,
-        "soundRms": 0.014143237025460727,
+        "soundRms": 0.01414255801593954,
         "soundTargetGain": 1
       },
       {
@@ -940,7 +944,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorVolume": 1,
         "rms": 0,
         "soundGain": 1,
-        "soundRms": 0.014143968755985151,
+        "soundRms": 0.01414255159545989,
         "soundTargetGain": 1
       },
       {
@@ -952,9 +956,9 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "muteReason": "",
         "anchorMuted": true,
         "anchorVolume": 1,
-        "rms": 0.014144262612212816,
+        "rms": 0.014144980035395443,
         "soundGain": 1,
-        "soundRms": 0.01414186595518589,
+        "soundRms": 0.014143393860211283,
         "soundTargetGain": 1
       }
     ]
@@ -974,9 +978,9 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "reason": "ok",
         "anchorMuted": true,
         "volume": 1,
-        "soundRms": 0.007071004632096432,
+        "soundRms": 0.007071051800665069,
         "voiceGain": 1,
-        "voiceRms": 0.014143549221956132
+        "voiceRms": 0.014143944454605647
       },
       {
         "value": 200,
@@ -986,9 +990,9 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "reason": "ok",
         "anchorMuted": true,
         "volume": 1,
-        "soundRms": 0.028285422846637046,
+        "soundRms": 0.028285103315989928,
         "voiceGain": 1,
-        "voiceRms": 0.014143627670268711
+        "voiceRms": 0.014145588932922804
       },
       {
         "value": 100,
@@ -998,9 +1002,9 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "reason": "ok",
         "anchorMuted": true,
         "volume": 1,
-        "soundRms": 0.014142103235969391,
+        "soundRms": 0.014142103238960549,
         "voiceGain": 1,
-        "voiceRms": 0.01414085078850084
+        "voiceRms": 0.014139554059265284
       }
     ],
     "independent": {
@@ -1017,7 +1021,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028289518517163718
+        "rms": 0.0282802386566414
       },
       "sound": {
         "level": 0.5,
@@ -1031,7 +1035,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007071782740210005
+        "rms": 0.007071632361981816
       },
       "button": {
         "text": "关闭共享声音",
@@ -1053,7 +1057,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028282049684784656
+        "rms": 0.028274593791718358
       },
       "sound": {
         "level": 0.5,
@@ -1091,7 +1095,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028287416271968666
+        "rms": 0.028280835527841993
       },
       "sound": {
         "level": 0.5,
@@ -1105,7 +1109,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007071665702249045
+        "rms": 0.007070932728998787
       },
       "button": {
         "text": "关闭共享声音",
@@ -1138,8 +1142,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028279468030806935,
-        "currentTime": 8.956855
+        "rms": 0.028282598300245952,
+        "currentTime": 9.012392
       },
       "sound": {
         "level": 0.5,
@@ -1159,8 +1163,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007071712383971679,
-        "currentTime": 8.956244
+        "rms": 0.007070957772121679,
+        "currentTime": 9.011832
       }
     },
     "during": {
@@ -1189,7 +1193,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorPaused": false,
         "volume": 1,
         "rms": 0,
-        "currentTime": 9.875602
+        "currentTime": 9.928523
       },
       "sound": {
         "level": 0.5,
@@ -1212,7 +1216,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorPaused": false,
         "volume": 1,
         "rms": 0,
-        "currentTime": 9.875001
+        "currentTime": 9.92797
       }
     },
     "restored": {
@@ -1238,8 +1242,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028297959565550958,
-        "currentTime": 11.241552
+        "rms": 0.028289927441736168,
+        "currentTime": 11.290257
       },
       "sound": {
         "level": 0.5,
@@ -1259,8 +1263,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007071275890187229,
-        "currentTime": 11.240947
+        "rms": 0.007070957923257651,
+        "currentTime": 11.289712
       }
     },
     "memberMuted": {
@@ -1288,8 +1292,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.028277458652908916,
-        "currentTime": 11.90591
+        "rms": 0.028284752970482406,
+        "currentTime": 11.95805
       },
       "sound": {
         "level": 0.5,
@@ -1309,8 +1313,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007070661041897231,
-        "currentTime": 11.905304
+        "rms": 0.007071394069844273,
+        "currentTime": 11.957499
       }
     },
     "restored2": {
@@ -1336,8 +1340,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.02828277370903594,
-        "currentTime": 12.98005
+        "rms": 0.02828511396027812,
+        "currentTime": 13.027629
       },
       "sound": {
         "level": 0.5,
@@ -1357,8 +1361,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "anchorPaused": false,
         "volume": 1,
-        "rms": 0.007071347671241622,
-        "currentTime": 12.979447
+        "rms": 0.0070710043179752465,
+        "currentTime": 13.027079
       }
     }
   }
@@ -1369,7 +1373,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 
 ## lifecycle
 
-**30 个合成成员同时播放；批量/逐个 removePerson 后路由/Source/Gain/DOM 归零；5 轮 150 路由无增长、GC 后堆对象归零、leave 关闭输出/输入 AudioContext** · 状态：✅ PASS · 耗时 10.7s
+**30 个合成成员同时播放；批量/逐个 removePerson 后路由/Source/Gain/DOM 归零；5 轮 150 路由无增长、GC 后堆对象归零、leave 关闭输出/输入 AudioContext** · 状态：✅ PASS · 耗时 10.8s
 
 - 分类标签：真实 Chrome 中执行（真实 app.js 路由、真实 WebAudio 节点、真实 DOM、CDP HeapProfiler/queryObjects 堆计数）；合成音频（30 条 oscillator→MediaStreamDestination 远端音轨/轮）；页面内 receive/attach/removePerson/leave + 清除 15s 媒体 watchdog（无 SFU）；无故障注入
 - 备注：每轮 30 个成员为页面内合成音轨 + apply attach(p,"mic",track)；每轮 30 条音轨只有 30 个路由 Source（30 个路由 Gain + 共享总线 Gain），说话高亮复用同一路由 Source 上的 Analyser，不再为 SpeechMeter 另建 MediaStreamSource。v15-beta1 对照组：30 路由时 App Source=60（路由 30 + speechMeter 30）。
@@ -1384,15 +1388,15 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 30 条 StreamSource、0 个 MediaElementSource、30 个路由 Gain | pass | `30/0/30` | `30/0/30` |
 | ✅ audioRouteStats 与 diagnostics 一致（activeRoutes/streamSources/gains/audioElements） | pass | `30,30,30,30` | `30,30,30,30` |
 | ✅ 30 条路由全部 ok：锚点 muted=true、音量=1、paused=false、targetGain=1、GainNode≈1、sourceKind=StreamSource | pass | `true` |  · [{"reason":"ok","anchorMuted":true,"anchorPaused":false,"volume":1,"targetGain":1,"gainNodeValue":1,"sourceKind":"MediaStreamAudioSourceNode","chain":{"sourceKind":"MediaStreamAudioSourceNode","sourceCreated":true,"streamSource":true,"mediaElementSource":false,"gainNode":true,"gainConnected":true,"anchorElement":true,"anchorMuted":true,"fallback":false,"error":null}},{"reason":"ok","anchorMuted":true,"anchorPaused":false,"volume":1,"targetGain":1,"gainNodeValue":1,"sourceKind":"MediaStreamAudioSourceNode","chain":{"sourceKind":"MediaStreamAudioSourceNode","sourceCreated":true,"streamSource":true,"mediaElementSource":false,"gainNode":true,"gainConnected":true,"anchorElement":true,"anchorMuted":true,"fallback":false,"error":null}}] |
-| ✅ 30 个锚点全部 muted=true、volume=1、paused=false、readyState>=2、connected=true、各 1 条 track | pass | `true` |  · {"count":30,"sample":{"paused":false,"muted":true,"volume":1,"currentTime":0.7008,"readyState":4,"connected":true,"trackCount":1}} |
+| ✅ 30 个锚点全部 muted=true、volume=1、paused=false、readyState>=2、connected=true、各 1 条 track | pass | `true` |  · {"count":30,"sample":{"paused":false,"muted":true,"volume":1,"currentTime":0.724158,"readyState":4,"connected":true,"trackCount":1}} |
 | ✅ 总体结论=ok，无需解锁 | pass | `ok/false` | `ok/false` |
 | ✅ 输出上下文 running、latencyHint=interactive、createCount=1、bus 存在 | pass | `true` |  · {"state":"running","exists":true,"latencyHint":"interactive","createCount":1,"closeCount":0,"busExists":true} |
 | ✅ 30 成员时原型观测：route Source=30、活跃=30、全部连接 Gain | pass | `30/30/31` | `30/30/31` |
 | ✅ 30 成员时应用自报 sourcesCreated/elementsCreated/routesCreated=30；released=0 | pass | `30/30/30/0/0/0` | `30/30/30/0/0/0` |
 | ✅ 30 成员时原型观测：App MediaStreamSource 总数=30（仅路由），无额外语音电平 Source | pass | `30/0` | `30/0` |
 | ✅ 30 成员时未创建任何 MediaStreamDestination（远端路径 app-created=0） | pass | `0` | `0` |
-| ✅ 30 个锚点 currentTime 全部前进（每个 >0.15s / 0.43s） | pass | `true` |  · min=0.438, max=0.438 |
-| ✅ 抽样 3 个成员（首/中/末）路由 Gain 后真实 RMS 均 > 0.005（合成音轨 amp 0.02 → ≈0.0141） | pass | `true` |  · [0.0134,0.0134,0.0134] |
+| ✅ 30 个锚点 currentTime 全部前进（每个 >0.15s / 0.43s） | pass | `true` |  · min=0.44, max=0.44 |
+| ✅ 抽样 3 个成员（首/中/末）路由 Gain 后真实 RMS 均 > 0.005（合成音轨 amp 0.02 → ≈0.0141） | pass | `true` |  · [0.0132,0.0133,0.0134] |
 | ✅ 批量移除（leave）后：activeRoutes=0、DOM 锚点=0、streamSources=0、gains=0 | pass | `0/0/0/0` | `0/0/0/0` |
 | ✅ 批量移除后应用计数归零：sources/elements/routes Created=Released=30 | pass | `30/30/30/30/30/30` | `30/30/30/30/30/30` |
 | ✅ 批量移除后输出 AudioContext 关闭：state=closed、closeCount=1、bus 不存在、debug.outputCtx=null | pass | `true` |  · {"state":"closed","exists":false,"latencyHint":"interactive","createCount":1,"closeCount":1,"busExists":false} |
@@ -1415,18 +1419,18 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 第 3 轮 30 人播放：activeRoutes=30、DOM=30、sourcesCreated=90、output.createCount=3 | pass | `30/30/90/3` | `30/30/90/3` |
 | ✅ 第 3 轮离开后归零：activeRoutes=0、DOM=0、streamSources=0、gains=0；Created/Released=90 | pass | `0/0/0/0/90/90` | `0/0/0/0/90/90` |
 | ✅ 第 3 轮离开后输出关闭：state=closed、createCount/closeCount=3/3、debug.outputCtx=null | pass | `closed/3/3/true` | `closed/3/3/true` |
-| ✅ 第 3 轮离开后：原型观测 Source=90（仅路由）全部 disconnect、Gain=93 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"90/90","gain":"93/93","ctx":["closed","closed","closed","closed"]} |
+| ✅ 第 3 轮离开后：原型观测 Source=90（仅路由）全部 disconnect、Gain=93 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"90/90","gain":"93/93","ctx":["closed","closed"]} |
 | ✅ 第 4 轮 30 人播放：activeRoutes=30、DOM=30、sourcesCreated=120、output.createCount=4 | pass | `30/30/120/4` | `30/30/120/4` |
 | ✅ 第 4 轮离开后归零：activeRoutes=0、DOM=0、streamSources=0、gains=0；Created/Released=120 | pass | `0/0/0/0/120/120` | `0/0/0/0/120/120` |
 | ✅ 第 4 轮离开后输出关闭：state=closed、createCount/closeCount=4/4、debug.outputCtx=null | pass | `closed/4/4/true` | `closed/4/4/true` |
-| ✅ 第 4 轮离开后：原型观测 Source=120（仅路由）全部 disconnect、Gain=124 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"120/120","gain":"124/124","ctx":["closed","closed","closed","closed"]} |
+| ✅ 第 4 轮离开后：原型观测 Source=120（仅路由）全部 disconnect、Gain=124 全部 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"120/120","gain":"124/124","ctx":["closed","closed"]} |
 | ✅ 第 5 轮 30 人播放：sourcesCreated=150、output.createCount=5、output.closeCount=4 | pass | `150/5/4` | `150/5/4` |
 | ✅ 逐个 removePerson 10 人后：activeRoutes=20、DOM=20、streamSources=20、gains=20 | pass | `20/20/20/20` | `20/20/20/20` |
 | ✅ 逐个移除 10 人后累计计数：sourcesCreated 150 / sourcesReleased 130、elementsReleased 130、routesReleased 130 | pass | `150/130/130/130` | `150/130/130/130` |
 | ✅ 逐个移除 10 人后剩余 20 条路由仍 ok，未影响其他成员 | pass | `true` |  · {"n":20,"reasons":["ok"]} |
 | ✅ 房间内仍有 20 条路由时输出上下文保持 running（不提前关闭） | pass | `true` |  · {"state":"running","exists":true,"latencyHint":"interactive","createCount":5,"closeCount":4,"busExists":true} |
 | ✅ 逐个移除 10 人后原型观测：route Source 共 150、已 disconnect 130、活跃 20 | pass | `150/130/20` | `150/130/20` |
-| ✅ 逐个移除 10 人后：Gain 155 创建 / 134 已 disconnect（150 路由 Gain 中 130 释放 + 4 个旧总线）；当前 20 路由+总线仍活 | pass | `true` |  · {"created":155,"disconnected":134,"alive":124} |
+| ✅ 逐个移除 10 人后：Gain 155 创建 / 134 已 disconnect（150 路由 Gain 中 130 释放 + 4 个旧总线）；当前 20 路由+总线仍活 | pass | `true` |  · {"created":155,"disconnected":134,"alive":31} |
 | ✅ 逐个移除全部 30 人后（仍在房间）：activeRoutes=0、DOM=0、streamSources=0、gains=0 | pass | `0/0/0/0` | `0/0/0/0` |
 | ✅ 逐个移除全部后计数：Created=Released=150（sources/routes/elements） | pass | `150/150/150/150/150/150` | `150/150/150/150/150/150` |
 | ✅ 全部逐个移除后：总体结论=idle、DOM audio=0、peers 仅剩自己=1、room 仍在 | pass | `idle/0/1/false` | `idle/0/1/false` |
@@ -1436,8 +1440,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 逐个移除全部后：无未捕获错误 | pass | `0` | `0` |
 | ✅ 5 轮后 leave：输出关闭（closed）、createCount=closeCount=5、bus 不存在、debug.outputCtx=null | pass | `closed/5/5/false/true` | `closed/5/5/false/true` |
 | ✅ 5 轮后最终归零：activeRoutes/DOM/streamSources/gains=0 | pass | `0/0/0/0` | `0/0/0/0` |
-| ✅ 5 轮后：应用 Source 150（仅路由）全 disconnect、电平表 Source=0、Gain 155 全 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"150/150","gain":"155/155","ctx":["closed","closed","closed","closed","closed","closed"]} |
-| ✅ 最终 GC 后 MediaStreamAudioSourceNode 存活=0 | pass | `0` | `0` · {"audit":{"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0,"aliveSources":[],"contexts":[{"id":1,"own":false,"latencyHint":"interactive","state":"collected"},{"id":2,"own":true,"latencyHint":"interactive","state":"collected"},{"id":3,"own":false,"latencyHint":"interactive","state":"collected"},{"id":4,"own":false,"latencyHint":"interactive","state":"collected"},{"id":5,"own":true,"latencyHint":"interactive","state":"collected"},{"id":6,"own":false,"latencyHint":"interactive","state":"collected"},{"id":7,"own":false,"latencyHint":"interactive","state":"collected"},{"id":8,"own":true,"latencyHint":"interactive","state":"collected"},{"id":9,"own":false,"latencyHint":"interactive","state":"collected"},{"id":10,"own":false,"latencyHint":"interactive","state":"collected"},{"id":11,"own":true,"latencyHint":"interactive","state":"collected"},{"id":12,"own":false,"latencyHint":"interactive","state":"collected"},{"id":13,"own":false,"latencyHint":"interactive","state":"collected"},{"id":14,"own":true,"latencyHint":"interactive","state":"collected"},{"id":15,"own":false,"latencyHint":"interactive","state":"collected"}],"voiceMeters":0,"processors":0,"ctxIsNull":true,"outputCtxIsNull":true,"toneCtxIsNull":true,"pendingTaps":0},"round5Tracks":["8d55cf4e-8a99-46b7-863b-a20911507f64","4b4b497c-d9fb-4ed8-8694-9e4fc0fc954e"]} |
+| ✅ 5 轮后：应用 Source 150（仅路由）全 disconnect、电平表 Source=0、Gain 155 全 disconnect、无非 closed 应用上下文 | pass | `true` |  · {"src":"150/150","gain":"155/155","ctx":["closed","closed"]} |
+| ✅ 最终 GC 后 MediaStreamAudioSourceNode 存活=0 | pass | `0` | `0` · {"audit":{"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0,"aliveSources":[],"contexts":[{"id":1,"own":false,"latencyHint":"interactive","state":"collected"},{"id":2,"own":true,"latencyHint":"interactive","state":"collected"},{"id":3,"own":false,"latencyHint":"interactive","state":"collected"},{"id":4,"own":false,"latencyHint":"interactive","state":"collected"},{"id":5,"own":true,"latencyHint":"interactive","state":"collected"},{"id":6,"own":false,"latencyHint":"interactive","state":"collected"},{"id":7,"own":false,"latencyHint":"interactive","state":"collected"},{"id":8,"own":true,"latencyHint":"interactive","state":"collected"},{"id":9,"own":false,"latencyHint":"interactive","state":"collected"},{"id":10,"own":false,"latencyHint":"interactive","state":"collected"},{"id":11,"own":true,"latencyHint":"interactive","state":"collected"},{"id":12,"own":false,"latencyHint":"interactive","state":"collected"},{"id":13,"own":false,"latencyHint":"interactive","state":"collected"},{"id":14,"own":true,"latencyHint":"interactive","state":"collected"},{"id":15,"own":false,"latencyHint":"interactive","state":"collected"}],"voiceMeters":0,"processors":0,"ctxIsNull":true,"outputCtxIsNull":true,"toneCtxIsNull":true,"pendingTaps":0},"round5Tracks":["0123ba03-b996-4c62-a48e-a928a2dd38f2","8fbab670-80ea-4c99-bc22-1a95345559c8"]} |
 | ✅ 最终 GC 后 MediaElementAudioSourceNode 存活=0 | pass | `0` | `0` |
 | ✅ 最终 GC 后应用 GainNode 存活=0 | pass | `0` | `0` |
 | ✅ 最终 GC 后应用 AudioContext 存活=0 | pass | `0` | `0` · {"audit":{"appSourcesAlive":0,"appGainsAlive":0,"appContextsAlive":[],"sourceDetailsAlive":0,"aliveSources":[],"contexts":[{"id":1,"own":false,"latencyHint":"interactive","state":"collected"},{"id":2,"own":true,"latencyHint":"interactive","state":"collected"},{"id":3,"own":false,"latencyHint":"interactive","state":"collected"},{"id":4,"own":false,"latencyHint":"interactive","state":"collected"},{"id":5,"own":true,"latencyHint":"interactive","state":"collected"},{"id":6,"own":false,"latencyHint":"interactive","state":"collected"},{"id":7,"own":false,"latencyHint":"interactive","state":"collected"},{"id":8,"own":true,"latencyHint":"interactive","state":"collected"},{"id":9,"own":false,"latencyHint":"interactive","state":"collected"},{"id":10,"own":false,"latencyHint":"interactive","state":"collected"},{"id":11,"own":true,"latencyHint":"interactive","state":"collected"},{"id":12,"own":false,"latencyHint":"interactive","state":"collected"},{"id":13,"own":false,"latencyHint":"interactive","state":"collected"},{"id":14,"own":true,"latencyHint":"interactive","state":"collected"},{"id":15,"own":false,"latencyHint":"interactive","state":"collected"}],"voiceMeters":0,"processors":0,"ctxIsNull":true,"outputCtxIsNull":true,"toneCtxIsNull":true,"pendingTaps":0},"heap":0} |
@@ -1526,22 +1530,22 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         {
           "op": "resume",
           "state": "running",
-          "at": 69.59999999403954
+          "at": 83.7000000178814
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 69.59999999403954
+          "at": 83.7000000178814
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 262.09999999403954
+          "at": 262.30000001192093
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 281.40000000596046
+          "at": 281.90000000596046
         }
       ],
       "errors": []
@@ -1551,7 +1555,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.7008,
+        "currentTime": 0.724158,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1560,7 +1564,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.700289,
+        "currentTime": 0.723406,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1569,7 +1573,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.700128,
+        "currentTime": 0.723111,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1578,7 +1582,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.700025,
+        "currentTime": 0.722857,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1587,7 +1591,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.699923,
+        "currentTime": 0.722647,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1596,7 +1600,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.699749,
+        "currentTime": 0.722491,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1605,7 +1609,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.699524,
+        "currentTime": 0.722274,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1614,7 +1618,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.6994,
+        "currentTime": 0.722088,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1623,7 +1627,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.699284,
+        "currentTime": 0.721881,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1632,7 +1636,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.699192,
+        "currentTime": 0.721519,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1641,7 +1645,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.699093,
+        "currentTime": 0.721198,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1650,7 +1654,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.699,
+        "currentTime": 0.720821,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1659,7 +1663,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.698907,
+        "currentTime": 0.720415,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1668,7 +1672,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.698809,
+        "currentTime": 0.720104,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1677,7 +1681,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.69865,
+        "currentTime": 0.719663,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1686,7 +1690,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.698497,
+        "currentTime": 0.719317,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1695,7 +1699,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.698317,
+        "currentTime": 0.719074,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1704,7 +1708,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.698212,
+        "currentTime": 0.718793,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1713,7 +1717,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.698118,
+        "currentTime": 0.718648,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1722,7 +1726,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.698024,
+        "currentTime": 0.718435,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1731,7 +1735,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.697939,
+        "currentTime": 0.718262,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1740,7 +1744,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.697847,
+        "currentTime": 0.718074,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1749,7 +1753,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.697755,
+        "currentTime": 0.717887,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1758,7 +1762,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.697666,
+        "currentTime": 0.717703,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1767,7 +1771,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.697572,
+        "currentTime": 0.71755,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1776,7 +1780,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.69748,
+        "currentTime": 0.717452,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1785,7 +1789,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.697383,
+        "currentTime": 0.717314,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1794,7 +1798,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.6973,
+        "currentTime": 0.717077,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1803,7 +1807,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.697097,
+        "currentTime": 0.716936,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -1812,7 +1816,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "paused": false,
         "muted": true,
         "volume": 1,
-        "currentTime": 0.696963,
+        "currentTime": 0.716723,
         "readyState": 4,
         "connected": true,
         "trackCount": 1
@@ -2529,27 +2533,27 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         {
           "op": "resume",
           "state": "closed",
-          "at": 69.59999999403954
+          "at": 83.7000000178814
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 262.09999999403954
+          "at": 262.30000001192093
         },
         {
           "op": "resume",
           "state": "closed",
-          "at": 281.40000000596046
+          "at": 281.90000000596046
         },
         {
           "op": "close",
           "state": "closed",
-          "at": 1823.800000011921
+          "at": 1860.1000000238419
         },
         {
           "op": "close",
           "state": "closed",
-          "at": 1838.5999999940395
+          "at": 1879
         }
       ],
       "errors": []
@@ -2603,16 +2607,12 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       },
       "appSourcesCreated": 150,
       "appSourcesReleased": 130,
-      "appSourcesAlive": 60,
+      "appSourcesAlive": 30,
       "appGainsCreated": 155,
       "appGainsDisconnected": 134,
-      "appGainsAlive": 124,
+      "appGainsAlive": 31,
       "appDestinationsCreated": 0,
       "appContextsAlive": [
-        "closed",
-        "closed",
-        "closed",
-        "closed",
         "running",
         "running"
       ],
@@ -2624,28 +2624,28 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "ctxEvents": [
         {
           "op": "close",
-          "state": "closed",
-          "at": 6447.4000000059605
+          "state": "collected",
+          "at": 6543.200000017881
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6454.5
+          "at": 6551.9000000059605
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6454.5
+          "at": 6552
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6622.800000011921
+          "at": 6735.9000000059605
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6639.9000000059605
+          "at": 6754
         }
       ],
       "errors": []
@@ -3122,16 +3122,12 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       },
       "appSourcesCreated": 150,
       "appSourcesReleased": 150,
-      "appSourcesAlive": 60,
+      "appSourcesAlive": 30,
       "appGainsCreated": 155,
       "appGainsDisconnected": 154,
-      "appGainsAlive": 124,
+      "appGainsAlive": 31,
       "appDestinationsCreated": 0,
       "appContextsAlive": [
-        "closed",
-        "closed",
-        "closed",
-        "closed",
         "running",
         "running"
       ],
@@ -3143,28 +3139,28 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "ctxEvents": [
         {
           "op": "close",
-          "state": "closed",
-          "at": 6447.4000000059605
+          "state": "collected",
+          "at": 6543.200000017881
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6454.5
+          "at": 6551.9000000059605
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6454.5
+          "at": 6552
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6622.800000011921
+          "at": 6735.9000000059605
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6639.9000000059605
+          "at": 6754
         }
       ],
       "errors": []
@@ -3219,16 +3215,12 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       },
       "appSourcesCreated": 150,
       "appSourcesReleased": 150,
-      "appSourcesAlive": 60,
+      "appSourcesAlive": 30,
       "appGainsCreated": 155,
       "appGainsDisconnected": 155,
-      "appGainsAlive": 124,
+      "appGainsAlive": 31,
       "appDestinationsCreated": 0,
       "appContextsAlive": [
-        "closed",
-        "closed",
-        "closed",
-        "closed",
         "closed",
         "closed"
       ],
@@ -3241,27 +3233,27 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         {
           "op": "resume",
           "state": "closed",
-          "at": 6454.5
+          "at": 6552
         },
         {
           "op": "resume",
           "state": "running",
-          "at": 6622.800000011921
+          "at": 6735.9000000059605
         },
         {
           "op": "resume",
           "state": "closed",
-          "at": 6639.9000000059605
+          "at": 6754
         },
         {
           "op": "close",
           "state": "closed",
-          "at": 7701.700000017881
+          "at": 7868.700000017881
         },
         {
           "op": "close",
           "state": "closed",
-          "at": 7702.300000011921
+          "at": 7869.300000011921
         }
       ],
       "errors": []
@@ -3498,31 +3490,31 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | 断言 | 结果 | 实测 | 期望/范围 |
 |---|---|---|---|
 | ✅ 输出设备测试路由探针就绪 | pass | `true` |  · {"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"} |
-| ✅ 起始：路由在默认输出播放、RMS>0.02、无 sinkError、状态 running | pass | `true` |  · {"rms":0.02120958157546086,"reason":"ok","output":"running"} |
-| ✅ 基线（真实 setSinkId 到 Chrome Fake Audio Output 1）：applied=requested=ctx.sinkId=所选设备，下拉同步，sinkError=null | pass | `true` |  · {"applied":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","ctx":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","outValue":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","speaker":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","error":null} |
-| ✅ 基线切换后仍在播放：output running、route ok、RMS>0.02、锚点未暂停 | pass | `true` |  · {"state":"running","reason":"ok","rms":0.021213652555475974} |
+| ✅ 起始：路由在默认输出播放、RMS>0.02、无 sinkError、状态 running | pass | `true` |  · {"rms":0.021199932489036732,"reason":"ok","output":"running"} |
+| ✅ 基线（真实 setSinkId 到 Chrome Fake Audio Output 1）：applied=requested=ctx.sinkId=所选设备，下拉同步，sinkError=null | pass | `true` |  · {"applied":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","ctx":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","outValue":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","speaker":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","error":null} |
+| ✅ 基线切换后仍在播放：output running、route ok、RMS>0.02、锚点未暂停 | pass | `true` |  · {"state":"running","reason":"ok","rms":0.02120482267637963} |
 | ✅ 回到默认输出：applied/requested 为空、sinkError 清空、仍在播放 | pass | `true` |  |
-| ✅ 故障注入触发：setSinkId(所选设备) 被拒绝且回退 setSinkId("") 成功（原型记录） | pass | `true` |  · [{"kind":"context","sink":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","injected":false,"ok":true,"error":null},{"kind":"context","sink":"","injected":false,"ok":true,"error":null},{"kind":"context","sink":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","injected":true,"ok":false,"error":"NotFoundError"},{"kind":"context","sink":"","injected":false,"ok":true,"error":null}] |
-| ✅ setSinkId 拒绝后回退默认：requestedSink/appliedSink=""、下拉清空、sinkError 保留 | pass | `true` |  · {"output":{"state":"running","requestedSink":"","appliedSink":"","sinkError":{"name":"NotFoundError","message":"QA injected setSinkId failure","reason":"select","sink":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","at":1798791740181,"fallbackAttempted":true,"fallbackSucceeded":true,"fallbackError":null},"sinkErrors":1,"sinkEvents":[{"reason":"context-create","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","ok":true,"errorName":""},{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","ok":false,"errorName":"NotFoundError"},{"reason":"select-fallback","requested":"","ok":true,"errorName":""}],"sinkSupported":true,"createCount":1,"closeCount":0,"ctxSinkId":""},"outValue":"","speaker":""} |
+| ✅ 故障注入触发：setSinkId(所选设备) 被拒绝且回退 setSinkId("") 成功（原型记录） | pass | `true` |  · [{"kind":"context","sink":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","injected":false,"ok":true,"error":null},{"kind":"context","sink":"","injected":false,"ok":true,"error":null},{"kind":"context","sink":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","injected":true,"ok":false,"error":"NotFoundError"},{"kind":"context","sink":"","injected":false,"ok":true,"error":null}] |
+| ✅ setSinkId 拒绝后回退默认：requestedSink/appliedSink=""、下拉清空、sinkError 保留 | pass | `true` |  · {"output":{"state":"running","requestedSink":"","appliedSink":"","sinkError":{"name":"NotFoundError","message":"QA injected setSinkId failure","reason":"select","sink":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","at":1798797708176,"fallbackAttempted":true,"fallbackSucceeded":true,"fallbackError":null},"sinkErrors":1,"sinkEvents":[{"reason":"context-create","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","ok":true,"errorName":""},{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","ok":false,"errorName":"NotFoundError"},{"reason":"select-fallback","requested":"","ok":true,"errorName":""}],"sinkSupported":true,"createCount":1,"closeCount":0,"ctxSinkId":""},"outValue":"","speaker":""} |
 | ✅ 回退后 toast 明确提示“所选扬声器不可用，已切回默认输出”（可见） | pass | `true` |  · {"text":"所选扬声器不可用，已切回默认输出","visible":true} |
-| ✅ 回退后恢复播放：output running、锚点 paused=false、RMS>0.02、无 play 失败 | pass | `true` |  · {"state":"running","rms":0.021209682713939634,"paused":false} |
+| ✅ 回退后恢复播放：output running、锚点 paused=false、RMS>0.02、无 play 失败 | pass | `true` |  · {"state":"running","rms":0.021215411472245996,"paused":false} |
 | ✅ 回退后路由诊断：reason=device-failed、reasons 含 device-failed、sinkError 在路由上可见、结论=输出设备失效，已回退默认输出 | pass | `true` |  · {"reason":"device-failed","reasons":["device-failed"],"conclusion":"输出设备失效，已回退默认输出"} |
 | ✅ 回退后总体结论=device-failed | pass | `device-failed` | `device-failed` |
-| ✅ sink 历史保留：sinkErrors>=1，sinkEvents 含失败(select, NotFoundError)与 fallback 成功记录 | pass | `true` |  · {"sinkErrors":1,"sinkEvents":[{"reason":"select","requested":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","ok":true,"errorName":""},{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","ok":false,"errorName":"NotFoundError"},{"reason":"select-fallback","requested":"","ok":true,"errorName":""}]} |
+| ✅ sink 历史保留：sinkErrors>=1，sinkEvents 含失败(select, NotFoundError)与 fallback 成功记录 | pass | `true` |  · {"sinkErrors":1,"sinkEvents":[{"reason":"select","requested":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","ok":true,"errorName":""},{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","ok":false,"errorName":"NotFoundError"},{"reason":"select-fallback","requested":"","ok":true,"errorName":""}]} |
 | ✅ 诊断 UI 展示 sink 错误（NotFoundError / sink 错误 / 回退默认=成功） | pass |  | `sink 错误` |
 | ✅ 诊断 UI 展示回退默认成功 | pass |  | `回退默认=成功` |
 | ✅ 诊断 UI 展示 device-failed 结论 | pass |  | `device-failed` |
 | ✅ 诊断 UI 展示“输出设备失效，已回退默认输出” | pass |  | `输出设备失效，已回退默认输出` |
-| ✅ 清除注入并重新选择设备：applied=requested=ctx.sinkId=所选设备、sinkError 清空、下拉恢复 | pass | `true` |  · {"applied":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","error":null,"out":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5"} |
-| ✅ 恢复后路由结论回到 ok、总体结论 ok、RMS>0.02（播放未中断） | pass | `true` |  · {"reason":"ok","summary":"ok","rms":0.021223141027167082} |
-| ✅ 设备消失注入触发（真实 devicechange 监听 + 隐藏所选设备）：deviceChanges 增加、下拉清空、sinkError.reason=devicechange | pass | `true` |  · {"reached":true,"changes":1,"before":0,"error":{"name":"NotFoundError","message":"所选扬声器已从系统断开","reason":"devicechange","sink":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","at":1798791743547,"fallbackAttempted":false},"out":""} |
+| ✅ 清除注入并重新选择设备：applied=requested=ctx.sinkId=所选设备、sinkError 清空、下拉恢复 | pass | `true` |  · {"applied":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","error":null,"out":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0"} |
+| ✅ 恢复后路由结论回到 ok、总体结论 ok、RMS>0.02（播放未中断） | pass | `true` |  · {"reason":"ok","summary":"ok","rms":0.02120867705704939} |
+| ✅ 设备消失注入触发（真实 devicechange 监听 + 隐藏所选设备）：deviceChanges 增加、下拉清空、sinkError.reason=devicechange | pass | `true` |  · {"reached":true,"changes":1,"before":0,"error":{"name":"NotFoundError","message":"所选扬声器已从系统断开","reason":"devicechange","sink":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","at":1798797711575,"fallbackAttempted":false},"out":""} |
 | ✅ 设备消失后 toast 提示“所选扬声器已断开，已切回默认输出” | pass | `true` |  · {"text":"所选扬声器已断开，已切回默认输出","visible":true} |
-| ✅ 设备消失后恢复播放：output running、锚点未暂停、RMS>0.02、summary=device-failed、路由 device-failed | pass | `true` |  · {"state":"running","rms":0.02120927393874923,"summary":"device-failed","reason":"device-failed"} |
-| ✅ 设备消失事件进入 sink 历史：sinkEvents 含 devicechange 失败 + devicechange 恢复（setSinkId("") 成功） | pass | `true` |  · [{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","ok":true,"errorName":""},{"reason":"devicechange","requested":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","ok":false,"errorName":"NotFoundError"},{"reason":"devicechange","requested":"","ok":true,"errorName":""}] |
+| ✅ 设备消失后恢复播放：output running、锚点未暂停、RMS>0.02、summary=device-failed、路由 device-failed | pass | `true` |  · {"state":"running","rms":0.02122127483430018,"summary":"device-failed","reason":"device-failed"} |
+| ✅ 设备消失事件进入 sink 历史：sinkEvents 含 devicechange 失败 + devicechange 恢复（setSinkId("") 成功） | pass | `true` |  · [{"reason":"select","requested":"","ok":true,"errorName":""},{"reason":"select","requested":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","ok":true,"errorName":""},{"reason":"devicechange","requested":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","ok":false,"errorName":"NotFoundError"},{"reason":"devicechange","requested":"","ok":true,"errorName":""}] |
 | ✅ 诊断 UI 展示设备断开来源（devicechange / 所选扬声器已从系统断开） | pass |  | `devicechange` |
 | ✅ 诊断 UI 展示设备断开中文错误 | pass |  | `所选扬声器已从系统断开` |
-| ✅ 恢复 enumerateDevices 并再次 devicechange：监听再次触发、输出保持 running、RMS>0.02、锚点未暂停 | pass | `true` |  · {"reached":true,"changes":2,"state":"running","rms":0.02119906475592822} |
-| ✅ 设备列表恢复后重新选择设备：applied=ctx.sinkId=所选设备、sinkError 清空、路由/总体结论 ok、RMS>0.02 | pass | `true` |  · {"applied":"5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5","error":null,"reason":"ok","summary":"ok"} |
+| ✅ 恢复 enumerateDevices 并再次 devicechange：监听再次触发、输出保持 running、RMS>0.02、锚点未暂停 | pass | `true` |  · {"reached":true,"changes":2,"state":"running","rms":0.021210623502699182} |
+| ✅ 设备列表恢复后重新选择设备：applied=ctx.sinkId=所选设备、sinkError 清空、路由/总体结论 ok、RMS>0.02 | pass | `true` |  · {"applied":"15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0","error":null,"reason":"ok","summary":"ok"} |
 | ✅ 全流程无未捕获页面错误 | pass | `0` | `0` |
 
 <details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
@@ -3536,11 +3528,11 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "text": "默认扬声器"
       },
       {
-        "value": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+        "value": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
         "text": "Fake Audio Output 1"
       },
       {
-        "value": "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030",
+        "value": "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba",
         "text": "Fake Audio Output 2"
       }
     ],
@@ -3550,16 +3542,16 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "text": "默认扬声器"
       },
       {
-        "value": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+        "value": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
         "text": "Fake Audio Output 1"
       },
       {
-        "value": "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030",
+        "value": "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba",
         "text": "Fake Audio Output 2"
       }
     ],
     "target": {
-      "value": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+      "value": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
       "text": "Fake Audio Output 1"
     }
   },
@@ -3598,14 +3590,14 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 0.559053
+      "currentTime": 0.559226
     },
-    "rms": 0.02120958157546086,
+    "rms": 0.021199932489036732,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 0.945069,
+        "currentTime": 0.920363,
         "connected": true
       }
     ],
@@ -3613,8 +3605,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "speakerValue": "",
     "outOptions": [
       "",
-      "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030"
+      "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba"
     ],
     "toast": {
       "text": "",
@@ -3629,8 +3621,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   "realSwitch": {
     "output": {
       "state": "running",
-      "requestedSink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "appliedSink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+      "requestedSink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "appliedSink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
       "sinkError": null,
       "sinkErrors": 0,
       "sinkEvents": [
@@ -3642,7 +3634,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         }
@@ -3650,7 +3642,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkSupported": true,
       "createCount": 1,
       "closeCount": 0,
-      "ctxSinkId": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5"
+      "ctxSinkId": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0"
     },
     "deviceChanges": 0,
     "summary": "ok",
@@ -3667,23 +3659,23 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 1.272136
+      "currentTime": 1.237579
     },
-    "rms": 0.021213652555475974,
+    "rms": 0.02120482267637963,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 1.6328,
+        "currentTime": 1.59999,
         "connected": true
       }
     ],
-    "outValue": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-    "speakerValue": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+    "outValue": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+    "speakerValue": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
     "outOptions": [
       "",
-      "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030"
+      "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba"
     ],
     "toast": {
       "text": "",
@@ -3693,7 +3685,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -3712,8 +3704,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "name": "NotFoundError",
         "message": "QA injected setSinkId failure",
         "reason": "select",
-        "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-        "at": 1798791740181,
+        "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+        "at": 1798797708176,
         "fallbackAttempted": true,
         "fallbackSucceeded": true,
         "fallbackError": null
@@ -3728,7 +3720,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -3740,7 +3732,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -3774,20 +3766,20 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "name": "NotFoundError",
         "message": "QA injected setSinkId failure",
         "reason": "select",
-        "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-        "at": 1798791740181,
+        "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+        "at": 1798797708176,
         "fallbackAttempted": true,
         "fallbackSucceeded": true,
         "fallbackError": null
       },
-      "currentTime": 2.803376
+      "currentTime": 2.770566
     },
-    "rms": 0.021209682713939634,
+    "rms": 0.021215411472245996,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 3.187208,
+        "currentTime": 3.155521,
         "connected": true
       }
     ],
@@ -3795,8 +3787,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "speakerValue": "",
     "outOptions": [
       "",
-      "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030"
+      "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba"
     ],
     "toast": {
       "text": "所选扬声器不可用，已切回默认输出",
@@ -3806,7 +3798,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -3820,7 +3812,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -3840,7 +3832,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "sinkCallsSince": [
       {
         "kind": "context",
-        "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+        "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
         "injected": false,
         "ok": true,
         "error": null
@@ -3854,7 +3846,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       },
       {
         "kind": "context",
-        "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+        "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
         "injected": true,
         "ok": false,
         "error": "NotFoundError"
@@ -3871,8 +3863,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   "recovered": {
     "output": {
       "state": "running",
-      "requestedSink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "appliedSink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+      "requestedSink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "appliedSink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
       "sinkError": null,
       "sinkErrors": 1,
       "sinkEvents": [
@@ -3884,7 +3876,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -3896,7 +3888,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -3908,7 +3900,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         }
@@ -3916,7 +3908,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkSupported": true,
       "createCount": 1,
       "closeCount": 0,
-      "ctxSinkId": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5"
+      "ctxSinkId": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0"
     },
     "deviceChanges": 0,
     "summary": "ok",
@@ -3933,23 +3925,23 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 3.981578
+      "currentTime": 3.955352
     },
-    "rms": 0.021223141027167082,
+    "rms": 0.02120867705704939,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 4.364555,
+        "currentTime": 4.341462,
         "connected": true
       }
     ],
-    "outValue": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-    "speakerValue": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+    "outValue": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+    "speakerValue": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
     "outOptions": [
       "",
-      "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030"
+      "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba"
     ],
     "toast": {
       "text": "所选扬声器不可用，已切回默认输出",
@@ -3959,7 +3951,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -3973,7 +3965,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -3987,7 +3979,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4000,8 +3992,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   "beforeVanish": {
     "output": {
       "state": "running",
-      "requestedSink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "appliedSink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+      "requestedSink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "appliedSink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
       "sinkError": null,
       "sinkErrors": 1,
       "sinkEvents": [
@@ -4013,7 +4005,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -4025,7 +4017,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4037,7 +4029,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -4049,7 +4041,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         }
@@ -4057,7 +4049,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkSupported": true,
       "createCount": 1,
       "closeCount": 0,
-      "ctxSinkId": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5"
+      "ctxSinkId": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0"
     },
     "deviceChanges": 0,
     "summary": "ok",
@@ -4074,23 +4066,23 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 5.299971
+      "currentTime": 5.296525
     },
-    "rms": 0.021202106682724608,
+    "rms": 0.021219147712592378,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 5.683005,
+        "currentTime": 5.679262,
         "connected": true
       }
     ],
-    "outValue": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-    "speakerValue": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+    "outValue": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+    "speakerValue": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
     "outOptions": [
       "",
-      "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030"
+      "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba"
     ],
     "toast": {
       "text": "所选扬声器不可用，已切回默认输出",
@@ -4100,7 +4092,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4114,7 +4106,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -4128,7 +4120,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4142,7 +4134,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4161,8 +4153,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "name": "NotFoundError",
         "message": "所选扬声器已从系统断开",
         "reason": "devicechange",
-        "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-        "at": 1798791743547,
+        "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+        "at": 1798797711575,
         "fallbackAttempted": false
       },
       "sinkErrors": 2,
@@ -4175,7 +4167,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -4187,7 +4179,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4199,7 +4191,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -4211,13 +4203,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
         {
           "reason": "devicechange",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4251,18 +4243,18 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "name": "NotFoundError",
         "message": "所选扬声器已从系统断开",
         "reason": "devicechange",
-        "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-        "at": 1798791743547,
+        "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+        "at": 1798797711575,
         "fallbackAttempted": false
       },
-      "currentTime": 6.202982
+      "currentTime": 6.209839
     },
-    "rms": 0.02120927393874923,
+    "rms": 0.02122127483430018,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 6.58642,
+        "currentTime": 6.573992,
         "connected": true
       }
     ],
@@ -4270,7 +4262,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "speakerValue": "",
     "outOptions": [
       "",
-      "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030"
+      "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba"
     ],
     "toast": {
       "text": "所选扬声器已断开，已切回默认输出",
@@ -4280,7 +4272,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4294,7 +4286,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -4308,7 +4300,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4322,7 +4314,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4350,8 +4342,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "name": "NotFoundError",
         "message": "所选扬声器已从系统断开",
         "reason": "devicechange",
-        "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-        "at": 1798791743547,
+        "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+        "at": 1798797711575,
         "fallbackAttempted": false
       },
       "sinkErrors": 2,
@@ -4364,7 +4356,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -4376,7 +4368,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4388,7 +4380,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -4400,13 +4392,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
         {
           "reason": "devicechange",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4446,18 +4438,18 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "name": "NotFoundError",
         "message": "所选扬声器已从系统断开",
         "reason": "devicechange",
-        "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-        "at": 1798791743547,
+        "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+        "at": 1798797711575,
         "fallbackAttempted": false
       },
-      "currentTime": 7.467955
+      "currentTime": 7.461682
     },
-    "rms": 0.02119906475592822,
+    "rms": 0.021210623502699182,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 7.851139,
+        "currentTime": 7.82265,
         "connected": true
       }
     ],
@@ -4465,8 +4457,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "speakerValue": "",
     "outOptions": [
       "",
-      "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030"
+      "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba"
     ],
     "toast": {
       "text": "所选扬声器已断开，已切回默认输出",
@@ -4476,7 +4468,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4490,7 +4482,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -4504,7 +4496,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4518,7 +4510,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4546,8 +4538,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   "recoveredAgain": {
     "output": {
       "state": "running",
-      "requestedSink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "appliedSink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+      "requestedSink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "appliedSink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
       "sinkError": null,
       "sinkErrors": 2,
       "sinkEvents": [
@@ -4559,7 +4551,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -4571,7 +4563,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4583,7 +4575,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
@@ -4595,13 +4587,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         },
         {
           "reason": "devicechange",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": false,
           "errorName": "NotFoundError"
         },
@@ -4619,7 +4611,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "reason": "select",
-          "requested": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "requested": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "ok": true,
           "errorName": ""
         }
@@ -4627,7 +4619,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkSupported": true,
       "createCount": 1,
       "closeCount": 0,
-      "ctxSinkId": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5"
+      "ctxSinkId": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0"
     },
     "deviceChanges": 2,
     "summary": "ok",
@@ -4644,23 +4636,23 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "playBlocked": false,
       "playFailures": 0,
       "sinkError": null,
-      "currentTime": 8.231152
+      "currentTime": 8.19879
     },
-    "rms": 0.021221832145778715,
+    "rms": 0.021196224170165683,
     "anchors": [
       {
         "paused": false,
         "muted": true,
-        "currentTime": 8.611977,
+        "currentTime": 8.584659,
         "connected": true
       }
     ],
-    "outValue": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-    "speakerValue": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+    "outValue": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+    "speakerValue": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
     "outOptions": [
       "",
-      "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
-      "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030"
+      "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
+      "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba"
     ],
     "toast": {
       "text": "所选扬声器已断开，已切回默认输出",
@@ -4670,7 +4662,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "sinkCalls": [
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4684,7 +4676,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": true,
           "ok": false,
           "error": "NotFoundError"
@@ -4698,7 +4690,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4712,7 +4704,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4733,7 +4725,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         },
         {
           "kind": "context",
-          "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "injected": false,
           "ok": true,
           "error": null
@@ -4746,7 +4738,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   "failureSinkCalls": [
     {
       "kind": "context",
-      "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+      "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
       "injected": false,
       "ok": true,
       "error": null
@@ -4760,7 +4752,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     },
     {
       "kind": "context",
-      "sink": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+      "sink": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
       "injected": true,
       "ok": false,
       "error": "NotFoundError"
@@ -4780,12 +4772,12 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 
 ## diagnostics
 
-**远端音频诊断：NotAllowedError 自动播放拦截、track ended（真实 track.stop）、track mute、输出 context suspended 分类与 UI 展示；常驻 muted 锚点不误报 element-muted** · 状态：✅ PASS · 耗时 10.8s
+**远端音频诊断：NotAllowedError 自动播放拦截、track ended（真实 track.stop）、track mute、输出 context suspended 分类与 UI 展示；常驻 muted 锚点不误报 element-muted** · 状态：✅ PASS · 耗时 12.3s
 
 - 分类标签：真实 Chrome 中执行（真实 app.js 诊断分类/设置面板 UI、真实 MediaStreamTrack.stop()、真实 outputCtx.suspend()、真实 track mute/unmute 事件监听、真实 Analyser RMS）；合成音频（oscillator→MediaStreamDestination 远端音轨）；故障注入：play() 拒绝 NotAllowedError、track mute/unmute 合成事件、阻塞 outputCtx.resume 以观察 output-suspended
 - 备注：play NotAllowedError、track mute/unmute 为注入/合成事件；track.stop() 与 outputCtx.suspend() 是真实浏览器 API；output-suspended 的纯分类通过临时阻塞 outputCtx.resume 并抑制 armAudioUnlock 观察，随后恢复并验证自愈。
 - 备注：元素 muted：常驻 muted 锚点是新架构的设计状态，浏览器运行路径不会触发 element-muted；本组在真实 Chrome 中调用应用纯分类函数验证该分支存在，并验证正常锚点不被误报。
-- 备注：v17 导出：本组真实点击导出按钮、经 Chrome 下载落盘并解析 JSON；无 SFU 应答，因此真实入站 RTP 指标（packetsLost/jitter/jitterBufferDelay/concealedSamples/audioLevel/bytesReceived）由 scripts/e2e/five-client-sfu.mjs 在本地真实 SFU 上覆盖。导出文件含队友名称、设备名称与网络诊断信息，仅发项目团队。
+- 备注：v18 导出：本组真实点击导出按钮、经 Chrome 下载落盘并解析 schema 3 JSON；无 SFU 应答，因此真实入站 RTP 指标（packetsLost/jitter/jitterBufferDelay/concealedSamples/audioLevel/bytesReceived）由 scripts/e2e/five-client-sfu.mjs 在本地真实 SFU 上覆盖。导出文件已脱敏：不含昵称、peer/设备标识、IP、本地路径、token、房间码、密码、私钥或原始音频；仅发项目团队。
 - 备注：未验证：真实自动播放策略（本验收 Chrome 启用 --autoplay-policy=no-user-gesture-required，NotAllowedError 由故障注入产生）、真实设备中断/蓝牙断开导致的 outputCtx interrupted。
 
 | 断言 | 结果 | 实测 | 期望/范围 |
@@ -4793,35 +4785,35 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 诊断测试路由探针就绪 | pass | `true` |  · {"ok":true,"gainValue":1,"sampleRate":48000,"sourceKind":"stream"} |
 | ✅ 正常状态：route reason=ok、reasons=[ok]、summary=ok，即使锚点设计上恒 muted | pass | `true` |  · {"reason":"ok","reasons":["ok"],"anchorMuted":true,"elementMuted":true} |
 | ✅ 常驻 muted 锚点不被误报：anchorMuted=true / elementMuted(原始元素)=true，但 routeMuted=false、无 element-muted 原因 | pass | `true` |  |
-| ✅ 正常状态真实 RMS > 0.02（诊断 ok 有信号支撑） | pass | `0.0212` | [0.02, +∞] · rms=0.021219350455581577 |
+| ✅ 正常状态真实 RMS > 0.02（诊断 ok 有信号支撑） | pass | `0.0212` | [0.02, +∞] · rms=0.021215601960206238 |
 | ✅ 纯分类函数：elementMuted=true → reason=element-muted（分支存在，浏览器锚点路径按设计排除） | pass | `element-muted` | `element-muted` |
 | ✅ 纯分类：element-muted 结论文案 | pass |  | `音频元素处于静音状态` |
 | ✅ UI：正常总体结论显示“远端音频正常播放 [ok]” | pass |  | `远端音频正常播放 [ok]` |
 | ✅ UI：正常状态不出现 element-muted / autoplay-blocked / track-muted | pass | `true` |  |
 | ✅ 正常状态无需解锁，#unlock 隐藏 | pass | `true` |  |
-| ✅ track mute（合成 mute 事件）：trackMuted=true、trackEvents.mute>=1、reason=track-muted、reasons=[track-muted]、结论=远端轨道暂时静默（track muted） | pass | `true` |  · {"trackMuted":true,"events":{"mute":1,"unmute":0,"ended":0,"last":"mute","lastAt":1798791748393},"reason":"track-muted","reasons":["track-muted"]} |
+| ✅ track mute（合成 mute 事件）：trackMuted=true、trackEvents.mute>=1、reason=track-muted、reasons=[track-muted]、结论=远端轨道暂时静默（track muted） | pass | `true` |  · {"trackMuted":true,"events":{"mute":1,"unmute":0,"ended":0,"last":"mute","lastAt":1798797716412},"reason":"track-muted","reasons":["track-muted"]} |
 | ✅ track mute 时总体结论=track-muted | pass | `track-muted` | `track-muted` |
-| ✅ track mute 只影响诊断，不暂停锚点/不丢信号：paused=false、RMS>0.02 | pass | `true` |  · {"paused":false,"rms":0.02120879900957592} |
+| ✅ track mute 只影响诊断，不暂停锚点/不丢信号：paused=false、RMS>0.02 | pass | `true` |  · {"paused":false,"rms":0.021213118628066803} |
 | ✅ UI 展示 track-muted 结论文案 | pass |  | `track-muted` |
 | ✅ UI 展示“远端轨道暂时静默（track muted）” | pass |  | `远端轨道暂时静默` |
-| ✅ track unmute 后：trackMuted=false、trackEvents.unmute>=1、reason=ok、summary=ok | pass | `true` |  · {"trackMuted":false,"events":{"mute":1,"unmute":1,"ended":0,"last":"unmute","lastAt":1798791749343},"reason":"ok"} |
+| ✅ track unmute 后：trackMuted=false、trackEvents.unmute>=1、reason=ok、summary=ok | pass | `true` |  · {"trackMuted":false,"events":{"mute":1,"unmute":1,"ended":0,"last":"unmute","lastAt":1798797717360},"reason":"ok"} |
 | ✅ unmute 后 UI 恢复“远端音频正常播放 [ok]” | pass |  | `远端音频正常播放 [ok]` |
 | ✅ 停止前 2 条路由播放中；真实 track.stop() 后 readyState=ended | pass | `true` |  · {"before":{"activeRoutes":2,"activeElements":2,"trackReadyState":"live"},"stopReadyState":"ended"} |
 | ✅ track ended 被检测/释放（≤5s 轮询或 ended 事件）：路由数 2→1、锚点 2→1、p.tracks 清空、路由/锚点已移除 | pass | `true` |  · {"activeRoutes":1,"domAudios":1,"summary":"ok","remainingReason":"ok","remainingPeer":"qa-diag","trackCleared":true,"routeRemoved":true,"anchorRemoved":true,"recentCount":1,"recentEndReasons":["track-ended"]} |
-| ✅ recentRoutes 保留 track-ended 快照：endReason=track-ended、reason=track-ended、reasons 含 track-ended、结论=远端音频轨道已结束、trackReadyState=ended | pass | `true` |  · {"peerId":"qa-end","kind":"mic","endReason":"track-ended","reason":"track-ended","reasons":["track-ended"],"conclusion":"远端音频轨道已结束","releasedAt":1798791750292,"trackReadyState":"ended"} |
+| ✅ recentRoutes 保留 track-ended 快照：endReason=track-ended、reason=track-ended、reasons 含 track-ended、结论=远端音频轨道已结束、trackReadyState=ended | pass | `true` |  · {"peerId":"qa-end","kind":"mic","endReason":"track-ended","reason":"track-ended","reasons":["track-ended"],"conclusion":"远端音频轨道已结束","releasedAt":1798797718306,"trackReadyState":"ended"} |
 | ✅ 移除结束轨道后剩余主路由仍 ok、总体结论 ok | pass | `true` |  · {"remaining":"ok","summary":"ok"} |
 | ✅ UI 展示“最近释放的路由”与 track-ended | pass |  | `最近释放的路由` |
 | ✅ UI 展示“结束原因=track-ended” | pass |  | `结束原因=track-ended` |
 | ✅ UI 展示“远端音频轨道已结束” | pass |  | `远端音频轨道已结束` |
 | ✅ 故障注入生效：play 调用记录出现 injected=true → NotAllowedError | pass | `true` |  · [{"injected":false,"result":"ok"},{"injected":false,"result":"ok"},{"injected":true,"result":"NotAllowedError"}] |
 | ✅ 自动播放被拦截：unlockRequired=true、unlockArmed=true、#unlock 可见（hidden=false）、总体结论=autoplay-blocked | pass | `true` |  · {"required":true,"armed":true,"visible":true,"hidden":false,"summary":"autoplay-blocked"} |
-| ✅ 路由分类：reason=autoplay-blocked、reasons 含 autoplay-blocked、playBlocked=true、playError.name=NotAllowedError、结论=自动播放被浏览器拦截，请点击“开启声音” | pass | `true` |  · {"reason":"autoplay-blocked","reasons":["autoplay-blocked"],"playError":{"name":"NotAllowedError","message":"QA injected play failure","at":1798791751349}} |
+| ✅ 路由分类：reason=autoplay-blocked、reasons 含 autoplay-blocked、playBlocked=true、playError.name=NotAllowedError、结论=自动播放被浏览器拦截，请点击“开启声音” | pass | `true` |  · {"reason":"autoplay-blocked","reasons":["autoplay-blocked"],"playError":{"name":"NotAllowedError","message":"QA injected play failure","at":1798797719367}} |
 | ✅ 自动播放拦截提示 toast 可见并含“浏览器限制了自动播放”“开启声音” | pass | `true` |  · {"text":"浏览器限制了自动播放，请点击“开启声音”。","visible":true} |
-| ✅ 拦截时锚点本身仍 playing（仅 play 调用被注入拒绝），RMS>0.02 | pass | `true` |  · {"paused":false,"rms":0.02121550397096288} |
+| ✅ 拦截时锚点本身仍 playing（仅 play 调用被注入拒绝），RMS>0.02 | pass | `true` |  · {"paused":false,"rms":0.02122048273941601} |
 | ✅ UI 展示 autoplay-blocked 与“自动播放被拦截，请点击“开启声音”” | pass |  | `autoplay-blocked` |
 | ✅ UI 展示自动播放拦截中文结论 | pass |  | `自动播放被浏览器拦截，请点击` |
 | ✅ UI 展示解锁状态“需要“开启声音”” | pass |  | `需要“开启声音”` |
-| ✅ 点击 #unlock 后恢复：unlockRequired=false、#unlock 隐藏、playBlocked=false、playError=null、reason=ok、summary=ok、RMS>0.02 | pass | `true` |  · {"unlock":false,"hidden":true,"route":"ok","summary":"ok","rms":0.02122154223590366} |
+| ✅ 点击 #unlock 后恢复：unlockRequired=false、#unlock 隐藏、playBlocked=false、playError=null、reason=ok、summary=ok、RMS>0.02 | pass | `true` |  · {"unlock":false,"hidden":true,"route":"ok","summary":"ok","rms":0.021207226159789243} |
 | ✅ 解锁后 UI 恢复“远端音频正常播放 [ok]” | pass |  | `远端音频正常播放 [ok]` |
 | ✅ 解锁后 UI 不再显示“需要“开启声音”” | pass |  | `without "解锁: 需要“开启声音”"` |
 | ✅ 真实 outputCtx.suspend() 成功，期间 state=suspended | pass | `suspended` | `suspended` |
@@ -4831,19 +4823,22 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ UI 展示 output-suspended 结论文案 | pass |  | `output-suspended` |
 | ✅ UI 展示“输出音频上下文挂起，等待恢复或解锁” | pass |  | `输出音频上下文挂起` |
 | ✅ UI 展示输出上下文状态 suspended | pass |  | `输出上下文: suspended` |
-| ✅ 恢复（还原 resume + recoverOutputAudio）：context=running、reason=ok、summary=ok、RMS>0.02、unlockRequired=false | pass | `true` |  · {"state":"running","diagState":"running","summary":"ok","reason":"ok","reasons":["ok"],"rms":0.021220449882147656,"unlockRequired":false,"unlockVisible":false} |
-| ✅ 真实 suspend 自愈：~850ms 内自动恢复 running、reason=ok、summary=ok、RMS>0.02、无需解锁 | pass | `true` |  · {"before":"running","after":"running","diagState":"running","reason":"ok","summary":"ok","stateEvents":["running","suspended","running","suspended","running"],"rms":0.02122261605789344,"unlockRequired":false,"unlockVisible":false,"hidden":true} |
+| ✅ 恢复（还原 resume + recoverOutputAudio）：context=running、reason=ok、summary=ok、RMS>0.02、unlockRequired=false | pass | `true` |  · {"state":"running","diagState":"running","summary":"ok","reason":"ok","reasons":["ok"],"rms":0.021211655087780813,"unlockRequired":false,"unlockVisible":false} |
+| ✅ 真实 suspend 自愈：~850ms 内自动恢复 running、reason=ok、summary=ok、RMS>0.02、无需解锁 | pass | `true` |  · {"before":"running","after":"running","diagState":"running","reason":"ok","summary":"ok","stateEvents":["running","suspended","running","suspended","running"],"rms":0.021200375474673367,"unlockRequired":false,"unlockVisible":false,"hidden":true} |
 | ✅ stateEvents 记录 suspended → running 自愈轨迹 | pass | `true` |  · ["running","suspended","running","suspended","running"] |
 | ✅ 诊断全流程无未捕获页面错误 | pass | `0` | `0` |
-| ✅ v17 诊断导出：真实浏览器中点击 #audioDiagExport 后生成并下载 JSON 文件 | pass | `true` |  · {"downloadSetup":"Browser.setDownloadBehavior","downloadName":"soundisle-web-v17-diagnostics1-diagnostics-20270101-162236.json","done":true,"hasDownloaded":true} |
-| ✅ v17 bundle 元数据：schema=2、kind=soundisle-web-audio-diagnostics、版本与缓存一致 | pass | `true` |  · {"schema":2,"kind":"soundisle-web-audio-diagnostics","version":"web-v17-diagnostics1","cache":"20270101-diagnostics1","downloadedKind":"soundisle-web-audio-diagnostics"} |
-| ✅ v17 诊断带 AudioContext/route/audio 元素暂停统计：输入输出状态、routeCount 与 app.activeRoutes 一致、pause 计数可复算 | pass | `true` |  · {"output":"running","input":"running","runtimeRouteCount":1,"appRoutes":1,"elementEvents":{"pause":0,"playing":1,"ended":0,"error":0},"sumEvents":{"pause":0,"playing":1,"ended":0,"error":0}} |
-| ✅ v17 诊断从现有 route AnalyserNode 只读测到本机路由信号（不新建 Source/不改音频图），并写入 runtime.routeSignals 与文本 | pass | `true` |  · {"routeSignals":[{"routeId":"qa-diag-mic","peerName":"QA诊断","kind":"mic","speaking":true,"rms":0.02018,"peak":0.03125,"rmsDb":-33.9}],"hasLine":true} |
-| ✅ v17 RTP 采集返回入站/出站/远端报告/候选对/原始 stats 结构且无读取错误 | pass | `true` |  · {"error":null,"keys":["capturedAt","capturedAtIso","inbound","outbound","remoteInbound","candidatePairs","codecs","error","raw"],"rawUp":17,"rawDown":1} |
-| ✅ v17 RTP 行包含约定指标键（若本环境无对应 RTP 流则记录为空数组，真实入站由真实 SFU E2E 覆盖） | pass | `true` |  · {"inbound":0,"outbound":0,"inboundKeys":[],"outboundKeys":[]} |
-| ✅ v17 导出的 UI 文本含基础诊断 + RTP 关键摘要（AudioContext/route/pause；本无 SFU 环境无 RTP 行，指标标签由静态测试与真实 SFU E2E 覆盖） | pass | `true` |  · {"stamp":"已生成 soundisle-web-v17-diagnostics1-diagnostics-20270101-162236.json · 于 16:22:36","hasRtp":true,"hasRtpRows":false,"inbound":0,"outbound":0,"tail":"Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz\n\n===== WebRTC 音频 RTP 统计（2027-01-01T08:22:36.411Z）=====\n关键摘要: AudioContext 输出=running · 输入=running · route 数量=1 · audio 元素事件 pause/playing/ended/error=0/1/0/0\n本机路由实测信号（复用现有 AnalyserNode；非 RTP audioLevel）：\n  [mic] QA诊断 · RMS=0.02018 · RMS dB=-33.9 · peak=0.03125 · speaking=true\n入站音频（远端 → 本机）:\n  （无入站 RTP 数据：可能尚未收到媒体，或浏览器未提供）\n出站音频（本机 → 远端）:\n  （无出站 RTP 数据）"} |
-| ✅ v17 导出完成后按钮恢复、toast 含隐私提示，已下载 JSON 包含完整 bundle | pass | `true` |  · {"buttonText":"导出诊断","disabled":false,"toast":"声音诊断已生成（含队友/设备/网络信息，仅发给项目团队）；如未自动下载，请复制文本框","downloadedTextLength":2126} |
-| ✅ v17 导出流程无新增页面错误 | pass | `0` | `0` |
+| ✅ v18 pause→resume 配对：真实 anchor.pause() 后自动恢复，windowDelta.pause≥1、resume≥1，当前 paused 元素回到 0 | pass | `true` |  · {"before":{"paused":false,"currentTime":9.399325},"after":{"paused":false,"currentTime":10.553109},"delta":{"pause":1,"resume":1},"beforeT":{"pause":0,"resume":0,"firstPauseAt":null,"firstResumeAt":null,"lastAbnormalAt":1798797719367,"lastAbnormalReason":"play-failed","currentlyPaused":0,"activeRoutePauseCount":0,"activeRouteResumeCount":0,"windowDelta":null},"afterT":{"pause":1,"resume":1,"firstPauseAt":1798797724345,"firstResumeAt":1798797724598,"lastAbnormalAt":1798797724345,"lastAbnormalReason":"pause","currentlyPaused":0,"activeRoutePauseCount":1,"activeRouteResumeCount":1,"windowDelta":{"pause":1,"resume":1}}} |
+| ✅ v18 首次暂停/首次恢复/最后异常时间已记录（epoch ms），且两次导出带 sampling 窗口与 routeCounters.windowDelta | pass | `true` |  · {"transitions":{"pause":1,"resume":1,"firstPauseAt":1798797724345,"firstResumeAt":1798797724598,"lastAbnormalAt":1798797724345,"lastAbnormalReason":"pause","currentlyPaused":0,"activeRoutePauseCount":1,"activeRouteResumeCount":1,"windowDelta":{"pause":1,"resume":1}},"firstSample":{"sequence":1,"firstSample":true,"previousCapturedAt":null,"capturedAt":1798797724342,"windowMs":null},"secondSample":{"sequence":2,"firstSample":false,"previousCapturedAt":1798797724342,"capturedAt":1798797725746,"windowMs":1404},"routeCounters":{"created":2,"replaced":1,"released":1,"active":1,"windowDelta":{"created":0,"replaced":0,"released":0,"active":0}}} |
+| ✅ v18 诊断导出：真实浏览器中点击 #audioDiagExport 后生成并下载 JSON 文件 | pass | `true` |  · {"downloadSetup":"Browser.setDownloadBehavior","downloadName":"soundisle-web-v18-schema3-diagnostics-20270101-180206.json","done":true,"hasDownloaded":true} |
+| ✅ v18 bundle 元数据：schema=3、kind=soundisle-web-audio-diagnostics、版本与缓存一致 | pass | `true` |  · {"schema":3,"kind":"soundisle-web-audio-diagnostics","version":"web-v18-schema3","cache":"20270101-schema3","downloadedKind":"soundisle-web-audio-diagnostics"} |
+| ✅ v18 诊断带 AudioContext/route/audio 元素暂停统计：输入输出状态、routeCount 与 app.activeRoutes 一致、pause 计数可复算 | pass | `true` |  · {"output":"running","input":"running","runtimeRouteCount":1,"appRoutes":1,"elementEvents":{"pause":1,"playing":2,"ended":0,"error":0},"sumEvents":{"pause":1,"playing":2,"ended":0,"error":0}} |
+| ✅ v18 诊断从现有 route AnalyserNode 只读测到本机路由信号（不新建 Source/不改音频图），并写入 runtime.routeSignals 与文本 | pass | `true` |  · {"routeSignals":[{"routeId":"成员1-mic","peerId":"成员1","peerName":"成员1","kind":"mic","speaking":true,"rms":0.02164,"peak":0.03125,"rmsDb":-33.29}],"hasLine":true} |
+| ✅ v18 schema 3 范围与隐私脱敏：productionTouched=false、realListening=false、unverified/privacy 完整；无真实昵称、设备ID、IP 或本地路径 | pass | `true` |  · {"scope":{"productionTouched":false,"realListening":false,"unverified":["real-device-listening","rtp-audio-level","production-room"],"privacy":{"sanitized":true,"peerAliases":true,"deviceAliases":true,"ipRedacted":true,"pathsRedacted":true,"rawAudioStored":false,"credentialsRedacted":true}},"devices":["输入设备1","输入设备2","输入设备3","输出设备2","输出设备3","输出设备4"],"routes":["成员1-mic/成员1"],"rawCandidates":[{"address":"<redacted-ip>","ip":"<redacted-ip>"},{"address":"<redacted-ip>","ip":"<redacted-ip>"}]} |
+| ✅ v18 RTP 采集返回入站/出站/远端报告/候选对/原始 stats 结构且无读取错误 | pass | `true` |  · {"error":null,"keys":["capturedAt","capturedAtIso","inbound","outbound","remoteInbound","candidatePairs","codecs","sdp","error","raw"],"rawUp":17,"rawDown":1} |
+| ✅ v18 RTP 行包含约定指标键（若本环境无对应 RTP 流则记录为空数组，真实入站由真实 SFU E2E 覆盖） | pass | `true` |  · {"inbound":0,"outbound":0,"inboundKeys":[],"outboundKeys":[]} |
+| ✅ v18 导出的 UI 文本含基础诊断 + RTP 关键摘要（AudioContext/route/pause；本无 SFU 环境无 RTP 行，指标标签由静态测试与真实 SFU E2E 覆盖） | pass | `true` |  · {"stamp":"已生成 soundisle-web-v18-schema3-diagnostics-20270101-180206.json · 于 18:02:06","hasRtp":true,"hasRtpRows":false,"inbound":0,"outbound":0,"tail":"复用现有 AnalyserNode；非 RTP audioLevel）：\n  [mic] 成员1 · RMS=0.02209 · RMS dB=-33.12 · peak=0.03125 · speaking=true\nSDP audioLevel 扩展: offered=true · negotiated=false\n入站音频（远端 → 本机）:\n  （无入站 RTP 数据：可能尚未收到媒体，或浏览器未提供）\n出站音频（本机 → 远端）:\n  （无出站 RTP 数据）\n\n未验证范围（本诊断不代表以下项目已验收）:\n  - 真实设备与人耳听感: 本诊断由网页运行时生成，不包含真实耳机/扬声器、真机蓝牙、声学回声或 AGC/降噪听感验收。\n  - RTP audioLevel: 若 SFU/SDP 未协商 ssrc-audio-level，Chrome 的 audioLevel 可能为 0；请对照 routeSignals 与本机输出 RMS，不能据此判定无声。\n  - 生产房间/真实网络: 本地自动化不得进入生产固定 club 房间；该字段仅表示诊断来源主机，不代表真实网络听感已验证。"} |
+| ✅ v18 导出完成后按钮恢复、toast 含隐私提示，已下载 JSON 包含完整 bundle | pass | `true` |  · {"buttonText":"导出诊断","disabled":false,"toast":"声音诊断已生成（已脱敏：不含昵称/设备标识/IP/本地路径；仅发给项目团队）；如未自动下载，请复制文本框","downloadedTextLength":2828} |
+| ✅ v18 导出流程无新增页面错误 | pass | `0` | `0` |
 
 <details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
 
@@ -4877,7 +4872,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "conclusion": "远端音频正常播放",
       "text": "远端音频正常播放"
     },
-    "rms": 0.021219350455581577,
+    "rms": 0.021215601960206238,
     "classifyPureElementMuted": {
       "reasons": [
         "element-muted"
@@ -4892,7 +4887,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "reason": "ok",
       "conclusion": "远端音频正常播放"
     },
-    "uiText": "SoundIsle 远端音频诊断 · 网页音频诊断版 v17-diagnostics1 (web-v17-diagnostics1)\n生成时间: 2027-01-01T08:22:27.693Z · 缓存版本: 20270101-diagnostics1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 1/0 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=0/0/0\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
+    "uiText": "SoundIsle 远端音频诊断 · 网页音频诊断版 v18-schema3 (web-v18-schema3)\n生成时间: 2027-01-01T10:01:55.708Z · 缓存版本: 20270101-schema3\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 1/0 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=0/0/0\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0 · 暂停/恢复配对=0/0 · 首次暂停=— · 首次恢复=— · 最后异常=—\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
     "unlock": {
       "required": false,
       "visible": false,
@@ -4917,7 +4912,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "summary": "ok",
       "anchorPaused": false,
       "anchorMuted": true,
-      "currentTime": 1.462593
+      "currentTime": 1.469924
     },
     "muted": {
       "reason": "track-muted",
@@ -4931,12 +4926,12 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "unmute": 0,
         "ended": 0,
         "last": "mute",
-        "lastAt": 1798791748393
+        "lastAt": 1798797716412
       },
       "summary": "track-muted",
       "anchorPaused": false,
       "anchorMuted": true,
-      "currentTime": 1.71303
+      "currentTime": 1.717942
     },
     "unmuted": {
       "reason": "ok",
@@ -4950,14 +4945,14 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "unmute": 1,
         "ended": 0,
         "last": "unmute",
-        "lastAt": 1798791749343
+        "lastAt": 1798797717360
       },
       "summary": "ok",
       "anchorPaused": false,
       "anchorMuted": true,
-      "currentTime": 2.656237
+      "currentTime": 2.663339
     },
-    "rmsMuted": 0.02120879900957592
+    "rmsMuted": 0.021213118628066803
   },
   "trackEnded": {
     "before": {
@@ -4990,10 +4985,10 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "track-ended"
       ],
       "conclusion": "远端音频轨道已结束",
-      "releasedAt": 1798791750292,
+      "releasedAt": 1798797718306,
       "trackReadyState": "ended"
     },
-    "uiText": "SoundIsle 远端音频诊断 · 网页音频诊断版 v17-diagnostics1 (web-v17-diagnostics1)\n生成时间: 2027-01-01T08:22:30.693Z · 缓存版本: 20270101-diagnostics1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 16:22:30\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz"
+    "uiText": "SoundIsle 远端音频诊断 · 网页音频诊断版 v18-schema3 (web-v18-schema3)\n生成时间: 2027-01-01T10:01:58.707Z · 缓存版本: 20270101-schema3\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0 · 暂停/恢复配对=0/0 · 首次暂停=— · 首次恢复=— · 最后异常=—\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 18:01:58\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz"
   },
   "autoplay": {
     "injected": {
@@ -5017,7 +5012,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "playError": {
           "name": "NotAllowedError",
           "message": "QA injected play failure",
-          "at": 1798791751349
+          "at": 1798797719367
         },
         "playFailures": 1,
         "playSuccesses": 2,
@@ -5025,7 +5020,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "autoplayBlocked": true
       },
-      "rms": 0.02121550397096288,
+      "rms": 0.02122048273941601,
       "anchors": [
         {
           "paused": false,
@@ -5076,7 +5071,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "anchorMuted": true,
         "autoplayBlocked": false
       },
-      "rms": 0.02122154223590366,
+      "rms": 0.021207226159789243,
       "anchors": [
         {
           "paused": false,
@@ -5112,8 +5107,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "errors": []
     },
     "beforeReason": "ok",
-    "uiBlocked": "SoundIsle 远端音频诊断 · 网页音频诊断版 v17-diagnostics1 (web-v17-diagnostics1)\n生成时间: 2027-01-01T08:22:32.026Z · 缓存版本: 20270101-diagnostics1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 需要“开启声音” · autoplayBlocked=true · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 自动播放被浏览器拦截，请点击“开启声音” [autoplay-blocked]\n\n[mic] QA诊断 · 结论: 自动播放被浏览器拦截，请点击“开启声音” [autoplay-blocked]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=true · sink=默认 · sink错误=无 · play 失败=NotAllowedError: QA injected play failure（失败/成功 1/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: autoplay-blocked\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 16:22:30\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
-    "uiUnlocked": "SoundIsle 远端音频诊断 · 网页音频诊断版 v17-diagnostics1 (web-v17-diagnostics1)\n生成时间: 2027-01-01T08:22:33.203Z · 缓存版本: 20270101-diagnostics1\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=2/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 1/3）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 16:22:30\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz"
+    "uiBlocked": "SoundIsle 远端音频诊断 · 网页音频诊断版 v18-schema3 (web-v18-schema3)\n生成时间: 2027-01-01T10:02:00.045Z · 缓存版本: 20270101-schema3\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=1/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 需要“开启声音” · autoplayBlocked=true · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 自动播放被浏览器拦截，请点击“开启声音” [autoplay-blocked]\n\n[mic] QA诊断 · 结论: 自动播放被浏览器拦截，请点击“开启声音” [autoplay-blocked]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0 · 暂停/恢复配对=0/0 · 首次暂停=— · 首次恢复=— · 最后异常=2027-01-01T10:01:59.367Z（play-failed）\n  output=running · autoplayBlocked=true · sink=默认 · sink错误=无 · play 失败=NotAllowedError: QA injected play failure（失败/成功 1/2）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: autoplay-blocked\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 18:01:58\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
+    "uiUnlocked": "SoundIsle 远端音频诊断 · 网页音频诊断版 v18-schema3 (web-v18-schema3)\n生成时间: 2027-01-01T10:02:01.227Z · 缓存版本: 20270101-schema3\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=2/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓context-create(默认)\n路由: 活跃 1 · 解码锚点 1 · MediaStreamSource 创建/释放 2/1 · MediaElementSource=0 · 活跃 Gain 1\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] QA诊断 · 结论: 远端音频正常播放 [ok]\n  音量 level=100% → targetGain=1 · GainNode=1 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=1/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0 · 暂停/恢复配对=0/0 · 首次暂停=— · 首次恢复=— · 最后异常=2027-01-01T10:01:59.367Z（play-failed）\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 1/3）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=2 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n最近释放的路由（最多 12 条）:\n  [mic] QA轨道结束 · 结束原因=track-ended · 结论=track-ended（远端音频轨道已结束） · track=ended · 释放于 18:01:58\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz"
   },
   "suspended": {
     "during": {
@@ -5151,7 +5146,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "reasons": [
         "ok"
       ],
-      "rms": 0.021220449882147656,
+      "rms": 0.021211655087780813,
       "unlockRequired": false,
       "unlockVisible": false
     },
@@ -5168,22 +5163,130 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "suspended",
         "running"
       ],
-      "rms": 0.02122261605789344,
+      "rms": 0.021200375474673367,
       "unlockRequired": false,
       "unlockVisible": false,
       "hidden": true
     },
     "suspendError": null
   },
-  "v17DiagnosticsExport": {
+  "v18Transitions": {
+    "beforeAnchor": {
+      "paused": false,
+      "currentTime": 9.399325
+    },
+    "afterAnchor": {
+      "paused": false,
+      "currentTime": 10.553109
+    },
+    "firstSample": {
+      "sequence": 1,
+      "firstSample": true,
+      "previousCapturedAt": null,
+      "capturedAt": 1798797724342,
+      "windowMs": null
+    },
+    "secondSample": {
+      "sequence": 2,
+      "firstSample": false,
+      "previousCapturedAt": 1798797724342,
+      "capturedAt": 1798797725746,
+      "windowMs": 1404
+    },
+    "beforeTransitions": {
+      "pause": 0,
+      "resume": 0,
+      "firstPauseAt": null,
+      "firstResumeAt": null,
+      "lastAbnormalAt": 1798797719367,
+      "lastAbnormalReason": "play-failed",
+      "currentlyPaused": 0,
+      "activeRoutePauseCount": 0,
+      "activeRouteResumeCount": 0,
+      "windowDelta": null
+    },
+    "transitions": {
+      "pause": 1,
+      "resume": 1,
+      "firstPauseAt": 1798797724345,
+      "firstResumeAt": 1798797724598,
+      "lastAbnormalAt": 1798797724345,
+      "lastAbnormalReason": "pause",
+      "currentlyPaused": 0,
+      "activeRoutePauseCount": 1,
+      "activeRouteResumeCount": 1,
+      "windowDelta": {
+        "pause": 1,
+        "resume": 1
+      }
+    },
+    "routeCounters": {
+      "created": 2,
+      "replaced": 1,
+      "released": 1,
+      "active": 1,
+      "windowDelta": {
+        "created": 0,
+        "replaced": 0,
+        "released": 0,
+        "active": 0
+      }
+    },
+    "delta": {
+      "pause": 1,
+      "resume": 1
+    },
+    "routeCountDelta": {
+      "created": 0,
+      "replaced": 0,
+      "released": 0,
+      "active": 0
+    }
+  },
+  "v18DiagnosticsExport": {
     "downloadSetup": "Browser.setDownloadBehavior",
-    "downloadName": "soundisle-web-v17-diagnostics1-diagnostics-20270101-162236.json",
-    "downloadBytes": 21883,
+    "downloadName": "soundisle-web-v18-schema3-diagnostics-20270101-180206.json",
+    "downloadBytes": 23762,
     "direct": {
-      "schema": 2,
+      "schema": 3,
       "kind": "soundisle-web-audio-diagnostics",
-      "version": "web-v17-diagnostics1",
-      "cacheVersion": "20270101-diagnostics1",
+      "version": "web-v18-schema3",
+      "cacheVersion": "20270101-schema3",
+      "sampling": {
+        "sequence": 3,
+        "firstSample": false,
+        "previousCapturedAt": 1798797725746,
+        "capturedAt": 1798797726005,
+        "windowMs": 259
+      },
+      "productionTouched": false,
+      "realListening": false,
+      "privacy": {
+        "sanitized": true,
+        "peerAliases": true,
+        "deviceAliases": true,
+        "ipRedacted": true,
+        "pathsRedacted": true,
+        "rawAudioStored": false,
+        "credentialsRedacted": true
+      },
+      "unverified": [
+        {
+          "id": "real-device-listening",
+          "area": "真实设备与人耳听感",
+          "reason": "本诊断由网页运行时生成，不包含真实耳机/扬声器、真机蓝牙、声学回声或 AGC/降噪听感验收。"
+        },
+        {
+          "id": "rtp-audio-level",
+          "area": "RTP audioLevel",
+          "reason": "若 SFU/SDP 未协商 ssrc-audio-level，Chrome 的 audioLevel 可能为 0；请对照 routeSignals 与本机输出 RMS，不能据此判定无声。"
+        },
+        {
+          "id": "production-room",
+          "area": "生产房间/真实网络",
+          "reason": "本地自动化不得进入生产固定 club 房间；该字段仅表示诊断来源主机，不代表真实网络听感已验证。"
+        }
+      ],
       "app": {
         "activeRoutes": 1,
         "outputState": "running",
@@ -5194,23 +5297,69 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "outputContextState": "running",
         "inputContextState": "running",
         "elementEventTotals": {
-          "pause": 0,
-          "playing": 1,
+          "pause": 1,
+          "playing": 2,
           "ended": 0,
           "error": 0
         },
-        "elementPauseCount": 0,
+        "elementPauseCount": 1,
         "deviceCount": 6,
         "elementCount": 1,
+        "elementTransitions": {
+          "pause": 1,
+          "resume": 1,
+          "firstPauseAt": 1798797724345,
+          "firstResumeAt": 1798797724598,
+          "lastAbnormalAt": 1798797724345,
+          "lastAbnormalReason": "pause",
+          "currentlyPaused": 0,
+          "activeRoutePauseCount": 1,
+          "activeRouteResumeCount": 1,
+          "windowDelta": {
+            "pause": 0,
+            "resume": 0
+          }
+        },
+        "routeCounters": {
+          "created": 2,
+          "replaced": 1,
+          "released": 1,
+          "active": 1,
+          "windowDelta": {
+            "created": 0,
+            "replaced": 0,
+            "released": 0,
+            "active": 0
+          }
+        },
+        "liveTracks": {
+          "mic": false,
+          "screen": false,
+          "sound": false
+        },
+        "dormantSendTransceivers": {
+          "mic": true,
+          "screen": true,
+          "sound": true
+        },
+        "deviceLabels": [
+          "输入设备1",
+          "输入设备2",
+          "输入设备3",
+          "输出设备2",
+          "输出设备3",
+          "输出设备4"
+        ],
         "routeSignals": [
           {
-            "routeId": "qa-diag-mic",
-            "peerName": "QA诊断",
+            "routeId": "成员1-mic",
+            "peerId": "成员1",
+            "peerName": "成员1",
             "kind": "mic",
             "speaking": true,
-            "rms": 0.02018,
+            "rms": 0.02164,
             "peak": 0.03125,
-            "rmsDb": -33.9
+            "rmsDb": -33.29
           }
         ]
       },
@@ -5222,15 +5371,19 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "candidatePairs": 0,
         "rawUp": 17,
         "rawDown": 1,
+        "sdp": {
+          "audioLevelOffered": true,
+          "audioLevelNegotiated": false
+        },
         "inboundKeys": [],
         "outboundKeys": []
       }
     },
     "downloaded": {
-      "schema": 2,
+      "schema": 3,
       "kind": "soundisle-web-audio-diagnostics",
-      "version": "web-v17-diagnostics1",
-      "generatedAt": 1798791756413,
+      "version": "web-v18-schema3",
+      "generatedAt": 1798797726009,
       "activeRoutes": 1,
       "rtpKeys": [
         "capturedAt",
@@ -5240,19 +5393,32 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "remoteInbound",
         "candidatePairs",
         "codecs",
+        "sdp",
         "error",
         "raw"
       ],
-      "textLength": 2126
+      "textLength": 2828,
+      "productionTouched": false,
+      "realListening": false,
+      "unverifiedCount": 3,
+      "privacy": {
+        "sanitized": true,
+        "peerAliases": true,
+        "deviceAliases": true,
+        "ipRedacted": true,
+        "pathsRedacted": true,
+        "rawAudioStored": false,
+        "credentialsRedacted": true
+      }
     },
     "ui": {
       "done": true,
-      "stamp": "已生成 soundisle-web-v17-diagnostics1-diagnostics-20270101-162236.json · 于 16:22:36",
-      "toast": "声音诊断已生成（含队友/设备/网络信息，仅发给项目团队）；如未自动下载，请复制文本框",
+      "stamp": "已生成 soundisle-web-v18-schema3-diagnostics-20270101-180206.json · 于 18:02:06",
+      "toast": "声音诊断已生成（已脱敏：不含昵称/设备标识/IP/本地路径；仅发给项目团队）；如未自动下载，请复制文本框",
       "buttonText": "导出诊断",
       "buttonDisabled": false,
-      "beforeStamp": "更新于 16:22:36 · 复制/导出诊断会附加实时 RTP 统计",
-      "textLength": 2126
+      "beforeStamp": "更新于 18:02:05 · 复制/导出诊断会附加实时 RTP 统计",
+      "textLength": 2828
     }
   }
 }
@@ -5262,7 +5428,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 
 ## bitrate
 
-**共享声音码率：真实 RTCRtpSender 上 sound=96000 / mic=32000；屏幕档位预算与多人限码率逻辑不变；立体声证据（能力/本端 SDP/声道路径）；共享启动调用 limit(sound)** · 状态：✅ PASS · 耗时 1.8s
+**共享声音码率：真实 RTCRtpSender 上 sound=96000 / mic=32000；屏幕档位预算与多人限码率逻辑不变；立体声证据（能力/本端 SDP/声道路径）；共享启动调用 limit(sound)** · 状态：✅ PASS · 耗时 1.9s
 
 - 分类标签：真实 Chrome 中执行（真实 RTCPeerConnection/RTCRtpSender.getParameters/setParameters、真实 SDP、真实音轨声道与 WebAudio 路径）；合成音频（2 声道 MediaStreamDestination 合成共享声音；canvas.captureStream + 合成音轨作为假屏幕共享源）；故障注入：假 getDisplayMedia（不采集真实屏幕/系统声音）；页面内 receive/attach + 清除 15s 媒体 watchdog（无 SFU、无远端应答 SDP）
 - 备注：共享启动用假 getDisplayMedia（canvas.captureStream 视频轨 + 合成音频轨）驱动真实 toggle("screen") 代码路径，非真实屏幕/系统声音采集。
@@ -5298,8 +5464,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 远端 WebAudio 路径无单声道降混：source/gain/bus/limiter channelCount 均=2，source/gain channelCountMode=max | pass | `true` |  · {"trackSettingsChannelCount":2,"trackSettingsSampleRate":48000,"sourceChannelCount":2,"sourceChannelCountMode":"max","sourceChannelInterpretation":"speakers","gainChannelCount":2,"gainChannelCountMode":"max","busChannelCount":2,"limiterChannelCount":2,"limiterChannelCountMode":"clamped-max"} |
 | ✅ sharedAudio.path 确认：sourceKind=MediaStreamAudioSourceNode、未引入 MediaStreamDestination/单声道节点、锚点 muted、元素 volume=1 | pass | `true` |  · {"sourceKind":"MediaStreamAudioSourceNode","mediaElementSourceUsed":false,"monoNodesIntroduced":false,"remoteUsesMediaStreamDestination":false,"anchorMuted":true,"elementVolume":1,"routeGainChannelCountMode":"max","busChannelCount":2,"limiterChannelCount":2} |
 | ✅ 共享音轨发送端参数：maxBitrate=96000；sharedAudio 预算常量 96000/32000 | pass | `true` |  · {"sender":{"active":true,"adaptivePtime":false,"maxBitrate":96000,"networkPriority":"low","priority":"low"},"shared":[96000,32000]} |
-| ✅ 本端 Opus SDP 证据可取得：offer 的 opus/48000/2 与 fmtp 已解析 | pass | `true` |  · {"channels":2,"fmtp":"minptime=10;useinbandfec=1","lines":["m=audio 62536 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126","a=rtpmap:111 opus/48000/2","a=fmtp:111 minptime=10;useinbandfec=1","a=rtpmap:63 red/48000/2","a=fmtp:63 111/111","a=rtpmap:9 G722/8000","a=rtpmap:0 PCMU/8000","a=rtpmap:8 PCMA/8000","a=rtpmap:13 CN/8000","a=rtpmap:110 telephone-event/48000","a=rtpmap:126 telephone-event/8000","m=audio 62540 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126","a=rtpmap:111 opus/48000/2","a=fmtp:111 minptime=10;useinbandfec=1","a=rtpmap:63 red/48000/2","a=fmtp:63 111/111","a=rtpmap:9 G722/8000","a=rtpmap:0 PCMU/8000","a=rtpmap:8 PCMA/8000","a=rtpmap:13 CN/8000","a=rtpmap:110 telephone-event/48000","a=rtpmap:126 telephone-event/8000"]} |
-| ✅ 立体声协商证据：app 记录了本端能力/尝试与本端 SDP（attempt 与 local 均非空） | pass | `true` |  · {"attempt":{"at":1798791757472,"supported":true,"attempted":true,"applied":false,"error":"InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.","requestedFmtp":"minptime=10;useinbandfec=1;stereo=1"},"local":{"payloadType":"111","channels":2,"fmtp":"minptime=10;useinbandfec=1","stereo":false,"spropStereo":false}} |
+| ✅ 本端 Opus SDP 证据可取得：offer 的 opus/48000/2 与 fmtp 已解析 | pass | `true` |  · {"channels":2,"fmtp":"minptime=10;useinbandfec=1","lines":["m=audio 60328 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126","a=rtpmap:111 opus/48000/2","a=fmtp:111 minptime=10;useinbandfec=1","a=rtpmap:63 red/48000/2","a=fmtp:63 111/111","a=rtpmap:9 G722/8000","a=rtpmap:0 PCMU/8000","a=rtpmap:8 PCMA/8000","a=rtpmap:13 CN/8000","a=rtpmap:110 telephone-event/48000","a=rtpmap:126 telephone-event/8000","m=audio 60332 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126","a=rtpmap:111 opus/48000/2","a=fmtp:111 minptime=10;useinbandfec=1","a=rtpmap:63 red/48000/2","a=fmtp:63 111/111","a=rtpmap:9 G722/8000","a=rtpmap:0 PCMU/8000","a=rtpmap:8 PCMA/8000","a=rtpmap:13 CN/8000","a=rtpmap:110 telephone-event/48000","a=rtpmap:126 telephone-event/8000"]} |
+| ✅ 立体声协商证据：app 记录了本端能力/尝试与本端 SDP（attempt 与 local 均非空） | pass | `true` |  · {"attempt":{"at":1798797727083,"supported":true,"attempted":true,"applied":false,"error":"InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.","requestedFmtp":"minptime=10;useinbandfec=1;stereo=1"},"local":{"payloadType":"111","channels":2,"fmtp":"minptime=10;useinbandfec=1","stereo":false,"spropStereo":false}} |
 | ✅ 无 SFU 远端应答：remoteNegotiated=false、remoteFmtp 为空（不宣称服务端已协商立体声） | pass | `true` |  · {"remote":null,"negotiated":false} |
 | ✅ limitation 明确说明未协商 Opus stereo=1 与需服务端支持（不修改 SFU/SDP） | pass | `true` |  · 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。 |
 | ✅ getParameters() 不暴露声道字段（仅 encodings 等）；立体声只能由能力/SDP/声道路径佐证，实际线上声道未验证 | pass | `true` |  · ["codecs","headerExtensions","rtcp","encodings","transactionId"] |
@@ -5669,7 +5835,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       },
       "stereo": {
         "attempt": {
-          "at": 1798791757472,
+          "at": 1798797727083,
           "supported": true,
           "attempted": true,
           "applied": false,
@@ -5744,7 +5910,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     },
     "sdp": {
       "audioLines": [
-        "m=audio 62536 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126",
+        "m=audio 60328 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126",
         "a=rtpmap:111 opus/48000/2",
         "a=fmtp:111 minptime=10;useinbandfec=1",
         "a=rtpmap:63 red/48000/2",
@@ -5755,7 +5921,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "a=rtpmap:13 CN/8000",
         "a=rtpmap:110 telephone-event/48000",
         "a=rtpmap:126 telephone-event/8000",
-        "m=audio 62540 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126",
+        "m=audio 60332 UDP/TLS/RTP/SAVPF 111 63 9 0 8 13 110 126",
         "a=rtpmap:111 opus/48000/2",
         "a=fmtp:111 minptime=10;useinbandfec=1",
         "a=rtpmap:63 red/48000/2",
@@ -5847,7 +6013,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 
 ## gate
 
-**真实 AudioWorklet 说话门限：正常/轻声、低噪不误开、词尾释放、-65 直通、400% 限幅（OfflineAudioContext）** · 状态：✅ PASS · 耗时 2.3s
+**真实 AudioWorklet 说话门限：正常/轻声、低噪不误开、词尾释放、-65 直通、400% 限幅（OfflineAudioContext）** · 状态：✅ PASS · 耗时 2.4s
 
 - 分类标签：真实 Chrome 中执行（AudioWorklet / OfflineAudioContext / 真实 site/gate.js）；合成信号（正弦语音、确定性白噪、渐变噪声、探针尾音）；无故障注入
 - 备注：真实 AudioWorklet：在 OfflineAudioContext 中 addModule("/gate.js") 并创建 speech-gate 节点，输出音频由页面内分析（非 Node vm 模拟）。
@@ -6121,16 +6287,16 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 智能降噪默认开启（#noise 与 #homeNoise） | pass | `true` |  |
 | ✅ 全新 profile 无已保存输入设置（localStorage 为空） | pass | `true` |  · {"vol":null,"gate":null,"noise":null} |
 | ✅ audioDiagnostics().config 报告默认 100% / 高通 65/20 / 码率 96000/32000 | pass | `{"inputVolumeDefault":100,"inputHighpass":{"noiseOn":65,"noiseOff":20},"soundMaxBitrate":96000,"micMaxBitrate":32000,"outputLatencyHint":"interactive"}` | `{"inputVolumeDefault":100,"inputHighpass":{"noiseOn":65,"noiseOff":20},"soundMaxBitrate":96000,"micMaxBitrate":32000,"outputLatencyHint":"interactive"}` |
-| ✅ 版本标签 web-v17-diagnostics1 | pass | `web-v17-diagnostics1` | `web-v17-diagnostics1` |
-| ✅ beta 文案 网页音频诊断版 v17-diagnostics1 | pass | `网页音频诊断版 v17-diagnostics1` | `网页音频诊断版 v17-diagnostics1` |
-| ✅ 缓存/应用版本 20270101-diagnostics1 | pass | `20270101-diagnostics1` | `20270101-diagnostics1` |
-| ✅ app.js 引用带缓存版本 20270101-diagnostics1 | pass |  | `20270101-diagnostics1` |
-| ✅ performance.js 引用带缓存版本 20270101-diagnostics1 | pass |  | `20270101-diagnostics1` |
-| ✅ style.css 引用带缓存版本 20270101-diagnostics1 | pass |  | `20270101-diagnostics1` |
+| ✅ 版本标签 web-v18-schema3 | pass | `web-v18-schema3` | `web-v18-schema3` |
+| ✅ beta 文案 网页音频诊断版 v18-schema3 | pass | `网页音频诊断版 v18-schema3` | `网页音频诊断版 v18-schema3` |
+| ✅ 缓存/应用版本 20270101-schema3 | pass | `20270101-schema3` | `20270101-schema3` |
+| ✅ app.js 引用带缓存版本 20270101-schema3 | pass |  | `20270101-schema3` |
+| ✅ performance.js 引用带缓存版本 20270101-schema3 | pass |  | `20270101-schema3` |
+| ✅ style.css 引用带缓存版本 20270101-schema3 | pass |  | `20270101-schema3` |
 | ✅ 未入房时无远端路由，summary=idle | pass | `idle` | `idle` |
 | ✅ 设置面板打开且诊断区域可见 | pass | `true` |  |
-| ✅ 标记文案：网页音频诊断版 v17-diagnostics1 · web-v17-diagnostics1 | pass |  | `网页音频诊断版 v17-diagnostics1` |
-| ✅ 标记含 web-v17-diagnostics1 | pass |  | `web-v17-diagnostics1` |
+| ✅ 标记文案：网页音频诊断版 v18-schema3 · web-v18-schema3 | pass |  | `网页音频诊断版 v18-schema3` |
+| ✅ 标记含 web-v18-schema3 | pass |  | `web-v18-schema3` |
 | ✅ 诊断文本为可读文本（含标题/输出上下文/总体结论/共享声音/输入默认值） | pass |  | `SoundIsle 远端音频诊断` |
 | ✅ 诊断文本含总体结论（无路由 idle） | pass |  | `当前没有远端音频` |
 | ✅ 诊断文本含输入默认值 100% | pass |  | `输入默认值: 100%` |
@@ -6138,8 +6304,8 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 | ✅ 诊断文本含共享声音信息 | pass |  | `共享声音` |
 | ✅ 诊断文本含立体声协商/限制说明 | pass |  | `立体声` |
 | ✅ 诊断刷新/复制/导出按钮存在 | pass | `true` |  |
-| ✅ 诊断刷新按钮可重新渲染（文本仍非空） | pass | `true` |  · {"after":710,"before":710} |
-| ✅ 诊断复制按钮：成功复制或回退为选中文本/明确提示 | pass | `true` |  · {"before":"复制","after":"复制","selectionLength":983,"toast":"已选中诊断文本，请按 Ctrl+C 复制。"} |
+| ✅ 诊断刷新按钮可重新渲染（文本仍非空） | pass | `true` |  · {"after":695,"before":695} |
+| ✅ 诊断复制按钮：成功复制或回退为选中文本/明确提示 | pass | `true` |  · {"before":"复制","after":"复制","selectionLength":1479,"toast":"已选中诊断文本，请按 Ctrl+C 复制。"} |
 | ✅ 真实 fake 麦克风已开麦并创建输入处理器 | pass | `true` |  |
 | ✅ 高通滤波器类型 = highpass | pass | `highpass` | `highpass` |
 | ✅ 降噪开启时高通频率 = 65 Hz（getTrack 初始值） | pass | `65` | `65` |
@@ -6184,11 +6350,11 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "threshold": -48
     },
     "diag": {
-      "version": "web-v17-diagnostics1",
-      "betaLabel": "网页音频诊断版 v17-diagnostics1",
-      "appVersion": "20270101-diagnostics1",
-      "generatedAt": 1798791761630,
-      "generatedAtIso": "2027-01-01T08:22:41.630Z",
+      "version": "web-v18-schema3",
+      "betaLabel": "网页音频诊断版 v18-schema3",
+      "appVersion": "20270101-schema3",
+      "generatedAt": 1798797731304,
+      "generatedAtIso": "2027-01-01T10:02:11.304Z",
       "output": {
         "exists": false,
         "state": "none",
@@ -6343,6 +6509,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "elementsCreated": 0,
       "elementsReleased": 0,
       "routesCreated": 0,
+      "routesReplaced": 0,
       "routesReleased": 0,
       "activeElements": 0,
       "anchorElements": 0,
@@ -6366,11 +6533,11 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
           "label": "Fake Default Audio Output"
         },
         {
-          "deviceId": "5bf05ea22521f5dba09a584110e1ddc35fd70bd3bdc31dff0173d0bb0521ade5",
+          "deviceId": "15d0f2e22e277d08c1c8b92c3d81ee331e16c94705e8c1c9fd2a1649fbac40e0",
           "label": "Fake Audio Output 1"
         },
         {
-          "deviceId": "edd619b4bf196fe213278d487ee33dbd235a21fa1074c7d8320cc0f0a768e030",
+          "deviceId": "21c3a73a0f83c1599b6d8a6d10897d3c5c00d15abdca731b39cb0f53c857a8ba",
           "label": "Fake Audio Output 2"
         }
       ],
@@ -6417,26 +6584,26 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "text": "当前没有远端音频"
       }
     },
-    "appScript": "http://127.0.0.1:62540/app.js?v=20270101-diagnostics1",
-    "perfScript": "http://127.0.0.1:62540/performance.js?v=20270101-diagnostics1",
-    "cssHref": "http://127.0.0.1:62540/style.css?v=20270101-diagnostics1",
+    "appScript": "http://127.0.0.1:49419/app.js?v=20270101-schema3",
+    "perfScript": "http://127.0.0.1:49419/performance.js?v=20270101-schema3",
+    "cssHref": "http://127.0.0.1:49419/style.css?v=20270101-schema3",
     "title": "音岛 SoundIsle · 小队语音"
   },
   "diagnosticsUi": {
     "modalOpen": true,
     "sectionVisible": true,
-    "beta": "网页音频诊断版 v17-diagnostics1 · web-v17-diagnostics1",
-    "text": "SoundIsle 远端音频诊断 · 网页音频诊断版 v17-diagnostics1 (web-v17-diagnostics1)\n生成时间: 2027-01-01T08:22:41.744Z · 缓存版本: 20270101-diagnostics1\n输出上下文: none（不存在） · latencyHint=interactive · 采样率=— · 创建/关闭=0/0 · resume 尝试/失败=0/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: — · 透明≤0.7 · 渐近上限=0.98 · 端点=— · oversample=2x\n路由: 活跃 0 · 解码锚点 0 · MediaStreamSource 创建/释放 0/0 · MediaElementSource=0 · 活跃 Gain 0\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 当前没有远端音频 [idle]\n\n（当前没有远端音频路由）\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 尚未开始共享声音协商（等待屏幕共享/音频协商）\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
+    "beta": "网页音频诊断版 v18-schema3 · web-v18-schema3",
+    "text": "SoundIsle 远端音频诊断 · 网页音频诊断版 v18-schema3 (web-v18-schema3)\n生成时间: 2027-01-01T10:02:11.420Z · 缓存版本: 20270101-schema3\n输出上下文: none（不存在） · latencyHint=interactive · 采样率=— · 创建/关闭=0/0 · resume 尝试/失败=0/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: — · 透明≤0.7 · 渐近上限=0.98 · 端点=— · oversample=2x\n路由: 活跃 0 · 解码锚点 0 · MediaStreamSource 创建/释放 0/0 · MediaElementSource=0 · 活跃 Gain 0\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=0 次\n总体结论: 当前没有远端音频 [idle]\n\n（当前没有远端音频路由）\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=0 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=— · track 声道=未知\n立体声限制: 尚未开始共享声音协商（等待屏幕共享/音频协商）\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz",
     "buttons": {
       "refresh": true,
       "copy": true,
       "export": true
     },
     "heading": "音视频设置",
-    "textLength": 710,
+    "textLength": 695,
     "textHead": [
-      "SoundIsle 远端音频诊断 · 网页音频诊断版 v17-diagnostics1 (web-v17-diagnostics1)",
-      "生成时间: 2027-01-01T08:22:41.744Z · 缓存版本: 20270101-diagnostics1",
+      "SoundIsle 远端音频诊断 · 网页音频诊断版 v18-schema3 (web-v18-schema3)",
+      "生成时间: 2027-01-01T10:02:11.420Z · 缓存版本: 20270101-schema3",
       "输出上下文: none（不存在） · latencyHint=interactive · 采样率=— · 创建/关闭=0/0 · resume 尝试/失败=0/0",
       "输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持",
       "母带安全限幅: — · 透明≤0.7 · 渐近上限=0.98 · 端点=— · oversample=2x",
@@ -6446,7 +6613,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     ]
   },
   "micNoiseOn": {
-    "trackId": "1cf26f3d-5262-497c-a5b1-a03b1adfb5ad",
+    "trackId": "c0c9f836-2f70-4e5a-85ec-d9edd20fcf5e",
     "readyState": "live",
     "filterType": "highpass",
     "highpassValue": 65,
@@ -6458,7 +6625,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       "channelCount": 1,
       "deviceId": "default",
       "echoCancellation": true,
-      "groupId": "4c66c24b4d1b7caf4cf462ac71aa89ab2353300f1908596c75586dc821451f9a",
+      "groupId": "a25cef1e48ffb7476f6fe8e621bd029282ae81def9feab4830b7de0bf6675540",
       "latency": 0.01,
       "noiseSuppression": true,
       "sampleRate": 48000,
@@ -6513,28 +6680,28 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 
 | 断言 | 结果 | 实测 | 期望/范围 |
 |---|---|---|---|
-| ✅ 首次入房开麦：tracks.mic live、speech-gate 为真实 AudioWorkletNode、processor/filter 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"a5a8c4bd-6fbf-4075-9e6f-010267a38aa7","worklet":true,"highpass":65} |
+| ✅ 首次入房开麦：tracks.mic live、speech-gate 为真实 AudioWorkletNode、processor/filter 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"d24c140c-7d11-4560-86a1-4d3ad740a853","worklet":true,"highpass":65} |
 | ✅ 首次开麦：输入 ctx running、processor=1、自语音电平表=1、输出 running、1 条远端共享路由 | pass | `true` |  · {"ctx":"running","processors":1,"meters":1,"output":"running","routes":1} |
-| ✅ 首次开麦：gate.js 的 addModule 调用 1 次、成功、绑定当前输入 ctx；无错误/错误 toast | pass | `true` |  · {"calls":[{"url":"http://127.0.0.1:62540/gate.js","at":425.60000002384186,"ok":true,"error":null,"own":false,"ctxId":1,"ctxCreatedAt":36.30000001192093,"ctxState":"running"}],"errors":[],"toast":{"text":"","hidden":true}} |
-| ✅ 首次开麦：addModule 的 URL 指向本地 /gate.js（真实模块路径） | pass | `true` |  · http://127.0.0.1:62540/gate.js |
+| ✅ 首次开麦：gate.js 的 addModule 调用 1 次、成功、绑定当前输入 ctx；无错误/错误 toast | pass | `true` |  · {"calls":[{"url":"http://127.0.0.1:49419/gate.js","at":448.7000000178814,"ok":true,"error":null,"own":false,"ctxId":1,"ctxCreatedAt":44,"ctxState":"running"}],"errors":[],"toast":{"text":"","hidden":true}} |
+| ✅ 首次开麦：addModule 的 URL 指向本地 /gate.js（真实模块路径） | pass | `true` |  · http://127.0.0.1:49419/gate.js |
 | ✅ 首次离开：输出 AudioContext 已关闭（state=closed、create/close=1/1、debug.outputCtx=null） | pass | `true` |  · {"state":"closed","create":1,"close":1,"debugNull":true} |
 | ✅ 首次离开：输入 AudioContext 已关闭/置空（ctx=null、无非 closed 应用上下文） | pass | `true` |  · {"ctxNull":true,"contexts":["closed","closed"]} |
 | ✅ 首次离开：输入处理链释放（processors=0、tracks 清空、voiceMeters=0、DOM 锚点=0、room 已离开） | pass | `true` |  · {"processors":0,"tracks":[],"voiceMeters":0,"dom":0,"room":true} |
 | ✅ 首次离开：无未捕获错误 | pass | `0` | `0` |
-| ✅ 第 1 次重连后再次开麦：tracks.mic live、speech-gate AudioWorkletNode 创建成功、processor 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"182d4b89-82b6-4a48-b5c0-c7dcde30b6ff","live":"live","worklet":true,"highpass":65,"toast":{"text":"","hidden":true}} |
+| ✅ 第 1 次重连后再次开麦：tracks.mic live、speech-gate AudioWorkletNode 创建成功、processor 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"d297c466-346d-4807-9853-75a9292230c2","live":"live","worklet":true,"highpass":65,"toast":{"text":"","hidden":true}} |
 | ✅ 第 1 次重连后：新输入 ctx running、processor=1、voiceMeters=1、无未捕获错误、无 InvalidStateError/错误 toast | pass | `true` |  · {"ctx":"running","processors":1,"meters":1,"errors":[],"toast":{"text":"","hidden":true}} |
 | ✅ 第 1 次重连后：gate.js addModule 累计调用 2 次（每次新输入 ctx 都重新加载） | pass | `2` | `2` |
-| ✅ 第 1 次重连后：最新 addModule 成功且绑定新的输入 ctx（ctxId=4 与旧 ctxId=1 不同、非 QA 调用） | pass | `true` |  · {"last":{"url":"http://127.0.0.1:62540/gate.js","at":998.9000000059605,"ok":true,"error":null,"own":false,"ctxId":4,"ctxCreatedAt":830,"ctxState":"running"},"prevCtxId":1,"all":[{"ok":true,"ctxId":1,"at":426},{"ok":true,"ctxId":4,"at":999}]} |
+| ✅ 第 1 次重连后：最新 addModule 成功且绑定新的输入 ctx（ctxId=4 与旧 ctxId=1 不同、非 QA 调用） | pass | `true` |  · {"last":{"url":"http://127.0.0.1:49419/gate.js","at":1021.2000000178814,"ok":true,"error":null,"own":false,"ctxId":4,"ctxCreatedAt":852.3000000119209,"ctxState":"running"},"prevCtxId":1,"all":[{"ok":true,"ctxId":1,"at":449},{"ok":true,"ctxId":4,"at":1021}]} |
 | ✅ 第 1 次重连后：重连前旧输出 ctx 保持 closed、尚未创建新输出（output.createCount=1、state=closed） | pass | `true` |  · {"state":"closed","create":1,"close":1} |
 | ✅ 第 1 次重连后：新开麦 + 远端共享声音同时运行（activeRoutes=1、DOM 锚点=1、output=running、gate 仍为 worklet、无错误） | pass | `true` |  · {"routes":1,"dom":1,"output":"running","outputCreate":2,"gate":true} |
 | ✅ 第 1 次重连后离开：输出 AudioContext 已关闭（state=closed、create/close=2/2、debug.outputCtx=null） | pass | `true` |  · {"state":"closed","create":2,"close":2,"debugNull":true} |
 | ✅ 第 1 次重连后离开：输入 AudioContext 已关闭/置空（ctx=null、无非 closed 应用上下文） | pass | `true` |  · {"ctxNull":true,"contexts":["closed","closed","closed","closed"]} |
 | ✅ 第 1 次重连后离开：输入处理链释放（processors=0、tracks 清空、voiceMeters=0、DOM 锚点=0、room 已离开） | pass | `true` |  · {"processors":0,"tracks":[],"voiceMeters":0,"dom":0,"room":true} |
 | ✅ 第 1 次重连后离开：无未捕获错误 | pass | `0` | `0` |
-| ✅ 第 2 次重连后再次开麦：tracks.mic live、speech-gate AudioWorkletNode 创建成功、processor 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"dd1fb21b-d383-4cc7-84da-eb5e004f219f","live":"live","worklet":true,"highpass":65,"toast":{"text":"","hidden":true}} |
+| ✅ 第 2 次重连后再次开麦：tracks.mic live、speech-gate AudioWorkletNode 创建成功、processor 就绪、高通 65Hz | pass | `true` |  · {"opened":true,"track":"cc88282c-039a-4bc4-94b5-a555e663051d","live":"live","worklet":true,"highpass":65,"toast":{"text":"","hidden":true}} |
 | ✅ 第 2 次重连后：新输入 ctx running、processor=1、voiceMeters=1、无未捕获错误、无 InvalidStateError/错误 toast | pass | `true` |  · {"ctx":"running","processors":1,"meters":1,"errors":[],"toast":{"text":"","hidden":true}} |
 | ✅ 第 2 次重连后：gate.js addModule 累计调用 3 次（每次新输入 ctx 都重新加载） | pass | `3` | `3` |
-| ✅ 第 2 次重连后：最新 addModule 成功且绑定新的输入 ctx（ctxId=7 与旧 ctxId=4 不同、非 QA 调用） | pass | `true` |  · {"last":{"url":"http://127.0.0.1:62540/gate.js","at":1760.1000000238419,"ok":true,"error":null,"own":false,"ctxId":7,"ctxCreatedAt":1590.300000011921,"ctxState":"running"},"prevCtxId":4,"all":[{"ok":true,"ctxId":1,"at":426},{"ok":true,"ctxId":4,"at":999},{"ok":true,"ctxId":7,"at":1760}]} |
+| ✅ 第 2 次重连后：最新 addModule 成功且绑定新的输入 ctx（ctxId=7 与旧 ctxId=4 不同、非 QA 调用） | pass | `true` |  · {"last":{"url":"http://127.0.0.1:49419/gate.js","at":1781.2000000178814,"ok":true,"error":null,"own":false,"ctxId":7,"ctxCreatedAt":1611.2000000178814,"ctxState":"running"},"prevCtxId":4,"all":[{"ok":true,"ctxId":1,"at":449},{"ok":true,"ctxId":4,"at":1021},{"ok":true,"ctxId":7,"at":1781}]} |
 | ✅ 第 2 次重连后：重连前旧输出 ctx 保持 closed、尚未创建新输出（output.createCount=2、state=closed） | pass | `true` |  · {"state":"closed","create":2,"close":2} |
 | ✅ 第 2 次重连后：新开麦 + 远端共享声音同时运行（activeRoutes=1、DOM 锚点=1、output=running、gate 仍为 worklet、无错误） | pass | `true` |  · {"routes":1,"dom":1,"output":"running","outputCreate":3,"gate":true} |
 | ✅ 第 2 次重连后离开：输出 AudioContext 已关闭（state=closed、create/close=3/3、debug.outputCtx=null） | pass | `true` |  · {"state":"closed","create":3,"close":3,"debugNull":true} |
@@ -6548,7 +6715,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 {
   "initial": {
     "hasTrack": true,
-    "trackId": "a5a8c4bd-6fbf-4075-9e6f-010267a38aa7",
+    "trackId": "d24c140c-7d11-4560-86a1-4d3ad740a853",
     "readyState": "live",
     "hasProcessor": true,
     "hasGate": true,
@@ -6578,25 +6745,25 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     },
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 425.60000002384186,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 448.7000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 36.30000001192093,
+        "ctxCreatedAt": 44,
         "ctxState": "running"
       }
     ],
     "addModuleCalls": [
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 425.60000002384186,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 448.7000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 36.30000001192093,
+        "ctxCreatedAt": 44,
         "ctxState": "running"
       }
     ],
@@ -6643,13 +6810,13 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "nonClosedAppContexts": 0,
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 425.60000002384186,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 448.7000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 36.30000001192093,
+        "ctxCreatedAt": 44,
         "ctxState": "running"
       }
     ],
@@ -6657,7 +6824,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   },
   "rejoin1Info": {
     "hasTrack": true,
-    "trackId": "182d4b89-82b6-4a48-b5c0-c7dcde30b6ff",
+    "trackId": "d297c466-346d-4807-9853-75a9292230c2",
     "readyState": "live",
     "hasProcessor": true,
     "hasGate": true,
@@ -6687,45 +6854,45 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     },
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 425.60000002384186,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 448.7000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 36.30000001192093,
+        "ctxCreatedAt": 44,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 998.9000000059605,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 1021.2000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 830,
+        "ctxCreatedAt": 852.3000000119209,
         "ctxState": "running"
       }
     ],
     "addModuleCalls": [
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 425.60000002384186,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 448.7000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 36.30000001192093,
+        "ctxCreatedAt": 44,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 998.9000000059605,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 1021.2000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 830,
+        "ctxCreatedAt": 852.3000000119209,
         "ctxState": "running"
       }
     ],
@@ -6780,23 +6947,23 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "nonClosedAppContexts": 0,
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 425.60000002384186,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 448.7000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 36.30000001192093,
+        "ctxCreatedAt": 44,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 998.9000000059605,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 1021.2000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 830,
+        "ctxCreatedAt": 852.3000000119209,
         "ctxState": "running"
       }
     ],
@@ -6804,7 +6971,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   },
   "rejoin2Info": {
     "hasTrack": true,
-    "trackId": "dd1fb21b-d383-4cc7-84da-eb5e004f219f",
+    "trackId": "cc88282c-039a-4bc4-94b5-a555e663051d",
     "readyState": "live",
     "hasProcessor": true,
     "hasGate": true,
@@ -6834,65 +7001,65 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     },
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 425.60000002384186,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 448.7000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 36.30000001192093,
+        "ctxCreatedAt": 44,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 998.9000000059605,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 1021.2000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 830,
+        "ctxCreatedAt": 852.3000000119209,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 1760.1000000238419,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 1781.2000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 7,
-        "ctxCreatedAt": 1590.300000011921,
+        "ctxCreatedAt": 1611.2000000178814,
         "ctxState": "running"
       }
     ],
     "addModuleCalls": [
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 425.60000002384186,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 448.7000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 36.30000001192093,
+        "ctxCreatedAt": 44,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 998.9000000059605,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 1021.2000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 830,
+        "ctxCreatedAt": 852.3000000119209,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 1760.1000000238419,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 1781.2000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 7,
-        "ctxCreatedAt": 1590.300000011921,
+        "ctxCreatedAt": 1611.2000000178814,
         "ctxState": "running"
       }
     ],
@@ -6966,33 +7133,33 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "nonClosedAppContexts": 0,
     "gateCalls": [
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 425.60000002384186,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 448.7000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 1,
-        "ctxCreatedAt": 36.30000001192093,
+        "ctxCreatedAt": 44,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 998.9000000059605,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 1021.2000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 4,
-        "ctxCreatedAt": 830,
+        "ctxCreatedAt": 852.3000000119209,
         "ctxState": "running"
       },
       {
-        "url": "http://127.0.0.1:62540/gate.js",
-        "at": 1760.1000000238419,
+        "url": "http://127.0.0.1:49419/gate.js",
+        "at": 1781.2000000178814,
         "ok": true,
         "error": null,
         "own": false,
         "ctxId": 7,
-        "ctxCreatedAt": 1590.300000011921,
+        "ctxCreatedAt": 1611.2000000178814,
         "ctxState": "running"
       }
     ],
@@ -7016,18 +7183,18 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 |---|---|---|---|
 | ✅ QA Analyser 成功接入 master bus 输入与 audioLimiter 输出（零增益支路，不改应用路由） | pass | `true` |  · {"ok":true,"sampleRate":48000,"finalSource":"WaveShaperNode","finalIsLimiter":false,"outputGuardPresent":true,"outputGuardType":"WaveShaperNode","finalNodeIsGuard":true,"limiter":{"threshold":-6,"knee":6,"ratio":12,"attack":0.0020000000949949026,"release":0.18000000715255737}} |
 | ✅ 8 条远端路由同时活跃、8 个路由 Gain、8 个 StreamSource、无 MediaElementSource、全部 ok | pass | `true` |  · {"active":8,"gains":8,"sources":8,"summary":"ok","sample":[{"peerId":"qa-mt-0","level":2,"targetGain":2,"gainNodeValue":2,"anchorPaused":false,"anchorMuted":true,"reason":"ok"},{"peerId":"qa-mt-1","level":2,"targetGain":2,"gainNodeValue":2,"anchorPaused":false,"anchorMuted":true,"reason":"ok"}]} |
-| ✅ 8 名成员均设置 200% 成员音量（route level=2、targetGain=2、GainNode≈2） | pass | `true` |  · [{"peerId":"qa-mt-0","level":2,"trackId":"c506bf0e-2bcb-49cc-af27-d3725bcb1313","routeLevel":2},{"peerId":"qa-mt-1","level":2,"trackId":"03bf6f76-7eed-47b5-83bd-64ff8a9fe9a7","routeLevel":2},{"peerId":"qa-mt-2","level":2,"trackId":"be0d3df8-c388-4899-9d33-13514f01e8c9","routeLevel":2}] |
-| ✅ 无母带保护的理论叠加峰值 > 1.2（8 路 amp 0.30–0.34 × Gain 2，无保护会超过满刻度） | pass | `true` |  · 理论相干峰值≈5.08，实测 limiter 前峰值=4.2272 |
-| ✅ limiter 前（bus 输出）确实是高电平混音：实测峰值 > 1.0 且 RMS > 0.5 | pass | `true` |  · prePeak=4.2272（理论≈5.08），preRms=1.2762（理论不相关≈1.27） |
+| ✅ 8 名成员均设置 200% 成员音量（route level=2、targetGain=2、GainNode≈2） | pass | `true` |  · [{"peerId":"qa-mt-0","level":2,"trackId":"2e669389-50da-4467-ac2a-eb2b341d7c38","routeLevel":2},{"peerId":"qa-mt-1","level":2,"trackId":"46993f64-821e-4c3e-9dbc-45f3c7c4cd74","routeLevel":2},{"peerId":"qa-mt-2","level":2,"trackId":"818dca45-e288-4b7f-9258-2b14cbf9e325","routeLevel":2}] |
+| ✅ 无母带保护的理论叠加峰值 > 1.2（8 路 amp 0.30–0.34 × Gain 2，无保护会超过满刻度） | pass | `true` |  · 理论相干峰值≈5.08，实测 limiter 前峰值=4.2816 |
+| ✅ limiter 前（bus 输出）确实是高电平混音：实测峰值 > 1.0 且 RMS > 0.5 | pass | `true` |  · prePeak=4.2816（理论≈5.08），preRms=1.2746（理论不相关≈1.27） |
 | ✅ 最终安全级已接入 destination：最终输出节点不是 limiter 而是后级 guard（WaveShaper） | pass | `true` |  · {"finalSource":"WaveShaperNode","finalIsLimiter":false,"outputGuardPresent":true,"finalNodeIsGuard":true,"debugKeys":["outputCtx","audioBus","audioLimiter","outputGuard","audioOutputGuard","routes","history","diagnostics","stats","diagnosticsFull"]} |
-| ✅ 【硬断言】最终 guard 输出峰值 < 1.0（无硬削波/爆音） | pass | `0.9216` | [-∞, 1] · finalPeak=0.9216；三个采样窗口=[0.922, 0.922, 0.922]；limiter 后峰值=[1.145, 1.145, 1.145] |
-| ✅ 【硬断言・更严】最终 guard 输出峰值 < 0.99（验证 ≤0.98 渐近上限生效） | pass | `0.9216` | [-∞, 0.99] · finalPeak=0.92161 |
-| ✅ 最终输出确实可听且未被压成静音：RMS > 0.02 | pass | `0.4474` | [0.02, +∞] · finalRms=0.4474 |
-| ✅ 最终输出 RMS 仍保有可用响度（> 0.1） | pass | `0.4474` | [0.1, +∞] · finalRms=0.4474 |
-| ✅ guard 确实压低了 limiter 过冲：limiter 输出峰值 > 0.99（原过冲仍在证据中）且最终峰值 < limiter 输出峰值 | pass | `true` |  · limiterPeak=1.1452 → finalPeak=0.9216（guard 降低 0.2236） |
-| ✅ 主 limiter 确实介入：limiter 输出峰值相对输入下降 ≥ 25%，limiter 输出 RMS 相对输入下降 ≥ 25% | pass | `true` |  · limiterPeakRatio=0.271（4.227→1.145），limiterRmsRatio=0.355（1.276→0.453） |
-| ✅ 母带保护整体显著：最终峰值 < 无保护理论相干峰值的 50%，最终 RMS < 无保护理论 RMS 的 75% | pass | `true` |  · finalPeak/theoreticalPeak=0.181（5.08→0.922），finalRms/theoreticalRms=0.352（1.271→0.447） |
-| ✅ limiter 实际增益衰减为负（DynamicsCompressor.reduction 最小值 < -1 dB） | pass | `true` |  · minReduction=-13.793281555175781 dB |
+| ✅ 【硬断言】最终 guard 输出峰值 < 1.0（无硬削波/爆音） | pass | `0.9216` | [-∞, 1] · finalPeak=0.9216；三个采样窗口=[0.922, 0.921, 0.921]；limiter 后峰值=[1.180, 1.153, 1.153] |
+| ✅ 【硬断言・更严】最终 guard 输出峰值 < 0.99（验证 ≤0.98 渐近上限生效） | pass | `0.9216` | [-∞, 0.99] · finalPeak=0.92164 |
+| ✅ 最终输出确实可听且未被压成静音：RMS > 0.02 | pass | `0.4354` | [0.02, +∞] · finalRms=0.4354 |
+| ✅ 最终输出 RMS 仍保有可用响度（> 0.1） | pass | `0.4354` | [0.1, +∞] · finalRms=0.4354 |
+| ✅ guard 确实压低了 limiter 过冲：limiter 输出峰值 > 0.99（原过冲仍在证据中）且最终峰值 < limiter 输出峰值 | pass | `true` |  · limiterPeak=1.1804 → finalPeak=0.9216（guard 降低 0.2588） |
+| ✅ 主 limiter 确实介入：limiter 输出峰值相对输入下降 ≥ 25%，limiter 输出 RMS 相对输入下降 ≥ 25% | pass | `true` |  · limiterPeakRatio=0.276（4.282→1.180），limiterRmsRatio=0.349（1.275→0.444） |
+| ✅ 母带保护整体显著：最终峰值 < 无保护理论相干峰值的 50%，最终 RMS < 无保护理论 RMS 的 75% | pass | `true` |  · finalPeak/theoreticalPeak=0.181（5.08→0.922），finalRms/theoreticalRms=0.343（1.271→0.435） |
+| ✅ limiter 实际增益衰减为负（DynamicsCompressor.reduction 最小值 < -1 dB） | pass | `true` |  · minReduction=-13.96805191040039 dB |
 | ✅ master limiter 为真实 DynamicsCompressorNode（参数随应用当前配置记录在 evidence；不固定旧调参） | pass | `true` |  · {"limiter":{"threshold":-6,"knee":6,"ratio":12,"attack":0.0020000000949949026,"release":0.18000000715255737},"postSource":"WaveShaperNode","finalIsLimiter":false,"guardDiag":{"present":true,"type":"WaveShaperNode"}} |
 
 <details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
@@ -7097,49 +7264,49 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       {
         "peerId": "qa-mt-0",
         "level": 2,
-        "trackId": "c506bf0e-2bcb-49cc-af27-d3725bcb1313",
+        "trackId": "2e669389-50da-4467-ac2a-eb2b341d7c38",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-1",
         "level": 2,
-        "trackId": "03bf6f76-7eed-47b5-83bd-64ff8a9fe9a7",
+        "trackId": "46993f64-821e-4c3e-9dbc-45f3c7c4cd74",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-2",
         "level": 2,
-        "trackId": "be0d3df8-c388-4899-9d33-13514f01e8c9",
+        "trackId": "818dca45-e288-4b7f-9258-2b14cbf9e325",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-3",
         "level": 2,
-        "trackId": "06bdf411-f9e2-46af-9b01-4c9a8a873105",
+        "trackId": "fd946c16-18ec-40c0-b185-425c5d2d64b8",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-4",
         "level": 2,
-        "trackId": "19ea67b7-36dc-4dbe-800d-e846fdbea768",
+        "trackId": "d299c002-0f98-4458-8197-1451bdfaf042",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-5",
         "level": 2,
-        "trackId": "a471205a-66df-4852-b93a-24872b26b0f7",
+        "trackId": "1e484c0b-7d1a-47d8-b03e-b4bd2fa52cb8",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-6",
         "level": 2,
-        "trackId": "ebd2f5b6-95c8-47bf-87d6-fe0f360c2b88",
+        "trackId": "4eb5d388-dc79-4837-9cec-854acda5b0ac",
         "routeLevel": 2
       },
       {
         "peerId": "qa-mt-7",
         "level": 2,
-        "trackId": "d856170f-d200-4810-a729-234ba709f823",
+        "trackId": "737cdf05-51b6-4ea9-bf84-0953cdaa6f23",
         "routeLevel": 2
       }
     ]
@@ -7295,65 +7462,65 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   },
   "windows": {
     "onset": {
-      "ms": 1302,
+      "ms": 1309,
       "samples": 145408,
-      "prePeak": 4.22721004486084,
-      "preRms": 1.259761742565673,
-      "limiterPeak": 1.145226001739502,
-      "limiterRms": 0.4477905764630703,
-      "finalPeak": 0.9216121435165405,
-      "finalRms": 0.4387854165604511,
-      "postPeak": 0.9216121435165405,
-      "postRms": 0.4387854165604511,
-      "limiterPeakRatio": 0.2709176950248288,
-      "limiterRmsRatio": 0.3554565608184648,
-      "finalPeakRatio": 0.218019008692737,
-      "finalRmsRatio": 0.3483082568191077,
-      "limiterReductionDbMin": -13.793281555175781,
-      "prePeakAtMs": 691,
-      "finalPeakAtMs": 707,
+      "prePeak": 4.236559867858887,
+      "preRms": 1.2551297189317867,
+      "limiterPeak": 1.1804450750350952,
+      "limiterRms": 0.4415255673253516,
+      "finalPeak": 0.9216364622116089,
+      "finalRms": 0.43541587249252917,
+      "postPeak": 0.9216364622116089,
+      "postRms": 0.43541587249252917,
+      "limiterPeakRatio": 0.2786329266796553,
+      "limiterRmsRatio": 0.35177684080425115,
+      "finalPeakRatio": 0.2175435945573913,
+      "finalRmsRatio": 0.3469090612109018,
+      "limiterReductionDbMin": -13.743773460388184,
+      "prePeakAtMs": 728,
+      "finalPeakAtMs": 945,
       "finalSource": "WaveShaperNode",
       "contextState": "running"
     },
     "steady": {
-      "ms": 1314,
-      "samples": 161792,
-      "prePeak": 4.227135181427002,
-      "preRms": 1.2665118503602897,
-      "limiterPeak": 1.1452244520187378,
-      "limiterRms": 0.45033253479982127,
-      "finalPeak": 0.9216113686561584,
-      "finalRms": 0.4418141278961968,
-      "postPeak": 0.9216113686561584,
-      "postRms": 0.4418141278961968,
-      "limiterPeakRatio": 0.2709221264204121,
-      "limiterRmsRatio": 0.3555691442379425,
-      "finalPeakRatio": 0.2180226865479707,
-      "finalRmsRatio": 0.3488432640961963,
-      "limiterReductionDbMin": -13.793157577514648,
-      "prePeakAtMs": 133,
-      "finalPeakAtMs": 150,
+      "ms": 1301,
+      "samples": 159744,
+      "prePeak": 4.281590461730957,
+      "preRms": 1.2711169366918569,
+      "limiterPeak": 1.1532328128814697,
+      "limiterRms": 0.4402616520509457,
+      "finalPeak": 0.9214853644371033,
+      "finalRms": 0.4322893179451137,
+      "postPeak": 0.9214853644371033,
+      "postRms": 0.4322893179451137,
+      "limiterPeakRatio": 0.2693468287518657,
+      "limiterRmsRatio": 0.34635810391823424,
+      "finalPeakRatio": 0.21522034222408234,
+      "finalRmsRatio": 0.34008619149562075,
+      "limiterReductionDbMin": -13.96805191040039,
+      "prePeakAtMs": 1037,
+      "finalPeakAtMs": 635,
       "finalSource": "WaveShaperNode",
       "contextState": "running"
     },
     "later": {
-      "ms": 812,
-      "samples": 100352,
-      "prePeak": 4.226991176605225,
-      "preRms": 1.2761747781819834,
-      "limiterPeak": 1.1452122926712036,
-      "limiterRms": 0.4531009098540832,
-      "finalPeak": 0.9216101169586182,
-      "finalRms": 0.4474449601634958,
-      "postPeak": 0.9216101169586182,
-      "postRms": 0.4474449601634958,
-      "limiterPeakRatio": 0.27092847957892946,
-      "limiterRmsRatio": 0.35504612502964755,
-      "finalPeakRatio": 0.21802981800846352,
-      "finalRmsRatio": 0.3506141696366372,
-      "limiterReductionDbMin": -13.792981147766113,
-      "prePeakAtMs": 615,
-      "finalPeakAtMs": 632,
+      "ms": 802,
+      "samples": 98304,
+      "prePeak": 4.281613349914551,
+      "preRms": 1.2745598844006023,
+      "limiterPeak": 1.1532392501831055,
+      "limiterRms": 0.4443863276934746,
+      "finalPeak": 0.9214828014373779,
+      "finalRms": 0.43491257530294364,
+      "postPeak": 0.9214828014373779,
+      "postRms": 0.43491257530294364,
+      "limiterPeakRatio": 0.26934689238254567,
+      "limiterRmsRatio": 0.3486586492579435,
+      "finalPeakRatio": 0.21521859311648683,
+      "finalRmsRatio": 0.3412256894523818,
+      "limiterReductionDbMin": -13.932978630065918,
+      "prePeakAtMs": 536,
+      "finalPeakAtMs": 118,
       "finalSource": "WaveShaperNode",
       "contextState": "running"
     }
@@ -7383,22 +7550,22 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     "routeGain": 2,
     "theoreticalCoherentPeak": 5.08,
     "theoreticalUncorrelatedRms": 1.271,
-    "prePeak": 4.2272,
-    "preRms": 1.2762,
-    "limiterPeak": 1.1452,
-    "limiterRms": 0.4531,
+    "prePeak": 4.2816,
+    "preRms": 1.2746,
+    "limiterPeak": 1.1804,
+    "limiterRms": 0.4444,
     "finalPeak": 0.9216,
-    "finalRms": 0.4474,
-    "limiterPeakRatio": 0.271,
-    "limiterRmsRatio": 0.355,
-    "finalPeakRatio": 0.218,
-    "finalRmsRatio": 0.351,
+    "finalRms": 0.4354,
+    "limiterPeakRatio": 0.276,
+    "limiterRmsRatio": 0.349,
+    "finalPeakRatio": 0.215,
+    "finalRmsRatio": 0.342,
     "guardActive": true,
     "finalSource": "WaveShaperNode",
     "finalIsLimiter": false,
     "outputGuardPresent": true,
     "finalNodeIsGuard": true,
-    "limiterReductionDbMin": -13.793281555175781,
+    "limiterReductionDbMin": -13.96805191040039,
     "limiter": {
       "threshold": -6,
       "knee": 6,
@@ -7412,34 +7579,34 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     },
     "windows": [
       {
-        "ms": 1302,
-        "prePeak": 4.2272,
-        "preRms": 1.2598,
-        "limiterPeak": 1.1452,
-        "limiterRms": 0.4478,
+        "ms": 1309,
+        "prePeak": 4.2366,
+        "preRms": 1.2551,
+        "limiterPeak": 1.1804,
+        "limiterRms": 0.4415,
         "finalPeak": 0.9216,
-        "finalRms": 0.4388,
-        "reductionDb": -13.793281555175781
+        "finalRms": 0.4354,
+        "reductionDb": -13.743773460388184
       },
       {
-        "ms": 1314,
-        "prePeak": 4.2271,
-        "preRms": 1.2665,
-        "limiterPeak": 1.1452,
-        "limiterRms": 0.4503,
-        "finalPeak": 0.9216,
-        "finalRms": 0.4418,
-        "reductionDb": -13.793157577514648
+        "ms": 1301,
+        "prePeak": 4.2816,
+        "preRms": 1.2711,
+        "limiterPeak": 1.1532,
+        "limiterRms": 0.4403,
+        "finalPeak": 0.9215,
+        "finalRms": 0.4323,
+        "reductionDb": -13.96805191040039
       },
       {
-        "ms": 812,
-        "prePeak": 4.227,
-        "preRms": 1.2762,
-        "limiterPeak": 1.1452,
-        "limiterRms": 0.4531,
-        "finalPeak": 0.9216,
-        "finalRms": 0.4474,
-        "reductionDb": -13.792981147766113
+        "ms": 802,
+        "prePeak": 4.2816,
+        "preRms": 1.2746,
+        "limiterPeak": 1.1532,
+        "limiterRms": 0.4444,
+        "finalPeak": 0.9215,
+        "finalRms": 0.4349,
+        "reductionDb": -13.932978630065918
       }
     ]
   }
@@ -7461,18 +7628,18 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
 |---|---|---|---|
 | ✅ QA Analyser 成功接入 master bus/limiter/final 输出（零增益支路，不改应用路由） | pass | `true` |  · {"ok":true,"sampleRate":48000,"finalSource":"WaveShaperNode","finalIsLimiter":false,"outputGuardPresent":true,"outputGuardType":"WaveShaperNode","finalNodeIsGuard":true,"limiter":{"threshold":-6,"knee":6,"ratio":12,"attack":0.0020000000949949026,"release":0.18000000715255737}} |
 | ✅ 5 人场景：本机开麦 + 4 路远端麦克风全部开麦（route=4，全部 ok，200%） | pass | `true` |  · {"activeRoutes":4,"summary":"ok","peers":[{"id":"qa-five-0","mic":true,"level":2,"gain":null},{"id":"qa-five-1","mic":true,"level":2,"gain":null},{"id":"qa-five-2","mic":true,"level":2,"gain":null},{"id":"qa-five-3","mic":true,"level":2,"gain":null}]} |
-| ✅ 本机麦克风与输入处理器已开：5 人中 5 个麦都开着 | pass | `true` |  · {"peerId":"qa-self","micOn":true,"micLive":"live","trackId":"b29df45a-9ede-4a1d-8173-5868339f7eec","rawTrackId":"79ee0272-34f8-4ddb-a98b-bddcda111016","speaking":false,"talkClass":false,"stopMeter":true,"processorReady":true} |
-| ✅ 【核心回归】4 路远端音轨每路只有 1 个 App MediaStreamSource，且就是路由 Source；旧 speechMeter 重复源=0 | pass | `true` |  · [{"trackId":"53d03fbe-10a4-4818-82f0-600878a2a09d","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]},{"trackId":"c2457f14-8ae9-4903-8d3d-b114ac5ef496","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]},{"trackId":"163233a8-88cb-49de-b3d2-67e5030611c2","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]},{"trackId":"2826c290-062f-4572-989d-9ba6a7a073f2","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]}] |
+| ✅ 本机麦克风与输入处理器已开：5 人中 5 个麦都开着 | pass | `true` |  · {"peerId":"qa-self","micOn":true,"micLive":"live","trackId":"0990d8c5-3382-4d1a-b6a0-66e8e789e729","rawTrackId":"bfa1c430-3939-418d-9dd1-5ed9973b033b","speaking":false,"talkClass":false,"stopMeter":true,"processorReady":true} |
+| ✅ 【核心回归】4 路远端音轨每路只有 1 个 App MediaStreamSource，且就是路由 Source；旧 speechMeter 重复源=0 | pass | `true` |  · [{"trackId":"2f9cddf4-1ef4-4bce-a426-f287534968ff","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]},{"trackId":"b1fc845d-0fc5-4c05-a0af-961b3eb22051","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]},{"trackId":"ff078a68-0946-4e09-842d-dbc2b6a22ff4","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]},{"trackId":"82f2b9fd-dc89-4a75-9c3d-9d878c87e03f","sources":1,"liveSources":1,"routeSources":1,"meterSources":0,"kinds":["stream"]}] |
 | ✅ 全房间 App MediaStreamSource 总数=5（4 路由 + 1 本机输入采集），对照 v15-beta1 会多出 4 个远端 SpeechMeter Source | pass | `5` | `5` |
 | ✅ 非路由 App Source 仅 1 个：本机麦克风采集输入（不是远端电平表） | pass | `1` | `1` |
 | ✅ 本机 outgoing mic track 上无任何二次 MediaStreamSource（自身上榜电平走已有输入节点） | pass | `0` | `0` |
 | ✅ 本机输入说话电平表存在且处理器仍为真实 AudioWorklet gate（未破坏输入链） | pass | `true` |  · {"stopMeter":true,"processorReady":true,"speaking":false} |
 | ✅ 4 路远端均复用路由 Source 上的 Analyser（同一 outputCtx），且都是 MediaStreamAudioSourceNode；共享总线限幅仍在 | pass | `true` |  · {"peers":[{"id":"qa-five-0","analyser":true,"streamSource":true,"stopMeter":true},{"id":"qa-five-1","analyser":true,"streamSource":true,"stopMeter":true},{"id":"qa-five-2","analyser":true,"streamSource":true,"stopMeter":true},{"id":"qa-five-3","analyser":true,"streamSource":true,"stopMeter":true}],"mediaElementSources":0} |
-| ✅ 说话高亮仍工作：说话者 speaking=true 且 tile.talk=true | pass | `true` |  · {"peerId":"qa-five-0","mic":true,"level":2,"speaking":true,"talk":true,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"53d03fbe-10a4-4818-82f0-600878a2a09d"} |
-| ✅ 其余 3 路“开麦但不说话”的远端不被误判为说话（speaking=false / 无 talk） | pass | `true` |  · [{"peerId":"qa-five-1","mic":true,"level":2,"speaking":false,"talk":false,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"c2457f14-8ae9-4903-8d3d-b114ac5ef496"},{"peerId":"qa-five-2","mic":true,"level":2,"speaking":false,"talk":false,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"163233a8-88cb-49de-b3d2-67e5030611c2"},{"peerId":"qa-five-3","mic":true,"level":2,"speaking":false,"talk":false,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"2826c290-062f-4572-989d-9ba6a7a073f2"}] |
+| ✅ 说话高亮仍工作：说话者 speaking=true 且 tile.talk=true | pass | `true` |  · {"peerId":"qa-five-0","mic":true,"level":2,"speaking":true,"talk":true,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"2f9cddf4-1ef4-4bce-a426-f287534968ff"} |
+| ✅ 其余 3 路“开麦但不说话”的远端不被误判为说话（speaking=false / 无 talk） | pass | `true` |  · [{"peerId":"qa-five-1","mic":true,"level":2,"speaking":false,"talk":false,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"b1fc845d-0fc5-4c05-a0af-961b3eb22051"},{"peerId":"qa-five-2","mic":true,"level":2,"speaking":false,"talk":false,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"ff078a68-0946-4e09-842d-dbc2b6a22ff4"},{"peerId":"qa-five-3","mic":true,"level":2,"speaking":false,"talk":false,"stopMeter":true,"routeLevel":2,"targetGain":2,"gainNodeValue":null,"hasSpeechAnalyser":true,"routeSourceIsStream":true,"anchorPaused":false,"anchorMuted":true,"trackId":"82f2b9fd-dc89-4a75-9c3d-9d878c87e03f"}] |
 | ✅ 说话者静音后高亮清除，且路由仍保留（member mute 语义不变） | pass | `true` |  · {"mic":false,"speaking":false,"talkClass":false,"routeStillActive":true,"activeRoutes":4} |
-| ✅ 真实 master 输出可听：3 个窗口最终 RMS 均 > 0.02，说话者 200% 播放未被重复源拖成静音 | pass | `true` |  · RMS=0.4497, 0.452, 0.4519 |
-| ✅ 【硬断言】最终输出峰值 < 1.0（无削波/爆音） | pass | `0.6397` | [-∞, 1] · finalPeak=0.6397（理论单路 0.25×2≈0.5）；limiter minReduction=-0.9650954008102417 dB |
+| ✅ 真实 master 输出可听：3 个窗口最终 RMS 均 > 0.02，说话者 200% 播放未被重复源拖成静音 | pass | `true` |  · RMS=0.4521, 0.4522, 0.4522 |
+| ✅ 【硬断言】最终输出峰值 < 1.0（无削波/爆音） | pass | `0.6398` | [-∞, 1] · finalPeak=0.6398（理论单路 0.25×2≈0.5）；limiter minReduction=-1.0221409797668457 dB |
 | ✅ 无未捕获页面/应用错误 | pass | `0` | `0` |
 
 <details><summary>证据数据（JSON 摘要，完整见结果 JSON）</summary>
@@ -7484,36 +7651,36 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
       {
         "peerId": "qa-five-0",
         "toneId": "tone-1",
-        "trackId": "53d03fbe-10a4-4818-82f0-600878a2a09d",
+        "trackId": "2f9cddf4-1ef4-4bce-a426-f287534968ff",
         "freq": 220,
         "amp": 0.25
       },
       {
         "peerId": "qa-five-1",
         "toneId": "tone-2",
-        "trackId": "c2457f14-8ae9-4903-8d3d-b114ac5ef496",
+        "trackId": "b1fc845d-0fc5-4c05-a0af-961b3eb22051",
         "freq": 330,
         "amp": 0.0001
       },
       {
         "peerId": "qa-five-2",
         "toneId": "tone-3",
-        "trackId": "163233a8-88cb-49de-b3d2-67e5030611c2",
+        "trackId": "ff078a68-0946-4e09-842d-dbc2b6a22ff4",
         "freq": 440,
         "amp": 0.0001
       },
       {
         "peerId": "qa-five-3",
         "toneId": "tone-4",
-        "trackId": "2826c290-062f-4572-989d-9ba6a7a073f2",
+        "trackId": "82f2b9fd-dc89-4a75-9c3d-9d878c87e03f",
         "freq": 550,
         "amp": 0.0001
       }
     ],
     "self": {
       "peerId": "qa-self",
-      "trackId": "b29df45a-9ede-4a1d-8173-5868339f7eec",
-      "rawTrackId": "79ee0272-34f8-4ddb-a98b-bddcda111016",
+      "trackId": "0990d8c5-3382-4d1a-b6a0-66e8e789e729",
+      "rawTrackId": "bfa1c430-3939-418d-9dd1-5ed9973b033b",
       "processorReady": true,
       "gateNode": true
     }
@@ -7536,25 +7703,25 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
   },
   "windows": [
     {
-      "ms": 914,
-      "prePeak": 0.5004,
-      "finalPeak": 0.6397,
-      "finalRms": 0.4497,
-      "limiterReductionDbMin": -0.9650954008102417
+      "ms": 900,
+      "prePeak": 0.5005,
+      "finalPeak": 0.6398,
+      "finalRms": 0.4521,
+      "limiterReductionDbMin": -1.0221409797668457
     },
     {
       "ms": 904,
-      "prePeak": 0.5004,
-      "finalPeak": 0.6396,
-      "finalRms": 0.452,
-      "limiterReductionDbMin": -0.030885400250554085
+      "prePeak": 0.5002,
+      "finalPeak": 0.6394,
+      "finalRms": 0.4522,
+      "limiterReductionDbMin": -0.03270334377884865
     },
     {
-      "ms": 703,
-      "prePeak": 0.5004,
-      "finalPeak": 0.6396,
-      "finalRms": 0.4519,
-      "limiterReductionDbMin": -0.0011140730930492282
+      "ms": 704,
+      "prePeak": 0.5002,
+      "finalPeak": 0.6394,
+      "finalRms": 0.4522,
+      "limiterReductionDbMin": -0.001172006712295115
     }
   ],
   "facts": {
@@ -7619,7 +7786,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "routeSourceIsStream": true,
         "anchorPaused": false,
         "anchorMuted": true,
-        "trackId": "53d03fbe-10a4-4818-82f0-600878a2a09d"
+        "trackId": "2f9cddf4-1ef4-4bce-a426-f287534968ff"
       },
       {
         "peerId": "qa-five-1",
@@ -7635,7 +7802,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "routeSourceIsStream": true,
         "anchorPaused": false,
         "anchorMuted": true,
-        "trackId": "c2457f14-8ae9-4903-8d3d-b114ac5ef496"
+        "trackId": "b1fc845d-0fc5-4c05-a0af-961b3eb22051"
       },
       {
         "peerId": "qa-five-2",
@@ -7651,7 +7818,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "routeSourceIsStream": true,
         "anchorPaused": false,
         "anchorMuted": true,
-        "trackId": "163233a8-88cb-49de-b3d2-67e5030611c2"
+        "trackId": "ff078a68-0946-4e09-842d-dbc2b6a22ff4"
       },
       {
         "peerId": "qa-five-3",
@@ -7667,15 +7834,15 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "routeSourceIsStream": true,
         "anchorPaused": false,
         "anchorMuted": true,
-        "trackId": "2826c290-062f-4572-989d-9ba6a7a073f2"
+        "trackId": "82f2b9fd-dc89-4a75-9c3d-9d878c87e03f"
       }
     ],
     "self": {
       "peerId": "qa-self",
       "micOn": true,
       "micLive": "live",
-      "trackId": "b29df45a-9ede-4a1d-8173-5868339f7eec",
-      "rawTrackId": "79ee0272-34f8-4ddb-a98b-bddcda111016",
+      "trackId": "0990d8c5-3382-4d1a-b6a0-66e8e789e729",
+      "rawTrackId": "bfa1c430-3939-418d-9dd1-5ed9973b033b",
       "speaking": false,
       "talkClass": false,
       "stopMeter": true,
@@ -7683,7 +7850,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
     },
     "remote": [
       {
-        "trackId": "53d03fbe-10a4-4818-82f0-600878a2a09d",
+        "trackId": "2f9cddf4-1ef4-4bce-a426-f287534968ff",
         "sources": 1,
         "liveSources": 1,
         "routeSources": 1,
@@ -7693,7 +7860,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         ]
       },
       {
-        "trackId": "c2457f14-8ae9-4903-8d3d-b114ac5ef496",
+        "trackId": "b1fc845d-0fc5-4c05-a0af-961b3eb22051",
         "sources": 1,
         "liveSources": 1,
         "routeSources": 1,
@@ -7703,7 +7870,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         ]
       },
       {
-        "trackId": "163233a8-88cb-49de-b3d2-67e5030611c2",
+        "trackId": "ff078a68-0946-4e09-842d-dbc2b6a22ff4",
         "sources": 1,
         "liveSources": 1,
         "routeSources": 1,
@@ -7713,7 +7880,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         ]
       },
       {
-        "trackId": "2826c290-062f-4572-989d-9ba6a7a073f2",
+        "trackId": "82f2b9fd-dc89-4a75-9c3d-9d878c87e03f",
         "sources": 1,
         "liveSources": 1,
         "routeSources": 1,
@@ -7728,7 +7895,7 @@ v15-beta1 虽把远端播放统一为 `createMediaStreamSource → Gain → 总�
         "kind": "stream",
         "hasRouteGain": false,
         "trackIds": [
-          "79ee0272-34f8-4ddb-a98b-bddcda111016"
+          "bfa1c430-3939-418d-9dd1-5ed9973b033b"
         ],
         "alive": true,
         "disconnected": false
