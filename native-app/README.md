@@ -72,10 +72,10 @@
 
 当前候选版本：`0.2.0-rc.16`（应用内更新）。本次已完成完整构建、独立包审计与测试：
 
-- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.16.zip`（87,681,500 字节，SHA-256 `491910314a3956513bdfd37b6f7fef2a80ed3e6ea7770065e3df5c0327117f5b`）
-- 构建报告源码树 SHA-256 `79b7d9ad343780cf225dee9b5b076c632237f49c51e15c928be23e34e34caf88`；`SoundCore.exe` 14,266,368 字节 `e6c2a8bb…`；`SoundIsle.exe` 89,088 字节 `f523ce8e…`；`LoopbackCapture.exe` 48,128 字节 `19fa0329…`；`verify_package.py` 19 文件 `ok:true`。
+- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.16.zip`（87,681,509 字节，SHA-256 `17a1fe5e0d9282e688762a308aa36b3e7d5623166c04b6a93967f2c281f2da50`）
+- 构建报告源码树 SHA-256 `e88eb655b25a4d54564a408d18ba5db890c9f83c05bd5eaa5b9a22aab64fd099`；`SoundCore.exe` 14,266,368 字节 `e6c2a8bb…`；`SoundIsle.exe` 89,088 字节 `31cfb69c…`；`LoopbackCapture.exe` 48,128 字节 `bf70b4d4…`；`verify_package.py` 19 文件 `ok:true`。
 - 解压后顶层 `SoundIsle/`，含三个可执行文件、FFmpeg/FFplay、libopus、许可证、使用说明、安装/卸载脚本与 `Update-SoundIsle.ps1`。**不包含任何 `.team`**；把房主提供的 `SoundIsle.team` 放到解压目录后再启动。
-- 自动更新清单 `native-update.json`（4,780 B，SHA-256 `da6fbc40…`）；主清单 `https://wwryuyin.online/updates/native/latest.json`，GitHub 备用清单 `https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json`；rc.16 完整包在 GitHub Release，后续小增量补丁可放服务器主源。详见 [rc.16 自动更新记录](docs/native-auto-update-rc16-20270102.md)。
+- 自动更新清单 `native-update.json`（4,780 B，SHA-256 `c0ffd5c3…`）；主清单 `https://wwryuyin.online/updates/native/latest.json`，GitHub 备用清单 `https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json`；rc.16 完整包在 GitHub Release，后续小增量补丁可放服务器主源。详见 [rc.16 自动更新记录](docs/native-auto-update-rc16-20270102.md)。
 
 在 `native-app` 下离线构建（约 15 秒，要求 Go 1.27.5、.NET Framework 4.x csc；FFmpeg/libopus 放在 `native/runtime`）：
 

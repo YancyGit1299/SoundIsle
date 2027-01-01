@@ -16,13 +16,13 @@
       "name": "manifest primary failure falls back",
       "ok": true,
       "exit": 0,
-      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:65455/latest.json"
+      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:63478/latest.json"
     },
     {
       "name": "plain HTTP rejected by default",
       "ok": true,
       "exit": 2,
-      "stdout": "CHECK_ERR 检查更新失败：主源 不允许的更新地址：http://127.0.0.1:65455/latest.json"
+      "stdout": "CHECK_ERR 检查更新失败：主源 不允许的更新地址：http://127.0.0.1:63478/latest.json"
     },
     {
       "name": "asset primary failure falls back to second URL",
@@ -40,7 +40,7 @@
       "name": "all manifest sources failing reports error",
       "ok": true,
       "exit": 2,
-      "stdout": "CHECK_ERR 检查更新失败：主源 基础连接已经关闭: 发送时发生错误。；备用源 远程服务器返回错误: (404) 未找到。"
+      "stdout": "CHECK_ERR 检查更新失败：主源 无法连接到远程服务器"
     }
   ]
 }

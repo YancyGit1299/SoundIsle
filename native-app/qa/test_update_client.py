@@ -168,7 +168,7 @@ def main() -> int:
         ok = r.returncode == 3 and "DOWNLOAD_ERR" in r.stdout and "SHA-256" in r.stdout and not dest2.exists()
         checks.append({"name": "tampered asset rejected by SHA-256", "ok": ok, "exit": r.returncode, "stdout": r.stdout.strip()[:300]})
         # 5) manifest source fallback when only a dead primary exists also yields a clear error
-        r = run_client(["--check", "0.2.0-rc.16"], {**allow, "SOUNDSILE_UPDATE_MANIFEST_URLS": bad_manifest})
+        r = run_client(["--check", "0.2.0-rc.16"], {**allow, "SOUNDISLE_UPDATE_MANIFEST_URLS": bad_manifest})
         ok = r.returncode == 2 and "CHECK_ERR" in r.stdout
         checks.append({"name": "all manifest sources failing reports error", "ok": ok, "exit": r.returncode, "stdout": r.stdout.strip()[:300]})
 

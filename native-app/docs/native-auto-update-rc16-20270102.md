@@ -18,15 +18,15 @@ rc.15 及更早没有更新器，因此 **rc.16 是最后一次需要手动安�
 |---|---|
 | 版本 | `0.2.0-rc.16` |
 | 包文件名 | `SoundIsle-Windows-x64-portable-0.2.0-rc.16.zip` |
-| 字节数 | 87,681,500 |
-| ZIP SHA-256 | `491910314a3956513bdfd37b6f7fef2a80ed3e6ea7770065e3df5c0327117f5b` |
+| 字节数 | 87,681,509 |
+| ZIP SHA-256 | `17a1fe5e0d9282e688762a308aa36b3e7d5623166c04b6a93967f2c281f2da50` |
 | 包文件数 | 19（新增 `Update-SoundIsle.ps1`） |
-| 源码树 SHA-256 | `79b7d9ad343780cf225dee9b5b076c632237f49c51e15c928be23e34e34caf88` |
+| 源码树 SHA-256 | `e88eb655b25a4d54564a408d18ba5db890c9f83c05bd5eaa5b9a22aab64fd099` |
 | SoundCore.exe | 14,266,368 B，`e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d` |
-| SoundIsle.exe | 89,088 B，`f523ce8e630385da2652e663e3f64427fc761d5ea30ac5d969617c8032d7f206` |
-| LoopbackCapture.exe | 48,128 B，`19fa0329cf3f3ae89cf38b40889113a3bc688898b34ef6851b9b3b0ebeecde31` |
+| SoundIsle.exe | 89,088 B，`31cfb69c21f32abd629413f319647121a744de49d4a9d13b2b3a24e911f911b9` |
+| LoopbackCapture.exe | 48,128 B，`bf70b4d40aeb9f3ec69e6603afabc06047416e45bb530bf6f69c50c08da95f0b` |
 | `verify_package.py --expect-version 0.2.0-rc.16` | `ok=true`、`errors=[]`、19 文件 |
-| 清单文件 | `native-update.json`，4,780 B，SHA-256 `da6fbc4049059003bca5e3980fc8f35ccffcf590fdd0787e3df7edd872b21591` |
+| 清单文件 | `native-update.json`，4,780 B，SHA-256 `c0ffd5c375d846c5c31130638881bc1bb9d8cc899cb8f9448e0c2ac2f8690678` |
 
 `SoundCore.exe` 与 rc.15 字节相同；`SoundIsle.exe`/`LoopbackCapture.exe` 因 csc 重建非确定性得到新哈希；`LoopbackCapture.exe` 源码未改但重建后字节不同，这是本机已知限制。包内 `VERSION=0.2.0-rc.16`，`SHA256SUMS` 覆盖全部 18 个非校验文件。
 
@@ -36,7 +36,9 @@ rc.15 及更早没有更新器，因此 **rc.16 是最后一次需要手动安�
 python -X utf8 native/build_native.py --tests --out qa\dist\SoundIsle-Windows-x64 --zip ..\release\SoundIsle-Windows-x64-portable-0.2.0-rc.16.zip
 ```
 
-构建结果：`BUILD_EXIT=0`、23.4 s（最终带缓存策略重建 14.6 s），Go 测试 PASS。
+构建结果：`BUILD_EXIT=0`、23.4 s（缓存策略重建 14.6 s；修复安装脚本 BOM 后最终重建 17.0 s），Go 测试 PASS。**修复安装脚本 BOM 后 ZIP 哈希已更新为本表数值，GitHub 资产与服务器主源已同步更新。**
+
+> 发布修复记录：rc.16 首次打包的 `Install-SoundIsle.ps1` 在编辑后丢失 UTF-8 BOM，Windows PowerShell 5.1 解析中文注释失败；已恢复 BOM（提交 `681a71d`），重新构建并用 `-DryRun` 校验 18 个文件通过，本机安装成功。旧 ZIP 资产已由修复后的 ZIP 替换，旧 manifest 已作废。
 
 ## 3. 组件与文件格式
 
@@ -131,7 +133,7 @@ python -X utf8 native/make_update.py `
 |---|---|---|---|
 | 更新客户端 | `python -X utf8 qa/test_update_client.py --out qa/evidence/native-update-rc16-20270102/update-client-tests.json` | **通过**：28 项纯逻辑 + 6 项网络/回退/篡改检查 | `qa/evidence/native-update-rc16-20270102/update-client-tests.json` |
 | 替换/回滚脚本 | `python -X utf8 qa/test_update_apply.py --out qa/evidence/native-update-rc16-20270102/update-apply-tests.json` | **5/5 通过**：增量成功、完整成功、篡改拒绝、缺文件拒绝、锁定文件导致复制失败后的已替换文件回滚 | `qa/evidence/native-update-rc16-20270102/update-apply-tests.json` |
-| 包完整性 | `python -X utf8 qa/verify_package.py --zip ..\release\SoundIsle-Windows-x64-portable-0.2.0-rc.16.zip --expect-version 0.2.0-rc.16` | **ok=true，19 文件，无错误** | 本报告 §2 |
+| 包完整性 | `python -X utf8 qa/verify_package.py --zip ..\release\SoundIsle-Windows-x64-portable-0.2.0-rc.16.zip --expect-version 0.2.0-rc.16` | **ok=true，19 文件，无错误；修复安装脚本后 DryRun 18 文件校验通过** | 本报告 §2 |
 | Go 测试 | 构建时 `--tests`（`go test -tags soundnative ./...`） | **PASS**（cached，最终重建前通过） | 构建输出；Go 源码本轮未改 |
 
 网络测试覆盖：主清单失败切备用清单、默认拒绝明文 HTTP、清单/文件双源 URL 顺序回退、篡改文件（同大小不同内容）被 SHA-256 拒绝、全部源不可用报错。替换脚本测试在临时 `LOCALAPPDATA` 下执行，不写真实用户更新目录。
