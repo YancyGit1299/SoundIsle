@@ -58,3 +58,12 @@ sudo nginx -t && sudo systemctl reload nginx
 - 部署期间截图/终端记录保存在本地 Workbench 会话；本文件记录命令、校验值与服务器输出。
 - **未验证**：真实设备听感、真实耳机/扬声器/蓝牙/USB、真实 AEC/AGC/降噪、真实自动播放策略、真实物理输出设备热插拔、真实整屏/系统声音采集、真实网络（WAN/NAT/TURN）、生产 5 人房间、原生 rc.15 的线上使用。
 - 部署过程未进行真人测试；**自动化通过，真实设备听感待验证**。
+
+## 6. 本地清理与 rc.15 候选包重建说明（2027-01-02 02:26–02:28 CST）
+
+- 清理删除了未跟踪/被忽略的旧发布包、解包构建、测试沙箱、临时干净克隆、旧日志/缓存等，约 6.3 GB；两个仓库的已跟踪工作树、Git 历史、原生构建 runtime（226.3 MB）保留。
+- **失误披露**：清理脚本跳过 rc.15 ZIP 的路径条件写错，导致原候选包 `release/SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip`（87,664,631 B，SHA-256 `4b95e5e9c9662e1a5d10547e8086eecbd9960983718ed207ab56ab53a90f090d`）被误删，且无本地/回收站副本，**原字节不可恢复**。
+- 随后已从干净 Git 工作树重建并核验：原生仓库 `3c9470f`（`native-app` 无改动），执行 `python -X utf8 native/build_native.py --tests --out qa\dist\SoundIsle-Windows-x64 --zip ..\release\SoundIsle-Windows-x64-portable-0.2.0-rc.15.zip`，`BUILD_EXIT=0`；新 ZIP 为 87,664,631 B、18 个文件、SHA-256 **`3dadb568def1e457041ffc72e18ff556826be691718bb76153c938efd5bd36aa`**，`verify_package.py --expect-version 0.2.0-rc.15` 审计通过（`ok=true`，`errors=[]`）。
+- 重建包与原包的 Go/C# 源输入树相同（`source.tree_sha256=498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3`）；`SoundCore.exe` 同样为 `e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d`。原包由提交 `79485f7d` 构建，重建由 `3c9470f` 构建（两者 `native-app` 差异仅新增两份审计证据文件）；重建后 `SoundIsle.exe`、`LoopbackCapture.exe` 因 csc 重建非确定性导致 ZIP 哈希不同，**新包不等于原证据中已审计的字节**。
+- 仓库中历史证据仍记录原哈希 `4b95e5e9…`，属于当时真实审计记录，未改写。旧包字节丢失，不能把新包冒充原包；若后续要发布原生 rc.15，需以新包重新审计/记录哈希并与现有证据明确区分。
+- 重建产生的 `native-app/qa/dist`（约 227 MB）已再次删除；当前本地保留重建 ZIP 以保留可用候选包。当前 `native-app` 仅该 ZIP 未跟踪，Web 工作树干净；本地 harness 约 469 MB（含 Web 已跟踪内容 132.7 MB、原生 runtime 226.3 MB、重建 ZIP 87.7 MB）。
