@@ -1,0 +1,25 @@
+{
+  "kind": "soundisle.automation.privacy-scan",
+  "rules": "see scripts/automation/lib/result.mjs privacyFindings + local OS account name",
+  "files": [
+    {
+      "file": "node-tests.json",
+      "bytes": 22060,
+      "sha256": "432ff7b3871dfd4312146b797f3968e8732e7b20ca336fee85bc0b1700604593",
+      "findings": []
+    },
+    {
+      "file": "v18-five-client-sfu-e2e.json",
+      "bytes": 171998,
+      "sha256": "5c55ef5f13b17ec927478deb5d60597eb85771f8e523b8c490c551465ffed98a",
+      "findings": []
+    },
+    {
+      "file": "v18-diagnostics-e2e-QA-T1.json",
+      "bytes": 84373,
+      "sha256": "f3df68afae63ccabbf6ea1dc86ec3a811ebe84e3f9029ad3d1e3651981c12e94",
+      "findings": []
+    }
+  ],
+  "ok": true
+}

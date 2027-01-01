@@ -1,6 +1,6 @@
 # SoundIsle 自动化优先测试计划（提案 v1）
 
-日期：2027-01-01（北京时间）。状态：**已获批准并进入执行（Phase 1 起）；线上保持 `web-v17-diagnostics1` 未重新部署，AGC 默认关闭；不重新部署 v16/v15**。
+日期：2027-01-01（北京时间）。状态：**已获批准并进入执行（Phase 1 起）；线上保持 `web-v17-diagnostics1` 未重新部署，AGC 默认关闭；不重新部署 v16/v15**。Phase 1 实施与结果见 [Phase 1 报告](../web-v18-phase1-report-20270101.md)。
 
 > **批准与执行更新（2027-01-01 17:46 之后）**：项目负责人已确认按审计结果进入 **Phase 1–5**，并确认以下边界：①无人共享 = 无共享 WebAudio 节点/共享活轨/共享活跃 route；预建空 `RTCRtpTransceiver` 保留为 `dormantSendTransceivers`，暂不改 SFU/SDP；②原生共享声音独立音量批准实现（Go mic/sound 独立增益、C# 控件、独立静音、JSON `kind`、互不影响、自动化测试）；③批准 30 分钟自动化测试：网页五客户端本地 SFU（join/leave/静音/开麦/route 重建循环 + 导出 + 资源释放），原生可用仅测试环境 fake device/engine 注入；真人每个发布候选最多一次约 10 分钟单真人抽查，无真人/硬件时报告写“自动化通过，真实设备听感待验证”；④批准先做测试专用 WS/SDP/ICE 候选改写 + 本机 UDP relay PoC（延迟/丢包/乱序/抖动，自动清理；不稳定再评估 netem 或本地测试 SFU 钩子）；⑤批准诊断 schema 3 并保留 v17 schema 2 兼容读取，字段含 silentConcealedSamples、jitterBufferDelayAvgMs、暂停/恢复配对与首次/最后异常时间、累计+窗口增量、route 建/替/释、productionTouched/realListening/unverified；不保存原始音频、token、房间码、用户名、IP、密码、私钥或本地隐私路径；⑥接受失败分流规则；⑦按 Phase 1→5 顺序、每阶段先提交结果/分流/未验证再进入下一阶段。**原 §8 决策点已由上述批准解决，以下文字保留为设计背景。**
 
