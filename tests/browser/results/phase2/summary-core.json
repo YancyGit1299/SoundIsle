@@ -1,0 +1,179 @@
+{
+  "kind": "soundisle.automation.phase2-summary",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T13:14:17.046Z",
+  "workspaceBranch": "test/web-audio-v18",
+  "workspaceHead": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+  "workspaceDirty": [
+    "docs/automation/PHASE2-FIVE-CLIENT-HARNESS-20270101.md",
+    "scripts/e2e/aggregate-phase2-results.mjs",
+    "scripts/e2e/chrome-audioworklet-gc-probe.mjs",
+    "scripts/e2e/five-client-scenarios.mjs",
+    "scripts/e2e/lib/",
+    "scripts/e2e/scenarios/",
+    "tests/browser/results/phase2/",
+    "tests/five-client-harness.test.mjs"
+  ],
+  "aggregator": "scripts/e2e/aggregate-phase2-results.mjs",
+  "sourceDir": "tests/browser/results/phase2",
+  "results": [
+    {
+      "scenarioId": "WEB-E2E-01",
+      "title": "五客户端本地 SFU 基线：5 麦全开、2 说话 3 近静音、全员 200%、无共享；3 轮测量 + 每轮真实导出 + 最终释放",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T110144Z-commit-web.e2e-WEB-E2E-01-bff27392dbaa",
+      "file": "WEB-E2E-01.json",
+      "bytes": 950986,
+      "sha256": "1db35a6e5680708b485987c83d361a8bc48a4bb28026e0159e56579f66538d8c",
+      "durationMs": 94861,
+      "resultDurationMs": 94861,
+      "assertions": {
+        "total": 61,
+        "passed": 61,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 4,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 7
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 20,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T11:01:46.665Z",
+          "freeMemMB": 1389,
+          "totalMemMB": 15417,
+          "freeMemPct": 9,
+          "cpuLoadPct": 65
+        },
+        "highLoadObserved": true
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-07",
+      "title": "route 重建与资源释放：成员 QA-Q5 真实 leave→剩余 4 人释放其路由→真实 rejoin→全员重建路由（新轨道）；稳态复核 + 最终全员 leave + GC/进程/端口清理 + 真实导出",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T131101Z-commit-web.e2e-WEB-E2E-07-bff27392dbaa",
+      "file": "WEB-E2E-07.json",
+      "bytes": 1170524,
+      "sha256": "e0fdb5f4d4abe173b503c09012e60d3cc9181fe4664e67e646e867095f5c8e69",
+      "durationMs": 110325,
+      "resultDurationMs": 110325,
+      "assertions": {
+        "total": 78,
+        "passed": 78,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 5,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 8
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 25,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T13:11:02.847Z",
+          "freeMemMB": 6094,
+          "totalMemMB": 15417,
+          "freeMemPct": 39.5,
+          "cpuLoadPct": 42
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-11",
+      "title": "诊断导出契约（真实 SFU 房间）：5 客户端真实点击 #audioDiagExport→Chrome 下载→解析；schema 3/v17 兼容/必需字段与文本/按钮恢复/隐私 toast/实时 RTP 交叉核对；真实 #audioDiagCopy 文本核心数据一致",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T131258Z-commit-web.e2e-WEB-E2E-11-bff27392dbaa",
+      "file": "WEB-E2E-11.json",
+      "bytes": 504567,
+      "sha256": "35d7a99df3b666e7c97628a3dc1dfef7c619f0927fca65a68c9d7bfe779dd029",
+      "durationMs": 53798,
+      "resultDurationMs": 53798,
+      "assertions": {
+        "total": 45,
+        "passed": 45,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 2,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 8
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 10,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T13:13:00.361Z",
+          "freeMemMB": 6943,
+          "totalMemMB": 15417,
+          "freeMemPct": 45,
+          "cpuLoadPct": 43
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    }
+  ],
+  "skipped": [
+    {
+      "file": "WEB-E2E-02.json",
+      "reason": "excluded by --only"
+    },
+    {
+      "file": "WEB-E2E-03.json",
+      "reason": "excluded by --only"
+    }
+  ],
+  "totals": {
+    "scenarios": 3,
+    "pass": 3,
+    "fail": 0,
+    "error": 0,
+    "blocked": 0,
+    "assertionsTotal": 184,
+    "assertionsPassed": 184,
+    "assertionsFailed": 0
+  }
+}

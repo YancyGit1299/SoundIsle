@@ -1,0 +1,401 @@
+{
+  "kind": "soundisle.automation.phase2-summary",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T14:15:19.608Z",
+  "workspaceBranch": "test/web-audio-v18",
+  "workspaceHead": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+  "workspaceDirty": [
+    "docs/automation/PHASE2-CORE-RESULTS-20270101.md",
+    "docs/automation/PHASE2-FIVE-CLIENT-HARNESS-20270101.md",
+    "scripts/e2e/aggregate-phase2-results.mjs",
+    "scripts/e2e/chrome-audioworklet-gc-probe.mjs",
+    "scripts/e2e/five-client-scenarios.mjs",
+    "scripts/e2e/lib/",
+    "scripts/e2e/scenarios/",
+    "tests/browser/results/phase2/",
+    "tests/five-client-harness.test.mjs"
+  ],
+  "aggregator": "scripts/e2e/aggregate-phase2-results.mjs",
+  "sourceDir": "tests/browser/results/phase2",
+  "results": [
+    {
+      "scenarioId": "WEB-E2E-01",
+      "title": "五客户端本地 SFU 基线：5 麦全开、2 说话 3 近静音、全员 200%、无共享；3 轮测量 + 每轮真实导出 + 最终释放",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T110144Z-commit-web.e2e-WEB-E2E-01-bff27392dbaa",
+      "file": "WEB-E2E-01.json",
+      "bytes": 950986,
+      "sha256": "1db35a6e5680708b485987c83d361a8bc48a4bb28026e0159e56579f66538d8c",
+      "durationMs": 94861,
+      "resultDurationMs": 94861,
+      "assertions": {
+        "total": 61,
+        "passed": 61,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 4,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 7
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 20,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T11:01:46.665Z",
+          "freeMemMB": 1389,
+          "totalMemMB": 15417,
+          "freeMemPct": 9,
+          "cpuLoadPct": 65
+        },
+        "highLoadObserved": true
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-02",
+      "title": "Five-client local-SFU action matrix 02: real #leave/#join churn, #mic on/off, #deaf mute/unmute, real member-volume slider 200->100->0->200; per-round graph/RTP/context/transitions/counters/master RMS/real export and final release",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T141129Z-commit-web.e2e-WEB-E2E-02-bff27392dbaa",
+      "file": "WEB-E2E-02.json",
+      "bytes": 2116174,
+      "sha256": "4b9efc137103c2f267ec3af33295c156bb54aff99a67f264498e3597c89c9ebf",
+      "durationMs": 219774,
+      "resultDurationMs": 219774,
+      "assertions": {
+        "total": 77,
+        "passed": 77,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 9,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 9
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 44,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T14:11:30.726Z",
+          "freeMemMB": 7432,
+          "totalMemMB": 15417,
+          "freeMemPct": 48.2,
+          "cpuLoadPct": 36
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-03",
+      "title": "Five-client local-SFU recovery matrix 03: real input-device switch path + synthetic capture stand-in (>=2 cycles) + real output AudioContext suspend/blocked resume/recovery (pending + reject) + real leave/rejoin input-context and gate.js AudioWorklet rebuild (2 loops); per-round measurement/real export/final release",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T135220Z-commit-web.e2e-WEB-E2E-03-bff27392dbaa",
+      "file": "WEB-E2E-03.json",
+      "bytes": 1440674,
+      "sha256": "e640756208ea0eab4567f49c423bfc9505ad9f99cf57ec257ecc04ea77d81fd1",
+      "durationMs": 173166,
+      "resultDurationMs": 173166,
+      "assertions": {
+        "total": 57,
+        "passed": 57,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 6,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 9
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 32,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T13:52:22.326Z",
+          "freeMemMB": 7762,
+          "totalMemMB": 15417,
+          "freeMemPct": 50.3,
+          "cpuLoadPct": 21
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-04",
+      "title": "Five-client local-SFU fault matrix 04: single-client autoplay block (injected NotAllowedError) -> #unlock/classification/other 4 clients unaffected -> real trusted CDP click unlock -> RMS/peak recovery; second round with multiple anchors; per-round export/transitions/playFailures evidence/final release",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T132050Z-commit-web.e2e-WEB-E2E-04-bff27392dbaa",
+      "file": "WEB-E2E-04.json",
+      "bytes": 1425268,
+      "sha256": "2068af674e408533e6837dba21f33a0cdf37a0b56a413b186f93e43e428cf7d5",
+      "durationMs": 140335,
+      "resultDurationMs": 140335,
+      "assertions": {
+        "total": 54,
+        "passed": 54,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 6,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 9
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 30,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T13:20:51.973Z",
+          "freeMemMB": 7077,
+          "totalMemMB": 15417,
+          "freeMemPct": 45.9,
+          "cpuLoadPct": 15
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-05",
+      "title": "Five-client local-SFU fault matrix 05: single client (QA-T2) real setSinkId to Chrome Fake Audio Output -> injected setSinkId NotFoundError rejection and fallback default -> recover/reselect -> injected device-list disappearance + synthetic devicechange fallback -> restore/reselect; sinkError/sinkEvents/fallback RMS/no Source rebuild/other clients unaffected/real export every round/final release (explicitly non-physical)",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T132357Z-commit-web.e2e-WEB-E2E-05-bff27392dbaa",
+      "file": "WEB-E2E-05.json",
+      "bytes": 1692955,
+      "sha256": "8d6293ecdbd96b24ed58b875f3231c5836c653523e578ed782701f44fc3e0439",
+      "durationMs": 159799,
+      "resultDurationMs": 159799,
+      "assertions": {
+        "total": 79,
+        "passed": 79,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 7,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 9
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 35,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T13:23:58.457Z",
+          "freeMemMB": 7218,
+          "totalMemMB": 15417,
+          "freeMemPct": 46.8,
+          "cpuLoadPct": 40
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-06",
+      "title": "Five-client local-SFU share matrix 06: one member shares a screen via real #screen path with synthetic display-capture stand-in (canvas video + oscillator sound), remote member watches via real UI watch button and attaches the shared-sound route; 4 mic routes/voice continuity, independent shared-sound gain/mute, real #screen stop releases shared tracks/routes, no lingering share state, repeated 2 times (QA-T1->QA-Q3, QA-T2->QA-Q4); per-round export/GC/final release",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T133248Z-commit-web.e2e-WEB-E2E-06-bff27392dbaa",
+      "file": "WEB-E2E-06.json",
+      "bytes": 1472358,
+      "sha256": "74bbaee7cc50daa8045d2fd48c8a0354c8732a736abdb9c4e90b1ec1a77d480f",
+      "durationMs": 168210,
+      "resultDurationMs": 168210,
+      "assertions": {
+        "total": 56,
+        "passed": 56,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 6,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 9
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 30,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T13:32:50.106Z",
+          "freeMemMB": 7694,
+          "totalMemMB": 15417,
+          "freeMemPct": 49.9,
+          "cpuLoadPct": 23
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-07",
+      "title": "route 重建与资源释放：成员 QA-Q5 真实 leave→剩余 4 人释放其路由→真实 rejoin→全员重建路由（新轨道）；稳态复核 + 最终全员 leave + GC/进程/端口清理 + 真实导出",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T131101Z-commit-web.e2e-WEB-E2E-07-bff27392dbaa",
+      "file": "WEB-E2E-07.json",
+      "bytes": 1170524,
+      "sha256": "e0fdb5f4d4abe173b503c09012e60d3cc9181fe4664e67e646e867095f5c8e69",
+      "durationMs": 110325,
+      "resultDurationMs": 110325,
+      "assertions": {
+        "total": 78,
+        "passed": 78,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 5,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 8
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 25,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T13:11:02.847Z",
+          "freeMemMB": 6094,
+          "totalMemMB": 15417,
+          "freeMemPct": 39.5,
+          "cpuLoadPct": 42
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-11",
+      "title": "诊断导出契约（真实 SFU 房间）：5 客户端真实点击 #audioDiagExport→Chrome 下载→解析；schema 3/v17 兼容/必需字段与文本/按钮恢复/隐私 toast/实时 RTP 交叉核对；真实 #audioDiagCopy 文本核心数据一致",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T131258Z-commit-web.e2e-WEB-E2E-11-bff27392dbaa",
+      "file": "WEB-E2E-11.json",
+      "bytes": 504567,
+      "sha256": "35d7a99df3b666e7c97628a3dc1dfef7c619f0927fca65a68c9d7bfe779dd029",
+      "durationMs": 53798,
+      "resultDurationMs": 53798,
+      "assertions": {
+        "total": 45,
+        "passed": 45,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 2,
+      "clients": 5,
+      "git": {
+        "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 8
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 10,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T13:13:00.361Z",
+          "freeMemMB": 6943,
+          "totalMemMB": 15417,
+          "freeMemPct": 45,
+          "cpuLoadPct": 43
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    }
+  ],
+  "skipped": [],
+  "totals": {
+    "scenarios": 8,
+    "pass": 8,
+    "fail": 0,
+    "error": 0,
+    "blocked": 0,
+    "assertionsTotal": 507,
+    "assertionsPassed": 507,
+    "assertionsFailed": 0
+  }
+}

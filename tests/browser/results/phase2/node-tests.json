@@ -1,0 +1,828 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T141556Z-commit-web.node-bff27392dbaa",
+  "suiteId": "web.node",
+  "title": "SoundIsle Node 回归（静态/纯函数/诊断格式/自动化结果器）",
+  "tier": "commit",
+  "startedAt": "2027-01-01T14:15:56.049Z",
+  "finishedAt": "2027-01-01T14:15:58.364Z",
+  "durationMs": 2315,
+  "status": "pass",
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "bff27392dbaa36fb01609d3971fcb019b268fa0a",
+    "dirty": [
+      "docs/automation/PHASE2-CORE-RESULTS-20270101.md",
+      "docs/automation/PHASE2-FIVE-CLIENT-HARNESS-20270101.md",
+      "scripts/e2e/aggregate-phase2-results.mjs",
+      "scripts/e2e/chrome-audioworklet-gc-probe.mjs",
+      "scripts/e2e/five-client-scenarios.mjs",
+      "scripts/e2e/lib/",
+      "scripts/e2e/scenarios/",
+      "tests/browser/results/phase2/",
+      "tests/five-client-harness.test.mjs"
+    ]
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "arch": "x64",
+    "testFiles": [
+      "tests/audio-diagnostics.test.mjs",
+      "tests/audio-playback.test.mjs",
+      "tests/audio-schema3.test.mjs",
+      "tests/automation-result.test.mjs",
+      "tests/capture-switch-logic.test.mjs",
+      "tests/five-client-harness.test.mjs",
+      "tests/gate.test.mjs",
+      "tests/screen-share.test.mjs"
+    ]
+  },
+  "scope": {
+    "evidenceLevels": [
+      "unit"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": false,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "faultInjection": []
+  },
+  "criteria": {
+    "command": "node --test --test-reporter=tap",
+    "files": [
+      "tests/audio-diagnostics.test.mjs",
+      "tests/audio-playback.test.mjs",
+      "tests/audio-schema3.test.mjs",
+      "tests/automation-result.test.mjs",
+      "tests/capture-switch-logic.test.mjs",
+      "tests/five-client-harness.test.mjs",
+      "tests/gate.test.mjs",
+      "tests/screen-share.test.mjs"
+    ],
+    "expected": "all Node regression tests pass"
+  },
+  "assertions": [
+    {
+      "id": "NODE-b232cff579",
+      "category": "static",
+      "name": "a healthy route is ok even though its decoder anchor is intentionally muted",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-6db8a6f526",
+      "category": "static",
+      "name": "autoplay blocked, output suspended/interrupted/closed and play failures are distinguishable",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-eb6a2ba725",
+      "category": "static",
+      "name": "track ended/missing/muted, user mute, shared mute, member mute, anchor paused and loading are distinct",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-d3b22c1042",
+      "category": "static",
+      "name": "device failure outranks user mute but never hides it, and priorities are stable",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-133c9399b8",
+      "category": "static",
+      "name": "summary aggregates route reasons with priority and reports idle without routes",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-71c4a0ba93",
+      "category": "static",
+      "name": "Opus SDP parsing records stereo=1 evidence without modifying negotiation",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-ee519ce886",
+      "category": "static",
+      "name": "shared sound uses 96 kbps while microphone stays 32 kbps and share start limits sound",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-8bbc26063e",
+      "category": "static",
+      "name": "remote stereo path introduces no mono nodes or second stream",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-2db2ebb0c6",
+      "category": "static",
+      "name": "audioDiagnostics and audioRouteStats expose the agreed route, source and sink fields",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-0e4319bcb1",
+      "category": "static",
+      "name": "diagnostics include copyable human-readable causes and the beta tag",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-ca262271bd",
+      "category": "static",
+      "name": "runtime wiring for route diagnostics, release, sink and stereo evidence is present",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-7a7a1c77d0",
+      "category": "static",
+      "name": "v18 diagnostics expose WebRTC RTP fields and a full JSON export without changing audio code",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-50c2ba4f7f",
+      "category": "static",
+      "name": "the v18-schema3 label and cache-busting version are consistent across assets and tests",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-e0d2d0cf59",
+      "category": "static",
+      "name": "remote audio uses one MediaStreamSource -> Gain -> bus -> limiter -> outputCtx chain",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-9bbd5bcf79",
+      "category": "static",
+      "name": "speech halo reuses the running route/input graph and never opens a second media source",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-8377dd27c5",
+      "category": "static",
+      "name": "master safety WaveShaper is transparent below 0.70 and clamps the asymptote below 0.99",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-be37f077a4",
+      "category": "static",
+      "name": "default 100% goes through the chain; anchors stay muted/volume 1 and mute lives in the GainNode",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-dc5286b531",
+      "category": "static",
+      "name": "deaf/shared mute UI mutates every route gain and keeps anchors playing",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-1d5025a85f",
+      "category": "static",
+      "name": "member exit, track replacement, squad switch and leaving release every node/listener/anchor",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-83fbaffb49",
+      "category": "static",
+      "name": "autoplay unlock, suspended output self-heal and onpause recovery are preserved",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-5935020f22",
+      "category": "static",
+      "name": "output device selection, devicechange recovery and setSinkId fallback are unified on outputCtx",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-cc70f9d1b4",
+      "category": "static",
+      "name": "input default is 100% with saved values preserved, and noise highpass is 65/20 Hz",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-ad556f3c26",
+      "category": "static",
+      "name": "audio worklet loads gate.js relative to the app script for sub-path deployments",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-6677414754",
+      "category": "static",
+      "name": "gate AudioWorklet module cache is bound to the current input AudioContext (leave/rejoin safe)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-fd7b88d0d0",
+      "category": "static",
+      "name": "cache-busted assets, v18 label, diagnostics UI and unlock styling are shipped",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-402552676d",
+      "category": "static",
+      "name": "schema 3 diagnostics source contract: new normalized fields, SDP audioLevel, transitions/timestamps, route counters and scope/unverified",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-025545b0d1",
+      "category": "static",
+      "name": "privacy sanitizer aliases peers/devices, redacts IPs and local paths, deletes credentials/room codes and sets scope fields",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-619bf2a399",
+      "category": "static",
+      "name": "window delta helper emits firstSample/null then cumulative deltas for RTP, route counters and pause/resume pairs",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-17dbf13d35",
+      "category": "static",
+      "name": "result envelope declares schema v1, automated scope, and rejects production/listening claims",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-7b1658cfc9",
+      "category": "static",
+      "name": "assertions: pass/fail/skip semantics; skip never counts as pass and blocks required gate",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-45693c502d",
+      "category": "static",
+      "name": "rounds preserve cumulative + window deltas and route/transition counter deltas; first sample is null",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-6c9e1c4d9f",
+      "category": "static",
+      "name": "privacy gates reject IPs, local paths, bearer tokens and sensitive keys; sanitizeErrorText neutralizes them",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-c3bc04d032",
+      "category": "static",
+      "name": "diagnostics schema 3 is read directly with full normalized fields, privacy scope, transitions and unverified",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-b0255728f3",
+      "category": "static",
+      "name": "v17 schema 2 diagnostics remain readable: raw fallback for silentConcealedSamples, derived avg ms, aliases, explicit missing fields",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-3d564c0755",
+      "category": "static",
+      "name": "committed v17 schema 2 E2E diagnostics bundle remains readable without leaking raw peer/IP data",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-7a12159a52",
+      "category": "static",
+      "name": "validateResult rejects forged gate/summary, optional-only pass, and tampered blockers",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-45e678aaf5",
+      "category": "static",
+      "name": "enrichRoundDeltas handles explicit null placeholders on later rounds and flags counter resets",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-a47beaf186",
+      "category": "static",
+      "name": "schema 3 completeness reports missing new fields instead of treating them as pass",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-caaddc9329",
+      "category": "static",
+      "name": "capture resolution switching keeps the 40 fps floor and lowers first at 720p then 540p",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-084792c8e8",
+      "category": "static",
+      "name": "40 fps capture can recover after resource contention, with a timed retry instead of a permanent lock",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-ff46f3e9b0",
+      "category": "static",
+      "name": "a rejected restore is retried after its backoff instead of disabling recovery",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-0bd3b01522",
+      "category": "static",
+      "name": "clarity protection is released after 10 non-bandwidth samples",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-3542bb7cf1",
+      "category": "static",
+      "name": "a low-resolution bandwidth wedge toggles degradationPreference, clears balance and is rate-limited",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-b03ff4c7a8",
+      "category": "static",
+      "name": "a low-resolution wedge that spends a low budget is kicked when the transport reports bandwidth headroom",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-599fb77ede",
+      "category": "static",
+      "name": "the resolution watchdog does not kick CPU limits, genuine budget use, healthy heights or climbing output",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-3af0443ec8",
+      "category": "static",
+      "name": "a browser refusal backs off rather than retrying the resolution kick every second",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-36057a1d77",
+      "category": "static",
+      "name": "fake WAV: deterministic 16-bit PCM mono 48 kHz with RIFF/WAVE header",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-605e9b80e2",
+      "category": "static",
+      "name": "alias helpers produce privacy-safe identifiers accepted by result.mjs privacyFindings",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-65dc5abf58",
+      "category": "static",
+      "name": "sanitizeEvidenceDeep: aliases raw session ids, redacts ICE/device/IP/path/credentials and local account",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-d37c6617ce",
+      "category": "static",
+      "name": "sanitizeArtifactDeep: idempotent on the sanitized schema-3 field conventions (track-N / 成员N / placeholders)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-ed0422c101",
+      "category": "static",
+      "name": "assessGcAudit: allows only documented closed AudioWorklet retention and rejects live/leaked graph state",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-dde2037cb9",
+      "category": "static",
+      "name": "diagnostics contract constants: filename, v17 field surface, raw-name scan, version/cache",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-5e9604b7bd",
+      "category": "static",
+      "name": "baseline thresholds are explicit and carry calibration provenance (no hidden hard-coded concealment=0)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-3c3c20099f",
+      "category": "static",
+      "name": "registers speech-gate, reports {db, open} every ~90 ms and survives a missing input",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-1913b98e77",
+      "category": "static",
+      "name": "quiet speech (-44 dBFS) opens at threshold -48 with a 2-5 ms attack and passes unattenuated",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-36dc64df2c",
+      "category": "static",
+      "name": "threshold is measured before pre-gain: volume 0/100/400% all open on the same raw speech, report the same dB and low noise stays shut at 400%",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-2a0d50944d",
+      "category": "static",
+      "name": "low room noise (-60 dBFS) never opens the gate at 100% or 400% gain",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-3b8673964d",
+      "category": "static",
+      "name": "high room noise (-40 dBFS) present from t=0 never false-triggers at 100% or 400% gain",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-765281d57c",
+      "category": "static",
+      "name": "noise floor follows a rising room without false opens, and quiet speech returns after the noise ends",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-0e194aaeb3",
+      "category": "static",
+      "name": "word tail below the close threshold keeps full gain for >= 80 ms and releases within 80-120 ms",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-7e113ae78f",
+      "category": "static",
+      "name": "hysteresis: -50 dBFS (between -48 open and -54 close) neither closes an open gate nor reopens a closed one",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-915b832ea5",
+      "category": "static",
+      "name": "quiet syllables separated by 60 ms gaps stay open (no quiet-speech stuttering)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-23a6ad5d9e",
+      "category": "static",
+      "name": "threshold -65 bypasses the gate from the first sample but keeps gain, compression and limiting",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-aa3b5e82f0",
+      "category": "static",
+      "name": "compressor: soft knee at -18 dBFS, 3:1 above it, transparent below, no make-up gain",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-b57ad8db5a",
+      "category": "static",
+      "name": "400% hot signal: peak stays under 0.95 with no hard-clipped plateau; compression still does the heavy lifting",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-d226d9891c",
+      "category": "static",
+      "name": "before the first tuning message: 100% volume and gate bypassed (no hidden 2x gain)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-c5773f2155",
+      "category": "static",
+      "name": "gate.js parameter table matches the tested contract",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-48c69857d7",
+      "category": "static",
+      "name": "screen-share budgets match the tested clarity and high-frame-rate profiles",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-2862eee684",
+      "category": "static",
+      "name": "per-viewer bitrate stays inside the fan-out budget while preserving captured scaling caps",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-d20ef4b53d",
+      "category": "static",
+      "name": "content hint and degradation preference follow the scene, not the frame rate",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-08b3c71955",
+      "category": "static",
+      "name": "manual H.264 preference is not silently replaced by VP8",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-b3ce048013",
+      "category": "static",
+      "name": "high-frame-rate capture keeps the target fps and lowers capture resolution first",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-baa6558fce",
+      "category": "static",
+      "name": "capture fallback uses a 40 fps floor, requires real motion, and skips bandwidth-limited tracks",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-c18551f381",
+      "category": "static",
+      "name": "capture resolution changes are rate-limited, recover at the 40 fps floor, and unlock stale balance mode",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-fbc9b65319",
+      "category": "static",
+      "name": "a bandwidth-limited low-resolution wedge is un-stuck through a degradation preference toggle",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-c73271f692",
+      "category": "static",
+      "name": "the UI exposes recommended game, HD game and text presets plus an independent scene select",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-03e873b0d5",
+      "category": "static",
+      "name": "90 fps is marked experimental and the guide explains scene, bandwidth and fan-out tradeoffs",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-e0edbe8313",
+      "category": "static",
+      "name": "preset buttons update both settings and keep pressed state in sync",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-93549aa9cf",
+      "category": "static",
+      "name": "scene and quality changes are saved, and old saved qualities keep their former hint polarity",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-fb0fff6933",
+      "category": "static",
+      "name": "viewer-count changes refresh the sender limit and diagnostics explain restrictions",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-6d3f335262",
+      "category": "static",
+      "name": "the updated share logic is cache-busted for existing browsers",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 81,
+    "assertionsPassed": 81,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 0,
+    "clients": 0,
+    "rounds": 0
+  },
+  "artifacts": [],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": []
+  },
+  "triage": null
+}

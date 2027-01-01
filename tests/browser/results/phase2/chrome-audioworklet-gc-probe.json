@@ -1,0 +1,106 @@
+{
+  "kind": "soundisle.chrome-audioworklet-gc-probe",
+  "schemaVersion": "1.0",
+  "startedAt": "2027-01-01T10:26:38.819Z",
+  "finishedAt": "2027-01-01T10:26:52.871Z",
+  "durationMs": 14052,
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "52cd9b3742666aea05e5d417d2853995ec05d60b",
+    "dirty": [
+      "docs/automation/AUTOMATION-RESULT-FORMAT-20270101.md",
+      "scripts/automation/lib/result.mjs",
+      "scripts/automation/run-node-tests.mjs",
+      "scripts/e2e/five-client-sfu.mjs",
+      "site/app.js",
+      "tests/audio-diagnostics.test.mjs",
+      "tests/audio-schema3.test.mjs",
+      "tests/automation-result.test.mjs",
+      "tests/browser/README.md",
+      "tests/browser/results/summary.json",
+      "tests/browser/results/summary.md",
+      "tests/browser/suites/defaults.mjs",
+      "tests/browser/suites/diagnostics.mjs",
+      "scripts/e2e/chrome-audioworklet-gc-probe.mjs",
+      "scripts/e2e/five-client-scenarios.mjs",
+      "scripts/e2e/lib/",
+      "scripts/e2e/scenarios/",
+      "tests/browser/results/phase2/"
+    ]
+  },
+  "purpose": "Explain the Chrome 159 closed-AudioContext heap-retention observed in Phase 2 release GC audit; minimal page with NO app code, NO audit preload and NO SFU.",
+  "method": "Each case runs in a fresh isolated headless Chrome page on a random loopback HTTP port: create AudioContext/nodes, wait 320 ms, await ctx.close(), drop all JS references, run CDP HeapProfiler.collectGarbage 4x, then Runtime.queryObjects(prototype) counts.",
+  "environment": {
+    "node": "v24.22.3",
+    "chrome": "isolated headless (temp profile, random DevTools port)",
+    "chromeVersion": "Chrome/159.0.8154.113"
+  },
+  "cases": [
+    {
+      "id": "oscillator-destination",
+      "mode": "osc",
+      "created": {
+        "closed": true,
+        "mode": "osc"
+      },
+      "expect": {
+        "appAudioContexts": 0,
+        "audioWorkletNodes": 0
+      },
+      "afterGc": {
+        "appAudioContexts": 0,
+        "audioWorkletNodes": 0,
+        "mediaStreamDestinationNodes": 0,
+        "analyserNodes": 0,
+        "gainNodes": 0,
+        "oscillatorNodes": 0
+      }
+    },
+    {
+      "id": "media-stream-destination",
+      "mode": "dest",
+      "created": {
+        "closed": true,
+        "mode": "dest"
+      },
+      "expect": {
+        "appAudioContexts": 0,
+        "mediaStreamDestinationNodes": 0
+      },
+      "afterGc": {
+        "appAudioContexts": 0,
+        "audioWorkletNodes": 0,
+        "mediaStreamDestinationNodes": 0,
+        "analyserNodes": 0,
+        "gainNodes": 0,
+        "oscillatorNodes": 0
+      }
+    },
+    {
+      "id": "audioworklet-node",
+      "mode": "worklet",
+      "created": {
+        "closed": true,
+        "mode": "worklet"
+      },
+      "expect": {
+        "note": "observed Chrome retention; not a failure"
+      },
+      "afterGc": {
+        "appAudioContexts": 1,
+        "audioWorkletNodes": 1,
+        "mediaStreamDestinationNodes": 1,
+        "analyserNodes": 1,
+        "gainNodes": 0,
+        "oscillatorNodes": 0
+      }
+    }
+  ],
+  "conclusion": {
+    "plainContextsCollected": true,
+    "workletContextRetained": true,
+    "interpretation": "Chrome 159 collects closed AudioContexts that never hosted an AudioWorkletNode (oscillator/destination cases -> 0). A closed context that hosted an AudioWorkletNode retains its AudioContext + AudioWorkletNode (+ destination/analyser) JS wrappers after repeated GC in a minimal non-app page. Therefore the Phase 2 release gate must require zero NON-CLOSED contexts and zero route/gain/output-chain/DOM/route residues, while allowing retained CLOSED worklet wrappers up to the number of input contexts created (Chrome behavior, not an app-reachable leak)."
+  },
+  "consistentWithHarnessCriterion": true,
+  "outcome": "consistent"
+}
