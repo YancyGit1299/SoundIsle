@@ -1,0 +1,226 @@
+{
+  "kind": "soundisle.web.package-audit",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T16:34:59.279Z",
+  "version": "web-v18-schema3",
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "074ccd2e5522c41935b7f28cbb14a37bae3c68cc",
+    "dirty": []
+  },
+  "packageDir": "release/web-v18-schema3",
+  "tgz": {
+    "file": "release/SoundIsle-Web-v18-schema3.tgz",
+    "bytes": 79630,
+    "sha256": "c81c9f0a29318b89d48b9fe36c6a5bb9f6539002ba2ba35514cc162af3cb7d52"
+  },
+  "pythonBuild": "scripts/build_web_release.py --version web-v18-schema3 --cache 20270101-schema3 --title 网页音频诊断版 --include-beta",
+  "files": [
+    "app.js",
+    "gate.js",
+    "index.html",
+    "isle.svg",
+    "logo.svg",
+    "performance.js",
+    "servers.js",
+    "style.css"
+  ],
+  "sha256sums": {
+    "entries": 11,
+    "allOk": true,
+    "entriesDetail": [
+      {
+        "sha256": "8f2adfb65f316041b2ab271db5d833d4877f44fe3828b04023f12c3b6806de67",
+        "name": "README.md",
+        "actual": "8f2adfb65f316041b2ab271db5d833d4877f44fe3828b04023f12c3b6806de67",
+        "ok": true
+      },
+      {
+        "sha256": "8fd1ad9aba4e9bf7b28e9c36b7f422c284d3b6d8922127479f1297e5de1daa72",
+        "name": "install-beta.sh",
+        "actual": "8fd1ad9aba4e9bf7b28e9c36b7f422c284d3b6d8922127479f1297e5de1daa72",
+        "ok": true
+      },
+      {
+        "sha256": "ff4d9bf8764d04fcc5369becc724cb1d2a68f6bd33a0d7b399e049506bd0284e",
+        "name": "update-web.sh",
+        "actual": "ff4d9bf8764d04fcc5369becc724cb1d2a68f6bd33a0d7b399e049506bd0284e",
+        "ok": true
+      },
+      {
+        "sha256": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8",
+        "name": "web/app.js",
+        "actual": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8",
+        "ok": true
+      },
+      {
+        "sha256": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d",
+        "name": "web/gate.js",
+        "actual": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d",
+        "ok": true
+      },
+      {
+        "sha256": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26",
+        "name": "web/index.html",
+        "actual": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26",
+        "ok": true
+      },
+      {
+        "sha256": "6c54fcf8bd00457dfdac3dd656678a14c8fc6e5dce1c0bd1d93577588c50096f",
+        "name": "web/isle.svg",
+        "actual": "6c54fcf8bd00457dfdac3dd656678a14c8fc6e5dce1c0bd1d93577588c50096f",
+        "ok": true
+      },
+      {
+        "sha256": "dcbe06959885ccbb9a87da49634ff185af8be16f67087340366d02aec6155978",
+        "name": "web/logo.svg",
+        "actual": "dcbe06959885ccbb9a87da49634ff185af8be16f67087340366d02aec6155978",
+        "ok": true
+      },
+      {
+        "sha256": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852",
+        "name": "web/performance.js",
+        "actual": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852",
+        "ok": true
+      },
+      {
+        "sha256": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915",
+        "name": "web/servers.js",
+        "actual": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915",
+        "ok": true
+      },
+      {
+        "sha256": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5",
+        "name": "web/style.css",
+        "actual": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5",
+        "ok": true
+      }
+    ]
+  },
+  "siteMatch": {
+    "allOk": true,
+    "entries": [
+      {
+        "name": "app.js",
+        "siteSha256": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8",
+        "pkgSha256": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8",
+        "ok": true
+      },
+      {
+        "name": "gate.js",
+        "siteSha256": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d",
+        "pkgSha256": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d",
+        "ok": true
+      },
+      {
+        "name": "index.html",
+        "siteSha256": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26",
+        "pkgSha256": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26",
+        "ok": true
+      },
+      {
+        "name": "isle.svg",
+        "siteSha256": "6c54fcf8bd00457dfdac3dd656678a14c8fc6e5dce1c0bd1d93577588c50096f",
+        "pkgSha256": "6c54fcf8bd00457dfdac3dd656678a14c8fc6e5dce1c0bd1d93577588c50096f",
+        "ok": true
+      },
+      {
+        "name": "logo.svg",
+        "siteSha256": "dcbe06959885ccbb9a87da49634ff185af8be16f67087340366d02aec6155978",
+        "pkgSha256": "dcbe06959885ccbb9a87da49634ff185af8be16f67087340366d02aec6155978",
+        "ok": true
+      },
+      {
+        "name": "performance.js",
+        "siteSha256": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852",
+        "pkgSha256": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852",
+        "ok": true
+      },
+      {
+        "name": "servers.js",
+        "siteSha256": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915",
+        "pkgSha256": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915",
+        "ok": true
+      },
+      {
+        "name": "style.css",
+        "siteSha256": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5",
+        "pkgSha256": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5",
+        "ok": true
+      }
+    ]
+  },
+  "soak30mBinding": {
+    "source": "tests/browser/results/phase3/WEB-SOAK-30M.json environment.webFiles (clean run HEAD 69cf255, dirty=[])",
+    "allOk": true,
+    "entries": [
+      {
+        "name": "index.html",
+        "soakSha256": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26",
+        "pkgSha256": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26",
+        "ok": true
+      },
+      {
+        "name": "app.js",
+        "soakSha256": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8",
+        "pkgSha256": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8",
+        "ok": true
+      },
+      {
+        "name": "performance.js",
+        "soakSha256": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852",
+        "pkgSha256": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852",
+        "ok": true
+      },
+      {
+        "name": "gate.js",
+        "soakSha256": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d",
+        "pkgSha256": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d",
+        "ok": true
+      },
+      {
+        "name": "style.css",
+        "soakSha256": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5",
+        "pkgSha256": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5",
+        "ok": true
+      },
+      {
+        "name": "servers.js",
+        "soakSha256": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915",
+        "pkgSha256": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915",
+        "ok": true
+      }
+    ]
+  },
+  "tarMembers": [
+    "web-v18-schema3/README.md",
+    "web-v18-schema3/SHA256SUMS",
+    "web-v18-schema3/install-beta.sh",
+    "web-v18-schema3/update-web.sh",
+    "web-v18-schema3/web/app.js",
+    "web-v18-schema3/web/gate.js",
+    "web-v18-schema3/web/index.html",
+    "web-v18-schema3/web/isle.svg",
+    "web-v18-schema3/web/logo.svg",
+    "web-v18-schema3/web/performance.js",
+    "web-v18-schema3/web/servers.js",
+    "web-v18-schema3/web/style.css"
+  ],
+  "checks": {
+    "sha256sumsVerify": true,
+    "siteMatchesPackage": true,
+    "soakRunWebFilesMatch": true,
+    "containsUpdateScript": true,
+    "containsInstallBeta": true,
+    "noDeployPerformed": true
+  },
+  "deployment": {
+    "performed": false,
+    "note": "Package built/audited only; not copied to any server; online remains v17."
+  },
+  "unverified": [
+    "real-device-listening",
+    "production-deployment",
+    "real-5-person-room"
+  ]
+}
