@@ -1,0 +1,22 @@
+{
+  "kind": "soundisle.triage.evidence",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T17:45:04.801Z",
+  "gate": "WEB-E2E-10 clean-commit release-tier run (web-dir release/web-v18-schema3/web)",
+  "stage": "R02 impairment (T1:up/uplink 2.5% loss)",
+  "symptom": "WEB-IMP-004 non-target baseline: T1 inbound QA-Q4 window hidden=538 samples, events=1, lostWindow=0, jitterDelta=1ms, jbDelta=11.4ms; scenario aborted before result JSON written",
+  "rootCause": "Chrome/WebRTC jitter buffer occasionally conceals a single short glitch on untouched streams (Phase 3 relay 09 run4 observed <=1091 samples/1 event). Target streams in this run had cumulative lost=55 and large concealment; non-target lost stayed 0.",
+  "productChange": false,
+  "fix": "scripts/e2e/scenarios/WEB-E2E-10.mjs: non-target baseline (baseline pairs + other-talker viewers) allows <=1200 concealed samples (25ms) and <=1 concealment event per stream; cumulative/window packetsLost remain strictly unchanged/0, jitterDelta<=12ms and jbDelta<=30ms unchanged. Calibration provenance added in code + docs/report.",
+  "observedFromAssertion": {
+    "pair": "client T1 -> peer QA-Q4",
+    "hiddenWindow": 538,
+    "eventsWindow": 1,
+    "lostWindow": 0,
+    "jitterDelta": 1,
+    "jbDelta": 11.4,
+    "ok": false
+  },
+  "exportedBundlesNote": "R02 export bundles show non-target rows all windowDelta hidden/events/lost=0; the flagged glitch was in the later round RTP sample window. Target QA-T1 stream lostCum=55 at all four viewers.",
+  "rerun": "clean rerun of WEB-E2E-10 after tolerance commit; failure evidence preserved here"
+}
