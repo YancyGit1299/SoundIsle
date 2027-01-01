@@ -189,6 +189,7 @@ v14 的处理：
 - 根因：v14/v15-beta1 的 `speechMeter` 对每条远端 mic 额外调用 `createMediaStreamSource`（每台客户端 4 个额外源）；v14 的 >100% 音量还走 `createMediaElementSource`（真实 Chrome 159 对 MediaStream 失效/异常）。v15-beta1 的统一路由没有去掉 `speechMeter`，因此仅部署 v15 不够。
 - 修复：远端说话高亮改为复用 `route.src` 上的被动 `AnalyserNode`（同 outputCtx）；本机输入高亮复用 gate/gain 节点；输入 fallback meter 复用 `GainNode`；释放时断开并清空 Analyser。>100% 音量继续走统一 WebAudio 路由，全程无 MediaElementSource。
 - 验证：Node **60/60**；真实无头 Chrome 159 **12 组 446/446 断言 + 安全 14/14**（新增 `five-mics`）。
+  - 上线后追加**本地真实 SFU 五客户端端到端复测**：5 个隔离 Chrome 159 客户端（2 人说话、3 人开麦近静音）通过真实 WebRTC/Opus + SFU 互连，4 路远端全部 200%，**15/15 断言通过**。每台客户端每条远端轨仍只有 1 个路由 Source、全房间 5 个 App Source；每台 20/20 个 150ms master 窗口有声、0 静默窗口，峰值 0.553–0.865 (<1.0)、平均 RMS 0.280–0.347；说话高亮与角色匹配。证据：[真实 SFU 五客户端 E2E](docs/web-v16-five-client-real-sfu-e2e-20270101.md)、`tests/browser/results/five-client-sfu-e2e.json`；脚本 `scripts/e2e/five-client-sfu.mjs`。**注意：本地 SFU + 合成 WAV，不是生产固定房间/真实声卡听感。**
   - `five-mics`：本机开麦 + 4 路远端全开麦、4 路均 200%、仅 1 人说话；每路远端只有 **1 个** App MediaStreamSource（路由），全房间 **5** 个（4 路由 + 1 本机输入采集），旧重复源=0；说话高亮/静音清除正常；最终 master 峰值 **0.6397**、RMS≈**0.452**。
   - `routing`：2 条远端路由 = 2 个 App Source（0 电平表）；`lifecycle`：30 条路由 = 30 个 App Source、`meterSources=0`；GC 后 Source/Gain/AudioContext 存活均为 0。
   - v15-beta1 对照重跑：routing 2 路由=3 个 App Source；lifecycle 30 路由=60 个 App Source（其中 30 个 speechMeter 额外源）。
@@ -230,6 +231,7 @@ v14 线上核对（2026-12-30 04:39 之后，北京时间；历史，2027-01-01 
 - `tests/audio-diagnostics.test.mjs`：远端诊断分类、诊断面板、输出设备/上下文恢复、WaveShaper 安全限幅曲线与节点清理的 Node 回归。
 - `tests/gate.test.mjs`：`site/gate.js` 在 Node vm 中的门限/噪声底/保持释放/压缩/限幅量化测试（14 项）。
 - `tests/browser/` 与 `scripts/browser/`：真实无头 Chrome 159 验收套件（12 组，含 `five-mics` 5 人全开麦回归）、CDP/静态服务/本地信令桩与报告生成；原始本机结果被 `.gitignore` 排除，`tests/browser/results/summary.json|md` 为脱敏可提交摘要。
+- `scripts/e2e/five-client-sfu.mjs` 与 `tests/browser/results/five-client-sfu-e2e.json`：上线后真实 SFU 五客户端 E2E（本地 club SFU + 5 个独立 Chrome + 各自 fake WAV；15/15 断言通过）；说明见 `docs/web-v16-five-client-real-sfu-e2e-20270101.md`。
 - `tests/screen-share.test.mjs`：共享场景与帧率解耦、档位码率、多人观看带宽保护、预设同步、旧设置迁移、编码诊断，以及运动门控、保目标帧率、40fps 底线、低频切换、自动恢复和 Chrome 解卡的回归检查。
 - `tests/capture-switch-logic.test.mjs`：用 Node `vm` 和虚拟时间验证采集降档、切换冷却、40fps 底线恢复、退避重试、清晰度保护解除和 Chrome 分辨率卡死解卡的状态机。
 - `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.6`（含 rc.4 远端语音抖动缓冲/预缓冲修复与 rc.6 原生观看端大关键帧修复）；源码已纳入 Git，87MB ZIP 单独放在 `release/`；使用方式、已实现/未实现范围见 [native-app/README.md](native-app/README.md) 和 [原生语音/视频修复记录](native-app/docs/native-audio-video-fixes-20261230.md)。
@@ -242,7 +244,8 @@ v14 线上核对（2026-12-30 04:39 之后，北京时间；历史，2027-01-01 
 - `release/SoundIsle-Web-v5-monitor-linux.tgz`：此前修复的 Linux 服务端构建产物；线上后端后续已由维护者升级，当前以后端实际部署为准。
 - `release/SoundIsle-Windows-x64-portable-0.2.0-rc.6.zip`：Windows 原生应用端当前候选包（87,496,221 字节，SHA-256 `5ef004794dc5626a07b6548f8f2b6a0b8996086595a3e125c647be9b27e94449`，未纳入 Git）。
 - `docs/server-sfu-observability-20261230.md`：本轮服务器端 SFU 诊断端点、原生观看端修复、UDP 缓冲核对、验证记录、备份与回退命令。
-- `docs/web-audio-v16-stutter-fix-report-20261231.md`：**当前 v16 修复报告**——5 人全开麦卡顿根因、v14/v15/v16 链路对比、修复、Node/真实 Chrome 验收、前后对照、部署/回退与边界。
+- `docs/web-audio-v16-stutter-fix-report-20261231.md`：**当前 v16 修复报告**——5 人全开麦卡顿根因、v14/v15/v16 链路对比、修复、Node/真实 Chrome 验收、真实 SFU E2E、发布/部署/回退与边界。
+- `docs/web-v16-five-client-real-sfu-e2e-20270101.md`：上线后真实 SFU 五客户端全开麦 E2E 报告（15/15 断言、逐客户端 RMS/峰值/源计数/入站 RTP 与边界）。
 - `docs/web-audio-quality-beta1-report-20261230.md`：v15-beta1 历史分析、处理链、关键发现、Node/真实 Chrome 验收结果与边界（开头已注明被 v16 修复取代）。
 - `docs/native-capture-agent-brief.md`：Windows 原生采集模块的执行说明与接口约束（并行任务文档）。
 - `docs/wwryuyin.online.fullchain.pem`：主域名公开证书链，不含私钥。
@@ -280,6 +283,7 @@ v14 线上核对（2026-12-30 04:39 之后，北京时间；历史，2027-01-01 
 27. 网页 v16 5 人卡顿修复提交：`fix(web): stop duplicate media sources causing multi-mic stutter`（`6ec9675`）。
 28. v16 文档、验收摘要与发布包提交：`docs(web): record v16 stutter fix and archive release`。
 29. v16 线上部署记录提交：`docs(web): record v16 production deployment`（2027-01-01 15:25 北京时间上线，备份与公网核对记录）。
+30. 上线后真实 SFU 五客户端 E2E 提交：`test(web): add real SFU five-client audio regression`（本地真实 SFU + 5 个 Chrome，2 说话/3 开麦近静音、全员 200%，15/15 通过）。
 
 好版本基线标签为 `web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`；网页修复版在分支 `test/web-audio-v16` 上，标签 `web-v16-audio-fix1`（发布代码 `c5332ea`），**2027-01-01 15:25 已上线**；`main` 暂不合入，继续等真实 5 人房间听感验收。v15-beta1（`test/web-audio-v15` / `web-v15-audio-beta1`）保留为历史对照，不再作为修复部署目标。
 

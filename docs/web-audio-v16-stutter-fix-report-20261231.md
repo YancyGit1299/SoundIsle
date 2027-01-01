@@ -21,6 +21,8 @@ v16 的修复：
 
 验证结果：**Node 60/60；真实无头 Chrome 159 共 12 组 446/446 断言 + 安全 14/14**。5 人回归组实测每路远端只有 1 个 App MediaStreamSource（即路由 Source），全房间只有 5 个 Source（4 路由 + 1 本机输入采集），旧重复源=0；说话高亮和静音清除正常；最终 master 峰值 0.6397、RMS≈0.452（可听、无削波）。
 
+此外，上线后追加了**真实 SFU 五客户端端到端测试**：本地临时 SoundIsle SFU（club 模式）+ 5 个独立无头 Chrome 159 + 各自 fake-audio WAV（2 人说话、3 人开麦近静音），所有客户端真实互连、4 路远端均设 200%。结果 **15/15 断言通过**：每台客户端全房间只有 5 个 App Source（4 路由 + 1 输入采集）、每条远端轨只有 1 个路由 Source；每台客户端 20/20 个 150ms master 采样窗口有声（0 静默）、峰值 0.553–0.865（<1.0）、平均 RMS 0.280–0.347；详见 [真实 SFU 五客户端 E2E](web-v16-five-client-real-sfu-e2e-20270101.md)。
+
 **v16 已于 2027-01-01 15:25（北京时间）正式上线**，部署前 v14 备份位于 `/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533`。服务器无法直连 GitHub / 外网镜像，发布包通过阿里云 Workbench 文件管理上传到 `/tmp`，校验 SHA-256 后执行 `update-web.sh`；只替换 8 个网页文件并重载 Nginx，**没有重启音岛后端**。线上已核验 HTTP 200、首页引用 `20261231-audio-fix1` / `web-v16-audio-fix1`；真人 5 人房间听感验收仍需参与者在强制刷新后进行。
 
 ## 1. 用户反馈与确认条件
@@ -255,7 +257,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## 6. 验收边界与未验证
 
-- 本报告所有“真实 Chrome”结果是**隔离 headless Chrome + 合成远端音轨 + fake 麦克风**；不是线上 SFU、真实网络、真实声卡或真人 5 人房间听感验收。v16 的重复源修复与信号图有真实浏览器证据，且已于 2027-01-01 上线；但“线上 5 人不再卡”仍需要参与者强制刷新后真人复验。
+- 本报告 12 组无头 Chrome 验收使用**隔离 headless Chrome + 合成远端音轨 + fake 麦克风**；此外上线后在**本地真实 SFU** 上做了五客户端 E2E（真实 WebRTC/Opus + 真实转发，2 说话/3 开麦近静音，15/15 通过），见 [真实 SFU 五客户端 E2E](web-v16-five-client-real-sfu-e2e-20270101.md)。但仍未使用**生产固定房间、真实物理声卡/麦克风、真实公网网络或人类听感**；因此“线上 5 人不再卡”仍需要参与者强制刷新后真人复验。
 - 没有测试真实蓝牙/USB/HDMI 切换、真实声学回声、真实系统声音采集；这些是 v15 起就存在的边界，本轮未改相关策略。
 - 共享声音立体声端到端仍受现有 SFU/SDP 不含 `stereo=1` 限制；本轮未改 SFU/协议。
 - 2027-01-01 15:25 已上线 v16：只替换 8 个网页文件并重载 Nginx，**未重启后端、未修改 Nginx 配置、未查询生产 `/stats`**；已核验公网 HTTP 200、首页新版本标记、8 文件与包逐字节一致。真实参与者页面是否全部刷新仍需现场确认；首次上线没有走 beta 预发路径，5 人听感验收直接在线上进行。
@@ -280,3 +282,4 @@ sudo nginx -t && sudo systemctl reload nginx
 - `tests/browser/results/summary.json`、`summary.md`：本次 12 组完整脱敏结果。
 - `release/web-v16-audio-fix1/`、`release/SoundIsle-Web-v16-audio-fix1.tgz`：发布包。
 - `scripts/build_web_release.py`：可复现构建。
+- `scripts/e2e/five-client-sfu.mjs`、`tests/browser/results/five-client-sfu-e2e.json`：[真实 SFU 五客户端 E2E](web-v16-five-client-real-sfu-e2e-20270101.md) 脚本与脱敏结果（本地 SFU、5 个 Chrome、15/15 断言）。
