@@ -1,0 +1,246 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T150222Z-commit-web.node-2b6ca50ea7ec",
+  "suiteId": "web.node",
+  "title": "SoundIsle Node 回归（静态/纯函数/诊断格式/自动化结果器）",
+  "tier": "commit",
+  "startedAt": "2027-01-01T15:02:22.206Z",
+  "finishedAt": "2027-01-01T15:02:24.824Z",
+  "durationMs": 2618,
+  "status": "pass",
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+    "dirty": [
+      "scripts/e2e/five-client-scenarios.mjs",
+      "scripts/e2e/lib/fake-audio.mjs",
+      "scripts/e2e/lib/five-client-harness.mjs",
+      "docs/automation/PHASE3-RELAY-RESULTS-20270101.md",
+      "docs/automation/PHASE3-SOAK-RESULTS-20270101.md",
+      "scripts/e2e/lib/interop-support.mjs",
+      "scripts/e2e/lib/relay-poc-probe.mjs",
+      "scripts/e2e/lib/signal-proxy.mjs",
+      "scripts/e2e/lib/soak-checks.mjs",
+      "scripts/e2e/lib/soak-engine.mjs",
+      "scripts/e2e/lib/soak-metrics.mjs",
+      "scripts/e2e/lib/udp-relay.mjs",
+      "scripts/e2e/phase3-cleanup-check.mjs",
+      "scripts/e2e/scenarios/WEB-E2E-08.mjs",
+      "scripts/e2e/scenarios/WEB-E2E-09.mjs",
+      "scripts/e2e/scenarios/WEB-E2E-10.mjs",
+      "scripts/e2e/scenarios/WEB-SMOKE-MINI.mjs",
+      "scripts/e2e/scenarios/WEB-SOAK-30M.mjs",
+      "scripts/e2e/scenarios/lib/relay-checks.mjs",
+      "scripts/e2e/soak-stimulus-probe.mjs",
+      "scripts/e2e/web-native-interop.mjs",
+      "tests/browser/results/phase3/",
+      "tests/relay.test.mjs",
+      "tests/soak-helpers.test.mjs"
+    ]
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "arch": "x64",
+    "testFiles": [
+      "tests/relay.test.mjs",
+      "tests/five-client-harness.test.mjs"
+    ]
+  },
+  "scope": {
+    "evidenceLevels": [
+      "unit"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": false,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "faultInjection": []
+  },
+  "criteria": {
+    "command": "node --test --test-reporter=tap",
+    "files": [
+      "tests/relay.test.mjs",
+      "tests/five-client-harness.test.mjs"
+    ],
+    "expected": "all Node regression tests pass"
+  },
+  "assertions": [
+    {
+      "id": "NODE-36057a1d77",
+      "category": "static",
+      "name": "fake WAV: deterministic 16-bit PCM mono 48 kHz with RIFF/WAVE header",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-605e9b80e2",
+      "category": "static",
+      "name": "alias helpers produce privacy-safe identifiers accepted by result.mjs privacyFindings",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-65dc5abf58",
+      "category": "static",
+      "name": "sanitizeEvidenceDeep: aliases raw session ids, redacts ICE/device/IP/path/credentials and local account",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-d37c6617ce",
+      "category": "static",
+      "name": "sanitizeArtifactDeep: idempotent on the sanitized schema-3 field conventions (track-N / 成员N / placeholders)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-ed0422c101",
+      "category": "static",
+      "name": "assessGcAudit: allows only documented closed AudioWorklet retention and rejects live/leaked graph state",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-dde2037cb9",
+      "category": "static",
+      "name": "diagnostics contract constants: filename, v17 field surface, raw-name scan, version/cache",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-5e9604b7bd",
+      "category": "static",
+      "name": "baseline thresholds are explicit and carry calibration provenance (no hidden hard-coded concealment=0)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-171b35e78f",
+      "category": "static",
+      "name": "relay classifier: STUN/DTLS/RTCP bypass, RTP is the only impaired kind",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-3721b14b6b",
+      "category": "static",
+      "name": "impairment profiles/params normalize and reject invalid values",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-9b4d409078",
+      "category": "static",
+      "name": "fixed-seed loss/delay decisions are reproducible and match configured bounds",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-0bf61d7af7",
+      "category": "static",
+      "name": "DelayQueue releases by time, is bounded, and counts reordering per RTP SSRC",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-3b2e07a813",
+      "category": "static",
+      "name": "candidate rewrite changes only UDP address/port; ICE credentials/fingerprint/other lines untouched",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-5af380cdbd",
+      "category": "static",
+      "name": "WebSocket frame parser handles masking, 16/64-bit lengths, chunking and control frames",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-7abdef46bc",
+      "category": "static",
+      "name": "speech-gap stimulus is deterministic, audible in speech and near-silent in gaps",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-ec50368ea2",
+      "category": "static",
+      "name": "RelayPool binds ephemeral loopback relays, applies targets, and releases ports on close",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
+      "id": "NODE-a59613869e",
+      "category": "static",
+      "name": "relay helpers scrub address literals and hash seeds deterministically",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 16,
+    "assertionsPassed": 16,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 0,
+    "clients": 0,
+    "rounds": 0
+  },
+  "artifacts": [],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": []
+  },
+  "triage": null
+}

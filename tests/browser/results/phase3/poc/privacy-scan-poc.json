@@ -1,0 +1,13 @@
+{
+  "kind": "soundisle.automation.privacy-scan",
+  "rules": "see scripts/automation/lib/result.mjs privacyFindings + local OS account name",
+  "files": [
+    {
+      "file": "RELAY-POC.json",
+      "bytes": 143974,
+      "sha256": "df78a3f4fb2cd8f8a976bd9e2d1e40f9d4a10b5d90158f2cf93109d5c9517096",
+      "findings": []
+    }
+  ],
+  "ok": true
+}

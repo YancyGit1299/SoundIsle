@@ -51,6 +51,8 @@ import { wavBuffer, WAV_SECONDS_DEFAULT } from './fake-audio.mjs';
 import {
   validateExportedDiagnostics, summarizeDiagnosticsExport, REQUIRED_TEXT_SECTIONS, EXPECTED_VERSION, EXPECTED_CACHE, EXPECTED_LABEL,
 } from './diagnostics-contract.mjs';
+import { createRelayPool } from './udp-relay.mjs';
+import { createSignalingProxy } from './signal-proxy.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const WORKSPACE = path.resolve(here, '../../..');
@@ -849,6 +851,14 @@ export class FiveClientHarness {
     this.sfu = null;
     this.proxy = null;
     this.proxySetup = null;
+    // Phase 3 test-only relay (default off; existing scenarios are unchanged).
+    this.relayEnabled = !!(options.relay && options.relay.enabled === true);
+    this.relayOptions = { ...(options.relay || {}) };
+    this.relay = null;
+    this.signalProxy = null;
+    this.relayErrors = [];
+    this.relaySetup = null;
+    this.relayFinalSnapshot = null;
     this.preflight = null;
     this.cleanupReport = null;
     this.chromeStderr = new Map();
@@ -867,6 +877,9 @@ export class FiveClientHarness {
       notes: options.scopeNotes || '本地回环 SFU + 隔离 headless Chrome + 确定性合成 WAV；无真实麦克风/扬声器/生产房间/真实网络。自动化通过不等于真实设备听感通过。',
       ...(options.scope || {}),
     };
+    if (this.relayEnabled && Array.isArray(baseScope.faultInjection) && !baseScope.faultInjection.some(f => f && f.type === 'udp-relay-impairment')) {
+      baseScope.faultInjection = [...baseScope.faultInjection, { type: 'udp-relay-impairment', tool: 'scripts/e2e/lib/udp-relay.mjs + signal-proxy.mjs', scope: 'test-only loopback relay; production SFU/Nginx/firewall/UDP buffers untouched' }];
+    }
     const criteria = {
       ...(options.criteria || {}),
       topology: { clients: this.specs.length, talkers: this.specs.filter(s => s.role === 'talker').length, quiet: this.specs.filter(s => s.role === 'quiet').length, remoteMemberVolumePct: 200, sharing: 'none' },
@@ -881,6 +894,18 @@ export class FiveClientHarness {
       },
     };
     if (criteria.plannedRoundIds === undefined) delete criteria.plannedRoundIds;
+    if (this.relayEnabled) {
+      criteria.relay = {
+        enabled: true,
+        mode: 'test-only WS/SDP/ICE candidate rewrite + per-client x PeerConnection loopback UDP hairpin relay',
+        impairmentPolicy: 'only RTP/SRTP is delayed/jittered/reordered/dropped; STUN/DTLS/RTCP are forwarded immediately; impairment is enabled only after ICE/DTLS/RTP is established and cleared before recovery rounds',
+        fixedSeedDefault: 20270101,
+        profilesSupported: ['delay-jitter-reorder', 'loss', 'combined'],
+        productionUntouched: ['SFU binary/source', 'Nginx', 'firewall', 'OS UDP buffers', 'production room'],
+        relayModules: ['scripts/e2e/lib/udp-relay.mjs', 'scripts/e2e/lib/signal-proxy.mjs'],
+        ...(this.relayOptions.criteria || {}),
+      };
+    }
     const unverified = [...DEFAULT_UNVERIFIED];
     for (const u of options.unverified || []) if (!unverified.some(x => x.id === u.id)) unverified.push(u);
     if (!unverified.some(u => u.id === 'synthetic-stimulus')) {
@@ -1146,17 +1171,40 @@ export class FiveClientHarness {
 
       // --- deterministic fake-audio WAV files ---
       const wavSeconds = this.options.wavSeconds || WAV_SECONDS_DEFAULT;
+      // Phase 3 additive stimulus variant: speech-like talker bursts separated by
+      // silent gaps (staggered across talkers so master output stays audible).
+      // Default (no wavStimulus/speechGaps) keeps the Phase 2 continuous WAVs.
+      const wavStimulus = this.options.wavStimulus || (this.options.speechGaps ? { variant: 'speech-gaps', ...(this.options.speechGaps === true ? {} : this.options.speechGaps) } : null);
+      const gapOffsets = Array.isArray(wavStimulus?.talkerOffsetsMs) ? wavStimulus.talkerOffsetsMs : [0, 1000];
+      let gapTalkerIndex = 0;
       this.wavInfo = [];
       for (const spec of this.specs) {
+        let speechGaps = null;
+        if (spec.role === 'talker' && wavStimulus && (wavStimulus.variant === 'speech-gaps' || wavStimulus.speechMs)) {
+          speechGaps = {
+            speechMs: wavStimulus.speechMs ?? 1800, silenceMs: wavStimulus.silenceMs ?? 700,
+            gapNoiseAmp: wavStimulus.gapNoiseAmp ?? 0.0012, edgeFadeMs: wavStimulus.edgeFadeMs ?? 20,
+            offsetMs: gapOffsets[gapTalkerIndex] ?? 0,
+          };
+          gapTalkerIndex++;
+        }
         const wav = spec.role === 'talker'
-          ? wavBuffer({ freq: spec.freq ?? 220, amp: spec.amp ?? 0.2, seed: spec.seed ?? 1, seconds: wavSeconds })
+          ? wavBuffer({ freq: spec.freq ?? 220, amp: spec.amp ?? 0.2, seed: spec.seed ?? 1, seconds: wavSeconds, speechGaps })
           : wavBuffer({ noise: true, amp: spec.amp ?? 0.004, seed: spec.seed ?? 1, seconds: wavSeconds });
         const file = path.join(wavDir, `${spec.id}.wav`);
         writeFileSync(file, wav);
-        this.wavInfo.push({ id: spec.id, role: spec.role, bytes: wav.length, seconds: wavSeconds, sha256: sha256(wav), freq: spec.freq ?? null, amp: spec.amp ?? null, seed: spec.seed ?? null });
+        this.wavInfo.push({ id: spec.id, role: spec.role, bytes: wav.length, seconds: wavSeconds, sha256: sha256(wav), freq: spec.freq ?? null, amp: spec.amp ?? null, seed: spec.seed ?? null, variant: speechGaps ? 'speech-gaps' : (spec.role === 'talker' ? 'continuous-harmonic' : 'continuous-noise'), speechGaps });
       }
-      this.result.environment.stimulus = { format: 'WAV PCM16 mono 48kHz, deterministic xorshift32', seconds: wavSeconds, files: this.wavInfo.map(w => ({ id: w.id, role: w.role, bytes: w.bytes, sha256: w.sha256, freq: w.freq, amp: w.amp, seed: w.seed })) };
-      this.log(`generated ${this.specs.length} deterministic fake-audio WAVs (${wavSeconds}s each)`);
+      this.result.environment.stimulus = {
+        format: 'WAV PCM16 mono 48kHz, deterministic xorshift32', seconds: wavSeconds,
+        variant: wavStimulus ? (wavStimulus.variant || 'speech-gaps') : 'continuous-phase2',
+        ...(wavStimulus ? { gapPattern: { speechMs: wavStimulus.speechMs ?? 1800, silenceMs: wavStimulus.silenceMs ?? 700, gapNoiseAmp: wavStimulus.gapNoiseAmp ?? 0.0012, talkerOffsetsMs: gapOffsets, note: 'talker bursts are staggered so at least one talker is active; silent gaps let loss/reorder move silentConcealedSamples; quiet members keep deterministic low-level noise' } } : {}),
+        files: this.wavInfo.map(w => ({ id: w.id, role: w.role, bytes: w.bytes, sha256: w.sha256, freq: w.freq, amp: w.amp, seed: w.seed, variant: w.variant, ...(w.speechGaps ? { speechGaps: w.speechGaps } : {}) })),
+      };
+      if (wavStimulus) {
+        for (const c of this.result.environment.clients || []) if (c.role === 'talker') c.fakeAudio = `${c.fakeAudio} with periodic silent gaps (speech-like burst; variant speech-gaps)`;
+      }
+      this.log(`generated ${this.specs.length} deterministic fake-audio WAVs (${wavSeconds}s each${wavStimulus ? ', speech-gap stimulus' : ''})`);
 
       // --- preflight: never touch ports/processes we do not own ---
       this.preflight = {
@@ -1200,6 +1248,44 @@ export class FiveClientHarness {
       };
       this.log('local SFU ready (--club, loopback advertising)');
 
+      // --- Phase 3 optional relay: per-client x PeerConnection loopback UDP relay ---
+      if (this.relayEnabled) {
+        try {
+          this.relay = createRelayPool({
+            clients: this.specs.map(s => ({ id: s.id, name: s.name })),
+            sfuPort: this.ports.sfuUdp,
+            seed: this.relayOptions.seed ?? undefined,
+            onError: entry => { if (!this.relay?.closed) this.relayErrors.push(this.sanitize(`${entry.linkId}/${entry.where}: ${entry.code}`)); },
+          });
+          await this.relay.start();
+          this.signalProxy = createSignalingProxy({
+            relay: this.relay,
+            clients: this.specs.map(s => ({ id: s.id, name: s.name })),
+            sfuTcpPort: this.ports.sfuTcp,
+            inviteToken: this._invite,
+            onError: message => { if (!this.signalProxy?.closing) this.proxyErrors.push(this.sanitize(message)); },
+          });
+          this.relay.statsProvider = () => this.signalProxy.statsSnapshot();
+          this.relaySetup = 'candidate-rewrite signaling proxy + loopback per-client/PC UDP relay';
+          this.result.environment.localSafety.relay = {
+            mode: 'test-only WS/SDP/ICE candidate rewrite + loopback UDP hairpin relay',
+            bind: 'loopback ephemeral UDP ports (one socket per client x PeerConnection)',
+            sfuUdpPort: this.ports.sfuUdp, clients: this.specs.length, peerConnectionsPerClient: 2,
+            relays: this.relay.linkList().length,
+            impairment: 'user-space Node packet scheduler; only RTP/SRTP impaired; STUN/DTLS/RTCP bypass; no kernel/firewall/UDP-buffer changes',
+            note: 'Candidate address/port is rewritten to the relay on both sides; ICE ufrag/pwd and DTLS fingerprints are untouched; all traffic stays on loopback.',
+          };
+          this.result.criteria.relayRuntime = {
+            relayPorts: this.relay.linkList().map(l => ({ id: l.id, port: l.port })),
+            seed: this.relayOptions.seed ?? this.relay.seed,
+            rewriteModule: 'scripts/e2e/lib/signal-proxy.mjs', relayModule: 'scripts/e2e/lib/udp-relay.mjs',
+          };
+          this.log(`relay ready: ${this.relay.linkList().length} loopback UDP relays; WS candidate rewrite active`);
+        } catch (e) {
+          throw new Error(`relay setup failed: ${this.sanitize(e?.message || e)}`);
+        }
+      }
+
       // --- front door: candidate static files + authenticated WS proxy (loopback only) ---
       this.proxy = createServer((req, res) => {
         try {
@@ -1229,6 +1315,10 @@ export class FiveClientHarness {
           this.proxyUpgrades.push({ path: pathname, localHost });
           const key = req.headers['sec-websocket-key'];
           if (pathname !== '/ws' || !key) { socket.destroy(); return; }
+          if (this.relayEnabled && this.signalProxy) {
+            this.signalProxy.handleUpgrade(req, socket, head);
+            return;
+          }
           socket.pause();
           const upstream = tlsConnect({ host: '127.0.0.1', port: this.ports.sfuTcp, rejectUnauthorized: false });
           upstream.setNoDelay(true);
@@ -1561,7 +1651,13 @@ export class FiveClientHarness {
       return presentIds.includes(id) ? presentIds.length - 1 : 0;
     };
     const startedAt = new Date();
-    const round = { roundId, phase, startedAt: iso(startedAt), finishedAt: null, impairment: { profile: 'none' }, clients: [], extra: { present: presentIds, left: leftIds, exportClients: exportIds, sample: { ...sampleOpts }, notes: opts.extra || {} } };
+    // Phase 3: scenarios may pass the actual relay impairment config + counters
+    // for the round; default stays {profile:'none'} for existing scenarios.
+    // Keep the caller's object reference so scenarios can fill in phase
+    // counters (relay delayed/reordered/dropped etc.) after the round finishes;
+    // recordRound's shallow copy keeps the same `impairment` object reference.
+    const impairment = opts.impairment || { profile: 'none' };
+    const round = { roundId, phase, startedAt: iso(startedAt), finishedAt: null, impairment, clients: [], extra: { present: presentIds, left: leftIds, exportClients: exportIds, sample: { ...sampleOpts }, notes: opts.extra || {} } };
     const entries = new Map();
     this.log(`round ${roundId} (${phase}): present=[${presentIds.join(',')}] left=[${leftIds.join(',')}] export=[${exportIds.join(',')}]`);
 
@@ -1974,6 +2070,16 @@ export class FiveClientHarness {
       finalErrors = await this._collectFinalErrors();
       networkSafety = this._analyzeNetwork();
       this._networkSafety = networkSafety;
+      if (this.relayEnabled && this.relay) {
+        try {
+          this.relayFinalSnapshot = this.relay.counters();
+          this.result.environment.relay = {
+            ...this.relay.status(),
+            counters: this.relayFinalSnapshot,
+            note: 'Final relay counters/config snapshot captured BEFORE cleanup closes the relay sockets. candidateRewrite = WS/SDP/ICE rewrite counts; counters.links[<clientId>:<up|down>].counters.<uplink|downlink> = real relay datagram counts (received/forwarded/dropped/delayed/reordered/bypass*).',
+          };
+        } catch (e) { this.log(`relay final snapshot error: ${this.sanitize(e?.message || e)}`); }
+      }
     } catch (e) {
       this.log(`final observation collection error: ${this.sanitize(e?.message || e)}`);
     }
@@ -2016,6 +2122,17 @@ export class FiveClientHarness {
         note: 'Time-correlated classification: TLS EOF allowed only in the SFU startup/readiness window; Pion closed-pipe allowed only in recorded #leave windows; anything else (e.g. mid-round ICE errors) fails WEB-ERR-003. Counts/pattern labels only; raw stderr lines are never stored.',
       };
     }
+    if (this.relayEnabled) {
+      const relayErrs = this.relay ? this.relay.errors.slice(0, 10) : [];
+      await this.check({
+        id: 'WEB-ERR-004', category: 'safety', roundId: null,
+        name: '测试专用 UDP relay 在全部动作/损伤/导出期间无未预期 socket 或调度错误（仅 RTP/SRTP 受损伤；STUN/DTLS/RTCP 透传；错误计数为 0）',
+        ok: relayErrs.length === 0 && !!this.relay,
+        expected: { relayErrors: 0, relayPresent: true },
+        actual: { relayErrors: relayErrs.length, samples: relayErrs, relayClosed: this.relay?.closed === true, candidateRewriteErrors: this.signalProxy?.stats?.errors?.length ?? null },
+        evidence: ['environment.relay', 'rounds'], severity: 'blocker', required: true,
+      });
+    }
     // 3) safety: local-only network assertions (analyzed from CDP requests + WS URLs + proxy records)
     if (networkSafety) {
       await this.check({
@@ -2040,12 +2157,13 @@ export class FiveClientHarness {
     });
     // 6) cleanup/no-leftover assertion
     const cleanupOk = cleanup.chromeClosed === true && cleanup.sfuStopped === true && cleanup.proxyStopped === true && cleanup.tempDirsRemoved === true && cleanup.portsFree === true
-      && cleanup.chromeProfilesRemoved === true && cleanup.chromeDebugPortsClosed === true && cleanup.ownProcessesStopped === true;
+      && cleanup.chromeProfilesRemoved === true && cleanup.chromeDebugPortsClosed === true && cleanup.ownProcessesStopped === true
+      && cleanup.relayStopped === true && cleanup.relayPortsFree === true;
     await this.check({
-      id: 'SAFE-003', category: 'safety', roundId: null, name: '清理验证：自有 Chrome/SFU/前门全部停止、临时 profile/state/download 目录已删除、测试端口与随机调试端口全部释放；未触碰其他进程',
+      id: 'SAFE-003', category: 'safety', roundId: null, name: '清理验证：自有 Chrome/SFU/前门/relay socket 全部停止、临时 profile/state/download 目录已删除、测试端口与随机调试端口及 relay 临时 UDP 端口全部释放；未触碰其他进程',
       ok: cleanupOk,
-      expected: { chromeClosed: true, sfuStopped: true, proxyStopped: true, tempDirsRemoved: true, portsFree: true, chromeProfilesRemoved: true, chromeDebugPortsClosed: true, ownProcessesStopped: true },
-      actual: { chromeClosed: cleanup.chromeClosed, sfuStopped: cleanup.sfuStopped, proxyStopped: cleanup.proxyStopped, tempDirsRemoved: cleanup.tempDirsRemoved, portsFree: cleanup.portsFree, chromeProfilesRemoved: cleanup.chromeProfilesRemoved, chromeDebugPortsClosed: cleanup.chromeDebugPortsClosed, ownProcessesStopped: cleanup.ownProcessesStopped, ports: cleanup.ports, errors: cleanup.errors || [] },
+      expected: { chromeClosed: true, sfuStopped: true, proxyStopped: true, tempDirsRemoved: true, portsFree: true, chromeProfilesRemoved: true, chromeDebugPortsClosed: true, ownProcessesStopped: true, relayStopped: true, relayPortsFree: true },
+      actual: { chromeClosed: cleanup.chromeClosed, sfuStopped: cleanup.sfuStopped, proxyStopped: cleanup.proxyStopped, tempDirsRemoved: cleanup.tempDirsRemoved, portsFree: cleanup.portsFree, chromeProfilesRemoved: cleanup.chromeProfilesRemoved, chromeDebugPortsClosed: cleanup.chromeDebugPortsClosed, ownProcessesStopped: cleanup.ownProcessesStopped, relayStopped: cleanup.relayStopped, relayPortsFree: cleanup.relayPortsFree, relay: cleanup.relay || null, ports: cleanup.ports, errors: cleanup.errors || [] },
       evidence: ['cleanup'], severity: 'blocker', required: true,
     });
     // 7) GC audit / final release assertion (auto-leaves any still-joined client before GC)
@@ -2233,6 +2351,7 @@ export class FiveClientHarness {
     const report = {
       chromeClosed: false, sfuStopped: false, proxyStopped: false, tempDirsRemoved: false, portsFree: false,
       chromeProfilesRemoved: false, chromeDebugPortsClosed: false, ownProcessesStopped: false,
+      relayStopped: true, relayPortsFree: true, relay: null,
       gcAudit: this._gcAudit ? this._gcAuditSummary() : { collected: false },
       ports: null, errors, autoLeave: this._autoLeave,
       stoppedAt: nowIso(),
@@ -2284,6 +2403,30 @@ export class FiveClientHarness {
       await sleep(200);
     }
     report.proxyStopped = !(await tcpOpen(ports.http, 300));
+    // Phase 3 relay: close the signaling proxy + every relay UDP socket/timer,
+    // then re-bind each relay port exclusively to prove it was released.
+    if (this.relay || this.signalProxy) {
+      let relayCleanup = null;
+      try { if (this.signalProxy) await this.signalProxy.close(); } catch (e) { errors.push(`signalProxy close: ${this.sanitize(e?.message || e)}`); }
+      try { if (this.relay) relayCleanup = await this.relay.close(); } catch (e) { errors.push(`relay close: ${this.sanitize(e?.message || e)}`); }
+      if (relayCleanup) {
+        report.relay = {
+          stopped: relayCleanup.closed === true, linksClosed: relayCleanup.linksClosed,
+          portsFree: relayCleanup.portsFree === true, portsChecked: relayCleanup.portsChecked,
+          ports: (relayCleanup.ports || []).map(p => ({ linkId: p.linkId, port: p.port, free: p.free })),
+          errors: relayCleanup.errors,
+        };
+        report.relayStopped = relayCleanup.closed === true;
+        report.relayPortsFree = relayCleanup.portsFree === true;
+      } else {
+        report.relayStopped = false; report.relayPortsFree = false;
+        errors.push('relay close did not produce a cleanup report');
+      }
+      if (relayCleanup && (!report.relayStopped || !report.relayPortsFree)) errors.push(`relay cleanup incomplete (stopped=${report.relayStopped}, portsFree=${report.relayPortsFree})`);
+    }
+    if (this.result?.environment?.relay) {
+      this.result.environment.relay.cleanup = { relayStopped: report.relayStopped, relayPortsFree: report.relayPortsFree, relay: report.relay };
+    }
     // remove temp dirs (state, wav, downloads, Chrome profiles were removed inside launchChrome.close)
     if (this.tempDir && !this.keepTemp) {
       for (let i = 0; i < 6; i++) {

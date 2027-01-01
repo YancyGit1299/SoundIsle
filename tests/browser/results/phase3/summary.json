@@ -1,0 +1,186 @@
+{
+  "kind": "soundisle.automation.phase2-summary",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T15:02:22.052Z",
+  "workspaceBranch": "test/web-audio-v18",
+  "workspaceHead": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+  "workspaceDirty": [
+    "scripts/e2e/five-client-scenarios.mjs",
+    "scripts/e2e/lib/fake-audio.mjs",
+    "scripts/e2e/lib/five-client-harness.mjs",
+    "docs/automation/PHASE3-RELAY-RESULTS-20270101.md",
+    "docs/automation/PHASE3-SOAK-RESULTS-20270101.md",
+    "scripts/e2e/lib/interop-support.mjs",
+    "scripts/e2e/lib/relay-poc-probe.mjs",
+    "scripts/e2e/lib/signal-proxy.mjs",
+    "scripts/e2e/lib/soak-checks.mjs",
+    "scripts/e2e/lib/soak-engine.mjs",
+    "scripts/e2e/lib/soak-metrics.mjs",
+    "scripts/e2e/lib/udp-relay.mjs",
+    "scripts/e2e/phase3-cleanup-check.mjs",
+    "scripts/e2e/scenarios/WEB-E2E-08.mjs",
+    "scripts/e2e/scenarios/WEB-E2E-09.mjs",
+    "scripts/e2e/scenarios/WEB-E2E-10.mjs",
+    "scripts/e2e/scenarios/WEB-SMOKE-MINI.mjs",
+    "scripts/e2e/scenarios/WEB-SOAK-30M.mjs",
+    "scripts/e2e/scenarios/lib/relay-checks.mjs",
+    "scripts/e2e/soak-stimulus-probe.mjs",
+    "scripts/e2e/web-native-interop.mjs",
+    "tests/browser/results/phase3/",
+    "tests/relay.test.mjs",
+    "tests/soak-helpers.test.mjs"
+  ],
+  "aggregator": "scripts/e2e/aggregate-phase2-results.mjs",
+  "sourceDir": "tests/browser/results/phase3",
+  "results": [
+    {
+      "scenarioId": "WEB-E2E-08",
+      "title": "受控 UDP 延迟+抖动+乱序（全链路 T1 上行 + Q3 下行）：relay 候选改写路径控制轮 → 16s 固定种子损伤 → 解除恢复；真实 RTP 与 relay 计数证据",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T145202Z-commit-web.e2e-WEB-E2E-08-2b6ca50ea7ec",
+      "file": "WEB-E2E-08.json",
+      "bytes": 996278,
+      "sha256": "9fdb13478e82e39d83a01c78a5c3e9975f7efab325085d2beecea769ae7eb438",
+      "durationMs": 113336,
+      "resultDurationMs": 113336,
+      "assertions": {
+        "total": 36,
+        "passed": 36,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 4,
+      "clients": 5,
+      "git": {
+        "head": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 23
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 20,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T14:52:04.284Z",
+          "freeMemMB": 7086,
+          "totalMemMB": 15417,
+          "freeMemPct": 46,
+          "cpuLoadPct": 28
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-09",
+      "title": "单观众下行丢包（Q3 downlink 2.5% 固定种子）：relay 仅命中 Q3:down/downlink；目标 inbound lost/隐藏变化、其余 4 客户端保持基线；解除恢复",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T150007Z-commit-web.e2e-WEB-E2E-09-2b6ca50ea7ec",
+      "file": "WEB-E2E-09.json",
+      "bytes": 1003586,
+      "sha256": "2fb4a49583a4527529dd160dfe5bc05a064a04c93063a8d3c629ef270881f23c",
+      "durationMs": 113321,
+      "resultDurationMs": 113321,
+      "assertions": {
+        "total": 36,
+        "passed": 36,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 4,
+      "clients": 5,
+      "git": {
+        "head": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 24
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 20,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T15:00:09.171Z",
+          "freeMemMB": 7299,
+          "totalMemMB": 15417,
+          "freeMemPct": 47.3,
+          "cpuLoadPct": 40
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-10",
+      "title": "单发布者上行损伤（T1 uplink 2.5% 固定种子）：relay 仅命中 T1:up/uplink；全部观众 inbound-from-QA-T1 出现 lost/隐藏、另一说话者 QA-T2 保持基线；解除恢复",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T144504Z-commit-web.e2e-WEB-E2E-10-2b6ca50ea7ec",
+      "file": "WEB-E2E-10.json",
+      "bytes": 998543,
+      "sha256": "d884c2871af7632a2b71c60c6b47c71d8a9f0790ab999517a063348e9b969428",
+      "durationMs": 113789,
+      "resultDurationMs": 113789,
+      "assertions": {
+        "total": 37,
+        "passed": 37,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 4,
+      "clients": 5,
+      "git": {
+        "head": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 22
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 20,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T14:45:05.916Z",
+          "freeMemMB": 7106,
+          "totalMemMB": 15417,
+          "freeMemPct": 46.1,
+          "cpuLoadPct": 42
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    }
+  ],
+  "skipped": [],
+  "totals": {
+    "scenarios": 3,
+    "pass": 3,
+    "fail": 0,
+    "error": 0,
+    "blocked": 0,
+    "assertionsTotal": 109,
+    "assertionsPassed": 109,
+    "assertionsFailed": 0
+  }
+}

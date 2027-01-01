@@ -6,6 +6,13 @@
 
 export const WAV_SAMPLE_RATE = 48000;
 export const WAV_SECONDS_DEFAULT = 180;
+// Phase 3 additive stimulus: speech-like talker bursts with silent gaps so
+// loss/reorder can move silentConcealedSamples (a continuous harmonic has no
+// silent samples to conceal). Defaults keep the existing continuous stimulus
+// unchanged when `speechGaps` is not passed.
+export const DEFAULT_SPEECH_GAPS = Object.freeze({
+  speechMs: 1800, silenceMs: 700, offsetMs: 0, gapNoiseAmp: 0.0012, edgeFadeMs: 20,
+});
 
 // Deterministic xorshift32 PRNG; no dependency on Math.random.
 export function xorshift32(seed = 1) {
@@ -18,9 +25,14 @@ export function xorshift32(seed = 1) {
   };
 }
 
-export function wavBuffer({ freq = 220, amp = 0.2, noise = false, seed = 1, seconds = WAV_SECONDS_DEFAULT } = {}) {
+export function wavBuffer({ freq = 220, amp = 0.2, noise = false, seed = 1, seconds = WAV_SECONDS_DEFAULT, speechGaps = null } = {}) {
   const sr = WAV_SAMPLE_RATE;
   const n = Math.round(sr * seconds);
+  const gaps = (!noise && speechGaps) ? { ...DEFAULT_SPEECH_GAPS, ...(speechGaps === true ? {} : speechGaps) } : null;
+  if (gaps) {
+    if (!(gaps.speechMs > 0) || !(gaps.silenceMs > 0)) throw new Error('speechGaps requires positive speechMs and silenceMs');
+  }
+  const gapCycleMs = gaps ? gaps.speechMs + gaps.silenceMs : 0;
   const buf = Buffer.alloc(44 + n * 2);
   buf.write('RIFF', 0, 'ascii');
   buf.writeUInt32LE(36 + n * 2, 4);
@@ -40,6 +52,22 @@ export function wavBuffer({ freq = 220, amp = 0.2, noise = false, seed = 1, seco
     let v;
     if (noise) {
       v = amp * (rnd() * 2 - 1);
+    } else if (gaps) {
+      const t = i / sr;
+      const phase = (((t * 1000 + gaps.offsetMs) % gapCycleMs) + gapCycleMs) % gapCycleMs;
+      const inSpeech = phase < gaps.speechMs;
+      if (inSpeech) {
+        // Speech-like harmonic stack with slow syllable modulation and short
+        // edge fades (no clicks at burst boundaries).
+        const edge = Math.min(1, phase / gaps.edgeFadeMs, (gaps.speechMs - phase) / gaps.edgeFadeMs);
+        const syllable = 0.80 + 0.20 * Math.sin(2 * Math.PI * 3.1 * t + seed * 0.7);
+        v = amp * edge * syllable * (0.70 * Math.sin(2 * Math.PI * freq * t)
+          + 0.22 * Math.sin(2 * Math.PI * freq * 2 * t)
+          + 0.08 * Math.sin(2 * Math.PI * freq * 3 * t));
+      } else {
+        // Open-mic-like low-level deterministic noise during the silent gap.
+        v = gaps.gapNoiseAmp * (rnd() * 2 - 1);
+      }
     } else {
       const t = i / sr;
       v = amp * (0.70 * Math.sin(2 * Math.PI * freq * t)
@@ -61,4 +89,4 @@ export function isWavBuffer(buf) {
     && buf.toString('ascii', 8, 12) === 'WAVE';
 }
 
-export default { WAV_SAMPLE_RATE, WAV_SECONDS_DEFAULT, xorshift32, wavBuffer, isWavBuffer };
+export default { WAV_SAMPLE_RATE, WAV_SECONDS_DEFAULT, DEFAULT_SPEECH_GAPS, xorshift32, wavBuffer, isWavBuffer };

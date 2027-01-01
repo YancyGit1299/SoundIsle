@@ -1,0 +1,228 @@
+{
+  "kind": "soundisle.failure-evidence",
+  "schemaVersion": "1.0",
+  "runId": "run-20270101T145631Z-commit-web.e2e-WEB-E2E-09-2b6ca50ea7ec",
+  "scenarioId": "WEB-E2E-09",
+  "capturedAt": "2027-01-01T14:56:35.268Z",
+  "trigger": {
+    "kind": "exception"
+  },
+  "firstFailure": null,
+  "error": "Error: local port preflight failed (tcpSfuFree, tcpHttpFree); refusing to reuse or kill existing processes\n    at FiveClientHarness.start (fil<local-path>\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async fil<local-path>",
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+    "dirty": [
+      "scripts/e2e/five-client-scenarios.mjs",
+      "scripts/e2e/lib/fake-audio.mjs",
+      "scripts/e2e/lib/five-client-harness.mjs",
+      "docs/automation/PHASE3-SOAK-RESULTS-20270101.md",
+      "scripts/e2e/lib/interop-support.mjs",
+      "scripts/e2e/lib/relay-poc-probe.mjs",
+      "scripts/e2e/lib/signal-proxy.mjs",
+      "scripts/e2e/lib/soak-checks.mjs",
+      "scripts/e2e/lib/soak-engine.mjs",
+      "scripts/e2e/lib/soak-metrics.mjs",
+      "scripts/e2e/lib/udp-relay.mjs",
+      "scripts/e2e/phase3-cleanup-check.mjs",
+      "scripts/e2e/scenarios/WEB-E2E-08.mjs",
+      "scripts/e2e/scenarios/WEB-E2E-09.mjs",
+      "scripts/e2e/scenarios/WEB-E2E-10.mjs",
+      "scripts/e2e/scenarios/WEB-SMOKE-MINI.mjs",
+      "scripts/e2e/scenarios/WEB-SOAK-30M.mjs",
+      "scripts/e2e/scenarios/lib/relay-checks.mjs",
+      "scripts/e2e/soak-stimulus-probe.mjs",
+      "scripts/e2e/web-native-interop.mjs",
+      "tests/browser/results/phase3/",
+      "tests/relay.test.mjs",
+      "tests/soak-helpers.test.mjs"
+    ]
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "osRelease": "10.0.26300",
+    "arch": "x64",
+    "topology": "local throwaway SoundIsle SFU (--club) + loopback HTTP/WS front door + 5 isolated headless Chrome clients",
+    "chrome": "isolated headless Chrome, temp profile, random DevTools port",
+    "sfu": {
+      "local": true,
+      "mode": "--club"
+    },
+    "webPackage": {
+      "version": "web-v18-schema3",
+      "cache": "20270101-schema3",
+      "label": "网页音频诊断版 v18-schema3"
+    },
+    "clients": [
+      {
+        "id": "T1",
+        "name": "QA-T1",
+        "role": "talker",
+        "fakeAudio": "harmonic 220Hz amp 0.3 with periodic silent gaps (speech-like burst; variant speech-gaps)"
+      },
+      {
+        "id": "T2",
+        "name": "QA-T2",
+        "role": "talker",
+        "fakeAudio": "harmonic 330Hz amp 0.22 with periodic silent gaps (speech-like burst; variant speech-gaps)"
+      },
+      {
+        "id": "Q3",
+        "name": "QA-Q3",
+        "role": "quiet",
+        "fakeAudio": "noise amp 0.004"
+      },
+      {
+        "id": "Q4",
+        "name": "QA-Q4",
+        "role": "quiet",
+        "fakeAudio": "noise amp 0.004"
+      },
+      {
+        "id": "Q5",
+        "name": "QA-Q5",
+        "role": "quiet",
+        "fakeAudio": "noise amp 0.004"
+      }
+    ],
+    "stimulusNote": "Chrome fake-capture WAV (16-bit PCM mono 48 kHz). Browser noise suppression disabled; quiet open mics use sensitivity -65 so they exercise open-mic routing near-silently. v18 input gate/Opus/SFU/WebAudio graph/200% gain remain active (no audio behavior changed).",
+    "diagnosticsNote": "schema 3 in-app diagnostics; routeSignals come from the existing speech-highlight AnalyserNode (not RTP audioLevel); inbound RTP audioLevel can be 0 when ssrc-audio-level is not negotiated (see rtp.sdp).",
+    "localSafety": {
+      "pageOrigin": "loopback front door only",
+      "sfuAdvertise": "loopback via VOICE_IP; existing --club listener binds wildcard (unchanged SFU behavior), all automation traffic stays on loopback",
+      "chromeDebug": "random port 0; isolated temp profile; never attaches to an existing Chrome",
+      "note": "No production domain, credentials, room code or /stats or /pc/* request is used by the page. Evidence stores relative paths and loopback labels only (no IP literals).",
+      "preflight": {
+        "tcpSfuFree": false,
+        "tcpHttpFree": false,
+        "udpSfuFree": true,
+        "checkedBeforeStart": true
+      }
+    },
+    "serverBinary": {
+      "bytes": 13906432,
+      "sha256": "cbb6562d223f7ff2acb0193334f8b1e8f6a4eb21815a2522268131cbac4182ee",
+      "name": "SoundIsle local SFU (prebuilt test binary)"
+    },
+    "webFiles": {
+      "index.html": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26",
+      "app.js": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8",
+      "performance.js": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852",
+      "gate.js": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d",
+      "style.css": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5",
+      "servers.js": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915"
+    },
+    "host": {
+      "start": {
+        "capturedAt": "2027-01-01T14:56:32.432Z",
+        "freeMemMB": 7120,
+        "totalMemMB": 15417,
+        "freeMemPct": 46.2,
+        "cpuLoadPct": 27
+      },
+      "note": "Host free RAM/CPU load around the run (shared Windows dev host). Very low free RAM or high external CPU load can starve headless Chrome audio (talkers silent, huge jitter/concealment) — such failures are INFRA/HOST-LOAD, not product defects; structural/audio gates are NOT loosened for it.",
+      "gate": {
+        "enabled": true,
+        "minFreeMemMB": 900,
+        "maxCpuLoadPct": 92,
+        "passed": true
+      }
+    },
+    "stimulus": {
+      "format": "WAV PCM16 mono 48kHz, deterministic xorshift32",
+      "seconds": 240,
+      "variant": "speech-gaps",
+      "gapPattern": {
+        "speechMs": 1800,
+        "silenceMs": 700,
+        "gapNoiseAmp": 0.0012,
+        "talkerOffsetsMs": [
+          0,
+          1000
+        ],
+        "note": "talker bursts are staggered so at least one talker is active; silent gaps let loss/reorder move silentConcealedSamples; quiet members keep deterministic low-level noise"
+      },
+      "files": [
+        {
+          "id": "T1",
+          "role": "talker",
+          "bytes": 23040044,
+          "sha256": "70a494c70c98aef4cf1642b66e99d623bb5a00a02f066ef24b3e1ac526108f12",
+          "freq": 220,
+          "amp": 0.3,
+          "seed": 1,
+          "variant": "speech-gaps",
+          "speechGaps": {
+            "speechMs": 1800,
+            "silenceMs": 700,
+            "gapNoiseAmp": 0.0012,
+            "edgeFadeMs": 20,
+            "offsetMs": 0
+          }
+        },
+        {
+          "id": "T2",
+          "role": "talker",
+          "bytes": 23040044,
+          "sha256": "814117abec9f5d9510393d921d58b4482908f053b03132924c7501002e4d5ada",
+          "freq": 330,
+          "amp": 0.22,
+          "seed": 2,
+          "variant": "speech-gaps",
+          "speechGaps": {
+            "speechMs": 1800,
+            "silenceMs": 700,
+            "gapNoiseAmp": 0.0012,
+            "edgeFadeMs": 20,
+            "offsetMs": 1000
+          }
+        },
+        {
+          "id": "Q3",
+          "role": "quiet",
+          "bytes": 23040044,
+          "sha256": "261a16bc0259aeb85e9ee4fad580052db829d80bc43adb4cd8df7e77c1849e49",
+          "freq": null,
+          "amp": 0.004,
+          "seed": 3,
+          "variant": "continuous-noise"
+        },
+        {
+          "id": "Q4",
+          "role": "quiet",
+          "bytes": 23040044,
+          "sha256": "1a297c750760e485dd685c17ecd4ebaa1c648b39541d0a945b33b3894ae5e098",
+          "freq": null,
+          "amp": 0.004,
+          "seed": 4,
+          "variant": "continuous-noise"
+        },
+        {
+          "id": "Q5",
+          "role": "quiet",
+          "bytes": 23040044,
+          "sha256": "ea03e8c2e8d1329302733fc111c17b8054bbdae149d88616c140ca2b30c838e6",
+          "freq": null,
+          "amp": 0.004,
+          "seed": 5,
+          "variant": "continuous-noise"
+        }
+      ]
+    }
+  },
+  "assertionsSoFar": [],
+  "roundsSoFar": [],
+  "exports": [],
+  "proxyErrors": [],
+  "pageRequestsSummary": null,
+  "sfu": {
+    "flags": [],
+    "stdoutTail": "",
+    "stderrTail": "",
+    "exitCode": null
+  },
+  "clients": [],
+  "sfuExit": null,
+  "chromeStderr": []
+}
