@@ -1,0 +1,2571 @@
+{
+  "schema": 3,
+  "kind": "soundisle-web-audio-diagnostics",
+  "version": "web-v18-schema3",
+  "cacheVersion": "20270101-schema3",
+  "generatedAt": 1798820906704,
+  "generatedAtIso": "2027-01-01T16:28:26.704Z",
+  "app": {
+    "version": "web-v18-schema3",
+    "betaLabel": "网页音频诊断版 v18-schema3",
+    "appVersion": "20270101-schema3",
+    "generatedAt": 1798820906700,
+    "generatedAtIso": "2027-01-01T16:28:26.700Z",
+    "output": {
+      "exists": true,
+      "state": "running",
+      "contextState": "running",
+      "closed": false,
+      "latencyHint": "interactive",
+      "autoplayBlocked": false,
+      "sampleRate": 48000,
+      "baseLatency": 0.01,
+      "outputLatency": 0.04,
+      "sinkSupported": true,
+      "sink": "",
+      "requestedSink": "",
+      "appliedSink": "",
+      "sinkId": "",
+      "sinkError": null,
+      "sinkErrors": [
+        {
+          "name": "NotFoundError",
+          "message": "QA injected setSinkId failure",
+          "reason": "select",
+          "sink": "<redacted-device-id>",
+          "at": 1798820407218,
+          "fallbackAttempted": true,
+          "fallbackSucceeded": true,
+          "fallbackError": null
+        }
+      ],
+      "sinkEvents": [
+        {
+          "at": 1798819078172,
+          "reason": "context-create",
+          "requested": "",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820406844,
+          "reason": "select",
+          "requested": "<redacted-device-id>",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820407218,
+          "reason": "select",
+          "requested": "<redacted-device-id>",
+          "ok": false,
+          "errorName": "NotFoundError"
+        },
+        {
+          "at": 1798820407224,
+          "reason": "select-fallback",
+          "requested": "",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820429223,
+          "reason": "devicechange",
+          "requested": "",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820429752,
+          "reason": "select",
+          "requested": "<redacted-device-id>",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820430547,
+          "reason": "select",
+          "requested": "",
+          "ok": true,
+          "errorName": ""
+        }
+      ],
+      "createCount": 1,
+      "closeCount": 0,
+      "resumeAttempts": 11,
+      "resumeFailures": 0,
+      "resumeError": null,
+      "stateEvents": [
+        {
+          "state": "running",
+          "at": 1798819078172
+        },
+        {
+          "state": "suspended",
+          "at": 1798820406828
+        },
+        {
+          "state": "running",
+          "at": 1798820406845
+        },
+        {
+          "state": "suspended",
+          "at": 1798820407218
+        },
+        {
+          "state": "running",
+          "at": 1798820407227
+        },
+        {
+          "state": "suspended",
+          "at": 1798820429743
+        },
+        {
+          "state": "running",
+          "at": 1798820429752
+        },
+        {
+          "state": "suspended",
+          "at": 1798820430540
+        },
+        {
+          "state": "running",
+          "at": 1798820430547
+        }
+      ],
+      "lastStateChangeAt": 1798820430547,
+      "lastSuspendedAt": 1798820430540,
+      "guard": {
+        "exists": true,
+        "knee": 0.7,
+        "ceiling": 0.98,
+        "transparentBelow": 0.7,
+        "oversample": "2x",
+        "curveSize": 8193,
+        "curveLength": 8193,
+        "endpoint": 0.9211996793746948,
+        "channelCount": 2,
+        "channelCountMode": "max"
+      },
+      "bus": {
+        "exists": true,
+        "limiter": {
+          "threshold": -6,
+          "knee": 6,
+          "ratio": 12,
+          "attack": 0.0020000000949949026,
+          "release": 0.18000000715255737
+        },
+        "guard": {
+          "exists": true,
+          "knee": 0.7,
+          "ceiling": 0.98,
+          "transparentBelow": 0.7,
+          "oversample": "2x",
+          "curveSize": 8193,
+          "curveLength": 8193,
+          "endpoint": 0.9211996793746948,
+          "channelCount": 2,
+          "channelCountMode": "max"
+        },
+        "busGain": 1,
+        "busChannelCount": 2,
+        "limiterChannelCount": 2,
+        "limiterChannelCountMode": "clamped-max"
+      },
+      "error": null
+    },
+    "outputGuard": {
+      "exists": true,
+      "knee": 0.7,
+      "ceiling": 0.98,
+      "transparentBelow": 0.7,
+      "oversample": "2x",
+      "curveSize": 8193,
+      "curveLength": 8193,
+      "endpoint": 0.9211996793746948,
+      "channelCount": 2,
+      "channelCountMode": "max"
+    },
+    "outputContextState": "running",
+    "outputCtxState": "running",
+    "outputCtx": {
+      "exists": true,
+      "state": "running",
+      "contextState": "running",
+      "closed": false,
+      "latencyHint": "interactive",
+      "autoplayBlocked": false,
+      "sampleRate": 48000,
+      "baseLatency": 0.01,
+      "outputLatency": 0.04,
+      "sinkSupported": true,
+      "sink": "",
+      "requestedSink": "",
+      "appliedSink": "",
+      "sinkId": "",
+      "sinkError": null,
+      "sinkErrors": [
+        {
+          "name": "NotFoundError",
+          "message": "QA injected setSinkId failure",
+          "reason": "select",
+          "sink": "fd0760f7ca51e1362d1a538427f7e95aad4dc3b110cf42158ed52b5e69bb6bb7",
+          "at": 1798820407218,
+          "fallbackAttempted": true,
+          "fallbackSucceeded": true,
+          "fallbackError": null
+        }
+      ],
+      "sinkEvents": [
+        {
+          "at": 1798819078172,
+          "reason": "context-create",
+          "requested": "",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820406844,
+          "reason": "select",
+          "requested": "fd0760f7ca51e1362d1a538427f7e95aad4dc3b110cf42158ed52b5e69bb6bb7",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820407218,
+          "reason": "select",
+          "requested": "fd0760f7ca51e1362d1a538427f7e95aad4dc3b110cf42158ed52b5e69bb6bb7",
+          "ok": false,
+          "errorName": "NotFoundError"
+        },
+        {
+          "at": 1798820407224,
+          "reason": "select-fallback",
+          "requested": "",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820429223,
+          "reason": "devicechange",
+          "requested": "",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820429752,
+          "reason": "select",
+          "requested": "fd0760f7ca51e1362d1a538427f7e95aad4dc3b110cf42158ed52b5e69bb6bb7",
+          "ok": true,
+          "errorName": ""
+        },
+        {
+          "at": 1798820430547,
+          "reason": "select",
+          "requested": "",
+          "ok": true,
+          "errorName": ""
+        }
+      ],
+      "createCount": 1,
+      "closeCount": 0,
+      "resumeAttempts": 11,
+      "resumeFailures": 0,
+      "resumeError": null,
+      "stateEvents": [
+        {
+          "state": "running",
+          "at": 1798819078172
+        },
+        {
+          "state": "suspended",
+          "at": 1798820406828
+        },
+        {
+          "state": "running",
+          "at": 1798820406845
+        },
+        {
+          "state": "suspended",
+          "at": 1798820407218
+        },
+        {
+          "state": "running",
+          "at": 1798820407227
+        },
+        {
+          "state": "suspended",
+          "at": 1798820429743
+        },
+        {
+          "state": "running",
+          "at": 1798820429752
+        },
+        {
+          "state": "suspended",
+          "at": 1798820430540
+        },
+        {
+          "state": "running",
+          "at": 1798820430547
+        }
+      ],
+      "lastStateChangeAt": 1798820430547,
+      "lastSuspendedAt": 1798820430540,
+      "guard": {
+        "exists": true,
+        "knee": 0.7,
+        "ceiling": 0.98,
+        "transparentBelow": 0.7,
+        "oversample": "2x",
+        "curveSize": 8193,
+        "curveLength": 8193,
+        "endpoint": 0.9211996793746948,
+        "channelCount": 2,
+        "channelCountMode": "max"
+      },
+      "bus": {
+        "exists": true,
+        "limiter": {
+          "threshold": -6,
+          "knee": 6,
+          "ratio": 12,
+          "attack": 0.0020000000949949026,
+          "release": 0.18000000715255737
+        },
+        "guard": {
+          "exists": true,
+          "knee": 0.7,
+          "ceiling": 0.98,
+          "transparentBelow": 0.7,
+          "oversample": "2x",
+          "curveSize": 8193,
+          "curveLength": 8193,
+          "endpoint": 0.9211996793746948,
+          "channelCount": 2,
+          "channelCountMode": "max"
+        },
+        "busGain": 1,
+        "busChannelCount": 2,
+        "limiterChannelCount": 2,
+        "limiterChannelCountMode": "clamped-max"
+      },
+      "error": null
+    },
+    "sink": "",
+    "requestedSink": "",
+    "appliedSink": "",
+    "sinkError": null,
+    "config": {
+      "inputVolumeDefault": 100,
+      "inputHighpass": {
+        "noiseOn": 65,
+        "noiseOff": 20
+      },
+      "soundMaxBitrate": 96000,
+      "micMaxBitrate": 32000,
+      "outputLatencyHint": "interactive"
+    },
+    "activeRoutes": 4,
+    "sourcesCreated": 5,
+    "sourcesReleased": 1,
+    "elementsCreated": 5,
+    "elementsReleased": 1,
+    "routesCreated": 5,
+    "routesReplaced": 0,
+    "routesReleased": 1,
+    "activeElements": 4,
+    "anchorElements": 4,
+    "streamSources": 4,
+    "mediaStreamSources": 4,
+    "activeStreamSources": 4,
+    "mediaElementSources": 0,
+    "activeMediaElementSources": 0,
+    "gains": 4,
+    "unlockRequired": false,
+    "autoplayBlocked": false,
+    "unlockArmed": false,
+    "unlockVisible": false,
+    "deaf": false,
+    "userMuted": false,
+    "deviceChanges": 1,
+    "lastDeviceChangeAt": 1798820429222,
+    "outputs": [
+      {
+        "deviceId": "<redacted-device-id>",
+        "label": "输出设备2"
+      },
+      {
+        "deviceId": "<redacted-device-id>",
+        "label": "输出设备3"
+      },
+      {
+        "deviceId": "<redacted-device-id>",
+        "label": "输出设备4"
+      }
+    ],
+    "routes": [
+      {
+        "id": "成员1-mic",
+        "routeId": "成员1-mic",
+        "peerId": "成员1",
+        "peerName": "成员1",
+        "kind": "mic",
+        "sourceKind": "MediaStreamAudioSourceNode",
+        "readyState": 4,
+        "paused": false,
+        "muted": true,
+        "anchorMuted": true,
+        "anchorPaused": false,
+        "routeMuted": false,
+        "effectiveMuted": false,
+        "autoplayBlocked": false,
+        "volume": 1,
+        "currentTime": 1828.508443,
+        "trackReadyState": "live",
+        "trackState": "live",
+        "trackMuted": false,
+        "trackEnded": false,
+        "track": {
+          "id": "track-1",
+          "kind": "audio",
+          "readyState": "live",
+          "muted": false,
+          "enabled": true,
+          "trackMutedFlag": false,
+          "settings": {
+            "channelCount": 1,
+            "sampleRate": 48000
+          }
+        },
+        "trackEvents": {
+          "mute": 0,
+          "unmute": 1,
+          "ended": 0,
+          "last": "unmute",
+          "lastAt": 1798819078267
+        },
+        "elementEvents": {
+          "play": 0,
+          "playing": 1,
+          "pause": 0,
+          "ended": 0,
+          "error": 0,
+          "last": "playing",
+          "lastAt": 1798819078194
+        },
+        "elementTransitions": {
+          "pause": 0,
+          "resume": 0,
+          "pausedSeen": false,
+          "firstPauseAt": null,
+          "firstResumeAt": null,
+          "lastPauseAt": null,
+          "lastResumeAt": null,
+          "lastAbnormalAt": null,
+          "lastAbnormalReason": ""
+        },
+        "contextState": "running",
+        "outputState": "running",
+        "outputCtxState": "running",
+        "sink": "",
+        "requestedSink": "",
+        "appliedSink": "",
+        "sinkError": null,
+        "resumeError": null,
+        "playError": null,
+        "lastPlayError": null,
+        "playFailures": 0,
+        "playSuccesses": 15,
+        "playBlocked": false,
+        "level": 2,
+        "targetGain": 2,
+        "gainNodeValue": 2,
+        "userMuted": false,
+        "userDeafened": false,
+        "shareMuted": false,
+        "memberMuted": false,
+        "elementMuted": true,
+        "muteReason": "",
+        "muteReasons": [],
+        "anchor": {
+          "element": true,
+          "muted": true,
+          "volume": 1,
+          "paused": false,
+          "readyState": 4,
+          "srcObject": true,
+          "connected": true,
+          "loop": false
+        },
+        "chain": {
+          "sourceKind": "MediaStreamAudioSourceNode",
+          "sourceCreated": true,
+          "streamSource": true,
+          "mediaElementSource": false,
+          "gainNode": true,
+          "gainConnected": true,
+          "anchorElement": true,
+          "anchorMuted": true,
+          "fallback": false,
+          "error": null
+        },
+        "channels": {
+          "trackSettingsChannelCount": 1,
+          "trackSettingsSampleRate": 48000,
+          "sourceChannelCount": 2,
+          "sourceChannelCountMode": "max",
+          "sourceChannelInterpretation": "speakers",
+          "gainChannelCount": 2,
+          "gainChannelCountMode": "max",
+          "busChannelCount": 2,
+          "limiterChannelCount": 2,
+          "limiterChannelCountMode": "clamped-max"
+        },
+        "reason": "ok",
+        "reasons": [
+          "ok"
+        ],
+        "conclusion": "远端音频正常播放",
+        "createdAt": 1798819078151
+      },
+      {
+        "id": "成员2-mic",
+        "routeId": "成员2-mic",
+        "peerId": "成员2",
+        "peerName": "成员2",
+        "kind": "mic",
+        "sourceKind": "MediaStreamAudioSourceNode",
+        "readyState": 4,
+        "paused": false,
+        "muted": true,
+        "anchorMuted": true,
+        "anchorPaused": false,
+        "routeMuted": false,
+        "effectiveMuted": false,
+        "autoplayBlocked": false,
+        "volume": 1,
+        "currentTime": 1827.590108,
+        "trackReadyState": "live",
+        "trackState": "live",
+        "trackMuted": false,
+        "trackEnded": false,
+        "track": {
+          "id": "track-2",
+          "kind": "audio",
+          "readyState": "live",
+          "muted": false,
+          "enabled": true,
+          "trackMutedFlag": false,
+          "settings": {
+            "channelCount": 1,
+            "sampleRate": 48000
+          }
+        },
+        "trackEvents": {
+          "mute": 0,
+          "unmute": 1,
+          "ended": 0,
+          "last": "unmute",
+          "lastAt": 1798819079127
+        },
+        "elementEvents": {
+          "play": 0,
+          "playing": 1,
+          "pause": 0,
+          "ended": 0,
+          "error": 0,
+          "last": "playing",
+          "lastAt": 1798819079110
+        },
+        "elementTransitions": {
+          "pause": 0,
+          "resume": 0,
+          "pausedSeen": false,
+          "firstPauseAt": null,
+          "firstResumeAt": null,
+          "lastPauseAt": null,
+          "lastResumeAt": null,
+          "lastAbnormalAt": null,
+          "lastAbnormalReason": ""
+        },
+        "contextState": "running",
+        "outputState": "running",
+        "outputCtxState": "running",
+        "sink": "",
+        "requestedSink": "",
+        "appliedSink": "",
+        "sinkError": null,
+        "resumeError": null,
+        "playError": null,
+        "lastPlayError": null,
+        "playFailures": 0,
+        "playSuccesses": 12,
+        "playBlocked": false,
+        "level": 2,
+        "targetGain": 2,
+        "gainNodeValue": 2,
+        "userMuted": false,
+        "userDeafened": false,
+        "shareMuted": false,
+        "memberMuted": false,
+        "elementMuted": true,
+        "muteReason": "",
+        "muteReasons": [],
+        "anchor": {
+          "element": true,
+          "muted": true,
+          "volume": 1,
+          "paused": false,
+          "readyState": 4,
+          "srcObject": true,
+          "connected": true,
+          "loop": false
+        },
+        "chain": {
+          "sourceKind": "MediaStreamAudioSourceNode",
+          "sourceCreated": true,
+          "streamSource": true,
+          "mediaElementSource": false,
+          "gainNode": true,
+          "gainConnected": true,
+          "anchorElement": true,
+          "anchorMuted": true,
+          "fallback": false,
+          "error": null
+        },
+        "channels": {
+          "trackSettingsChannelCount": 1,
+          "trackSettingsSampleRate": 48000,
+          "sourceChannelCount": 2,
+          "sourceChannelCountMode": "max",
+          "sourceChannelInterpretation": "speakers",
+          "gainChannelCount": 2,
+          "gainChannelCountMode": "max",
+          "busChannelCount": 2,
+          "limiterChannelCount": 2,
+          "limiterChannelCountMode": "clamped-max"
+        },
+        "reason": "ok",
+        "reasons": [
+          "ok"
+        ],
+        "conclusion": "远端音频正常播放",
+        "createdAt": 1798819079108
+      },
+      {
+        "id": "成员3-mic",
+        "routeId": "成员3-mic",
+        "peerId": "成员3",
+        "peerName": "成员3",
+        "kind": "mic",
+        "sourceKind": "MediaStreamAudioSourceNode",
+        "readyState": 4,
+        "paused": false,
+        "muted": true,
+        "anchorMuted": true,
+        "anchorPaused": false,
+        "routeMuted": false,
+        "effectiveMuted": false,
+        "autoplayBlocked": false,
+        "volume": 1,
+        "currentTime": 1826.789735,
+        "trackReadyState": "live",
+        "trackState": "live",
+        "trackMuted": false,
+        "trackEnded": false,
+        "track": {
+          "id": "track-3",
+          "kind": "audio",
+          "readyState": "live",
+          "muted": false,
+          "enabled": true,
+          "trackMutedFlag": false,
+          "settings": {
+            "channelCount": 1,
+            "sampleRate": 48000
+          }
+        },
+        "trackEvents": {
+          "mute": 0,
+          "unmute": 1,
+          "ended": 0,
+          "last": "unmute",
+          "lastAt": 1798819079917
+        },
+        "elementEvents": {
+          "play": 0,
+          "playing": 1,
+          "pause": 0,
+          "ended": 0,
+          "error": 0,
+          "last": "playing",
+          "lastAt": 1798819079910
+        },
+        "elementTransitions": {
+          "pause": 0,
+          "resume": 0,
+          "pausedSeen": false,
+          "firstPauseAt": null,
+          "firstResumeAt": null,
+          "lastPauseAt": null,
+          "lastResumeAt": null,
+          "lastAbnormalAt": null,
+          "lastAbnormalReason": ""
+        },
+        "contextState": "running",
+        "outputState": "running",
+        "outputCtxState": "running",
+        "sink": "",
+        "requestedSink": "",
+        "appliedSink": "",
+        "sinkError": null,
+        "resumeError": null,
+        "playError": null,
+        "lastPlayError": null,
+        "playFailures": 0,
+        "playSuccesses": 11,
+        "playBlocked": false,
+        "level": 2,
+        "targetGain": 2,
+        "gainNodeValue": 2,
+        "userMuted": false,
+        "userDeafened": false,
+        "shareMuted": false,
+        "memberMuted": false,
+        "elementMuted": true,
+        "muteReason": "",
+        "muteReasons": [],
+        "anchor": {
+          "element": true,
+          "muted": true,
+          "volume": 1,
+          "paused": false,
+          "readyState": 4,
+          "srcObject": true,
+          "connected": true,
+          "loop": false
+        },
+        "chain": {
+          "sourceKind": "MediaStreamAudioSourceNode",
+          "sourceCreated": true,
+          "streamSource": true,
+          "mediaElementSource": false,
+          "gainNode": true,
+          "gainConnected": true,
+          "anchorElement": true,
+          "anchorMuted": true,
+          "fallback": false,
+          "error": null
+        },
+        "channels": {
+          "trackSettingsChannelCount": 1,
+          "trackSettingsSampleRate": 48000,
+          "sourceChannelCount": 2,
+          "sourceChannelCountMode": "max",
+          "sourceChannelInterpretation": "speakers",
+          "gainChannelCount": 2,
+          "gainChannelCountMode": "max",
+          "busChannelCount": 2,
+          "limiterChannelCount": 2,
+          "limiterChannelCountMode": "clamped-max"
+        },
+        "reason": "ok",
+        "reasons": [
+          "ok"
+        ],
+        "conclusion": "远端音频正常播放",
+        "createdAt": 1798819079908
+      },
+      {
+        "id": "成员4-mic",
+        "routeId": "成员4-mic",
+        "peerId": "成员4",
+        "peerName": "成员4",
+        "kind": "mic",
+        "sourceKind": "MediaStreamAudioSourceNode",
+        "readyState": 4,
+        "paused": false,
+        "muted": true,
+        "anchorMuted": true,
+        "anchorPaused": false,
+        "routeMuted": false,
+        "effectiveMuted": false,
+        "autoplayBlocked": false,
+        "volume": 1,
+        "currentTime": 877.508218,
+        "trackReadyState": "live",
+        "trackState": "live",
+        "trackMuted": false,
+        "trackEnded": false,
+        "track": {
+          "id": "track-4",
+          "kind": "audio",
+          "readyState": "live",
+          "muted": false,
+          "enabled": true,
+          "trackMutedFlag": false,
+          "settings": {
+            "channelCount": 1,
+            "sampleRate": 48000
+          }
+        },
+        "trackEvents": {
+          "mute": 0,
+          "unmute": 1,
+          "ended": 0,
+          "last": "unmute",
+          "lastAt": 1798820029216
+        },
+        "elementEvents": {
+          "play": 0,
+          "playing": 1,
+          "pause": 0,
+          "ended": 0,
+          "error": 0,
+          "last": "playing",
+          "lastAt": 1798820029193
+        },
+        "elementTransitions": {
+          "pause": 0,
+          "resume": 0,
+          "pausedSeen": false,
+          "firstPauseAt": null,
+          "firstResumeAt": null,
+          "lastPauseAt": null,
+          "lastResumeAt": null,
+          "lastAbnormalAt": null,
+          "lastAbnormalReason": ""
+        },
+        "contextState": "running",
+        "outputState": "running",
+        "outputCtxState": "running",
+        "sink": "",
+        "requestedSink": "",
+        "appliedSink": "",
+        "sinkError": null,
+        "resumeError": null,
+        "playError": null,
+        "lastPlayError": null,
+        "playFailures": 0,
+        "playSuccesses": 11,
+        "playBlocked": false,
+        "level": 2,
+        "targetGain": 2,
+        "gainNodeValue": 2,
+        "userMuted": false,
+        "userDeafened": false,
+        "shareMuted": false,
+        "memberMuted": false,
+        "elementMuted": true,
+        "muteReason": "",
+        "muteReasons": [],
+        "anchor": {
+          "element": true,
+          "muted": true,
+          "volume": 1,
+          "paused": false,
+          "readyState": 4,
+          "srcObject": true,
+          "connected": true,
+          "loop": false
+        },
+        "chain": {
+          "sourceKind": "MediaStreamAudioSourceNode",
+          "sourceCreated": true,
+          "streamSource": true,
+          "mediaElementSource": false,
+          "gainNode": true,
+          "gainConnected": true,
+          "anchorElement": true,
+          "anchorMuted": true,
+          "fallback": false,
+          "error": null
+        },
+        "channels": {
+          "trackSettingsChannelCount": 1,
+          "trackSettingsSampleRate": 48000,
+          "sourceChannelCount": 2,
+          "sourceChannelCountMode": "max",
+          "sourceChannelInterpretation": "speakers",
+          "gainChannelCount": 2,
+          "gainChannelCountMode": "max",
+          "busChannelCount": 2,
+          "limiterChannelCount": 2,
+          "limiterChannelCountMode": "clamped-max"
+        },
+        "reason": "ok",
+        "reasons": [
+          "ok"
+        ],
+        "conclusion": "远端音频正常播放",
+        "createdAt": 1798820029189
+      }
+    ],
+    "recentRoutes": [
+      {
+        "id": "成员4-mic",
+        "routeId": "成员4-mic",
+        "peerId": "成员4",
+        "peerName": "成员4",
+        "kind": "mic",
+        "sourceKind": "MediaStreamAudioSourceNode",
+        "readyState": 4,
+        "paused": false,
+        "muted": true,
+        "anchorMuted": true,
+        "anchorPaused": false,
+        "routeMuted": false,
+        "effectiveMuted": false,
+        "autoplayBlocked": false,
+        "volume": 1,
+        "currentTime": 931.60877,
+        "trackReadyState": "live",
+        "trackState": "live",
+        "trackMuted": false,
+        "trackEnded": false,
+        "track": {
+          "id": "track-4",
+          "kind": "audio",
+          "readyState": "live",
+          "muted": false,
+          "enabled": true,
+          "trackMutedFlag": false,
+          "settings": {
+            "channelCount": 1,
+            "sampleRate": 48000
+          }
+        },
+        "trackEvents": {
+          "mute": 0,
+          "unmute": 1,
+          "ended": 0,
+          "last": "unmute",
+          "lastAt": 1798819080238
+        },
+        "elementEvents": {
+          "play": 0,
+          "playing": 1,
+          "pause": 0,
+          "ended": 0,
+          "error": 0,
+          "last": "playing",
+          "lastAt": 1798819080233
+        },
+        "elementTransitions": {
+          "pause": 0,
+          "resume": 0,
+          "pausedSeen": false,
+          "firstPauseAt": null,
+          "firstResumeAt": null,
+          "lastPauseAt": null,
+          "lastResumeAt": null,
+          "lastAbnormalAt": null,
+          "lastAbnormalReason": ""
+        },
+        "contextState": "running",
+        "outputState": "running",
+        "outputCtxState": "running",
+        "sink": "",
+        "requestedSink": "",
+        "appliedSink": "",
+        "sinkError": null,
+        "resumeError": null,
+        "playError": null,
+        "lastPlayError": null,
+        "playFailures": 0,
+        "playSuccesses": 1,
+        "playBlocked": false,
+        "level": 2,
+        "targetGain": 2,
+        "gainNodeValue": 2,
+        "userMuted": false,
+        "userDeafened": false,
+        "shareMuted": false,
+        "memberMuted": false,
+        "elementMuted": true,
+        "muteReason": "",
+        "muteReasons": [],
+        "anchor": {
+          "element": true,
+          "muted": true,
+          "volume": 1,
+          "paused": false,
+          "readyState": 4,
+          "srcObject": true,
+          "connected": true,
+          "loop": false
+        },
+        "chain": {
+          "sourceKind": "MediaStreamAudioSourceNode",
+          "sourceCreated": true,
+          "streamSource": true,
+          "mediaElementSource": false,
+          "gainNode": true,
+          "gainConnected": true,
+          "anchorElement": true,
+          "anchorMuted": true,
+          "fallback": false,
+          "error": null
+        },
+        "channels": {
+          "trackSettingsChannelCount": 1,
+          "trackSettingsSampleRate": 48000,
+          "sourceChannelCount": 2,
+          "sourceChannelCountMode": "max",
+          "sourceChannelInterpretation": "speakers",
+          "gainChannelCount": 2,
+          "gainChannelCountMode": "max",
+          "busChannelCount": 2,
+          "limiterChannelCount": 2,
+          "limiterChannelCountMode": "clamped-max"
+        },
+        "reason": "ok",
+        "reasons": [
+          "ok"
+        ],
+        "conclusion": "远端音频正常播放",
+        "createdAt": 1798819080230,
+        "endReason": "member-left",
+        "releasedAt": 1798820011841
+      }
+    ],
+    "sharedAudio": {
+      "soundMaxBitrate": 96000,
+      "micMaxBitrate": 32000,
+      "soundLimitCalls": 1,
+      "soundActiveRoutes": 0,
+      "stereo": {
+        "attempt": {
+          "at": 1798819078122,
+          "supported": true,
+          "attempted": true,
+          "applied": false,
+          "error": "InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.",
+          "requestedFmtp": "minptime=10;useinbandfec=1;stereo=1"
+        },
+        "local": {
+          "payloadType": "111",
+          "channels": 2,
+          "fmtp": "minptime=10;useinbandfec=1",
+          "stereo": false,
+          "spropStereo": false
+        },
+        "remote": {
+          "payloadType": "111",
+          "channels": 2,
+          "fmtp": "minptime=10;useinbandfec=1",
+          "stereo": false,
+          "spropStereo": false
+        },
+        "localOffered": false,
+        "remoteNegotiated": false,
+        "localFmtp": "minptime=10;useinbandfec=1",
+        "remoteFmtp": "minptime=10;useinbandfec=1",
+        "capabilities": [
+          {
+            "mimeType": "audio/opus",
+            "clockRate": 48000,
+            "channels": 2,
+            "sdpFmtpLine": "minptime=10;useinbandfec=1"
+          },
+          {
+            "mimeType": "audio/red",
+            "clockRate": 48000,
+            "channels": 2,
+            "sdpFmtpLine": ""
+          },
+          {
+            "mimeType": "audio/G722",
+            "clockRate": 8000,
+            "channels": 1,
+            "sdpFmtpLine": ""
+          },
+          {
+            "mimeType": "audio/PCMU",
+            "clockRate": 8000,
+            "channels": 1,
+            "sdpFmtpLine": ""
+          },
+          {
+            "mimeType": "audio/PCMA",
+            "clockRate": 8000,
+            "channels": 1,
+            "sdpFmtpLine": ""
+          },
+          {
+            "mimeType": "audio/CN",
+            "clockRate": 8000,
+            "channels": 1,
+            "sdpFmtpLine": ""
+          },
+          {
+            "mimeType": "audio/telephone-event",
+            "clockRate": 48000,
+            "channels": 1,
+            "sdpFmtpLine": ""
+          },
+          {
+            "mimeType": "audio/telephone-event",
+            "clockRate": 8000,
+            "channels": 1,
+            "sdpFmtpLine": ""
+          }
+        ],
+        "stats": {
+          "codecs": [
+            {
+              "mimeType": "audio/opus",
+              "payloadType": 111,
+              "channels": 2,
+              "clockRate": 48000,
+              "sdpFmtpLine": "minptime=10;useinbandfec=1"
+            }
+          ],
+          "outbound": [
+            {
+              "channels": null,
+              "packetsSent": 0,
+              "bytesSent": 0
+            },
+            {
+              "channels": null,
+              "packetsSent": 0,
+              "bytesSent": 0
+            }
+          ],
+          "soundMaxBitrate": 96000,
+          "at": 1798819078198
+        },
+        "trackChannels": null,
+        "updatedAt": 1798819078198
+      },
+      "limitation": "当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。",
+      "path": {
+        "sourceKind": "MediaStreamAudioSourceNode",
+        "mediaElementSourceUsed": false,
+        "monoNodesIntroduced": false,
+        "remoteUsesMediaStreamDestination": false,
+        "anchorMuted": true,
+        "elementVolume": 1,
+        "routeGainChannelCountMode": "max",
+        "busChannelCount": 2,
+        "limiterChannelCount": 2
+      }
+    },
+    "summary": {
+      "reason": "ok",
+      "reasons": [
+        "ok"
+      ],
+      "counts": {
+        "ok": 4
+      },
+      "conclusion": "远端音频正常播放",
+      "text": "远端音频正常播放"
+    }
+  },
+  "runtime": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/<redacted-ip> Safari/537.36",
+    "platform": "Win32",
+    "language": "zh-CN",
+    "hardwareConcurrency": 16,
+    "visibility": "visible",
+    "inputContextState": "running",
+    "inputContextSampleRate": 48000,
+    "outputContextState": "running",
+    "routeCount": 4,
+    "routeCounters": {
+      "created": 5,
+      "replaced": 0,
+      "released": 1,
+      "active": 4,
+      "windowDelta": {
+        "created": 0,
+        "replaced": 0,
+        "released": 0,
+        "active": 0
+      }
+    },
+    "elementEventTotals": {
+      "pause": 0,
+      "playing": 4,
+      "ended": 0,
+      "error": 0
+    },
+    "elementPauseCount": 0,
+    "elementTransitions": {
+      "pause": 0,
+      "resume": 0,
+      "firstPauseAt": null,
+      "firstResumeAt": null,
+      "lastAbnormalAt": null,
+      "lastAbnormalReason": "",
+      "currentlyPaused": 0,
+      "activeRoutePauseCount": 0,
+      "activeRouteResumeCount": 0,
+      "windowDelta": {
+        "pause": 0,
+        "resume": 0
+      }
+    },
+    "liveTracks": {
+      "mic": true,
+      "screen": false,
+      "sound": false
+    },
+    "dormantSendTransceivers": {
+      "mic": false,
+      "screen": true,
+      "sound": true
+    },
+    "selectedOutput": "",
+    "selectedOutputLabel": "输出设备1",
+    "routeSignals": [
+      {
+        "routeId": "成员1-mic",
+        "peerId": "成员1",
+        "peerName": "成员1",
+        "kind": "mic",
+        "speaking": true,
+        "rms": 0.12898,
+        "peak": 0.23438,
+        "rmsDb": -17.79
+      },
+      {
+        "routeId": "成员2-mic",
+        "peerId": "成员2",
+        "peerName": "成员2",
+        "kind": "mic",
+        "speaking": false,
+        "rms": 0.00524,
+        "peak": 0.00781,
+        "rmsDb": -45.62
+      },
+      {
+        "routeId": "成员3-mic",
+        "peerId": "成员3",
+        "peerName": "成员3",
+        "kind": "mic",
+        "speaking": false,
+        "rms": 0.00539,
+        "peak": 0.00781,
+        "rmsDb": -45.36
+      },
+      {
+        "routeId": "成员4-mic",
+        "peerId": "成员4",
+        "peerName": "成员4",
+        "kind": "mic",
+        "speaking": false,
+        "rms": 0.00569,
+        "peak": 0.00781,
+        "rmsDb": -44.89
+      }
+    ],
+    "deviceChanges": 1,
+    "devices": [
+      {
+        "kind": "audioinput",
+        "label": "输入设备1",
+        "deviceId": "<redacted-device-id>",
+        "groupId": "<redacted-device-id>"
+      },
+      {
+        "kind": "audioinput",
+        "label": "输入设备2",
+        "deviceId": "<redacted-device-id>",
+        "groupId": "<redacted-device-id>"
+      },
+      {
+        "kind": "audioinput",
+        "label": "输入设备3",
+        "deviceId": "<redacted-device-id>",
+        "groupId": "<redacted-device-id>"
+      },
+      {
+        "kind": "audiooutput",
+        "label": "输出设备2",
+        "deviceId": "<redacted-device-id>",
+        "groupId": "<redacted-device-id>"
+      },
+      {
+        "kind": "audiooutput",
+        "label": "输出设备3",
+        "deviceId": "<redacted-device-id>",
+        "groupId": "<redacted-device-id>"
+      },
+      {
+        "kind": "audiooutput",
+        "label": "输出设备4",
+        "deviceId": "<redacted-device-id>",
+        "groupId": "<redacted-device-id>"
+      }
+    ],
+    "peers": [
+      {
+        "peerId": "成员5",
+        "name": "成员5",
+        "isSelf": true,
+        "ch": 0,
+        "mic": true,
+        "screen": false,
+        "sound": false,
+        "deaf": false,
+        "speaking": true,
+        "level": 1,
+        "audioKinds": []
+      },
+      {
+        "peerId": "成员1",
+        "name": "成员1",
+        "isSelf": false,
+        "ch": 0,
+        "mic": true,
+        "screen": false,
+        "sound": false,
+        "deaf": false,
+        "speaking": true,
+        "level": 2,
+        "audioKinds": [
+          {
+            "kind": "mic",
+            "routeLevel": 2,
+            "targetGain": 2
+          }
+        ]
+      },
+      {
+        "peerId": "成员2",
+        "name": "成员2",
+        "isSelf": false,
+        "ch": 0,
+        "mic": true,
+        "screen": false,
+        "sound": false,
+        "deaf": false,
+        "speaking": false,
+        "level": 2,
+        "audioKinds": [
+          {
+            "kind": "mic",
+            "routeLevel": 2,
+            "targetGain": 2
+          }
+        ]
+      },
+      {
+        "peerId": "成员3",
+        "name": "成员3",
+        "isSelf": false,
+        "ch": 0,
+        "mic": true,
+        "screen": false,
+        "sound": false,
+        "deaf": false,
+        "speaking": false,
+        "level": 2,
+        "audioKinds": [
+          {
+            "kind": "mic",
+            "routeLevel": 2,
+            "targetGain": 2
+          }
+        ]
+      },
+      {
+        "peerId": "成员4",
+        "name": "成员4",
+        "isSelf": false,
+        "ch": 0,
+        "mic": true,
+        "screen": false,
+        "sound": false,
+        "deaf": false,
+        "speaking": false,
+        "level": 2,
+        "audioKinds": [
+          {
+            "kind": "mic",
+            "routeLevel": 2,
+            "targetGain": 2
+          }
+        ]
+      }
+    ],
+    "selfTrack": {
+      "id": "track-5",
+      "readyState": "live",
+      "enabled": true,
+      "muted": false,
+      "settings": {
+        "channelCount": 1,
+        "deviceId": "<redacted-device-id>",
+        "latency": 0.01,
+        "sampleRate": 48000,
+        "sampleSize": 16
+      }
+    },
+    "senders": {
+      "mic": {
+        "trackSettings": {
+          "channelCount": 1,
+          "deviceId": "<redacted-device-id>",
+          "latency": 0.01,
+          "sampleRate": 48000,
+          "sampleSize": 16
+        },
+        "encodings": [
+          {
+            "active": true,
+            "adaptivePtime": false,
+            "maxBitrate": 32000,
+            "networkPriority": "low",
+            "priority": "low"
+          }
+        ]
+      },
+      "sound": {
+        "trackSettings": null,
+        "encodings": [
+          {
+            "active": true,
+            "adaptivePtime": false,
+            "maxBitrate": 96000,
+            "networkPriority": "low",
+            "priority": "low"
+          }
+        ]
+      },
+      "screen": {
+        "trackSettings": null,
+        "encodings": [
+          {
+            "active": true,
+            "adaptivePtime": false,
+            "maxBitrate": 2800000,
+            "maxFramerate": 60,
+            "networkPriority": "low",
+            "priority": "low",
+            "scaleResolutionDownBy": 1
+          }
+        ]
+      }
+    },
+    "elements": [
+      {
+        "index": 0,
+        "paused": false,
+        "muted": true,
+        "volume": 1,
+        "readyState": 4,
+        "currentTime": 1828.512714,
+        "connected": true,
+        "trackIds": [
+          "track-1"
+        ]
+      },
+      {
+        "index": 1,
+        "paused": false,
+        "muted": true,
+        "volume": 1,
+        "readyState": 4,
+        "currentTime": 1827.594356,
+        "connected": true,
+        "trackIds": [
+          "track-2"
+        ]
+      },
+      {
+        "index": 2,
+        "paused": false,
+        "muted": true,
+        "volume": 1,
+        "readyState": 4,
+        "currentTime": 1826.793975,
+        "connected": true,
+        "trackIds": [
+          "track-3"
+        ]
+      },
+      {
+        "index": 3,
+        "paused": false,
+        "muted": true,
+        "volume": 1,
+        "readyState": 4,
+        "currentTime": 877.51245,
+        "connected": true,
+        "trackIds": [
+          "track-4"
+        ]
+      }
+    ]
+  },
+  "rtp": {
+    "capturedAt": 1798820906700,
+    "capturedAtIso": "2027-01-01T16:28:26.700Z",
+    "inbound": [
+      {
+        "id": "IT01A1653712439",
+        "ssrc": 1653712439,
+        "kind": "audio",
+        "trackIdentifier": "track-1",
+        "peerName": "成员1",
+        "peerId": "成员1",
+        "trackKind": "mic",
+        "packetsReceived": 91278,
+        "packetsLost": 0,
+        "bytesReceived": 7316509,
+        "jitter": 0.01,
+        "jitterMs": 10,
+        "jitterBufferDelay": 2152588.8,
+        "jitterBufferEmittedCount": 86743680,
+        "jitterBufferDelayAvgMs": 24.816,
+        "concealedSamples": 1018279,
+        "silentConcealedSamples": 993292,
+        "concealmentEvents": 5,
+        "jitterBufferTargetDelay": 1788729.6,
+        "jitterBufferMinimumDelay": 1788729.6,
+        "insertedSamplesForDeceleration": 3266,
+        "removedSamplesForAcceleration": 3058,
+        "totalProcessingDelay": 2076426.83808,
+        "totalSamplesDuration": 1828.4299999984821,
+        "totalSamplesReceived": 87761280,
+        "totalAudioEnergy": 0,
+        "audioLevel": 0,
+        "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+        "fecPacketsReceived": 0,
+        "fecPacketsDiscarded": 0,
+        "windowDelta": {
+          "packetsReceived": 0,
+          "packetsLost": 0,
+          "bytesReceived": 0,
+          "jitterBufferDelay": 0,
+          "jitterBufferEmittedCount": 0,
+          "concealedSamples": 0,
+          "silentConcealedSamples": 0,
+          "concealmentEvents": 0,
+          "fecPacketsReceived": 0,
+          "fecPacketsDiscarded": 0,
+          "totalSamplesReceived": 0,
+          "insertedSamplesForDeceleration": 0,
+          "removedSamplesForAcceleration": 0,
+          "jitterBufferDelayAvgMs": null
+        }
+      },
+      {
+        "id": "IT01A2800092257",
+        "ssrc": 2800092257,
+        "kind": "audio",
+        "trackIdentifier": "track-2",
+        "peerName": "成员2",
+        "peerId": "成员2",
+        "trackKind": "mic",
+        "packetsReceived": 92765,
+        "packetsLost": 0,
+        "bytesReceived": 7326861,
+        "jitter": 0.001,
+        "jitterMs": 1,
+        "jitterBufferDelay": 2626540.8,
+        "jitterBufferEmittedCount": 87719040,
+        "jitterBufferDelayAvgMs": 29.943,
+        "concealedSamples": 1332,
+        "silentConcealedSamples": 0,
+        "concealmentEvents": 2,
+        "jitterBufferTargetDelay": 1762368,
+        "jitterBufferMinimumDelay": 1762368,
+        "insertedSamplesForDeceleration": 2904,
+        "removedSamplesForAcceleration": 2867,
+        "totalProcessingDelay": 2548845.04512,
+        "totalSamplesDuration": 1827.519999998483,
+        "totalSamplesReceived": 87720000,
+        "totalAudioEnergy": 0,
+        "audioLevel": 0,
+        "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+        "fecPacketsReceived": 0,
+        "fecPacketsDiscarded": 0,
+        "windowDelta": {
+          "packetsReceived": 0,
+          "packetsLost": 0,
+          "bytesReceived": 0,
+          "jitterBufferDelay": 0,
+          "jitterBufferEmittedCount": 0,
+          "concealedSamples": 0,
+          "silentConcealedSamples": 0,
+          "concealmentEvents": 0,
+          "fecPacketsReceived": 0,
+          "fecPacketsDiscarded": 0,
+          "totalSamplesReceived": 0,
+          "insertedSamplesForDeceleration": 0,
+          "removedSamplesForAcceleration": 0,
+          "jitterBufferDelayAvgMs": null
+        }
+      },
+      {
+        "id": "IT01A3665860917",
+        "ssrc": 3665860917,
+        "kind": "audio",
+        "trackIdentifier": "track-4",
+        "peerName": "成员4",
+        "peerId": "成员4",
+        "trackKind": "mic",
+        "packetsReceived": 44434,
+        "packetsLost": 0,
+        "bytesReceived": 3447704,
+        "jitter": 0.01,
+        "jitterMs": 10,
+        "jitterBufferDelay": 1053744,
+        "jitterBufferEmittedCount": 42117120,
+        "jitterBufferDelayAvgMs": 25.019,
+        "concealedSamples": 0,
+        "silentConcealedSamples": 0,
+        "concealmentEvents": 0,
+        "jitterBufferTargetDelay": 843782.4,
+        "jitterBufferMinimumDelay": 843782.4,
+        "insertedSamplesForDeceleration": 3263,
+        "removedSamplesForAcceleration": 2352,
+        "totalProcessingDelay": 1020969.41952,
+        "totalSamplesDuration": 877.469999999347,
+        "totalSamplesReceived": 42117120,
+        "totalAudioEnergy": 0,
+        "audioLevel": 0,
+        "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+        "fecPacketsReceived": 0,
+        "fecPacketsDiscarded": 0,
+        "windowDelta": {
+          "packetsReceived": 0,
+          "packetsLost": 0,
+          "bytesReceived": 0,
+          "jitterBufferDelay": 0,
+          "jitterBufferEmittedCount": 0,
+          "concealedSamples": 0,
+          "silentConcealedSamples": 0,
+          "concealmentEvents": 0,
+          "fecPacketsReceived": 0,
+          "fecPacketsDiscarded": 0,
+          "totalSamplesReceived": 0,
+          "insertedSamplesForDeceleration": 0,
+          "removedSamplesForAcceleration": 0,
+          "jitterBufferDelayAvgMs": null
+        }
+      },
+      {
+        "id": "IT01A459920116",
+        "ssrc": 459920116,
+        "kind": "audio",
+        "trackIdentifier": "track-3",
+        "peerName": "成员3",
+        "peerId": "成员3",
+        "trackKind": "mic",
+        "packetsReceived": 92693,
+        "packetsLost": 0,
+        "bytesReceived": 7301778,
+        "jitter": 0,
+        "jitterMs": 0,
+        "jitterBufferDelay": 2637792,
+        "jitterBufferEmittedCount": 87681600,
+        "jitterBufferDelayAvgMs": 30.084,
+        "concealedSamples": 1056,
+        "silentConcealedSamples": 0,
+        "concealmentEvents": 2,
+        "jitterBufferTargetDelay": 1762060.8,
+        "jitterBufferMinimumDelay": 1762060.8,
+        "insertedSamplesForDeceleration": 3732,
+        "removedSamplesForAcceleration": 3677,
+        "totalProcessingDelay": 2578880.13696,
+        "totalSamplesDuration": 1826.7199999984837,
+        "totalSamplesReceived": 87682080,
+        "totalAudioEnergy": 0,
+        "audioLevel": 0,
+        "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+        "fecPacketsReceived": 0,
+        "fecPacketsDiscarded": 0,
+        "windowDelta": {
+          "packetsReceived": 0,
+          "packetsLost": 0,
+          "bytesReceived": 0,
+          "jitterBufferDelay": 0,
+          "jitterBufferEmittedCount": 0,
+          "concealedSamples": 0,
+          "silentConcealedSamples": 0,
+          "concealmentEvents": 0,
+          "fecPacketsReceived": 0,
+          "fecPacketsDiscarded": 0,
+          "totalSamplesReceived": 0,
+          "insertedSamplesForDeceleration": 0,
+          "removedSamplesForAcceleration": 0,
+          "jitterBufferDelayAvgMs": null
+        }
+      }
+    ],
+    "outbound": [
+      {
+        "id": "OT01A2868965224",
+        "ssrc": 2868965224,
+        "kind": "audio",
+        "mid": "2",
+        "senderKind": "sound",
+        "mediaSourceId": "SA0",
+        "packetsSent": 0,
+        "bytesSent": 0,
+        "retransmittedPacketsSent": 0,
+        "retransmittedBytesSent": 0,
+        "nackCount": 0,
+        "pliCount": null,
+        "firCount": null,
+        "packetsDiscarded": null,
+        "targetBitrate": null,
+        "active": true,
+        "codecId": "COT01_111_minptime=10;useinbandfec=1",
+        "windowDelta": {
+          "packetsSent": 0,
+          "bytesSent": 0,
+          "retransmittedPacketsSent": 0,
+          "retransmittedBytesSent": 0,
+          "nackCount": 0,
+          "pliCount": null,
+          "firCount": null,
+          "packetsDiscarded": null
+        }
+      },
+      {
+        "id": "OT01A2995524644",
+        "ssrc": 2995524644,
+        "kind": "audio",
+        "mid": "0",
+        "senderKind": "mic",
+        "mediaSourceId": "SA1",
+        "packetsSent": 92812,
+        "bytesSent": 7404281,
+        "retransmittedPacketsSent": 0,
+        "retransmittedBytesSent": 0,
+        "nackCount": 0,
+        "pliCount": null,
+        "firCount": null,
+        "packetsDiscarded": null,
+        "targetBitrate": 32000,
+        "active": true,
+        "codecId": "COT01_111_minptime=10;useinbandfec=1",
+        "windowDelta": {
+          "packetsSent": 0,
+          "bytesSent": 0,
+          "retransmittedPacketsSent": 0,
+          "retransmittedBytesSent": 0,
+          "nackCount": 0,
+          "pliCount": null,
+          "firCount": null,
+          "packetsDiscarded": null
+        }
+      }
+    ],
+    "remoteInbound": [
+      {
+        "id": "RIA2868965224",
+        "localId": "OT01A2868965224",
+        "ssrc": 2868965224,
+        "roundTripTime": null,
+        "roundTripTimeMeasurements": 0,
+        "fractionLost": 0,
+        "totalRoundTripTime": 0,
+        "jitter": 0
+      },
+      {
+        "id": "RIA2995524644",
+        "localId": "OT01A2995524644",
+        "ssrc": 2995524644,
+        "roundTripTime": null,
+        "roundTripTimeMeasurements": 0,
+        "fractionLost": 0,
+        "totalRoundTripTime": 0,
+        "jitter": 0.0005
+      },
+      {
+        "id": "RIV4010765001",
+        "localId": "OT01V4010765001",
+        "ssrc": 4010765001,
+        "roundTripTime": null,
+        "roundTripTimeMeasurements": 0,
+        "fractionLost": 0,
+        "totalRoundTripTime": 0,
+        "jitter": 0
+      }
+    ],
+    "candidatePairs": [
+      {
+        "id": "CPfJh+vi/K_d773i2ca",
+        "state": "succeeded",
+        "nominated": true,
+        "currentRoundTripTime": 0,
+        "availableOutgoingBitrate": 287384,
+        "availableIncomingBitrate": null,
+        "bytesSent": 10306917,
+        "bytesReceived": 1106389,
+        "requestsSent": 687,
+        "responsesReceived": 687,
+        "localCandidateId": "IfJh+vi/K",
+        "remoteCandidateId": "Id773i2ca"
+      },
+      {
+        "id": "CPXZYhycly_LWKlFkAy",
+        "state": "succeeded",
+        "nominated": true,
+        "currentRoundTripTime": 0,
+        "availableOutgoingBitrate": 300000,
+        "availableIncomingBitrate": null,
+        "bytesSent": 78267,
+        "bytesReceived": 40147891,
+        "requestsSent": 688,
+        "responsesReceived": 688,
+        "localCandidateId": "IXZYhycly",
+        "remoteCandidateId": "ILWKlFkAy"
+      }
+    ],
+    "codecs": [
+      {
+        "id": "COT01_111_minptime=10;useinbandfec=1",
+        "mimeType": "audio/opus",
+        "payloadType": 111,
+        "clockRate": 48000,
+        "channels": 2,
+        "sdpFmtpLine": "minptime=10;useinbandfec=1"
+      },
+      {
+        "id": "CIT01_111_minptime=10;useinbandfec=1",
+        "mimeType": "audio/opus",
+        "payloadType": 111,
+        "clockRate": 48000,
+        "channels": 2,
+        "sdpFmtpLine": "minptime=10;useinbandfec=1"
+      }
+    ],
+    "sdp": {
+      "audioLevelOffered": true,
+      "audioLevelNegotiated": false
+    },
+    "error": null,
+    "raw": {
+      "up": [
+        {
+          "id": "CF7F:4B:0F:A1:DA:1B:71:03:9C:D0:1C:F5:01:21:38:69:CF:34:70:62:EF:B7:74:FA:90:F1:07:06:1C:AE:DA:2E",
+          "timestamp": 1798820906679.66,
+          "type": "certificate",
+          "base64Certificate": "MIIBHTCBxKADAgECAhBVyi7JGxEnUvWrVBSFF2yFMAoGCCqGSM49BAMCMBExDzANBgNVBAMTBldlYlJUQzAeFw0yNjEyMzExNTU3NTVaFw0yNzAxMzExNTU3NTVaMBExDzANBgNVBAMTBldlYlJUQzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABDkr3lCl6I0YKWRyenGIr1vXxk8mQxcG8/nZZ1KVCZxSe44LvyLMoTHeAkG0YGeWErW6KzvwFW7npEcIXk7ZWF0wCgYIKoZIzj0EAwIDSAAwRQIgLHW4V8wAFpO1+9GDZw4BIyllCrmIo6uqBJUr0wrUHnECIQDJFCF0+Ob71KEfRTrTnZ5+lerpyJiyYjdSR9pEHUAFpw==",
+          "fingerprint": "7F:4B:0F:A1:DA:1B:71:03:9C:D0:1C:F5:01:21:38:69:CF:34:70:62:EF:B7:74:FA:90:F1:07:06:1C:AE:DA:2E",
+          "fingerprintAlgorithm": "sha-256"
+        },
+        {
+          "id": "CFBA:C6:03:12:23:7D:EF:60:98:BE:D7:E6:8B:76:49:C5:3B:95:3B:BC:91:67:CC:2D:55:92:7F:AE:2B:64:E4:09",
+          "timestamp": 1798820906679.66,
+          "type": "certificate",
+          "base64Certificate": "MIIBFDCBvKADAgECAghJh5iFP9fwdTAKBggqhkjOPQQDAjARMQ8wDQYDVQQDDAZXZWJSVEMwHhcNMjYxMjMxMTU1NzU4WhcNMjcwMTMxMTU1NzU4WjARMQ8wDQYDVQQDDAZXZWJSVEMwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATLPkoFA1DFyFjRITmET2fvYUiTEAFzr4EZscLE4g+7asF/hHwt9KB1XIbCPKUTCHS5Yd3w4tqBG6xwI86GM1zPMAoGCCqGSM49BAMCA0cAMEQCIBD8eR+eBWke0Dk2FsZmS61iBtk/KbeSpnG5IdSGpac8AiBfDttsBmUAoJR04rorwulKjr+ypG7mZGnf+ii1AnldJw==",
+          "fingerprint": "BA:C6:03:12:23:7D:EF:60:98:BE:D7:E6:8B:76:49:C5:3B:95:3B:BC:91:67:CC:2D:55:92:7F:AE:2B:64:E4:09",
+          "fingerprintAlgorithm": "sha-256"
+        },
+        {
+          "id": "COT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+          "timestamp": 1798820906679.66,
+          "type": "codec",
+          "clockRate": 90000,
+          "mimeType": "video/H264",
+          "payloadType": 108,
+          "sdpFmtpLine": "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+          "transportId": "T01"
+        },
+        {
+          "id": "COT01_111_minptime=10;useinbandfec=1",
+          "timestamp": 1798820906679.66,
+          "type": "codec",
+          "channels": 2,
+          "clockRate": 48000,
+          "mimeType": "audio/opus",
+          "payloadType": 111,
+          "sdpFmtpLine": "minptime=10;useinbandfec=1",
+          "transportId": "T01"
+        },
+        {
+          "id": "CPfJh+vi/K_d773i2ca",
+          "timestamp": 1798820906679.66,
+          "type": "candidate-pair",
+          "availableOutgoingBitrate": 287384,
+          "bytesDiscardedOnSend": 0,
+          "bytesReceived": 1106389,
+          "bytesSent": 10306917,
+          "consentRequestsSent": 686,
+          "currentRoundTripTime": 0,
+          "lastPacketReceivedTimestamp": 1798820906648,
+          "lastPacketSentTimestamp": 1798820906659,
+          "localCandidateId": "IfJh+vi/K",
+          "nominated": true,
+          "packetsDiscardedOnSend": 0,
+          "packetsReceived": 25598,
+          "packetsSent": 93175,
+          "priority": 7926369428998864000,
+          "remoteCandidateId": "Id773i2ca",
+          "requestsReceived": 917,
+          "requestsSent": 687,
+          "responsesReceived": 687,
+          "responsesSent": 917,
+          "state": "succeeded",
+          "totalRoundTripTime": 0.282,
+          "transportId": "T01",
+          "writable": true
+        },
+        {
+          "id": "I+VirV+qU",
+          "timestamp": 1798820906679.66,
+          "type": "local-candidate",
+          "address": "",
+          "candidateType": "host",
+          "foundation": "2415856471",
+          "ip": "",
+          "isRemote": false,
+          "networkType": "unknown",
+          "port": 61535,
+          "priority": 2113939711,
+          "protocol": "udp",
+          "transportId": "T01",
+          "usernameFragment": "<redacted-ice-ufrag>"
+        },
+        {
+          "id": "I484FlMqO",
+          "timestamp": 1798820906679.66,
+          "type": "local-candidate",
+          "address": "",
+          "candidateType": "host",
+          "foundation": "2470960708",
+          "ip": "",
+          "isRemote": false,
+          "networkType": "unknown",
+          "port": 61534,
+          "priority": 2113937151,
+          "protocol": "udp",
+          "transportId": "T01",
+          "usernameFragment": "<redacted-ice-ufrag>"
+        },
+        {
+          "id": "Id773i2ca",
+          "timestamp": 1798820906679.66,
+          "type": "remote-candidate",
+          "address": "<redacted-ip>",
+          "candidateType": "host",
+          "foundation": "2878742611",
+          "ip": "<redacted-ip>",
+          "isRemote": true,
+          "port": 50961,
+          "priority": 2130648831,
+          "protocol": "udp",
+          "transportId": "T01",
+          "usernameFragment": "<redacted-ice-ufrag>"
+        },
+        {
+          "id": "IfJh+vi/K",
+          "timestamp": 1798820906679.66,
+          "type": "local-candidate",
+          "address": "",
+          "candidateType": "prflx",
+          "foundation": "759677876",
+          "ip": "",
+          "isRemote": false,
+          "networkType": "unknown",
+          "port": 50961,
+          "priority": 1845501695,
+          "protocol": "udp",
+          "transportId": "T01",
+          "usernameFragment": "<redacted-ice-ufrag>"
+        },
+        {
+          "id": "OT01A2868965224",
+          "timestamp": 1798820906679.66,
+          "type": "outbound-rtp",
+          "codecId": "COT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 2868965224,
+          "transportId": "T01",
+          "bytesSent": 0,
+          "packetsSent": 0,
+          "active": true,
+          "headerBytesSent": 0,
+          "mediaSourceId": "SA0",
+          "mid": "2",
+          "nackCount": 0,
+          "packetsSentWithEct1": 0,
+          "remoteId": "RIA2868965224",
+          "retransmittedBytesSent": 0,
+          "retransmittedPacketsSent": 0,
+          "totalPacketSendDelay": 0
+        },
+        {
+          "id": "OT01A2995524644",
+          "timestamp": 1798820906679.66,
+          "type": "outbound-rtp",
+          "codecId": "COT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 2995524644,
+          "transportId": "T01",
+          "bytesSent": 7404281,
+          "packetsSent": 92812,
+          "active": true,
+          "headerBytesSent": 1948528,
+          "mediaSourceId": "SA1",
+          "mid": "0",
+          "nackCount": 0,
+          "packetsSentWithEct1": 0,
+          "remoteId": "RIA2995524644",
+          "retransmittedBytesSent": 0,
+          "retransmittedPacketsSent": 0,
+          "targetBitrate": 32000,
+          "totalPacketSendDelay": 0.017182
+        },
+        {
+          "id": "OT01V4010765001",
+          "timestamp": 1798820906679.66,
+          "type": "outbound-rtp",
+          "codecId": "COT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+          "kind": "video",
+          "mediaType": "video",
+          "ssrc": 4010765001,
+          "transportId": "T01",
+          "bytesSent": 0,
+          "packetsSent": 0,
+          "active": true,
+          "encodingIndex": 0,
+          "firCount": 0,
+          "framesEncoded": 0,
+          "framesSent": 0,
+          "headerBytesSent": 0,
+          "hugeFramesSent": 0,
+          "keyFramesEncoded": 0,
+          "mediaSourceId": "SV0",
+          "mid": "1",
+          "nackCount": 0,
+          "packetsSentWithEct1": 0,
+          "pliCount": 0,
+          "qualityLimitationDurations": {
+            "bandwidth": 0,
+            "cpu": 0,
+            "none": 1828.484,
+            "other": 0
+          },
+          "qualityLimitationReason": "none",
+          "qualityLimitationResolutionChanges": 0,
+          "remoteId": "RIV4010765001",
+          "retransmittedBytesSent": 0,
+          "retransmittedPacketsSent": 0,
+          "rtxSsrc": 3553841641,
+          "totalEncodeTime": 0,
+          "totalPacketSendDelay": 0
+        },
+        {
+          "id": "P",
+          "timestamp": 1798820906679.66,
+          "type": "peer-connection",
+          "dataChannelsClosed": 0,
+          "dataChannelsOpened": 0
+        },
+        {
+          "id": "RIA2868965224",
+          "timestamp": 1798820905753.052,
+          "type": "remote-inbound-rtp",
+          "codecId": "COT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 2868965224,
+          "transportId": "T01",
+          "jitter": 0,
+          "packetsLost": 0,
+          "fractionLost": 0,
+          "localId": "OT01A2868965224",
+          "roundTripTimeMeasurements": 0,
+          "totalRoundTripTime": 0
+        },
+        {
+          "id": "RIA2995524644",
+          "timestamp": 1798820905753.042,
+          "type": "remote-inbound-rtp",
+          "codecId": "COT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 2995524644,
+          "transportId": "T01",
+          "jitter": 0.0005,
+          "packetsLost": 0,
+          "fractionLost": 0,
+          "localId": "OT01A2995524644",
+          "roundTripTimeMeasurements": 0,
+          "totalRoundTripTime": 0
+        },
+        {
+          "id": "RIV4010765001",
+          "timestamp": 1798820905753.071,
+          "type": "remote-inbound-rtp",
+          "codecId": "COT01_108_level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+          "kind": "video",
+          "mediaType": "video",
+          "ssrc": 4010765001,
+          "transportId": "T01",
+          "jitter": 0,
+          "packetsLost": 0,
+          "fractionLost": 0,
+          "localId": "OT01V4010765001",
+          "roundTripTimeMeasurements": 0,
+          "totalRoundTripTime": 0
+        },
+        {
+          "id": "SA1",
+          "timestamp": 1798820906679.66,
+          "type": "media-source",
+          "kind": "audio",
+          "trackIdentifier": "track-5",
+          "audioLevel": 0.20502334665974914,
+          "totalAudioEnergy": 76.85513096888889,
+          "totalSamplesDuration": 1828.3999999984821
+        },
+        {
+          "id": "T01",
+          "timestamp": 1798820906679.66,
+          "type": "transport",
+          "bytesReceived": 1106389,
+          "bytesSent": 10306917,
+          "dtlsCipher": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "dtlsRole": "server",
+          "dtlsState": "connected",
+          "iceLocalUsernameFragment": "<redacted-ice-ufrag>",
+          "iceRole": "controlling",
+          "iceState": "connected",
+          "localCertificateId": "CFBA:C6:03:12:23:7D:EF:60:98:BE:D7:E6:8B:76:49:C5:3B:95:3B:BC:91:67:CC:2D:55:92:7F:AE:2B:64:E4:09",
+          "packetsReceived": 25598,
+          "packetsSent": 93175,
+          "remoteCertificateId": "CF7F:4B:0F:A1:DA:1B:71:03:9C:D0:1C:F5:01:21:38:69:CF:34:70:62:EF:B7:74:FA:90:F1:07:06:1C:AE:DA:2E",
+          "selectedCandidatePairChanges": 1,
+          "selectedCandidatePairId": "CPfJh+vi/K_d773i2ca",
+          "srtpCipher": "SRTP_AES128_CM_HMAC_SHA1_80",
+          "tlsVersion": "FEFD"
+        }
+      ],
+      "down": [
+        {
+          "id": "AP",
+          "timestamp": 1798820906679.788,
+          "type": "media-playout",
+          "kind": "audio",
+          "synthesizedSamplesDuration": 0,
+          "synthesizedSamplesEvents": 0,
+          "totalPlayoutDelay": 3664329.27408,
+          "totalSamplesCount": 87764640,
+          "totalSamplesDuration": 1828.43
+        },
+        {
+          "id": "CF04:54:45:E0:16:A0:AF:D6:6E:77:30:BF:D4:71:AC:23:42:68:11:08:A8:B1:F2:8F:DE:C9:DF:91:78:8E:6B:60",
+          "timestamp": 1798820906679.788,
+          "type": "certificate",
+          "base64Certificate": "MIIBFTCBvKADAgECAghxvk3GXeuh/zAKBggqhkjOPQQDAjARMQ8wDQYDVQQDDAZXZWJSVEMwHhcNMjYxMjMxMTU1NzU4WhcNMjcwMTMxMTU1NzU4WjARMQ8wDQYDVQQDDAZXZWJSVEMwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARw35GHLgh//IZx2yBMIjr4wl+JVCIDCDhcBTANUv0SaHn1q2rIVMjTkL4gH5rlIjFM6FrbDlLxo7MlqJIjzIorMAoGCCqGSM49BAMCA0gAMEUCIQCbK3WuOnH28yvKy6bAHXzzT/EceFRdHi1KOvlZ39Sy/wIgMC6T/C/zVWCQUImxIeUeVJ7iEYWYzNf7DJp9bANIY18=",
+          "fingerprint": "04:54:45:E0:16:A0:AF:D6:6E:77:30:BF:D4:71:AC:23:42:68:11:08:A8:B1:F2:8F:DE:C9:DF:91:78:8E:6B:60",
+          "fingerprintAlgorithm": "sha-256"
+        },
+        {
+          "id": "CF83:29:C6:F8:B3:60:85:C6:99:EB:79:D6:98:CF:20:F8:44:5F:6D:D0:5B:51:17:BF:45:DD:1C:62:BE:EC:1D:3E",
+          "timestamp": 1798820906679.788,
+          "type": "certificate",
+          "base64Certificate": "MIIBHjCBxaADAgECAhEBT9uqZCW+Xsup0KqeBZ3W5zAKBggqhkjOPQQDAjARMQ8wDQYDVQQDEwZXZWJSVEMwHhcNMjYxMjMxMTU1NzU1WhcNMjcwMTMxMTU1NzU1WjARMQ8wDQYDVQQDEwZXZWJSVEMwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQ4ABAiXYeHp4tyVXGz0lBOaFbUL4oDJqI51fC+w/xiey0xrJ4CV2pLArhOdH7sP1NgHAR1fK3VJZg/eAL9RdgnMAoGCCqGSM49BAMCA0gAMEUCIA5Et+m00vVi/V2uCVH+yvyA+Fpa/UxdiwiQ/ZUY/g1OAiEA//TadjUUYiCJYsDSRNzX9k9wTMrFJMfJ23bnO9F8CII=",
+          "fingerprint": "83:29:C6:F8:B3:60:85:C6:99:EB:79:D6:98:CF:20:F8:44:5F:6D:D0:5B:51:17:BF:45:DD:1C:62:BE:EC:1D:3E",
+          "fingerprintAlgorithm": "sha-256"
+        },
+        {
+          "id": "CIT01_111_minptime=10;useinbandfec=1",
+          "timestamp": 1798820906679.788,
+          "type": "codec",
+          "channels": 2,
+          "clockRate": 48000,
+          "mimeType": "audio/opus",
+          "payloadType": 111,
+          "sdpFmtpLine": "minptime=10;useinbandfec=1",
+          "transportId": "T01"
+        },
+        {
+          "id": "CPXZYhycly_LWKlFkAy",
+          "timestamp": 1798820906679.788,
+          "type": "candidate-pair",
+          "availableOutgoingBitrate": 300000,
+          "bytesDiscardedOnSend": 0,
+          "bytesReceived": 40147891,
+          "bytesSent": 78267,
+          "consentRequestsSent": 687,
+          "currentRoundTripTime": 0,
+          "lastPacketReceivedTimestamp": 1798820906668,
+          "lastPacketSentTimestamp": 1798820906657,
+          "localCandidateId": "IXZYhycly",
+          "nominated": true,
+          "packetsDiscardedOnSend": 0,
+          "packetsReceived": 375647,
+          "packetsSent": 1443,
+          "priority": 7926369428998864000,
+          "remoteCandidateId": "ILWKlFkAy",
+          "requestsReceived": 917,
+          "requestsSent": 688,
+          "responsesReceived": 688,
+          "responsesSent": 917,
+          "state": "succeeded",
+          "totalRoundTripTime": 0.319,
+          "transportId": "T01",
+          "writable": true
+        },
+        {
+          "id": "I+jX6voy3",
+          "timestamp": 1798820906679.788,
+          "type": "local-candidate",
+          "address": "",
+          "candidateType": "host",
+          "foundation": "4205835445",
+          "ip": "",
+          "isRemote": false,
+          "networkType": "unknown",
+          "port": 61541,
+          "priority": 2113939711,
+          "protocol": "udp",
+          "transportId": "T01",
+          "usernameFragment": "<redacted-ice-ufrag>"
+        },
+        {
+          "id": "ILWKlFkAy",
+          "timestamp": 1798820906679.788,
+          "type": "remote-candidate",
+          "address": "<redacted-ip>",
+          "candidateType": "host",
+          "foundation": "2878742611",
+          "ip": "<redacted-ip>",
+          "isRemote": true,
+          "port": 50962,
+          "priority": 2130648831,
+          "protocol": "udp",
+          "transportId": "T01",
+          "usernameFragment": "<redacted-ice-ufrag>"
+        },
+        {
+          "id": "IT01A1653712439",
+          "timestamp": 1798820906679.788,
+          "type": "inbound-rtp",
+          "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 1653712439,
+          "transportId": "T01",
+          "jitter": 0.01,
+          "packetsLost": 0,
+          "packetsReceived": 91278,
+          "packetsReceivedWithCe": 0,
+          "packetsReceivedWithEct1": 0,
+          "audioLevel": 0,
+          "bytesReceived": 7316509,
+          "concealedSamples": 1018279,
+          "concealmentEvents": 5,
+          "fecPacketsDiscarded": 0,
+          "fecPacketsReceived": 0,
+          "headerBytesReceived": 1156797,
+          "insertedSamplesForDeceleration": 3266,
+          "jitterBufferDelay": 2152588.8,
+          "jitterBufferEmittedCount": 86743680,
+          "jitterBufferMinimumDelay": 1788729.6,
+          "jitterBufferTargetDelay": 1788729.6,
+          "lastPacketReceivedTimestamp": 1798820906648.811,
+          "mid": "0",
+          "packetsDiscarded": 0,
+          "playoutId": "AP",
+          "remoteId": "ROA1653712439",
+          "removedSamplesForAcceleration": 3058,
+          "silentConcealedSamples": 993292,
+          "totalAudioEnergy": 0,
+          "totalProcessingDelay": 2076426.83808,
+          "totalSamplesDuration": 1828.4299999984821,
+          "totalSamplesReceived": 87761280,
+          "trackIdentifier": "track-1"
+        },
+        {
+          "id": "IT01A2800092257",
+          "timestamp": 1798820906679.788,
+          "type": "inbound-rtp",
+          "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 2800092257,
+          "transportId": "T01",
+          "jitter": 0.001,
+          "packetsLost": 0,
+          "packetsReceived": 92765,
+          "packetsReceivedWithCe": 0,
+          "packetsReceivedWithEct1": 0,
+          "audioLevel": 0,
+          "bytesReceived": 7326861,
+          "concealedSamples": 1332,
+          "concealmentEvents": 2,
+          "fecPacketsDiscarded": 0,
+          "fecPacketsReceived": 0,
+          "headerBytesReceived": 1205252,
+          "insertedSamplesForDeceleration": 2904,
+          "jitterBufferDelay": 2626540.8,
+          "jitterBufferEmittedCount": 87719040,
+          "jitterBufferMinimumDelay": 1762368,
+          "jitterBufferTargetDelay": 1762368,
+          "lastPacketReceivedTimestamp": 1798820906658.517,
+          "mid": "1",
+          "packetsDiscarded": 0,
+          "playoutId": "AP",
+          "remoteId": "ROA2800092257",
+          "removedSamplesForAcceleration": 2867,
+          "silentConcealedSamples": 0,
+          "totalAudioEnergy": 0,
+          "totalProcessingDelay": 2548845.04512,
+          "totalSamplesDuration": 1827.519999998483,
+          "totalSamplesReceived": 87720000,
+          "trackIdentifier": "track-2"
+        },
+        {
+          "id": "IT01A3665860917",
+          "timestamp": 1798820906679.788,
+          "type": "inbound-rtp",
+          "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 3665860917,
+          "transportId": "T01",
+          "jitter": 0.01,
+          "packetsLost": 0,
+          "packetsReceived": 44434,
+          "packetsReceivedWithCe": 0,
+          "packetsReceivedWithEct1": 0,
+          "audioLevel": 0,
+          "bytesReceived": 3447704,
+          "concealedSamples": 0,
+          "concealmentEvents": 0,
+          "fecPacketsDiscarded": 0,
+          "fecPacketsReceived": 0,
+          "headerBytesReceived": 569844,
+          "insertedSamplesForDeceleration": 3263,
+          "jitterBufferDelay": 1053744,
+          "jitterBufferEmittedCount": 42117120,
+          "jitterBufferMinimumDelay": 843782.4,
+          "jitterBufferTargetDelay": 843782.4,
+          "lastPacketReceivedTimestamp": 1798820906649.802,
+          "mid": "3",
+          "packetsDiscarded": 0,
+          "playoutId": "AP",
+          "remoteId": "ROA3665860917",
+          "removedSamplesForAcceleration": 2352,
+          "silentConcealedSamples": 0,
+          "totalAudioEnergy": 0,
+          "totalProcessingDelay": 1020969.41952,
+          "totalSamplesDuration": 877.469999999347,
+          "totalSamplesReceived": 42117120,
+          "trackIdentifier": "track-4"
+        },
+        {
+          "id": "IT01A459920116",
+          "timestamp": 1798820906679.788,
+          "type": "inbound-rtp",
+          "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 459920116,
+          "transportId": "T01",
+          "jitter": 0,
+          "packetsLost": 0,
+          "packetsReceived": 92693,
+          "packetsReceivedWithCe": 0,
+          "packetsReceivedWithEct1": 0,
+          "audioLevel": 0,
+          "bytesReceived": 7301778,
+          "concealedSamples": 1056,
+          "concealmentEvents": 2,
+          "fecPacketsDiscarded": 0,
+          "fecPacketsReceived": 0,
+          "headerBytesReceived": 1202012,
+          "insertedSamplesForDeceleration": 3732,
+          "jitterBufferDelay": 2637792,
+          "jitterBufferEmittedCount": 87681600,
+          "jitterBufferMinimumDelay": 1762060.8,
+          "jitterBufferTargetDelay": 1762060.8,
+          "lastPacketReceivedTimestamp": 1798820906669.022,
+          "mid": "2",
+          "packetsDiscarded": 0,
+          "playoutId": "AP",
+          "remoteId": "ROA459920116",
+          "removedSamplesForAcceleration": 3677,
+          "silentConcealedSamples": 0,
+          "totalAudioEnergy": 0,
+          "totalProcessingDelay": 2578880.13696,
+          "totalSamplesDuration": 1826.7199999984837,
+          "totalSamplesReceived": 87682080,
+          "trackIdentifier": "track-3"
+        },
+        {
+          "id": "IXZYhycly",
+          "timestamp": 1798820906679.788,
+          "type": "local-candidate",
+          "address": "",
+          "candidateType": "prflx",
+          "foundation": "3528379386",
+          "ip": "",
+          "isRemote": false,
+          "networkType": "unknown",
+          "port": 50962,
+          "priority": 1845501695,
+          "protocol": "udp",
+          "transportId": "T01",
+          "usernameFragment": "<redacted-ice-ufrag>"
+        },
+        {
+          "id": "IgKugEzJC",
+          "timestamp": 1798820906679.788,
+          "type": "local-candidate",
+          "address": "",
+          "candidateType": "host",
+          "foundation": "785896695",
+          "ip": "",
+          "isRemote": false,
+          "networkType": "unknown",
+          "port": 61540,
+          "priority": 2113937151,
+          "protocol": "udp",
+          "transportId": "T01",
+          "usernameFragment": "<redacted-ice-ufrag>"
+        },
+        {
+          "id": "P",
+          "timestamp": 1798820906679.788,
+          "type": "peer-connection",
+          "dataChannelsClosed": 0,
+          "dataChannelsOpened": 0
+        },
+        {
+          "id": "ROA1653712439",
+          "timestamp": 1798820905753.078,
+          "type": "remote-outbound-rtp",
+          "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 1653712439,
+          "transportId": "T01",
+          "bytesSent": 7313018,
+          "packetsSent": 91235,
+          "localId": "IT01A1653712439",
+          "remoteTimestamp": 1798820905752.7861,
+          "reportsSent": 1828,
+          "roundTripTimeMeasurements": 0,
+          "totalRoundTripTime": 0
+        },
+        {
+          "id": "ROA2800092257",
+          "timestamp": 1798820905753.066,
+          "type": "remote-outbound-rtp",
+          "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 2800092257,
+          "transportId": "T01",
+          "bytesSent": 7323135,
+          "packetsSent": 92719,
+          "localId": "IT01A2800092257",
+          "remoteTimestamp": 1798820905752.7861,
+          "reportsSent": 1827,
+          "roundTripTimeMeasurements": 0,
+          "totalRoundTripTime": 0
+        },
+        {
+          "id": "ROA3665860917",
+          "timestamp": 1798820905753.068,
+          "type": "remote-outbound-rtp",
+          "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 3665860917,
+          "transportId": "T01",
+          "bytesSent": 3443978,
+          "packetsSent": 44388,
+          "localId": "IT01A3665860917",
+          "remoteTimestamp": 1798820905752.7861,
+          "reportsSent": 877,
+          "roundTripTimeMeasurements": 0,
+          "totalRoundTripTime": 0
+        },
+        {
+          "id": "ROA459920116",
+          "timestamp": 1798820905753.076,
+          "type": "remote-outbound-rtp",
+          "codecId": "CIT01_111_minptime=10;useinbandfec=1",
+          "kind": "audio",
+          "mediaType": "audio",
+          "ssrc": 459920116,
+          "transportId": "T01",
+          "bytesSent": 7298052,
+          "packetsSent": 92647,
+          "localId": "IT01A459920116",
+          "remoteTimestamp": 1798820905752.7861,
+          "reportsSent": 1826,
+          "roundTripTimeMeasurements": 0,
+          "totalRoundTripTime": 0
+        },
+        {
+          "id": "T01",
+          "timestamp": 1798820906679.788,
+          "type": "transport",
+          "bytesReceived": 40147891,
+          "bytesSent": 78267,
+          "dtlsCipher": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256",
+          "dtlsRole": "client",
+          "dtlsState": "connected",
+          "iceLocalUsernameFragment": "<redacted-ice-ufrag>",
+          "iceRole": "controlled",
+          "iceState": "connected",
+          "localCertificateId": "CF04:54:45:E0:16:A0:AF:D6:6E:77:30:BF:D4:71:AC:23:42:68:11:08:A8:B1:F2:8F:DE:C9:DF:91:78:8E:6B:60",
+          "packetsReceived": 375647,
+          "packetsSent": 1443,
+          "remoteCertificateId": "CF83:29:C6:F8:B3:60:85:C6:99:EB:79:D6:98:CF:20:F8:44:5F:6D:D0:5B:51:17:BF:45:DD:1C:62:BE:EC:1D:3E",
+          "selectedCandidatePairChanges": 1,
+          "selectedCandidatePairId": "CPXZYhycly_LWKlFkAy",
+          "srtpCipher": "SRTP_AEAD_AES_256_GCM",
+          "tlsVersion": "FEFD"
+        }
+      ]
+    }
+  },
+  "productionTouched": false,
+  "realListening": false,
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实设备与人耳听感",
+      "reason": "本诊断由网页运行时生成，不包含真实耳机/扬声器、真机蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "rtp-audio-level",
+      "area": "RTP audioLevel",
+      "reason": "若 SFU/SDP 未协商 ssrc-audio-level，Chrome 的 audioLevel 可能为 0；请对照 routeSignals 与本机输出 RMS，不能据此判定无声。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产房间/真实网络",
+      "reason": "本地自动化不得进入生产固定 club 房间；该字段仅表示诊断来源主机，不代表真实网络听感已验证。"
+    }
+  ],
+  "privacy": {
+    "sanitized": true,
+    "peerAliases": true,
+    "deviceAliases": true,
+    "ipRedacted": true,
+    "pathsRedacted": true,
+    "rawAudioStored": false,
+    "credentialsRedacted": true
+  },
+  "sampling": {
+    "sequence": 115,
+    "firstSample": false,
+    "previousCapturedAt": 1798820906679,
+    "capturedAt": 1798820906700,
+    "windowMs": 21
+  },
+  "diagnosticsText": "SoundIsle 远端音频诊断 · 网页音频诊断版 v18-schema3 (web-v18-schema3)\n生成时间: 2027-01-01T16:28:26.700Z · 缓存版本: 20270101-schema3\n输出上下文: running · latencyHint=interactive · 采样率=48000 · 创建/关闭=1/0 · resume 尝试/失败=11/0\n输出设备: 选择=默认输出 · 最近应用=默认输出 · setSinkId=支持\n母带安全限幅: WaveShaper · 透明≤0.7 · 渐近上限=0.98 · 端点=0.9212 · oversample=2x\nsink 事件: ✓select-fallback(默认) → ✓devicechange(默认) → ✓select(<redacted-device-id>) → ✓select(默认)\n路由: 活跃 4 · 解码锚点 4 · MediaStreamSource 创建/释放 5/1 · MediaElementSource=0 · 活跃 Gain 4\n解锁: 无需 · autoplayBlocked=false · 用户静音(deaf)=否 · devicechange=1 次\n总体结论: 远端音频正常播放 [ok]\n\n[mic] 成员1 · 结论: 远端音频正常播放 [ok]\n  音量 level=200% → targetGain=2 · GainNode=2 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=0/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0 · 暂停/恢复配对=0/0 · 首次暂停=— · 首次恢复=— · 最后异常=—\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/15）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=1 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n[mic] 成员2 · 结论: 远端音频正常播放 [ok]\n  音量 level=200% → targetGain=2 · GainNode=2 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=0/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0 · 暂停/恢复配对=0/0 · 首次暂停=— · 首次恢复=— · 最后异常=—\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/12）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=1 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n[mic] 成员3 · 结论: 远端音频正常播放 [ok]\n  音量 level=200% → targetGain=2 · GainNode=2 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=0/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0 · 暂停/恢复配对=0/0 · 首次暂停=— · 首次恢复=— · 最后异常=—\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/11）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=1 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n[mic] 成员4 · 结论: 远端音频正常播放 [ok]\n  音量 level=200% → targetGain=2 · GainNode=2 · routeMuted=false · 锚点 anchorMuted=true anchorPaused=false volume=1 readyState=4\n  track: readyState=live · muted=false · ended=false · mute/unmute/ended 事件=0/1/0（最近 unmute）\n  mute 原因=无（deaf=false share=false member=false；锚点恒 muted，不作为静音依据）· 锚点事件 pause/playing/ended/error=0/1/0/0 · 暂停/恢复配对=0/0 · 首次暂停=— · 首次恢复=— · 最后异常=—\n  output=running · autoplayBlocked=false · sink=默认 · sink错误=无 · play 失败=无（失败/成功 0/11）\n  chain: MediaStreamAudioSourceNode source=true MediaElementSource=false gain=true anchor=true fallback=false · channels: track=1 source=2 gain=2 bus=2 limiter=2\n  reasons: ok\n\n最近释放的路由（最多 12 条）:\n  [mic] 成员4 · 结束原因=member-left · 结论=ok（远端音频正常播放） · track=live · 释放于 00:13:31\n\n共享声音: sound maxBitrate=96000bps · mic maxBitrate=32000bps · limit(sound) 调用=1 次\n立体声协商: local stereo=false · remote stereo=false · 远端 fmtp=minptime=10;useinbandfec=1 · track 声道=未知\n立体声限制: 当前 SDP 未协商 Opus stereo=1（服务端/浏览器应答未启用立体声）；浏览器 setCodecPreferences 尝试 stereo=1 被拒绝（InvalidModificationError: Failed to execute 'setCodecPreferences' on 'RTCRtpTransceiver': Invalid codec preferences: Missing codec from codec capabilities.）。网页端保留立体声信号路径，不改 SFU/协议；需服务端在 SDP 中支持 stereo=1 才能让 Chrome 发送真正立体声 Opus。\n输入默认值: 100% · 高通: 降噪开 65Hz / 关 20Hz\n\n===== WebRTC 音频 RTP 统计（2027-01-01T16:28:26.700Z）=====\n诊断范围: schema=3 · productionTouched=false · realListening=false · 已脱敏=true · 采样序号=115（窗口 21ms）\n关键摘要: AudioContext 输出=running · 输入=running · route 数量=4 · audio 元素事件 pause/playing/ended/error=0/4/0/0\n元素暂停/恢复配对: pause=0 · resume=0 · 当前暂停=0 · 首次暂停=— · 首次恢复=— · 最后异常=—\nroute 计数: 创建=5 · 替换=0 · 释放=1 · 活跃=4 · Δ窗口 创建/替换/释放=0/0/0\n本机路由实测信号（复用现有 AnalyserNode；非 RTP audioLevel）：\n  [mic] 成员1 · RMS=0.12898 · RMS dB=-17.79 · peak=0.23438 · speaking=true\n  [mic] 成员2 · RMS=0.00524 · RMS dB=-45.62 · peak=0.00781 · speaking=false\n  [mic] 成员3 · RMS=0.00539 · RMS dB=-45.36 · peak=0.00781 · speaking=false\n  [mic] 成员4 · RMS=0.00569 · RMS dB=-44.89 · peak=0.00781 · speaking=false\nSDP audioLevel 扩展: offered=true · negotiated=false\n入站音频（远端 → 本机）:\n  [mic] 成员1 · packetsLost=0 · jitter=10ms · jitterBufferDelay=2152588.8s（累计）（平均 24.82ms） · jitterBufferDelayAvgMs=24.816 · concealedSamples=1018279 · silentConcealedSamples=993292 · concealmentEvents=5 · audioLevel=0 · bytesReceived=7316509 · packetsReceived=91278\n    Δ窗口: packetsReceived=0 · packetsLost=0 · bytesReceived=0 · concealedSamples=0 · silentConcealedSamples=0 · jitterBufferDelayAvgMs=—\n  [mic] 成员2 · packetsLost=0 · jitter=1ms · jitterBufferDelay=2626540.8s（累计）（平均 29.94ms） · jitterBufferDelayAvgMs=29.943 · concealedSamples=1332 · silentConcealedSamples=0 · concealmentEvents=2 · audioLevel=0 · bytesReceived=7326861 · packetsReceived=92765\n    Δ窗口: packetsReceived=0 · packetsLost=0 · bytesReceived=0 · concealedSamples=0 · silentConcealedSamples=0 · jitterBufferDelayAvgMs=—\n  [mic] 成员4 · packetsLost=0 · jitter=10ms · jitterBufferDelay=1053744s（累计）（平均 25.02ms） · jitterBufferDelayAvgMs=25.019 · concealedSamples=0 · silentConcealedSamples=0 · concealmentEvents=0 · audioLevel=0 · bytesReceived=3447704 · packetsReceived=44434\n    Δ窗口: packetsReceived=0 · packetsLost=0 · bytesReceived=0 · concealedSamples=0 · silentConcealedSamples=0 · jitterBufferDelayAvgMs=—\n  [mic] 成员3 · packetsLost=0 · jitter=0ms · jitterBufferDelay=2637792s（累计）（平均 30.08ms） · jitterBufferDelayAvgMs=30.084 · concealedSamples=1056 · silentConcealedSamples=0 · concealmentEvents=2 · audioLevel=0 · bytesReceived=7301778 · packetsReceived=92693\n    Δ窗口: packetsReceived=0 · packetsLost=0 · bytesReceived=0 · concealedSamples=0 · silentConcealedSamples=0 · jitterBufferDelayAvgMs=—\n出站音频（本机 → 远端）:\n  [sound] bytesSent=0 · packetsSent=0 · retransmittedPacketsSent=0 · nackCount=0 · targetBitrate=—\n    Δ窗口: bytesSent=0 · packetsSent=0 · retransmittedPacketsSent=0\n  [mic] bytesSent=7404281 · packetsSent=92812 · retransmittedPacketsSent=0 · nackCount=0 · targetBitrate=32000\n    Δ窗口: bytesSent=0 · packetsSent=0 · retransmittedPacketsSent=0\n远端接收报告: fractionLost=0 · roundTripTime=— · jitter=0ms\n远端接收报告: fractionLost=0 · roundTripTime=— · jitter=0.5ms\n远端接收报告: fractionLost=0 · roundTripTime=— · jitter=0ms\n候选对: currentRoundTripTime=0ms · availableOutgoingBitrate=287384 · availableIncomingBitrate=—\n候选对: currentRoundTripTime=0ms · availableOutgoingBitrate=300000 · availableIncomingBitrate=—\n\n未验证范围（本诊断不代表以下项目已验收）:\n  - 真实设备与人耳听感: 本诊断由网页运行时生成，不包含真实耳机/扬声器、真机蓝牙、声学回声或 AGC/降噪听感验收。\n  - RTP audioLevel: 若 SFU/SDP 未协商 ssrc-audio-level，Chrome 的 audioLevel 可能为 0；请对照 routeSignals 与本机输出 RMS，不能据此判定无声。\n  - 生产房间/真实网络: 本地自动化不得进入生产固定 club 房间；该字段仅表示诊断来源主机，不代表真实网络听感已验证。"
+}

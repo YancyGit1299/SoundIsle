@@ -1,0 +1,25 @@
+{
+  "kind": "soundisle.phase3.cleanup-verification",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T16:29:50.512Z",
+  "label": "WEB-SOAK-30M",
+  "since": "2027-01-01T15:57:00.000Z",
+  "checks": {
+    "noSfuProcesses": true,
+    "sfuProcessCount": 0,
+    "noChromeProcesses": true,
+    "chromeProcessCount": 0,
+    "ports": {
+      "tcp17839Busy": false,
+      "tcp18080Busy": false,
+      "udp17838Busy": false,
+      "query": "node connect/listen probe only (PowerShell endpoint query failed)"
+    },
+    "portsFree": true,
+    "newTempDirsSince": 0,
+    "tempDirsFresh": []
+  },
+  "processQueryError": null,
+  "note": "Read-only post-run check (does not kill/delete). Harness finish() also asserts SAFE-003: own Chrome/SFU/front door/relay stopped, temp profiles/state/downloads removed, ports free. Pre-existing soundisle temp dirs from earlier phases are not counted unless modified since --since. No command lines/paths/usernames are stored.",
+  "ok": true
+}

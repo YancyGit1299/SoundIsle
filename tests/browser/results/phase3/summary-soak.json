@@ -1,37 +1,26 @@
 {
   "kind": "soundisle.automation.phase2-summary",
   "schemaVersion": "1.0",
-  "generatedAt": "2027-01-01T15:33:27.462Z",
+  "generatedAt": "2027-01-01T15:57:09.937Z",
   "workspaceBranch": "test/web-audio-v18",
-  "workspaceHead": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+  "workspaceHead": "69cf255e39764f549b1be23d595b3ad3d0b490a8",
   "workspaceDirty": [
-    "scripts/e2e/five-client-scenarios.mjs",
-    "scripts/e2e/lib/fake-audio.mjs",
-    "scripts/e2e/lib/five-client-harness.mjs",
-    "docs/automation/PHASE3-RELAY-RESULTS-20270101.md",
-    "docs/automation/PHASE3-SOAK-RESULTS-20270101.md",
-    "docs/automation/PHASE4-WEB-NATIVE-INTEROP-20270101.md",
-    "scripts/e2e/lib/interop-support.mjs",
-    "scripts/e2e/lib/relay-poc-probe.mjs",
-    "scripts/e2e/lib/signal-proxy.mjs",
-    "scripts/e2e/lib/soak-checks.mjs",
-    "scripts/e2e/lib/soak-engine.mjs",
-    "scripts/e2e/lib/soak-metrics.mjs",
-    "scripts/e2e/lib/udp-relay.mjs",
-    "scripts/e2e/phase3-cleanup-check.mjs",
-    "scripts/e2e/scenarios/WEB-E2E-08.mjs",
-    "scripts/e2e/scenarios/WEB-E2E-09.mjs",
-    "scripts/e2e/scenarios/WEB-E2E-10.mjs",
-    "scripts/e2e/scenarios/WEB-SMOKE-MINI.mjs",
-    "scripts/e2e/scenarios/WEB-SOAK-30M.mjs",
-    "scripts/e2e/scenarios/lib/relay-checks.mjs",
-    "scripts/e2e/soak-result-stats.mjs",
-    "scripts/e2e/soak-stimulus-probe.mjs",
-    "scripts/e2e/web-native-interop.mjs",
-    "tests/browser/results/phase3/",
-    "tests/browser/results/phase4/",
-    "tests/relay.test.mjs",
-    "tests/soak-helpers.test.mjs"
+    "tests/browser/results/phase3/WEB-SOAK-30M.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R01-QA-Q3.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R01-QA-Q4.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R01-QA-Q5.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R01-QA-T1.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R01-QA-T2.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R31-QA-Q3.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R31-QA-Q4.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R31-QA-Q5.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R31-QA-T1.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R31-QA-T2.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R62-QA-Q3.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R62-QA-Q4.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R62-QA-Q5.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R62-QA-T1.json",
+    "tests/browser/results/phase3/diagnostics/WEB-SOAK-30M-R62-QA-T2.json"
   ],
   "command": [
     "node",
@@ -135,67 +124,36 @@
     {
       "scenarioId": "WEB-SOAK-30M",
       "title": "WEB-SOAK-30M 五客户端本地 SFU 30 分钟网页长稳：15min 稳态（30×30s compact + 5s RTP + 10s 进程/宿主指标 + 每 5min GC/heap + T0/T+15 真实导出）→ 10min 固定扰动（join/leave/rejoin、mic、deaf、成员音量、合成麦切换、AudioContext suspend/resume、autoplay 注入/恢复、fake sink 失效/恢复、fake display 共享、受控 UDP 损伤）→ 5min 恢复稳态（T+30 导出）→ 全员 leave/GC/清理；资源/GC/计数趋势与未验证范围",
-      "status": "fail",
-      "exitCode": 1,
-      "runId": "run-20270101T153327Z-release-web.soak-WEB-SOAK-30M-2b6ca50ea7ec",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T155709Z-release-web.soak-WEB-SOAK-30M-69cf255e3976",
       "file": "WEB-SOAK-30M.json",
-      "bytes": 7638950,
-      "sha256": "aaff38543f70e9e63013143855d0b451ef0696304c1bacd530af8a4867002a77",
-      "durationMs": 1080405,
-      "resultDurationMs": 1080275,
+      "bytes": 13842894,
+      "sha256": "740cd8c136b0ff762a56dc2cf12b1523f9ee4b7ff29f5f69b5bb4918a80f5524",
+      "durationMs": 1900986,
+      "resultDurationMs": 1900856,
       "assertions": {
-        "total": 227,
-        "passed": 224,
-        "failed": 3,
+        "total": 379,
+        "passed": 379,
+        "failed": 0,
         "skipped": 0
       },
-      "rounds": 34,
+      "rounds": 63,
       "clients": 5,
       "git": {
-        "head": "2b6ca50ea7ec036096dd1030a96a9aecdf8b8c87",
+        "head": "69cf255e39764f549b1be23d595b3ad3d0b490a8",
         "branch": "test/web-audio-v18",
-        "dirtyCount": 26
+        "dirtyCount": 0
       },
       "gate": {
-        "eligible": false,
-        "blockers": [
-          "suite status: fail",
-          "WEB-SOAK-ACT-GRAPH-001 fail",
-          "WEB-ERR-003 fail",
-          "SAFE-001 fail"
-        ]
+        "eligible": true,
+        "blockers": []
       },
-      "triageBuckets": [
-        {
-          "bucket": "TRIAGE-INFRA",
-          "assertionIds": [
-            "WEB-SOAK-ACT-GRAPH-001",
-            "WEB-ERR-003",
-            "SAFE-001"
-          ]
-        }
-      ],
-      "failureEvidence": {
-        "kind": "first-failure-artifact",
-        "path": "diagnostics/failure-WEB-SOAK-30M-20270101T153327Z-evidence.json",
-        "capturedAt": "2027-01-01T15:51:09.921Z",
-        "trigger": {
-          "kind": "assertion",
-          "assertionId": "WEB-SOAK-ACT-GRAPH-001",
-          "roundId": "R34"
-        },
-        "clientBundles": [
-          "diagnostics/failure-WEB-SOAK-30M-20270101T153327Z-T1.json",
-          "diagnostics/failure-WEB-SOAK-30M-20270101T153327Z-T2.json",
-          "diagnostics/failure-WEB-SOAK-30M-20270101T153327Z-Q3.json",
-          "diagnostics/failure-WEB-SOAK-30M-20270101T153327Z-Q4.json",
-          "diagnostics/failure-WEB-SOAK-30M-20270101T153327Z-Q5.json"
-        ],
-        "writtenBeforeCleanup": true
-      },
+      "triageBuckets": [],
+      "failureEvidence": null,
       "artifacts": {
-        "diagnostics": 10,
-        "failure": 6
+        "diagnostics": 15,
+        "failure": 0
       },
       "fallback": false,
       "error": null
@@ -203,14 +161,14 @@
   ],
   "totals": {
     "scenarios": 1,
-    "pass": 0,
-    "fail": 1,
+    "pass": 1,
+    "fail": 0,
     "error": 0,
     "blocked": 0,
-    "assertionsTotal": 227,
-    "assertionsPassed": 224,
-    "assertionsFailed": 3,
-    "runtimeMs": 1080651
+    "assertionsTotal": 379,
+    "assertionsPassed": 379,
+    "assertionsFailed": 0,
+    "runtimeMs": 1901063
   },
   "summaryFile": "tests/browser/results/phase3/summary-soak.json"
 }

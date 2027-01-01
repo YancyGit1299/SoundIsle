@@ -1,0 +1,112 @@
+{
+  "kind": "soundisle.phase3.logs-text-privacy-scan",
+  "note": "Logs are UTF-16LE text captured by Tee-Object, not JSON; scanned as text for IPv4 literals, absolute path prefixes/username, and Bearer tokens. No command lines captured by harness logs.",
+  "files": [
+    {
+      "file": "WEB-SMOKE-MINI-run1.log",
+      "bytes": 17854,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SMOKE-MINI-run2.log",
+      "bytes": 16298,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SMOKE-MINI-run3.log",
+      "bytes": 15908,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SMOKE-MINI-run4.log",
+      "bytes": 18160,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SMOKE-MINI-run5.log",
+      "bytes": 18274,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SMOKE-MINI-run6.log",
+      "bytes": 19390,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SMOKE-MINI-run7.log",
+      "bytes": 19748,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SMOKE-MINI-run8.log",
+      "bytes": 19860,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SMOKE-MINI-run9.log",
+      "bytes": 20972,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SMOKE-MINI-run10.log",
+      "bytes": 18756,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SOAK-30M.log",
+      "bytes": 28872,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "WEB-SOAK-30M-clean-69cf255.log",
+      "bytes": 37748,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    },
+    {
+      "file": "stimulus-probe.log",
+      "bytes": 4870,
+      "ipv4": 0,
+      "paths": 0,
+      "bearer": 0,
+      "username": 0
+    }
+  ],
+  "findingsTotal": 0,
+  "ok": true
+}
