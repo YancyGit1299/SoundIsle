@@ -1,17 +1,17 @@
 {
   "schemaVersion": "1.0",
   "kind": "soundisle.automation.result",
-  "runId": "run-20270101T170624Z-commit-web.node-3b62382ee9c4",
+  "runId": "run-20270101T173749Z-commit-web.node-08608b9c62e3",
   "suiteId": "web.node",
   "title": "SoundIsle Node 回归（静态/纯函数/诊断格式/自动化结果器）",
   "tier": "commit",
-  "startedAt": "2027-01-01T17:06:24.755Z",
-  "finishedAt": "2027-01-01T17:06:27.386Z",
-  "durationMs": 2631,
+  "startedAt": "2027-01-01T17:37:49.666Z",
+  "finishedAt": "2027-01-01T17:37:52.314Z",
+  "durationMs": 2648,
   "status": "pass",
   "git": {
     "branch": "test/web-audio-v18",
-    "head": "3b62382ee9c46f2093433c403295cf7046c96725",
+    "head": "08608b9c62e3e08a0c635b81a7f9ba3edf88b9e3",
     "dirty": []
   },
   "environment": {
@@ -539,6 +539,15 @@
       "roundId": null
     },
     {
+      "id": "NODE-3c80bc89fb",
+      "category": "static",
+      "name": "diagnostics contract accepts negative cumulative packetsLost (WebRTC late/reordered reclassification)",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "roundId": null
+    },
+    {
       "id": "NODE-3c3c20099f",
       "category": "static",
       "name": "registers speech-gate, reports {db, open} every ~90 ms and survives a missing input",
@@ -955,8 +964,8 @@
   ],
   "rounds": [],
   "summary": {
-    "assertionsTotal": 99,
-    "assertionsPassed": 99,
+    "assertionsTotal": 100,
+    "assertionsPassed": 100,
     "assertionsFailed": 0,
     "assertionsSkipped": 0,
     "clients": 0,
