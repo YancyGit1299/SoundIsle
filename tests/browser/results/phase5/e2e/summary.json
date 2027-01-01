@@ -1,42 +1,27 @@
 {
   "kind": "soundisle.automation.phase2-summary",
   "schemaVersion": "1.0",
-  "generatedAt": "2027-01-01T17:29:17.650Z",
+  "generatedAt": "2027-01-01T17:31:09.373Z",
   "workspaceBranch": "test/web-audio-v18",
-  "workspaceHead": "b9e50701a53708664b82ae9ae44dbf6d95312406",
+  "workspaceHead": "370f8893d62ba5c585521c45f3b4cfd0335daf23",
   "workspaceDirty": [
-    "tests/browser/results/phase5/e2e/WEB-E2E-07.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R01-QA-Q3.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R01-QA-Q4.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R01-QA-Q5.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R01-QA-T1.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R01-QA-T2.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R02-QA-Q3.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R02-QA-Q4.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R02-QA-Q5.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R02-QA-T1.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R02-QA-T2.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R03-QA-Q3.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R03-QA-Q4.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R03-QA-Q5.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R03-QA-T1.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R03-QA-T2.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R04-QA-Q3.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R04-QA-Q4.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R04-QA-Q5.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R04-QA-T1.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R04-QA-T2.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R05-QA-Q3.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R05-QA-Q4.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R05-QA-Q5.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R05-QA-T1.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-07-R05-QA-T2.json"
+    "tests/browser/results/phase5/e2e/WEB-E2E-11.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R01-QA-Q3.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R01-QA-Q4.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R01-QA-Q5.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R01-QA-T1.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R01-QA-T2.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R02-QA-Q3.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R02-QA-Q4.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R02-QA-Q5.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R02-QA-T1.json",
+    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-11-R02-QA-T2.json"
   ],
   "command": [
     "node",
     "scripts/e2e/five-client-scenarios.mjs",
     "--scenario",
-    "WEB-E2E-07",
+    "WEB-E2E-11",
     "--web-dir",
     "release/web-v18-schema3/web",
     "--out-dir",
@@ -130,30 +115,30 @@
   ],
   "loadErrors": [],
   "selected": [
-    "WEB-E2E-07"
+    "WEB-E2E-11"
   ],
   "results": [
     {
-      "scenarioId": "WEB-E2E-07",
-      "title": "route 重建与资源释放：成员 QA-Q5 真实 leave→剩余 4 人释放其路由→真实 rejoin→全员重建路由（新轨道）；稳态复核 + 最终全员 leave + GC/进程/端口清理 + 真实导出",
+      "scenarioId": "WEB-E2E-11",
+      "title": "诊断导出契约（真实 SFU 房间）：5 客户端真实点击 #audioDiagExport→Chrome 下载→解析；schema 3/v17 兼容/必需字段与文本/按钮恢复/隐私 toast/实时 RTP 交叉核对；真实 #audioDiagCopy 文本核心数据一致",
       "status": "pass",
       "exitCode": 0,
-      "runId": "run-20270101T172917Z-release-web.e2e-WEB-E2E-07-b9e50701a537",
-      "file": "WEB-E2E-07.json",
-      "bytes": 1170945,
-      "sha256": "ec0148025f7126a5f6f0188f896768cd2d22de8bb113e6366f4a065124a0a064",
-      "durationMs": 107866,
-      "resultDurationMs": 107847,
+      "runId": "run-20270101T173109Z-release-web.e2e-WEB-E2E-11-370f8893d62b",
+      "file": "WEB-E2E-11.json",
+      "bytes": 504680,
+      "sha256": "1733a095952eb1a080b350ebcf9a56e3dd1f34956fe2635fe7a83eeb0616ba91",
+      "durationMs": 56007,
+      "resultDurationMs": 55993,
       "assertions": {
-        "total": 78,
-        "passed": 78,
+        "total": 45,
+        "passed": 45,
         "failed": 0,
         "skipped": 0
       },
-      "rounds": 5,
+      "rounds": 2,
       "clients": 5,
       "git": {
-        "head": "b9e50701a53708664b82ae9ae44dbf6d95312406",
+        "head": "370f8893d62ba5c585521c45f3b4cfd0335daf23",
         "branch": "test/web-audio-v18",
         "dirtyCount": 0
       },
@@ -164,7 +149,7 @@
       "triageBuckets": [],
       "failureEvidence": null,
       "artifacts": {
-        "diagnostics": 25,
+        "diagnostics": 10,
         "failure": 0
       },
       "fallback": false,
@@ -177,10 +162,10 @@
     "fail": 0,
     "error": 0,
     "blocked": 0,
-    "assertionsTotal": 78,
-    "assertionsPassed": 78,
+    "assertionsTotal": 45,
+    "assertionsPassed": 45,
     "assertionsFailed": 0,
-    "runtimeMs": 107949
+    "runtimeMs": 56096
   },
   "summaryFile": "tests/browser/results/phase5/e2e/summary.json"
 }
