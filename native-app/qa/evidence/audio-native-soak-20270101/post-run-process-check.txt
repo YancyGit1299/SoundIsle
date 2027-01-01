@@ -1,0 +1,4 @@
+Post-run process check (before reporting ports free, before clean interop)
+Checked: SoundCore, LoopbackCapture, native-soak.test, SoundIsle-local-server
+Result: none running
+Ports (read-only netstat 17838/17839/18081): udp/17838 free, tcp/17839 free, tcp/18081 free

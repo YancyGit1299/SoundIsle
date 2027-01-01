@@ -1,0 +1,40 @@
+{
+  "version": "0.2.0-rc.15",
+  "built_at_utc": "2027-01-01T15:57:23Z",
+  "source_tree_sha256": "498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3",
+  "git": {
+    "commit": "13063fb392663e460f8f91c144fa765e821e2a09",
+    "native_app_tracked_dirty": false,
+    "note": "native-app may be untracked in this workspace; the authoritative source identity is source_tree_sha256 over the files listed under source.files"
+  },
+  "package": "qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64",
+  "files": 18,
+  "verify_package": "ok:true (exit 0)",
+  "artifacts": {
+    "SoundCore.exe": {
+      "bytes": 14266368,
+      "sha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d"
+    },
+    "SoundIsle.exe": {
+      "bytes": 68608,
+      "sha256": "e90e4502cf2cb0dbd37dd02d57e287186b8bcb2025e9547762e16b90b49b8e2d"
+    },
+    "LoopbackCapture.exe": {
+      "bytes": 48128,
+      "sha256": "bcedcde6f28e8c73434720380880e7c0a0114d67fc9be83390bc6c12bf2a54e6"
+    },
+    "libopus.dll": {
+      "bytes": 463872,
+      "sha256": "1b7eb801a17e37bfc4023369e0be10a5fcec51358302dab5754b0487807e96c2"
+    },
+    "ffmpeg.exe": {
+      "bytes": 110590976,
+      "sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07"
+    },
+    "ffplay.exe": {
+      "bytes": 112080896,
+      "sha256": "b548206c6ecfef75675816c04eda3ca7414dea31ce02ddfc016fd804e0c6a897"
+    }
+  },
+  "notes": "csc outputs (SoundIsle.exe/LoopbackCapture.exe) are non-deterministic per known boundary; SoundCore.exe and source tree hash are reproducible. Build was --no-zip to gitignored sandbox (not final release package)."
+}

@@ -1,6 +1,6 @@
 # 原生端 rc.15：测试专用 fake device/engine 注入、播控遥测与 NATIVE-SOAK-30M
 
-日期：2027-01-01（北京时间）。分支：`test/native-audio-rc14`（基于 rc.15 候选 `33cfef9`）；候选版本：**0.2.0-rc.15**。本文记录 phase 4b 的测试专用 fake 设备/引擎注入、播控遥测、fake-engine 实时长稳与 `NATIVE-SOAK-30M` 驱动/证据。**本轮不提交、不推送、不改生产默认行为、不修改 SFU/Nginx/服务端、不打开真实音频设备、不播放声音、不采集真实麦克风/系统声音；真实听感/真实设备仍未验证。**
+日期：2027-01-01/02（北京时间）。分支：`test/native-audio-rc14`（基于 rc.15 候选 `33cfef9`）；候选版本：**0.2.0-rc.15**。本文记录 phase 4b 的测试专用 fake 设备/引擎注入、播控遥测、fake-engine 实时长稳与 `NATIVE-SOAK-30M` 驱动/证据。**代码/离线证据已由 lead 提交于 `13063fb`；clean 30 分钟长稳基于该 commit 重新构建的 clean rc.15 包运行通过（2027-01-02 00:32:10–01:02:14），本文件 §6 与证据随本次提交落库。** 全程不改生产默认行为、不修改 SFU/Nginx/服务端、不打开真实音频设备、不播放声音、不采集真实麦克风/系统声音；真实听感/真实设备仍未验证。
 
 ## 0. 结论摘要
 
@@ -12,9 +12,10 @@
 | 混音/增益验证 | 真实 Opus 源 500 Hz(mic)/750 Hz(sound) + monitor 1600 Hz；在 fake sink 实际收到（经限幅后）的 PCM 上用 Goertzel 频带能量比值验证：`mic 200%/sound 50%` = **[3.999, 0.250, 1.006]**（理论 4/0.25/1）；`sound 静音` = **[1.000, 0.000, 1.006]**；`mic 静音/sound 200%` = **[0.000, 3.999, 1.007]**；`全局 deaf` = **[0.000, 0.000, 1.118]**（耳返 1600 Hz 仍播放）；恢复/最终 = **[1.001, 1.000, 1.000]** / **[1.001, 1.000, 1.014]** |
 | 注入故障 | 14 项：输出写失败(2 次触发退避升级)、队列卡死看门狗(≥1.25s)、默认输出消失+新默认、显式设备 fallback+默认就地采纳、打开失败 250/500ms 退避；输入 AddBuffer 失败重建、默认麦克风切换、无 WHDR_DONE 看门狗、麦克风消失、耳返 no-DONE；全源欠载/空 tick/prebuffer 恢复、仅 mic 源停顿独立性、积压突发上限、5s 空闲释放 |
 | 短时验证（离线、无端口） | fake-engine 120s：**PASS**（实测 122.00s，14/14 故障，57 checks，0 失败；5610 帧/120s ≈46.8fps 含故障暂停；HardClip=0）；fake-engine 60s：**PASS**（62.02s，14/14）；driver `--fake-only --seconds 60`：**PASS**（进程 RSS/句柄/CPU 采样、清理验证；RSS 66.7→67.1MB，句柄启动后 137→155 稳定） |
-| 离线回归 | `go test -tags soundnative -count=1 -skip '^(TestPublicAddress|TestBrowserMedia)$' ./...` → **PASS**（`ok soundisle 4.0s`，**205 个顶层测试** = 既有 201 + 新增 4）；`go vet` PASS；C# `qa/test_volume_routing.py` **120/120**、`qa/test_device_routing.py` **39/39**；临时 rc.15 构建（`--no-zip`）成功、`verify_package.py` 18 文件 `ok:true`；`SoundCore --codec-test`、`LoopbackCapture --check-support` 退出 0。端口绑定测试 `TestPublicAddress` 因独占 SFU 窗口限制，离线阶段跳过；完整无限制运行见 §6 |
-| src/artifacts | 源码树 SHA-256 `498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3`；`SoundCore.exe` 14,266,368 B SHA-256 `e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d`（临时 rc.15 包 `qa/sandbox/phase4-soak-rc15-final/SoundIsle-Windows-x64/`，18 文件；未触碰 `qa/dist`/`release`/桌面/最终包） |
-| NATIVE-SOAK-30M | 见 §6（独占本地 SFU 窗口内运行；30 分钟实际墙钟、双 `--simulate` 客户端 + fake-engine 并行；记录事件/RTP/SFU 统计/进程 RSS·句柄·CPU/GC/清理） |
+| 离线回归（committed `13063fb`） | `go test -tags soundnative -count=1 -skip '^(TestPublicAddress|TestBrowserMedia)$' ./...` → **PASS**（`ok soundisle 4.0s`，**205 个顶层测试** = 既有 201 + 新增 4）；`go vet` PASS；C# `qa/test_volume_routing.py` **120/120**、`qa/test_device_routing.py` **39/39**；临时 rc.15 构建（`--no-zip`）成功、`verify_package.py` 18 文件 `ok:true`；`SoundCore --codec-test`、`LoopbackCapture --check-support` 退出 0。端口绑定测试离线阶段跳过；clean gate 完整无限制运行见 §6 |
+| clean gate（soak 清理后，端口仍属本窗口） | 完整无限制 `go test -tags soundnative -count=1 ./...` → **PASS** `ok soundisle 4.196s`，**205 个顶层测试**（含两个端口绑定旧测试）；C# **120/120** + **39/39**；`qa/audio_sfu_smoke.py --mic-only` → **3 项功能 PASS + 1 项显式 skip**（系统声音采集未验证；首两次因 `%TEMP%` 子进程写入限制失败，TEMP 重定向到 sandbox 后 PASS）；每步后只读 netstat 复核 17838/17839/18081 全 free；HEAD `13063fb`，运行前后 `git status --porcelain -- native-app` 为空 |
+| src/artifacts | clean rc.15 包：`qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64/`（commit `13063fb392663e460f8f91c144fa765e821e2a09`、`native_app_tracked_dirty=false`、18 文件、verify `ok:true`、`--no-zip` 临时构建）；源码树 SHA-256 `498ade5494e56c4b601d84c23f160e9ab57114142b570ffef47f56b5f065c6d3`；`SoundCore.exe` 14,266,368 B `e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d`、`SoundIsle.exe` 68,608 B `e90e4502…`、`LoopbackCapture.exe` 48,128 B `bcedcde6…`。未触碰 `qa/dist`/`release`/桌面/最终 ZIP（最终打包由 lead 复核后执行） |
+| NATIVE-SOAK-30M | **PASS**（clean HEAD `13063fb`；本地 2027-01-02 00:32:10–01:02:14；窗口 1800.0s；driver **46/46** checks；SFU 2 客户端/2 mic 源/2 outputs，RTP in/out 各 +180,000 包、queueDrops/dropped/lost=0、goroutines 109 稳定；fake-engine 14/14 故障、181 频带检查 0 失败、88,137 帧、HardClip=0；进程 181/181 存活、RSS/句柄有界；清理后端口 free；详见 §6） |
 | 未验证 | 真实声卡/麦克风/扬声器、真实双人听感、真实 USB/蓝牙热插拔、真实网络丢包/抖动、真实系统共享声音采集与回声排除、WinForms 点击/渲染、AEC/AGC 听感、端到端立体声、Win10/NVIDIA/QSV |
 
 ## 1. 范围与诚实边界
@@ -109,6 +110,17 @@ $env:SOUNDISLE_SOAK_SECONDS='120'; $env:SOUNDISLE_SOAK_OUT='..\qa\sandbox\phase4
 .\..\qa\sandbox\phase4-soak\native-soak.test.exe -test.run=^TestNativeSoakFakeEngine$ -test.v -test.timeout=10m
 
 # 30 分钟（只在独占 SFU 窗口内由 qa/native_soak.py 与 SFU 部分并行启动；约 1800s + 尾段）
+# clean 完整驱动验证（60s；先验证 SFU+fake-engine 全链路；端口窗口内）：
+python -X utf8 qa/native_soak.py --seconds 60 --sample-interval 5 \
+    --package-dir qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 \
+    --workdir qa/sandbox/phase4-soak/runs/clean-full-validation-60s \
+    --out qa/sandbox/phase4-soak/clean-full-validation-60s.json
+# clean 30 分钟（运行期输出先写 sandbox；结束后再复制到 evidence，保持 native tree 干净）：
+python -X utf8 qa/native_soak.py --seconds 1800 --sample-interval 10 \
+    --package-dir qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 \
+    --workdir qa/sandbox/phase4-soak/runs/clean-native-soak-30m \
+    --out qa/sandbox/phase4-soak/runs/clean-native-soak-30m-evidence/native-soak-30m-summary.json \
+    --evidence-dir qa/sandbox/phase4-soak/runs/clean-native-soak-30m-evidence
 ```
 
 `SOUNDISLE_SOAK_SECONDS` 未设置时 `go test ./...` 直接 skip（保持常规套件约 4s）。`SOUNDISLE_SOAK_OUT` 写入 JSON（测试结束用临时文件+rename 原子写）。120s 证据：`qa/evidence/audio-native-soak-20270101/short-validation-fake-engine-120s.json`。
@@ -133,7 +145,9 @@ $env:SOUNDISLE_SOAK_SECONDS='120'; $env:SOUNDISLE_SOAK_OUT='..\qa\sandbox\phase4
 - `go test -tags soundnative -count=1 -skip '^(TestPublicAddress|TestBrowserMedia)$' ./...`：`ok soundisle 4.0s`；顶层测试 **205**（201 既有 + `TestNativeSoakFakeEngine`、`TestSoakBandMeterMeasuresSyntheticTones`、`TestSoakTelemetryClassifiesEvents`、`TestOutputEngineTelemetryObserver`）。`TestPublicAddress`/`TestBrowserMedia` 会绑定 17838 或启动浏览器测试，按 lead 的独占窗口要求离线阶段跳过；完整无限制运行见 §6。
 - `go vet -tags soundnative ./...`：PASS。
 - C#：`qa/test_volume_routing.py` → 120/120；`qa/test_device_routing.py` → 39/39。
-- 临时构建：`python -X utf8 native/build_native.py --no-zip --out qa/sandbox/phase4-soak-rc15-final/SoundIsle-Windows-x64` → 4.1s，18 文件；源码树 `498ade54…`；`SoundCore.exe` 14,266,368 B `e6c2a8bb…`；`verify_package.py --expect-version 0.2.0-rc.15` → `ok:true`；`SoundCore --codec-test` 退出 0；`LoopbackCapture --check-support` 退出 0。未写 `qa/dist`/`release`/桌面运行时；未打标签/未提交。
+- 临时构建：`python -X utf8 native/build_native.py --no-zip --out qa/sandbox/phase4-soak-rc15-final/SoundIsle-Windows-x64` → 4.1s，18 文件；源码树 `498ade54…`；`SoundCore.exe` 14,266,368 B `e6c2a8bb…`；`verify_package.py --expect-version 0.2.0-rc.15` → `ok:true`；`SoundCore --codec-test` 退出 0；`LoopbackCapture --check-support` 退出 0。未写 `qa/dist`/`release`/桌面运行时；当时未提交，代码/离线证据随后由 lead 提交于 `13063fb`；clean 包见下一行与 §6。
+- clean 构建（commit `13063fb`）：`python -X utf8 native/build_native.py --no-zip --out qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64` → 9.7s，18 文件，`verify_package.py` `ok:true`；`BUILD-INFO.json` 记录 commit `13063fb392663e460f8f91c144fa765e821e2a09`、`native_app_tracked_dirty=false`、源码树 `498ade54…`；`SoundCore.exe` `e6c2a8bb…`（与既有构建一致）、`SoundIsle.exe` `e90e4502…`、`LoopbackCapture.exe` `bcedcde6…`。clean 60s 完整驱动验证（SFU + fake-engine）**PASS**（exit 0：2 客户端连接+gotAudio、2 mic 源/2 outputs、RTP in/out +6002 包、queueDrops/dropped/lost=0、goroutines 109、fake 14/14、HardClip=0、清理后端口 free）。证据 `clean-package-provenance.json`、`clean-full-validation-60s-summary.json`、`verify-package-clean.log`。
+- clean gate（soak 后）：完整无限制 `go test -tags soundnative -count=1 ./...` → `ok soundisle 4.196s`，205 顶层测试；C# 120/120 + 39/39；`qa/audio_sfu_smoke.py --mic-only` → 3 项功能 PASS + 1 项显式 skip（系统声音采集/helper 有意跳过，未验证，skip 不算 pass）；`clean-post-gate-summary.json`、`go-test-full.log`、`native-sfu-smoke-mic-only.json/.log`。smoke 首两次因 `%TEMP%` 子进程写入限制（server exit 2、无 team.json）失败，TEMP/TMP 重定向到 gitignore 的 `qa/sandbox/phase4-soak/tmp-smoke` 后 PASS（已知沙箱限制，非产品缺陷；首失败与重试日志保留）。
 - fake-engine 120s（§3）：实测 122.00s，14/14 故障，57 项检查，0 失败；`bus.frames=5610`、`sink.SubmitOK=5608`（差 2 = 写失败）、`HardClip=0`、`LimitedSamples=0`、`Peak=-14.48 dBFS`、`RMS=-23.15 dBFS`；输出计数 `underrun=2`、`routeReset=5`、`prebufferResume=8`、`prebufferWaitTicks=15`、`primeTimeout=0`、`queuedMax=4`、`failureEpisodes/recoveryEpisodes=5/5`（当次显式 fallback 恰好跨 tick；重跑可为 4/4，断言接受 4–5 并以通知精确计数为准）、`fallbackEpisodes=1`、`selectionChanges=2`；输入 `mic failureEpisodes=3/maxFailures=1`、`monitor 1/1`；流水线 `encOpen=echoOpen=chainNew=5`、`encClose=echoClose=5`、`echoErrors=0`、`encEncode=echoProcess=5282`；源 `mic 5719/5719/0`、`sound 5786/5786/0`（enqueued/encoded/decoded/decodeFails）；goroutine 2→7→3；Go heap 关停 GC 后 0.81MB；源缓冲高水位 7680。
 - fake-engine 60s：同样 14/14 故障、全部检查通过；`TestNativeSoakFakeEngine` 在短模式（state 4s、settle 0.96s）下频带/故障断言全部通过，证明 60s 完整驱动验证可用。
 - fake-engine 900s 离线完整模式（`--fake-only --seconds 900`，15 个 60s 周期，短模式=false）：**PASS**，实测 902.02s；14/14 故障（集中 60.9–186.8s，之后 713s 无故障尾段）；91 项频带检查中 88 项 clean 全过、3 项故障窗口 baseline 跳过、0 失败；`underrun=2`（均在注入窗口）、`routeReset=5`、`prebufferResume=8`、`prebufferWaitTicks=13`、`primeTimeout=0`、`failureEpisodes/recoveryEpisodes=5/5`、`fallbackEpisodes=1`；bus `frames=43857`、`Peak=-14.43 dBFS`、`RMS=-22.74 dBFS`、`HardClip=0`；sink `SubmitAttempts=43857/SubmitOK=43855`（差 2 = 写失败）、`Releases=8`、`MaxQueue=4`；流水线 `encOpen=echoOpen=chainNew=5`、`encClose=echoClose=5`、`echoErrors=0`、`encEncode=echoProcess=40029`；源 mic/sound 各 44,667/44,761 帧 enqueued=encoded=decoded、0 decodeFails；goroutine 2→7→3、运行期恒为 7；GC 后 Go heap 0.89MB（运行期 0.65–3.39MB）；driver 采样 fake 进程 RSS 67.16→59.61MB（max 67.16）、句柄 149→161、30/30 存活样本；证据 `offline-full-schedule-900s-summary.json` / `offline-full-schedule-900s-telemetry.json`。
@@ -146,9 +160,22 @@ $env:SOUNDISLE_SOAK_SECONDS='120'; $env:SOUNDISLE_SOAK_OUT='..\qa\sandbox\phase4
 4. `output_route_states_observed` 曾要求失败 episode 快照数≥5；显式 fallback 在同一 8ms tick 内完成恢复时 `Failing=true` 未被采样（通知/释放/参考重置均发生且故障 Verify 通过）→ 断言改为观察到的 episode 4–5，且以精确通知计数（retrying 4 次、fallback/defaultActive/selected/defaultSelected 各 1 次）为准；重跑 120s/60s 均通过；
 5. driver `evaluate_resources` 变量误用（字符串 append）与 fake 进程墙钟未赋值 → 已修复并重验。
 
-## 6. NATIVE-SOAK-30M 结果（独占本地 SFU 窗口）
+## 6. NATIVE-SOAK-30M 结果（独占本地 SFU 窗口，clean HEAD `13063fb`）
 
-（待 lead 宣布窗口后运行并填写：实际墙钟、SFU 统计/事件、fake-engine 全量遥测、进程 RSS/句柄/CPU、清理/端口复核、完整无限制 Go 测试与最终构建/验证结果、首个失败证据（如有）。）
+**clean run**：本地 2027-01-02 00:32:10 → 01:02:14（UTC `2027-01-01T16:32:10Z` → `17:02:14Z`）；clean rc.15 包 `qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64/`（commit `13063fb3926…`、`native_app_tracked_dirty=false`、源码树 `498ade54…`、`SoundCore.exe` 14,266,368 B `e6c2a8bb…`、`SoundIsle.exe` `e90e4502…`、`LoopbackCapture.exe` `bcedcde6…`、18 文件 verify `ok:true`）；运行前后 `git status --porcelain -- native-app` 为空。soak 前先跑 60s clean 完整驱动验证（00:30:56–00:32:05）：**PASS**（2 客户端连接+gotAudio、2 个 mic 源/2 outputs、RTP in/out +6002 包、queueDrops/dropped/lost=0、goroutines 109、fake 14/14、HardClip=0、清理后端口 free）。
+
+- **NATIVE-SOAK-30M**：driver `ok:true`，**46/46 检查通过**，`failures=[]`；SFU 窗口实测 **1800.0s**；fake-engine 实测 **1802.01s**（进程墙钟 1802.516s，exit 0）。
+- **SFU 部分**（2× `SoundCore.exe --simulate`，mic-only，不启动 `LoopbackCapture`）：两客户端各 `connecting→connected` 恰一次、`gotAudio{kind:"mic",frames:30}` 各一次、notices=[]、bad=[]；181 个 `/stats` 样本（10s）；全程 2 用户 / 2 个 `mic` 源 / 2 outputs；`packetsIn Δ=180,000`、`packetsSent Δ=180,000`（各 3,136,140 字节，单调递增）；`queueDrops=0`、output `dropped=0`、output `totalLost=0`、upstream `packetsLost=0`；SFU goroutines 首/末/最大均为 **109**；181/181 进程存活样本。
+- **进程资源**（181 样本，10s；RSS=WorkingSet，启动 5s 后基线）：server 66.9→28.3MB（max 67.93）、handles 212→270、CPU avg 1.52%；clientA 65.41→48.02MB（max 66.95）、321→404、3.06%；clientB 65.34→57.34MB（max 67.27）、339→404、3.03%；fakeEngine 66.79→62.02MB（max 67.54）、137→167、5.67%。
+- **fake-engine 部分**（真实 `audioMix.run`/`outputEngine`/`inputEngine`/`record`/AEC(AGC 关)/libopus + fake 设备）：full 模式（shortMode=false）；**14/14** 故障（60.9–186.8s，其后约 1613s 无故障）；频带检查 181 项：baseline 30（27 通过 + 3 故障窗口跳过）、其余 5 状态各 30 全过、final 1 通过，**0 失败**；`underrun=2`（全源暂停 + 空闲释放，均在注入窗口内）、`routeReset=6`（均在注入窗口内）、`prebufferResume=9`、`emptyTicks=671`、`prebufferWaitTicks=19`、`primeTimeout=0`、`queuedMax=4`；failure/recovery episodes 5/5、fallbackEpisodes=1、selectionChanges=2、endpoints `EP-SPK1/EP-SPK2/EP-USB/EP-SPK3`；通知精确计数（output retrying 4/recovered 4/fallback 1/defaultActive 1/selected 1/defaultSelected 1；mic 3/3；monitor 1/1；无意外/AEC 回退通知）；bus frames **88,137**、Peak -14.42 dBFS、RMS -22.74 dBFS、limitedSamples=0、**HardClip=0**；sink attempts 88,137 / accepted 88,135（差 2 = 写失败）、openFailures=2、releases=8、maxQueue=4；echo 参考重置 ≥6；流水线 `encOpen=echoOpen=chainNew=5`、`encClose=echoClose=5`、`echoErrors=0`、`encEncode=echoProcess=80,429`；源 mic 89,743 / sound 89,814 `enqueued=encoded=decoded`、`decodeFails=0`；goroutine 2→7→3（仅常驻 `audioMix.run`）、GC heap 1.22MB、源缓冲高水位 7680；最终默认输出 `EP-SPK3` 打开/健康、mic `EP-MIC3` ready、monitor `EP-MON` ready、AGC off、gains 100/100。
+- **清理**：自启动进程全部退出（`residualPids=[]`）、临时目录删除、netstat 复核 `udp/17838 free, tcp/17839 free, tcp/18081 free`；无残留 SoundCore/LoopbackCapture/native-soak.test/SoundIsle-local-server 进程。
+- **clean gate**（soak 清理后、端口仍属本窗口；每步后只读 netstat 复核 17838/17839/18081 全 free）：
+  - 完整无限制 `go test -tags soundnative -count=1 ./...`：**PASS** `ok soundisle 4.196s`，**205 个顶层测试**（= 既有 201 + 新增 4；含两个端口绑定旧测试）。
+  - C# `qa/test_volume_routing.py` **120/120**、`qa/test_device_routing.py` **39/39**。
+  - `qa/audio_sfu_smoke.py --mic-only`（clean 包 + clean HEAD 重建服务器 sha256 `3e01be77…`）：**3 项功能 PASS + 1 项显式 skip**（两客户端入会、模拟麦克风、观众解码 30 帧 mic；系统声音采集/helper 有意跳过，**未验证**，skip 不算 pass）。首两次尝试因 smoke 的临时状态位于 `%TEMP%`、本会话子进程不可写该处而退出 2（已知沙箱限制；同一服务器在 `STATE_DIRECTORY` 位于工作区时正常，driver 完整运行即如此）；把 TEMP/TMP 重定向到 gitignore 的 `qa/sandbox/phase4-soak/tmp-smoke` 后 PASS。首失败与重试日志均保留在 sandbox。
+  - 运行前后 `git status --porcelain -- native-app` 均为空；HEAD `13063fb392663e460f8f91c144fa765e821e2a09`。
+- 证据：`qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json`（driver 脱敏摘要，含 181 个进程样本与 181 个 `/stats` 样本、46 项检查、资源汇总、清理）、`fake-engine-telemetry.json`（完整 fake-engine 遥测）、`native-soak-30m-driver.log`、`clean-post-gate-summary.json`、`native-sfu-smoke-mic-only.json/.log`、`go-test-full.log`、`go-test-list-full.txt`、`csharp-*.json/.log`、`clean-package-provenance.json`、`clean-full-validation-60s-summary.json`、`post-run-process-check.txt`。
+- 边界：无生产/SFU/Nginx/协议/默认值改动；无真实设备、真实听感、真实系统声音采集；`--simulate` 不经过混音器；本地 loopback、mic-only；clean 包为 commit `13063fb` 的临时 `--no-zip` 构建（非最终发布包）。
 
 ## 7. 未验证 / 风险
 
@@ -162,6 +189,8 @@ $env:SOUNDISLE_SOAK_SECONDS='120'; $env:SOUNDISLE_SOAK_OUT='..\qa\sandbox\phase4
 
 ## 8. 产物与命令
 
-- 代码：`app/audio_native_windows.go`、`app/audio_devices_windows.go`（最小 nil 钩子）；新增 `app/audio_soak_test.go`、`app/audio_soak_fakes_test.go`、`app/audio_soak_faults_test.go`；新增 `qa/native_soak.py`。
-- 证据：`qa/evidence/audio-native-soak-20270101/`（`summary.md`、`native-soak-30m-summary.json`、`fake-engine-telemetry.json`、`short-validation-*.json`、`go-test-*.log`、`go-vet.log`、`go-test-list.txt`、`csharp-*.json/.log`、`build-summary-rc15-soak.json`、`verify-package.log`、`selfcheck-*.log`）。raw 运行日志在 `qa/sandbox/phase4-soak/runs/`（gitignore，不提交）。
-- 复跑命令见 §3.5、§4 与 `qa/README.md`。
+- 代码（已提交于 `13063fb`）：`app/audio_native_windows.go`、`app/audio_devices_windows.go`（最小 nil 钩子）；新增 `app/audio_soak_test.go`、`app/audio_soak_fakes_test.go`、`app/audio_soak_faults_test.go`；新增 `qa/native_soak.py`；文档 `docs/native-soak-rc15-20270101.md`、`qa/README.md`、`qa/evidence/README.md`、`README.md`。
+- 证据：`qa/evidence/audio-native-soak-20270101/`——`summary.md`、`native-soak-30m-summary.json`（726,773 B）、`fake-engine-telemetry.json`（581,366 B）、`native-soak-30m-driver.txt`、`clean-post-gate-summary.json`、`native-sfu-smoke-mic-only.json/.txt`、`go-test-full.txt`、`go-test-list-full.txt`、`csharp-*.json` + `csharp-regressions.txt`、`clean-package-provenance.json`、`clean-full-validation-60s-summary.json`、`verify-package-clean.txt`、`post-run-process-check.txt`、`short-validation-*.json`、`offline-full-schedule-900s-*.json`、`go-test-offline-skip-port.txt`、`go-test-list.txt`、`go-vet.txt`、`build-summary-rc15-soak.json`、`verify-package.txt`、`selfcheck-codec.txt`/`selfcheck-loopback.txt`。`.log` 文件（同名）按仓库 `.gitignore` 仅留在 sandbox/工作树；可提交副本为 `.txt`。所有已复制证据已扫描无本地路径/用户名；raw 运行日志（含本机路径）仅留在 gitignore 的 `qa/sandbox/phase4-soak/runs/`，不提交。
+- clean 包（临时、非最终发布包）：`qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64/`（gitignore；最终 ZIP/标签/打包由 lead 复核后执行）。
+- 复跑命令见 §3.5、§4 与 `qa/README.md`（完整模式仅在 lead 宣布独占本地 SFU 端口窗口后运行）。
+- 复跑命令见 §3.5、§4 与 `qa/README.md`（完整模式仅在 lead 宣布独占本地 SFU 端口窗口后运行）。

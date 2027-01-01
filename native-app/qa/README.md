@@ -10,7 +10,7 @@
 | 路径 | 用途 |
 | --- | --- |
 | `../native/build_native.py` | 一条命令离线构建 + 审计 + 打便携 ZIP（Go / C# UI / Go 系统声音已集成的 `LoopbackCapture.exe` / 运行时 / 许可） |
-| `VERSION` | 候选包版本（当前 `0.2.0-rc.15`，QA 候选，不代表线上发布版本；rc.15 仅临时目录构建验证，最终 ZIP/标签待 lead 复核打包） |
+| `VERSION` | 候选包版本（当前 `0.2.0-rc.15`，QA 候选，不代表线上发布版本；rc.15 最终便携 ZIP 由 lead 在干净 HEAD 上构建并审计，不自动打标签/发布/部署） |
 | `licenses/THIRD_PARTY.txt` | 手工汇总许可证快照（`native/` 原目录没有该文件）：既有 Go 运行时/模块快照（34,325 B，`06d40801…`，原样保留）+ 2026-12-30 追加的 go-speexdsp v0.2.0 BSD-3 LICENSE/NOTICE/THIRD_PARTY.md/SpeexDSP COPYING（共 43,980 B，`1535acc6…`）；来源/哈希见 `licenses/README.md` |
 | `package/使用说明.txt` | 打包进便携包的用户说明（含系统声音、720p90、采集/编码/发送统计、回退提示） |
 | `package/安装与卸载.txt` | 打包进便携包的安装/卸载/升级/回退说明 |
@@ -37,7 +37,7 @@
 | `evidence/audio-native-rc13-20261230/` | rc.13 设备意图/重试安全验证记录（历史）：离线测试/vet、重试/序号复用拒绝/列表重置恢复专项（含 `-count=5`）、mic-only 本地 SFU 冒烟、build/verify |
 | `evidence/audio-native-rc14-20261230/` | rc.14 验证加强记录：Go 离线测试/vet、AGC 全发送链/JSON 协议专项（含 `-count=5`）、C# 设备路由 39 项单测 JSON/日志、mic-only 本地 SFU 冒烟、build/verify；C# 单测仅纯逻辑，完整系统声音冒烟因隐私跳过 |
 | `evidence/audio-native-rc15-20270101/` | rc.15 独立共享声音音量/静音记录：Go 全量 **201** 测试/vet、新增 11 项 `-count=5`、C# `VolumeRouting` **120** 项 + `DeviceRouting` 39 项 JSON/日志、`protocol-examples.json`、`build-summary-rc15.json`、build/verify 与 codec/loopback 自检；`--tests --no-zip` 临时构建；**未做**真实音频/可见窗口/SFU 冒烟/30 分钟长稳 |
-| `evidence/audio-native-soak-20270101/` | phase 4b fake-engine/`NATIVE-SOAK-30M` 证据：fake-engine 短验证 JSON（120s/60s）、driver `--fake-only` 验证、`native-soak-30m-summary.json` + `fake-engine-telemetry.json`（30 分钟独占窗口，摘要见 `summary.md`）、离线 Go 测试（跳过端口绑定测试）/vet/C# 回归/临时构建/verify/自检；raw 运行日志在 `qa/sandbox/phase4-soak/runs/`（gitignore） |
+| `evidence/audio-native-soak-20270101/` | phase 4b fake-engine/`NATIVE-SOAK-30M` 证据（clean HEAD `13063fb`）：fake-engine 短验证（120s/60s）与 900s 完整模式；**clean 30 分钟长稳 PASS**（`native-soak-30m-summary.json` + `fake-engine-telemetry.json` + `native-soak-30m-driver.log`：1800s、46/46、SFU RTP in/out 各 +180,000 包、queueDrops/dropped/lost=0、fake 14/14、HardClip=0、181/181 存活、清理端口 free）；clean gate（`go-test-full.log` 完整无限制 **205** 测试、`csharp-*` **120/39**、`native-sfu-smoke-mic-only.*` **3 功能 PASS + 1 显式 skip**、`clean-post-gate-summary.json`、`post-run-process-check.txt`）；clean 包出处/哈希 `clean-package-provenance.json`；摘要见 `summary.md`；raw 运行日志在 `qa/sandbox/phase4-soak/runs/`（gitignore，不提交） |
 | `evidence/final-rc.3/` | rc.3 历史构建/审计/codec/helper `--check-support`/沙箱安装卸载/可复现性日志 |
 | `evidence/audio-fix-20261230/` | rc.4/rc.6 语音接收修复的本地 SFU 冒烟 JSON、构建/审计日志（修复说明见 `../docs/native-audio-video-fixes-20261230.md`） |
 | `evidence/video-latency-20261230/` | 原生观看端大关键帧/延迟诊断记录；原始截图和运行日志仅保留在本机、未提交 Git（含本机画面/路径信息） |
@@ -69,15 +69,27 @@ python -X utf8 qa/verify_package.py --json-out qa/dist/verify-report.json
 # 3b. 本地 SFU 系统声音冒烟（不连接生产；先构建无 soundnative 标签的本地服务器）
 #    cd app; go build -trimpath -o %TEMP%/SoundIsle-local-server.exe .
 python -X utf8 qa/audio_sfu_smoke.py --server %TEMP%/SoundIsle-local-server.exe --out qa/evidence/audio-sfu-smoke/result.json
+#    注意：在子进程不能写 %TEMP% 的本会话，smoke 的服务器状态目录需放到工作区：
+#    $env:TEMP=$env:TMP='qa\sandbox\phase4-soak\tmp-smoke'; python -X utf8 qa/audio_sfu_smoke.py --mic-only --server ... --package-dir ...
 
 # 3c. NATIVE-SOAK-30M fake-engine/驱动（phase 4b；完整模式必须先获 lead 独占 SFU 端口窗口）
 #     离线 fake-engine 短验证（不建 SFU、不触碰端口）：
 python -X utf8 qa/native_soak.py --fake-only --seconds 60 --out qa/sandbox/phase4-soak/fake-only-driver-60s.json
+#     clean 完整驱动验证（60s；SFU+fake-engine；独占窗口内）：
+python -X utf8 qa/native_soak.py --seconds 60 --sample-interval 5 \
+    --package-dir qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 \
+    --workdir qa/sandbox/phase4-soak/runs/clean-full-validation-60s \
+    --out qa/sandbox/phase4-soak/clean-full-validation-60s.json
 #     独占窗口内 30 分钟（2 个 --simulate 客户端 + fake-engine 并行；含 /stats、进程资源、清理证据）：
-python -X utf8 qa/native_soak.py --seconds 1800 \
-    --package-dir qa/sandbox/phase4-soak-rc15-final/SoundIsle-Windows-x64 \
-    --out qa/evidence/audio-native-soak-20270101/native-soak-30m-summary.json \
-    --evidence-dir qa/evidence/audio-native-soak-20270101
+#     运行期先写 gitignore 的 sandbox（保持 native tree clean），结束后再复制到 evidence：
+python -X utf8 qa/native_soak.py --seconds 1800 --sample-interval 10 \
+    --package-dir qa/sandbox/phase5-rc15-clean/SoundIsle-Windows-x64 \
+    --workdir qa/sandbox/phase4-soak/runs/clean-native-soak-30m \
+    --out qa/sandbox/phase4-soak/runs/clean-native-soak-30m-evidence/native-soak-30m-summary.json \
+    --evidence-dir qa/sandbox/phase4-soak/runs/clean-native-soak-30m-evidence
+#     清理/端口 free 后的 clean gate（端口窗口仍属本任务时）：完整无限制 go test、C# 120/39、
+#     audio_sfu_smoke.py --mic-only（clean 包 + clean 构建 server；3 功能 PASS + 1 显式 skip，skip 不算 pass）、
+#     netstat 复核 17838/17839/18081 free。
 #     直接运行 gated Go fake-engine soak（无端口）：
 #     cd app; $env:SOUNDISLE_SOAK_SECONDS='120'; $env:SOUNDISLE_SOAK_OUT='..\qa\sandbox\phase4-soak\fake-short-120s.json'
 #     go test -tags soundnative -count=1 -run '^TestNativeSoakFakeEngine$' -v -timeout 10m .

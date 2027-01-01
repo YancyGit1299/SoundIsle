@@ -1,0 +1,135 @@
+{
+  "head": "13063fb392663e460f8f91c144fa765e821e2a09",
+  "statusPorcelainBefore": "",
+  "statusPorcelainAfter": "",
+  "steps": [
+    {
+      "name": "go_test_full_unrestricted",
+      "ok": true,
+      "detail": "rc=0 dur=10.08s log=ok  \tsoundisle\t4.196s\n?   \tsoundisle/cmd/cloudtest\t[no test files]"
+    },
+    {
+      "name": "go_top_level_test_count",
+      "ok": true,
+      "detail": "count=205 (expected 205 = 201 + 4 new)"
+    },
+    {
+      "name": "csharp_volume_routing",
+      "ok": true,
+      "detail": "rc=0 {'checks': 120, 'failures': 0, 'exit_code': 0, 'csc': 'C:\\\\Windows\\\\Microsoft.NET\\\\Framework64\\\\v4.0.30319\\\\csc.exe'}"
+    },
+    {
+      "name": "csharp_device_routing",
+      "ok": true,
+      "detail": "rc=0 {'checks': 39, 'failures': 0, 'exit_code': 0, 'csc': 'C:\\\\Windows\\\\Microsoft.NET\\\\Framework64\\\\v4.0.30319\\\\csc.exe'}"
+    },
+    {
+      "name": "clean_local_server_build",
+      "ok": true,
+      "detail": "rc=0 bytes=19974656"
+    },
+    {
+      "name": "native_sfu_smoke_mic_only_3pass_1skip",
+      "ok": false,
+      "detail": "rc=1 functional=0/0 skip=0 (system-sound capture NOT verified)"
+    },
+    {
+      "name": "ports_free_after_each_step",
+      "ok": true,
+      "detail": "{\"go_test_full\": {\"udp/17838\": \"free\", \"tcp/17839\": \"free\", \"tcp/18081\": \"free\"}, \"csharp_tests\": {\"udp/17838\": \"free\", \"tcp/17839\": \"free\", \"tcp/18081\": \"free\"}, \"native_sfu_smoke\": {\"udp/17838\": \"free\", \"tcp/17839\": \"free\", \"tcp/18081\": \"free\"}}"
+    },
+    {
+      "name": "ports_free_final",
+      "ok": true,
+      "detail": "{\"udp/17838\": \"free\", \"tcp/17839\": \"free\", \"tcp/18081\": \"free\"}"
+    },
+    {
+      "name": "native_tree_clean_before",
+      "ok": true,
+      "detail": "''"
+    },
+    {
+      "name": "native_tree_clean_after",
+      "ok": true,
+      "detail": "''"
+    },
+    {
+      "name": "head_13063fb",
+      "ok": true,
+      "detail": "13063fb392663e460f8f91c144fa765e821e2a09"
+    }
+  ],
+  "failures": [],
+  "portsBefore": {
+    "udp/17838": "free",
+    "tcp/17839": "free",
+    "tcp/18081": "free"
+  },
+  "portsAfterEach": {
+    "go_test_full": {
+      "udp/17838": "free",
+      "tcp/17839": "free",
+      "tcp/18081": "free"
+    },
+    "csharp_tests": {
+      "udp/17838": "free",
+      "tcp/17839": "free",
+      "tcp/18081": "free"
+    },
+    "native_sfu_smoke": {
+      "udp/17838": "free",
+      "tcp/17839": "free",
+      "tcp/18081": "free"
+    }
+  },
+  "topLevelTestCount": 205,
+  "sfuSmoke": {
+    "ok": true,
+    "functionalPass": 3,
+    "functionalTotal": 3,
+    "explicitSkip": 1,
+    "note": "system-sound capture/helper intentionally skipped and NOT verified"
+  },
+  "portsFinal": {
+    "udp/17838": "free",
+    "tcp/17839": "free",
+    "tcp/18081": "free"
+  },
+  "ok": true,
+  "smokeFirstFailureTriage": {
+    "attempts": [
+      "initial",
+      "retry1"
+    ],
+    "error": "local server did not produce team.json (exit 2)",
+    "cause": "audio_sfu_smoke.py creates temp state under %TEMP%; child exe writes there are denied in this session (known sandbox constraint; server works when STATE_DIRECTORY is inside the workspace)",
+    "resolution": "rerun with TEMP/TMP redirected to gitignored qa/sandbox/phase4-soak/tmp-smoke",
+    "finalResult": "PASS: 3 functional checks (two clients joined; simulated mic; viewer decoded 30 mic frames) + 1 explicit skip (system-sound capture/helper intentionally skipped; NOT verified)"
+  },
+  "sfuSmokeFinal": {
+    "ok": true,
+    "checks": [
+      {
+        "name": "two headless clients joined local SFU",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "source enabled simulated microphone",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "viewer decoded audio frames from the mic track",
+        "ok": true,
+        "detail": "{'frames': 30, 'kind': 'mic', 't': 'gotAudio'}"
+      },
+      {
+        "name": "mic-only mode: system-sound capture/helper intentionally skipped",
+        "ok": true,
+        "detail": ""
+      }
+    ]
+  },
+  "note": "The saved run_post_gate stdout was from the first smoke attempt (TEMP state write denied). The smoke was rerun successfully with TEMP/TMP redirected into gitignored sandbox; see sfuSmokeFinal + native-sfu-smoke-mic-only.log. All other steps are from the original gate run."
+}

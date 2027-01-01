@@ -1,0 +1,2729 @@
+{
+  "test": "NATIVE-SOAK-30M",
+  "scope": "two real SoundCore.exe --simulate native clients on a local SFU (signaling/RTP/Opus, no mixer) PLUS the real audioMix/outputEngine/inputEngine/record paths with fake device IO and synthetic Opus-fed sources. NOT covered: real audio devices/listening, shared system-sound capture, real network loss, real hotplug, AEC/AGC subjective quality.",
+  "mode": "full",
+  "ok": true,
+  "requestedSeconds": 60,
+  "startedAtUtc": "2027-01-01T16:31:00Z",
+  "endedAtUtc": "2027-01-01T16:32:04Z",
+  "failures": [],
+  "firstFailure": null,
+  "checks": [
+    {
+      "name": "sfu.window_completed",
+      "ok": true,
+      "detail": "measured=60.0s requested=60s"
+    },
+    {
+      "name": "sfu.two_clients_mic_tracks_ready",
+      "ok": true,
+      "detail": "ready={'tSec': 0.0, 'userCount': 2, 'sources': 2, 'outputs': 2, 'queueDrops': 0, 'outputDropped': 0, 'outputTotalLost': 0, 'upstreamPacketsLost': 0, 'slots': ['mic', 'mic']}"
+    },
+    {
+      "name": "fake_engine.part_duration",
+      "ok": true,
+      "detail": "fake-process wall=62.531s requested=60s"
+    },
+    {
+      "name": "soak.fake_engine_ok",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "soak.fake_engine_duration",
+      "ok": true,
+      "detail": "measured=62.01s requested=60s"
+    },
+    {
+      "name": "soak.fake_engine_faults",
+      "ok": true,
+      "detail": "executed=14 expected=14 failed=[]"
+    },
+    {
+      "name": "soak.fake_engine_goroutines_bounded",
+      "ok": true,
+      "detail": "baseline=2 afterShutdown=3 max=7 (one persistent audioMix.run)"
+    },
+    {
+      "name": "soak.fake_engine_no_hard_clip",
+      "ok": true,
+      "detail": "hardClip=0 limitedSamples=0"
+    },
+    {
+      "name": "soak.fake_engine_checks",
+      "ok": true,
+      "detail": "failedChecks=[]"
+    },
+    {
+      "name": "sfu.clientA.no_bad_events",
+      "ok": true,
+      "detail": "bad=[] connection=['connecting', 'connected']"
+    },
+    {
+      "name": "sfu.clientA.connected_once",
+      "ok": true,
+      "detail": "connection=['connecting', 'connected']"
+    },
+    {
+      "name": "sfu.clientA.got_mic_audio",
+      "ok": true,
+      "detail": "gotAudio=[{'frames': 30, 'kind': 'mic'}]"
+    },
+    {
+      "name": "sfu.clientA.no_notices",
+      "ok": true,
+      "detail": "notices=[]"
+    },
+    {
+      "name": "sfu.clientA.mic_stayed_on",
+      "ok": true,
+      "detail": "controls=[{'mic': False, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': False, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': True, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': True, 'active': True, 'micReady': True, 'outputWaiting': False}]"
+    },
+    {
+      "name": "sfu.clientB.no_bad_events",
+      "ok": true,
+      "detail": "bad=[] connection=['connecting', 'connected']"
+    },
+    {
+      "name": "sfu.clientB.connected_once",
+      "ok": true,
+      "detail": "connection=['connecting', 'connected']"
+    },
+    {
+      "name": "sfu.clientB.got_mic_audio",
+      "ok": true,
+      "detail": "gotAudio=[{'frames': 30, 'kind': 'mic'}]"
+    },
+    {
+      "name": "sfu.clientB.no_notices",
+      "ok": true,
+      "detail": "notices=[]"
+    },
+    {
+      "name": "sfu.clientB.mic_stayed_on",
+      "ok": true,
+      "detail": "controls=[{'mic': False, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': False, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': True, 'active': False, 'micReady': False, 'outputWaiting': False}, {'mic': True, 'active': True, 'micReady': True, 'outputWaiting': False}]"
+    },
+    {
+      "name": "sfu.stats_samples_present",
+      "ok": true,
+      "detail": "samples=13"
+    },
+    {
+      "name": "sfu.users_stable_2",
+      "ok": true,
+      "detail": "minUserCount=2"
+    },
+    {
+      "name": "sfu.sources_outputs_stable",
+      "ok": true,
+      "detail": "badShapes=[]"
+    },
+    {
+      "name": "sfu.queue_drops_zero",
+      "ok": true,
+      "detail": "maxQueueDrops=0"
+    },
+    {
+      "name": "sfu.output_dropped_zero",
+      "ok": true,
+      "detail": "maxOutputDropped=0"
+    },
+    {
+      "name": "sfu.output_total_lost_zero",
+      "ok": true,
+      "detail": "maxOutputTotalLost=0"
+    },
+    {
+      "name": "sfu.upstream_packets_lost_zero",
+      "ok": true,
+      "detail": "maxUpstreamPacketsLost=0"
+    },
+    {
+      "name": "sfu.goroutines_bounded",
+      "ok": true,
+      "detail": "first=109 last=109 max=109"
+    },
+    {
+      "name": "sfu.rtp_in_growth",
+      "ok": true,
+      "detail": "packetsInDelta=6002 (min 2400) bytesInDelta=104580"
+    },
+    {
+      "name": "sfu.rtp_out_growth",
+      "ok": true,
+      "detail": "packetsSentDelta=6002 (min 2400) bytesSentDelta=104580"
+    },
+    {
+      "name": "sfu.rtp_counters_monotonic",
+      "ok": true,
+      "detail": "packetsIn/packetsSent never decrease"
+    },
+    {
+      "name": "resources.server.alive_all_samples",
+      "ok": true,
+      "detail": "alive=13/13"
+    },
+    {
+      "name": "resources.server.rss_bounded",
+      "ok": true,
+      "detail": "first=65.48MB baseline=66.58MB last=67.39MB max=67.82MB"
+    },
+    {
+      "name": "resources.server.handles_bounded",
+      "ok": true,
+      "detail": "first=200 baseline=210 last=260 max=260"
+    },
+    {
+      "name": "resources.clientA.alive_all_samples",
+      "ok": true,
+      "detail": "alive=13/13"
+    },
+    {
+      "name": "resources.clientA.rss_bounded",
+      "ok": true,
+      "detail": "first=26.11MB baseline=64.54MB last=67.19MB max=67.2MB"
+    },
+    {
+      "name": "resources.clientA.handles_bounded",
+      "ok": true,
+      "detail": "first=305 baseline=313 last=378 max=378"
+    },
+    {
+      "name": "resources.clientB.alive_all_samples",
+      "ok": true,
+      "detail": "alive=13/13"
+    },
+    {
+      "name": "resources.clientB.rss_bounded",
+      "ok": true,
+      "detail": "first=26.1MB baseline=64.49MB last=66.96MB max=66.96MB"
+    },
+    {
+      "name": "resources.clientB.handles_bounded",
+      "ok": true,
+      "detail": "first=309 baseline=313 last=376 max=376"
+    },
+    {
+      "name": "resources.fakeEngine.alive_all_samples",
+      "ok": true,
+      "detail": "alive=13/13"
+    },
+    {
+      "name": "resources.fakeEngine.rss_bounded",
+      "ok": true,
+      "detail": "first=2.44MB baseline=66.41MB last=67.56MB max=67.56MB"
+    },
+    {
+      "name": "resources.fakeEngine.handles_bounded",
+      "ok": true,
+      "detail": "first=3 baseline=137 last=155 max=155"
+    },
+    {
+      "name": "cleanup.own_processes_exited",
+      "ok": true,
+      "detail": "residual=[]"
+    },
+    {
+      "name": "cleanup.ports_free_after",
+      "ok": true,
+      "detail": "ports={'udp/17838': 'free', 'tcp/17839': 'free', 'tcp/18081': 'free'}"
+    },
+    {
+      "name": "cleanup.temp_removed",
+      "ok": true,
+      "detail": "tempRemoved=True"
+    }
+  ],
+  "package": {
+    "version": "0.2.0-rc.15",
+    "soundCoreSha256": "e6c2a8bbe7a516fd139a8940ae949dc1c3c90b84adcc0375dbb86160642f4d7d",
+    "serverSha256": "3e01be7732b8e54f9a1f89edb4109dc90beae192c8403c126341872fcc912b7c",
+    "testBinarySha256": "323e262164131b0a297c9bea18b0fee529bfd5b7a5d61a41b1a21a3e40c5fa61",
+    "soakTestSource": "app/audio_soak_test.go + app/audio_soak_fakes_test.go + app/audio_soak_faults_test.go"
+  },
+  "sfu": {
+    "enabled": true,
+    "clients": 2,
+    "simulate": true,
+    "measuredSeconds": 60.0,
+    "abortedEarly": false,
+    "readySnapshot": {
+      "tSec": 0.0,
+      "userCount": 2,
+      "sources": 2,
+      "outputs": 2,
+      "queueDrops": 0,
+      "outputDropped": 0,
+      "outputTotalLost": 0,
+      "upstreamPacketsLost": 0,
+      "slots": [
+        "mic",
+        "mic"
+      ]
+    },
+    "summary": {
+      "packetsInDelta": 6002,
+      "bytesInDelta": 104580,
+      "packetsSentDelta": 6002,
+      "bytesSentDelta": 104580,
+      "maxQueueDrops": 0,
+      "maxOutputDropped": 0,
+      "maxOutputTotalLost": 0,
+      "maxUpstreamPacketsLost": 0,
+      "maxGoroutines": 109,
+      "firstGoroutines": 109,
+      "lastGoroutines": 109
+    },
+    "clientA": {
+      "connection": [
+        "connecting",
+        "connected"
+      ],
+      "notices": [],
+      "gotAudio": [
+        {
+          "frames": 30,
+          "kind": "mic"
+        }
+      ],
+      "controls": [
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "outputWaiting": false
+        },
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "outputWaiting": false
+        },
+        {
+          "mic": true,
+          "active": false,
+          "micReady": false,
+          "outputWaiting": false
+        },
+        {
+          "mic": true,
+          "active": true,
+          "micReady": true,
+          "outputWaiting": false
+        }
+      ],
+      "offline": 0,
+      "errors": [],
+      "bad": [],
+      "counts": {
+        "capabilities": 1,
+        "devices": 1,
+        "servers": 1,
+        "controls": 4,
+        "hello": 1,
+        "joined": 1,
+        "transport": 1,
+        "connection": 2,
+        "peer": 1,
+        "state": 4,
+        "level": 381,
+        "gotAudio": 1
+      },
+      "connectedCount": 1
+    },
+    "clientB": {
+      "connection": [
+        "connecting",
+        "connected"
+      ],
+      "notices": [],
+      "gotAudio": [
+        {
+          "frames": 30,
+          "kind": "mic"
+        }
+      ],
+      "controls": [
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "outputWaiting": false
+        },
+        {
+          "mic": false,
+          "active": false,
+          "micReady": false,
+          "outputWaiting": false
+        },
+        {
+          "mic": true,
+          "active": false,
+          "micReady": false,
+          "outputWaiting": false
+        },
+        {
+          "mic": true,
+          "active": true,
+          "micReady": true,
+          "outputWaiting": false
+        }
+      ],
+      "offline": 0,
+      "errors": [],
+      "bad": [],
+      "counts": {
+        "capabilities": 1,
+        "devices": 1,
+        "servers": 1,
+        "controls": 4,
+        "hello": 1,
+        "joined": 1,
+        "transport": 1,
+        "connection": 2,
+        "state": 2,
+        "level": 381,
+        "gotAudio": 1
+      },
+      "connectedCount": 1
+    },
+    "statsSamples": [
+      {
+        "tSec": 0.0,
+        "uptimeSeconds": 1,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 0,
+            "packetsIn": 45,
+            "bytesIn": 3615,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 45,
+              "packetsLost": 0,
+              "bytesReceived": 3075,
+              "jitterMs": 0.3010882951088072,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 44,
+                "bytesSent": 3487,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.1875,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 0,
+            "packetsIn": 45,
+            "bytesIn": 3615,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 45,
+              "packetsLost": 0,
+              "bytesReceived": 3075,
+              "jitterMs": 0.30131933489345974,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 41,
+                "bytesSent": 3159,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 1,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.1875,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 5.0,
+        "uptimeSeconds": 6,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 5,
+            "packetsIn": 295,
+            "bytesIn": 7967,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 295,
+              "packetsLost": 0,
+              "bytesReceived": 4427,
+              "jitterMs": 0.23933193509481926,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 294,
+                "bytesSent": 7839,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 6,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.25,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 5,
+            "packetsIn": 295,
+            "bytesIn": 7967,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 295,
+              "packetsLost": 0,
+              "bytesReceived": 4427,
+              "jitterMs": 0.23086161984152923,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 291,
+                "bytesSent": 7511,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 6,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.20833333333333334,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 10.0,
+        "uptimeSeconds": 11,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 10,
+            "packetsIn": 545,
+            "bytesIn": 12335,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 545,
+              "packetsLost": 0,
+              "bytesReceived": 5795,
+              "jitterMs": 0.29589295263301735,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 544,
+                "bytesSent": 12207,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 11,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.22916666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 10,
+            "packetsIn": 545,
+            "bytesIn": 12335,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 545,
+              "packetsLost": 0,
+              "bytesReceived": 5795,
+              "jitterMs": 0.3023727801948732,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 541,
+                "bytesSent": 11879,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 11,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.1875,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 15.0,
+        "uptimeSeconds": 16,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 15,
+            "packetsIn": 796,
+            "bytesIn": 16713,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 796,
+              "packetsLost": 0,
+              "bytesReceived": 7161,
+              "jitterMs": 0.2606715718609892,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 795,
+                "bytesSent": 16585,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 16,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.16666666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 15,
+            "packetsIn": 796,
+            "bytesIn": 16713,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 796,
+              "packetsLost": 0,
+              "bytesReceived": 7161,
+              "jitterMs": 0.2598461660999926,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 792,
+                "bytesSent": 16257,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 16,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.16666666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 20.0,
+        "uptimeSeconds": 21,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 20,
+            "packetsIn": 1046,
+            "bytesIn": 21078,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 1046,
+              "packetsLost": 0,
+              "bytesReceived": 8526,
+              "jitterMs": 0.2813264794842203,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 1045,
+                "bytesSent": 20950,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 21,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.3125,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 20,
+            "packetsIn": 1046,
+            "bytesIn": 21078,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 1046,
+              "packetsLost": 0,
+              "bytesReceived": 8526,
+              "jitterMs": 0.27535126339172483,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 1042,
+                "bytesSent": 20622,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 21,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.3125,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 25.015,
+        "uptimeSeconds": 26,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 25,
+            "packetsIn": 1297,
+            "bytesIn": 25456,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 1297,
+              "packetsLost": 0,
+              "bytesReceived": 9892,
+              "jitterMs": 0.3135317601006956,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 1296,
+                "bytesSent": 25328,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 26,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.25,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 25,
+            "packetsIn": 1297,
+            "bytesIn": 25456,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 1297,
+              "packetsLost": 0,
+              "bytesReceived": 9892,
+              "jitterMs": 0.4203032213210478,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 1293,
+                "bytesSent": 25000,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 26,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.22916666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 30.0,
+        "uptimeSeconds": 31,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 30,
+            "packetsIn": 1545,
+            "bytesIn": 29698,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 1545,
+              "packetsLost": 0,
+              "bytesReceived": 11158,
+              "jitterMs": 0.28264899134606114,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 1544,
+                "bytesSent": 29570,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 31,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.1875,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 30,
+            "packetsIn": 1545,
+            "bytesIn": 29698,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 1545,
+              "packetsLost": 0,
+              "bytesReceived": 11158,
+              "jitterMs": 0.2572310411869557,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 1541,
+                "bytesSent": 29242,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 31,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.16666666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 35.0,
+        "uptimeSeconds": 36,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 35,
+            "packetsIn": 1796,
+            "bytesIn": 34082,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 1796,
+              "packetsLost": 0,
+              "bytesReceived": 12530,
+              "jitterMs": 0.24482842232274096,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 1795,
+                "bytesSent": 33954,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 36,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.25,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 35,
+            "packetsIn": 1796,
+            "bytesIn": 34082,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 1796,
+              "packetsLost": 0,
+              "bytesReceived": 12530,
+              "jitterMs": 0.3001586873643992,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 1792,
+                "bytesSent": 33626,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 36,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.2916666666666667,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 40.0,
+        "uptimeSeconds": 41,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 40,
+            "packetsIn": 2046,
+            "bytesIn": 38445,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 2046,
+              "packetsLost": 0,
+              "bytesReceived": 13893,
+              "jitterMs": 0.2936946819502014,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 2045,
+                "bytesSent": 38317,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 41,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.20833333333333334,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 40,
+            "packetsIn": 2046,
+            "bytesIn": 38445,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 2046,
+              "packetsLost": 0,
+              "bytesReceived": 13893,
+              "jitterMs": 0.2432804334549652,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 2042,
+                "bytesSent": 37989,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 41,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.22916666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 45.0,
+        "uptimeSeconds": 46,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 45,
+            "packetsIn": 2295,
+            "bytesIn": 42800,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 2295,
+              "packetsLost": 0,
+              "bytesReceived": 15260,
+              "jitterMs": 0.3163438188075338,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 2294,
+                "bytesSent": 42672,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 46,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.20833333333333334,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 45,
+            "packetsIn": 2295,
+            "bytesIn": 42800,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 2295,
+              "packetsLost": 0,
+              "bytesReceived": 15260,
+              "jitterMs": 0.31551664229495674,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 2291,
+                "bytesSent": 42344,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 46,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.2916666666666667,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 50.0,
+        "uptimeSeconds": 51,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 50,
+            "packetsIn": 2545,
+            "bytesIn": 47162,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 2545,
+              "packetsLost": 0,
+              "bytesReceived": 16622,
+              "jitterMs": 0.34308745716590017,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 2544,
+                "bytesSent": 47034,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 51,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.22916666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 50,
+            "packetsIn": 2545,
+            "bytesIn": 47162,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 2545,
+              "packetsLost": 0,
+              "bytesReceived": 16622,
+              "jitterMs": 0.3607793843124131,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 2541,
+                "bytesSent": 46706,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 51,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.1875,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 55.0,
+        "uptimeSeconds": 56,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 55,
+            "packetsIn": 2795,
+            "bytesIn": 51528,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 2795,
+              "packetsLost": 0,
+              "bytesReceived": 17988,
+              "jitterMs": 0.32025258841837634,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 2794,
+                "bytesSent": 51400,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 56,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.16666666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 55,
+            "packetsIn": 2795,
+            "bytesIn": 51528,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 2795,
+              "packetsLost": 0,
+              "bytesReceived": 17988,
+              "jitterMs": 0.3732895959059017,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 2791,
+                "bytesSent": 51072,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 56,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.16666666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tSec": 60.0,
+        "uptimeSeconds": 61,
+        "goroutines": 109,
+        "rooms": 1,
+        "userCount": 2,
+        "totals": {
+          "sources": 2,
+          "outputs": 2,
+          "queueDrops": 0
+        },
+        "sources": [
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 60,
+            "packetsIn": 3046,
+            "bytesIn": 55905,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 3046,
+              "packetsLost": 0,
+              "bytesReceived": 19353,
+              "jitterMs": 0.3250872495456595,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 3045,
+                "bytesSent": 55777,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 61,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.16666666666666666,
+                "viewerRttMs": null
+              }
+            ]
+          },
+          {
+            "slot": "mic",
+            "watchers": 1,
+            "ageSeconds": 60,
+            "packetsIn": 3046,
+            "bytesIn": 55905,
+            "pliSent": 0,
+            "upstream": {
+              "packetsReceived": 3046,
+              "packetsLost": 0,
+              "bytesReceived": 19353,
+              "jitterMs": 0.32349793736600246,
+              "nackCount": 0,
+              "pliCount": 0,
+              "firCount": 0,
+              "rttMs": null
+            },
+            "outputs": [
+              {
+                "queue": 0,
+                "queueCapacity": 160,
+                "dropped": 0,
+                "packetsSent": 3042,
+                "bytesSent": 55449,
+                "nackPackets": 0,
+                "nackRequests": 0,
+                "pliRequests": 0,
+                "firRequests": 0,
+                "rrReports": 61,
+                "fractionLost": 0,
+                "totalLost": 0,
+                "jitterMs": 0.20833333333333334,
+                "viewerRttMs": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "fakeEngine": {
+    "enabled": true,
+    "wallSeconds": 62.531,
+    "exitCode": 0,
+    "summary": {
+      "ok": true,
+      "durationRequestedSeconds": 60,
+      "durationMeasuredSeconds": 62.0131211,
+      "shortMode": true,
+      "failures": [],
+      "failedChecks": [],
+      "faults": [
+        {
+          "name": "output_write_failure_backoff",
+          "ok": true,
+          "startSec": 24.3001134,
+          "durationSec": 0.7735032,
+          "detail": ""
+        },
+        {
+          "name": "output_queue_stall_watchdog",
+          "ok": true,
+          "startSec": 25.4384462,
+          "durationSec": 1.7672306,
+          "detail": ""
+        },
+        {
+          "name": "output_default_disappears_and_changes",
+          "ok": true,
+          "startSec": 27.5722553,
+          "durationSec": 1.1795623,
+          "detail": ""
+        },
+        {
+          "name": "output_explicit_fallback_and_adopt",
+          "ok": true,
+          "startSec": 29.1180004,
+          "durationSec": 0.5485966,
+          "detail": ""
+        },
+        {
+          "name": "output_open_failures_backoff",
+          "ok": true,
+          "startSec": 30.0326579,
+          "durationSec": 0.9109128,
+          "detail": ""
+        },
+        {
+          "name": "input_addbuffer_failure_pipeline_rebuild",
+          "ok": true,
+          "startSec": 31.3095897,
+          "durationSec": 0.2853596,
+          "detail": ""
+        },
+        {
+          "name": "input_default_change_follow",
+          "ok": true,
+          "startSec": 31.9609674,
+          "durationSec": 0.0814437,
+          "detail": ""
+        },
+        {
+          "name": "input_no_done_watchdog",
+          "ok": true,
+          "startSec": 32.4070563,
+          "durationSec": 1.4638039,
+          "detail": ""
+        },
+        {
+          "name": "input_device_disappears_and_changes",
+          "ok": true,
+          "startSec": 34.2373599,
+          "durationSec": 1.3000653,
+          "detail": ""
+        },
+        {
+          "name": "monitor_no_done_watchdog",
+          "ok": true,
+          "startSec": 35.9034308,
+          "durationSec": 1.4833988,
+          "detail": ""
+        },
+        {
+          "name": "underrun_empty_ticks_prebuffer_recovery",
+          "ok": true,
+          "startSec": 37.7519276,
+          "durationSec": 1.4015484,
+          "detail": ""
+        },
+        {
+          "name": "source_starvation_independence",
+          "ok": true,
+          "startSec": 39.5199455,
+          "durationSec": 2.4407465,
+          "detail": ""
+        },
+        {
+          "name": "backlog_burst_bounded",
+          "ok": true,
+          "startSec": 42.3256584,
+          "durationSec": 1.4847308,
+          "detail": ""
+        },
+        {
+          "name": "idle_release_then_resume",
+          "ok": true,
+          "startSec": 44.1768949,
+          "durationSec": 5.9472964,
+          "detail": ""
+        }
+      ],
+      "bandChecks": {
+        "baseline": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "mic200_sound50": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "sound_muted": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "mic_muted_sound200": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "deaf_global": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "restored": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        },
+        "final_clean_tail": {
+          "total": 1,
+          "ok": 1,
+          "skipped": 0
+        }
+      },
+      "notices": {
+        "output:输出设备不可用，正在重试…": 4,
+        "output:输出设备已恢复": 4,
+        "output:已切换到所选输出设备": 1,
+        "output:所选输出设备不可用，将使用系统默认设备": 1,
+        "output:所选输出设备不可用，正在使用系统默认输出设备播放": 1,
+        "output:已切换到系统默认输出设备": 1,
+        "mic:麦克风暂不可用，等待设备…": 3,
+        "mic:麦克风已恢复": 3,
+        "monitor:耳返暂不可用，等待设备…": 1,
+        "monitor:耳返已恢复": 1
+      },
+      "underrunEventKinds": {
+        "prebufferResume": 7,
+        "routeReset": 4,
+        "underrun": 2
+      },
+      "outputCounters": {
+        "ticks": 7751,
+        "readyTicks": 5859,
+        "notReadyTicks": 1892,
+        "emptyTicks": 677,
+        "queuedZeroTicks": 1036,
+        "queuedSum": 25456,
+        "queuedMax": 4,
+        "waitingPrimeTicks": 685,
+        "prebufferWaitTicks": 13,
+        "underrunEvents": 2,
+        "routeResetEvents": 4,
+        "prebufferResumeEvents": 7,
+        "primeTimeoutEvents": 0,
+        "deviceOpenTicks": 7388,
+        "deviceOpenTransitions": 11,
+        "deviceOpensObserved": 6,
+        "deviceReleasesObserved": 5,
+        "failingTicks": 348,
+        "maxFailures": 2,
+        "retryPendingTicks": 222,
+        "waitingTicks": 348,
+        "fallbackTicks": 3,
+        "failureEpisodes": 4,
+        "recoveryEpisodes": 4,
+        "fallbackEpisodes": 1,
+        "selectionChanges": 2,
+        "openedEndpointChanges": 13,
+        "endpoints": [
+          "EP-SPK1",
+          "EP-SPK2",
+          "EP-USB",
+          "EP-SPK3"
+        ]
+      },
+      "inputCounters": {
+        "mic": {
+          "ticks": 15502,
+          "readyTicks": 15094,
+          "waitingTicks": 375,
+          "failingTicks": 394,
+          "retryPendingTicks": 125,
+          "fallbackTicks": 0,
+          "openedTicks": 15127,
+          "maxFailures": 1,
+          "failureEpisodes": 3,
+          "recoveryEpisodes": 3,
+          "fallbackEpisodes": 0,
+          "selectionChanges": 0,
+          "deviceOpenChanges": 6,
+          "endpoints": [
+            "EP-MIC",
+            "EP-MIC2",
+            "EP-MIC3"
+          ]
+        },
+        "monitor": {
+          "ticks": 15502,
+          "readyTicks": 15426,
+          "waitingTicks": 63,
+          "failingTicks": 69,
+          "retryPendingTicks": 63,
+          "fallbackTicks": 0,
+          "openedTicks": 15439,
+          "maxFailures": 1,
+          "failureEpisodes": 1,
+          "recoveryEpisodes": 1,
+          "fallbackEpisodes": 0,
+          "selectionChanges": 0,
+          "deviceOpenChanges": 2,
+          "endpoints": [
+            "EP-MON"
+          ]
+        }
+      },
+      "pipeline": {
+        "encOpen": 5,
+        "encClose": 5,
+        "encEncode": 2640,
+        "echoOpen": 5,
+        "echoClose": 5,
+        "echoProcess": 2640,
+        "echoErrors": 0,
+        "chainNew": 5
+      },
+      "sources": [
+        {
+          "id": "peerA",
+          "kind": "mic",
+          "enqueued": 2740,
+          "encoded": 2740,
+          "decoded": 2740,
+          "decodeFails": 0,
+          "paused": false
+        },
+        {
+          "id": "peerA",
+          "kind": "sound",
+          "enqueued": 2812,
+          "encoded": 2812,
+          "decoded": 2812,
+          "decodeFails": 0,
+          "paused": false
+        }
+      ],
+      "sink": {
+        "PreferredID": 3,
+        "PreferredEndpoint": "EP-SPK3",
+        "PreferredOK": true,
+        "OpenedDevices": 9,
+        "OpenFailures": 2,
+        "Releases": 8,
+        "SubmitAttempts": 2618,
+        "SubmitOK": 2616,
+        "WriteFailures": 2,
+        "MaxQueue": 4,
+        "CurrentOpen": true,
+        "CurrentSubmits": 642,
+        "CurrentWriteFails": 0,
+        "CurrentReleased": false
+      },
+      "bus": {
+        "frames": 2618,
+        "samples": 2513280,
+        "mixPeak": 0.1883697509765625,
+        "peak": 0.188385009765625,
+        "rms": 0.07003978259262864,
+        "peakDbfs": -14.499073159852166,
+        "rmsDbfs": -23.09310421321336,
+        "limitedSamples": 0,
+        "hardClip": 0
+      },
+      "runtime": {
+        "goroutinesBaseline": 2,
+        "goroutinesAfterShutdown": 3,
+        "goroutinesMax": 7,
+        "heapAllocMBFinal": 0.7742538452148438,
+        "heapInuseMBFinal": 1.6875,
+        "heapSysMBFinal": 11.6875,
+        "stackInuseMBFinal": 0.3125,
+        "numGcFinal": 40,
+        "mixRunGoroutinePersistent": true,
+        "maxSourceBufferedSamples": 7680,
+        "maxQueuedBlocks": 4
+      },
+      "finalOutput": {
+        "ready": true,
+        "primed": false,
+        "queued": 4,
+        "waitingPrime": false,
+        "emptyTicks": 0,
+        "primeTicks": 0,
+        "deviceOpen": true,
+        "selection": -1,
+        "hasFallback": false,
+        "failing": false,
+        "failures": 0,
+        "retryPending": false,
+        "retryRemainingMs": 0,
+        "waiting": false,
+        "openedEndpoint": "EP-SPK3"
+      },
+      "finalInputs": {
+        "mic": {
+          "deviceOpen": true,
+          "selection": -1,
+          "hasFallback": false,
+          "failing": false,
+          "failures": 0,
+          "retryPending": false,
+          "retryRemainingMs": 0,
+          "ready": true,
+          "waiting": false,
+          "openedEndpoint": "EP-MIC3",
+          "preferredOk": true,
+          "preferredEndpoint": "EP-MIC3",
+          "lastDoneAgeMs": 16
+        },
+        "monitor": {
+          "deviceOpen": true,
+          "selection": -1,
+          "hasFallback": false,
+          "failing": false,
+          "failures": 0,
+          "retryPending": false,
+          "retryRemainingMs": 0,
+          "ready": true,
+          "waiting": false,
+          "openedEndpoint": "EP-MON",
+          "preferredOk": true,
+          "preferredEndpoint": "EP-MON",
+          "lastDoneAgeMs": 16
+        }
+      }
+    }
+  },
+  "processSamples": [
+    {
+      "tSec": 0.0,
+      "label": "t0",
+      "processes": {
+        "server": {
+          "tSec": 0.0,
+          "alive": true,
+          "rssMB": 65.48,
+          "privateMB": 52.57,
+          "handles": 200,
+          "cpuSeconds": 0.0625,
+          "cpuPercent": null
+        },
+        "clientA": {
+          "tSec": 0.0,
+          "alive": true,
+          "rssMB": 26.11,
+          "privateMB": 52.77,
+          "handles": 305,
+          "cpuSeconds": 0.2188,
+          "cpuPercent": null
+        },
+        "clientB": {
+          "tSec": 0.0,
+          "alive": true,
+          "rssMB": 26.1,
+          "privateMB": 53.3,
+          "handles": 309,
+          "cpuSeconds": 0.25,
+          "cpuPercent": null
+        },
+        "fakeEngine": {
+          "tSec": 0.0,
+          "alive": true,
+          "rssMB": 2.44,
+          "privateMB": 33.3,
+          "handles": 3,
+          "cpuSeconds": 0.0,
+          "cpuPercent": null
+        }
+      },
+      "sfu": {
+        "tSec": 0.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 5.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 5.0,
+          "alive": true,
+          "rssMB": 66.58,
+          "privateMB": 53.62,
+          "handles": 210,
+          "cpuSeconds": 0.1406,
+          "cpuPercent": 1.56
+        },
+        "clientA": {
+          "tSec": 5.0,
+          "alive": true,
+          "rssMB": 64.54,
+          "privateMB": 53.07,
+          "handles": 313,
+          "cpuSeconds": 0.3438,
+          "cpuPercent": 2.5
+        },
+        "clientB": {
+          "tSec": 5.0,
+          "alive": true,
+          "rssMB": 64.49,
+          "privateMB": 53.47,
+          "handles": 313,
+          "cpuSeconds": 0.4375,
+          "cpuPercent": 3.75
+        },
+        "fakeEngine": {
+          "tSec": 5.0,
+          "alive": true,
+          "rssMB": 66.41,
+          "privateMB": 53.93,
+          "handles": 137,
+          "cpuSeconds": 0.3281,
+          "cpuPercent": 6.56
+        }
+      },
+      "sfu": {
+        "tSec": 5.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 10.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 10.0,
+          "alive": true,
+          "rssMB": 67.07,
+          "privateMB": 54.0,
+          "handles": 218,
+          "cpuSeconds": 0.2344,
+          "cpuPercent": 1.88
+        },
+        "clientA": {
+          "tSec": 10.0,
+          "alive": true,
+          "rssMB": 65.61,
+          "privateMB": 54.12,
+          "handles": 327,
+          "cpuSeconds": 0.5625,
+          "cpuPercent": 4.37
+        },
+        "clientB": {
+          "tSec": 10.0,
+          "alive": true,
+          "rssMB": 65.63,
+          "privateMB": 54.43,
+          "handles": 331,
+          "cpuSeconds": 0.625,
+          "cpuPercent": 3.75
+        },
+        "fakeEngine": {
+          "tSec": 10.0,
+          "alive": true,
+          "rssMB": 66.68,
+          "privateMB": 54.42,
+          "handles": 143,
+          "cpuSeconds": 0.6562,
+          "cpuPercent": 6.56
+        }
+      },
+      "sfu": {
+        "tSec": 10.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 15.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 15.0,
+          "alive": true,
+          "rssMB": 67.0,
+          "privateMB": 53.77,
+          "handles": 226,
+          "cpuSeconds": 0.3125,
+          "cpuPercent": 1.56
+        },
+        "clientA": {
+          "tSec": 15.0,
+          "alive": true,
+          "rssMB": 65.82,
+          "privateMB": 54.24,
+          "handles": 329,
+          "cpuSeconds": 0.7812,
+          "cpuPercent": 4.37
+        },
+        "clientB": {
+          "tSec": 15.0,
+          "alive": true,
+          "rssMB": 65.8,
+          "privateMB": 54.56,
+          "handles": 331,
+          "cpuSeconds": 0.8438,
+          "cpuPercent": 4.38
+        },
+        "fakeEngine": {
+          "tSec": 15.0,
+          "alive": true,
+          "rssMB": 66.66,
+          "privateMB": 54.39,
+          "handles": 149,
+          "cpuSeconds": 0.8438,
+          "cpuPercent": 3.75
+        }
+      },
+      "sfu": {
+        "tSec": 15.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 20.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 20.0,
+          "alive": true,
+          "rssMB": 67.31,
+          "privateMB": 54.28,
+          "handles": 234,
+          "cpuSeconds": 0.4219,
+          "cpuPercent": 2.19
+        },
+        "clientA": {
+          "tSec": 20.0,
+          "alive": true,
+          "rssMB": 66.16,
+          "privateMB": 54.79,
+          "handles": 339,
+          "cpuSeconds": 1.0312,
+          "cpuPercent": 5.0
+        },
+        "clientB": {
+          "tSec": 20.0,
+          "alive": true,
+          "rssMB": 66.1,
+          "privateMB": 54.84,
+          "handles": 333,
+          "cpuSeconds": 0.9531,
+          "cpuPercent": 2.19
+        },
+        "fakeEngine": {
+          "tSec": 20.0,
+          "alive": true,
+          "rssMB": 66.5,
+          "privateMB": 54.2,
+          "handles": 149,
+          "cpuSeconds": 1.2812,
+          "cpuPercent": 8.75
+        }
+      },
+      "sfu": {
+        "tSec": 20.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 25.015,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 25.015,
+          "alive": true,
+          "rssMB": 67.27,
+          "privateMB": 54.23,
+          "handles": 242,
+          "cpuSeconds": 0.4531,
+          "cpuPercent": 0.62
+        },
+        "clientA": {
+          "tSec": 25.015,
+          "alive": true,
+          "rssMB": 66.35,
+          "privateMB": 54.96,
+          "handles": 341,
+          "cpuSeconds": 1.1562,
+          "cpuPercent": 2.49
+        },
+        "clientB": {
+          "tSec": 25.015,
+          "alive": true,
+          "rssMB": 66.61,
+          "privateMB": 55.27,
+          "handles": 349,
+          "cpuSeconds": 1.125,
+          "cpuPercent": 3.43
+        },
+        "fakeEngine": {
+          "tSec": 25.015,
+          "alive": true,
+          "rssMB": 66.62,
+          "privateMB": 54.42,
+          "handles": 149,
+          "cpuSeconds": 1.4531,
+          "cpuPercent": 3.43
+        }
+      },
+      "sfu": {
+        "tSec": 25.015,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 30.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 30.0,
+          "alive": true,
+          "rssMB": 67.24,
+          "privateMB": 54.17,
+          "handles": 244,
+          "cpuSeconds": 0.4688,
+          "cpuPercent": 0.31
+        },
+        "clientA": {
+          "tSec": 30.0,
+          "alive": true,
+          "rssMB": 66.62,
+          "privateMB": 55.23,
+          "handles": 342,
+          "cpuSeconds": 1.3281,
+          "cpuPercent": 3.45
+        },
+        "clientB": {
+          "tSec": 30.0,
+          "alive": true,
+          "rssMB": 66.94,
+          "privateMB": 55.62,
+          "handles": 352,
+          "cpuSeconds": 1.3281,
+          "cpuPercent": 4.07
+        },
+        "fakeEngine": {
+          "tSec": 30.0,
+          "alive": true,
+          "rssMB": 66.68,
+          "privateMB": 54.48,
+          "handles": 149,
+          "cpuSeconds": 1.6875,
+          "cpuPercent": 4.7
+        }
+      },
+      "sfu": {
+        "tSec": 30.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 35.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 35.0,
+          "alive": true,
+          "rssMB": 67.61,
+          "privateMB": 54.8,
+          "handles": 250,
+          "cpuSeconds": 0.5781,
+          "cpuPercent": 2.19
+        },
+        "clientA": {
+          "tSec": 35.0,
+          "alive": true,
+          "rssMB": 66.47,
+          "privateMB": 55.02,
+          "handles": 358,
+          "cpuSeconds": 1.4375,
+          "cpuPercent": 2.19
+        },
+        "clientB": {
+          "tSec": 35.0,
+          "alive": true,
+          "rssMB": 66.53,
+          "privateMB": 55.36,
+          "handles": 362,
+          "cpuSeconds": 1.3906,
+          "cpuPercent": 1.25
+        },
+        "fakeEngine": {
+          "tSec": 35.0,
+          "alive": true,
+          "rssMB": 67.04,
+          "privateMB": 54.69,
+          "handles": 149,
+          "cpuSeconds": 1.9219,
+          "cpuPercent": 4.69
+        }
+      },
+      "sfu": {
+        "tSec": 35.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 40.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 40.0,
+          "alive": true,
+          "rssMB": 67.16,
+          "privateMB": 54.33,
+          "handles": 260,
+          "cpuSeconds": 0.7344,
+          "cpuPercent": 3.13
+        },
+        "clientA": {
+          "tSec": 40.0,
+          "alive": true,
+          "rssMB": 66.49,
+          "privateMB": 55.02,
+          "handles": 362,
+          "cpuSeconds": 1.625,
+          "cpuPercent": 3.75
+        },
+        "clientB": {
+          "tSec": 40.0,
+          "alive": true,
+          "rssMB": 66.54,
+          "privateMB": 55.36,
+          "handles": 364,
+          "cpuSeconds": 1.5625,
+          "cpuPercent": 3.44
+        },
+        "fakeEngine": {
+          "tSec": 40.0,
+          "alive": true,
+          "rssMB": 67.13,
+          "privateMB": 54.77,
+          "handles": 149,
+          "cpuSeconds": 2.0781,
+          "cpuPercent": 3.12
+        }
+      },
+      "sfu": {
+        "tSec": 40.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 45.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 45.0,
+          "alive": true,
+          "rssMB": 67.3,
+          "privateMB": 54.47,
+          "handles": 260,
+          "cpuSeconds": 0.8125,
+          "cpuPercent": 1.56
+        },
+        "clientA": {
+          "tSec": 45.0,
+          "alive": true,
+          "rssMB": 66.52,
+          "privateMB": 55.05,
+          "handles": 362,
+          "cpuSeconds": 1.7812,
+          "cpuPercent": 3.12
+        },
+        "clientB": {
+          "tSec": 45.0,
+          "alive": true,
+          "rssMB": 66.76,
+          "privateMB": 55.58,
+          "handles": 364,
+          "cpuSeconds": 1.6719,
+          "cpuPercent": 2.19
+        },
+        "fakeEngine": {
+          "tSec": 45.0,
+          "alive": true,
+          "rssMB": 66.88,
+          "privateMB": 54.49,
+          "handles": 149,
+          "cpuSeconds": 2.3125,
+          "cpuPercent": 4.69
+        }
+      },
+      "sfu": {
+        "tSec": 45.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 50.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 50.0,
+          "alive": true,
+          "rssMB": 67.54,
+          "privateMB": 54.65,
+          "handles": 260,
+          "cpuSeconds": 0.8438,
+          "cpuPercent": 0.63
+        },
+        "clientA": {
+          "tSec": 50.0,
+          "alive": true,
+          "rssMB": 66.96,
+          "privateMB": 55.43,
+          "handles": 376,
+          "cpuSeconds": 1.9062,
+          "cpuPercent": 2.5
+        },
+        "clientB": {
+          "tSec": 50.0,
+          "alive": true,
+          "rssMB": 66.67,
+          "privateMB": 55.45,
+          "handles": 376,
+          "cpuSeconds": 1.7656,
+          "cpuPercent": 1.87
+        },
+        "fakeEngine": {
+          "tSec": 50.0,
+          "alive": true,
+          "rssMB": 66.94,
+          "privateMB": 54.57,
+          "handles": 155,
+          "cpuSeconds": 2.4844,
+          "cpuPercent": 3.44
+        }
+      },
+      "sfu": {
+        "tSec": 50.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 55.0,
+      "label": "periodic",
+      "processes": {
+        "server": {
+          "tSec": 55.0,
+          "alive": true,
+          "rssMB": 67.82,
+          "privateMB": 54.97,
+          "handles": 260,
+          "cpuSeconds": 0.8906,
+          "cpuPercent": 0.94
+        },
+        "clientA": {
+          "tSec": 55.0,
+          "alive": true,
+          "rssMB": 67.2,
+          "privateMB": 55.65,
+          "handles": 376,
+          "cpuSeconds": 2.0938,
+          "cpuPercent": 3.75
+        },
+        "clientB": {
+          "tSec": 55.0,
+          "alive": true,
+          "rssMB": 66.85,
+          "privateMB": 55.62,
+          "handles": 376,
+          "cpuSeconds": 1.9062,
+          "cpuPercent": 2.81
+        },
+        "fakeEngine": {
+          "tSec": 55.0,
+          "alive": true,
+          "rssMB": 66.97,
+          "privateMB": 54.61,
+          "handles": 155,
+          "cpuSeconds": 2.7188,
+          "cpuPercent": 4.69
+        }
+      },
+      "sfu": {
+        "tSec": 55.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    },
+    {
+      "tSec": 60.0,
+      "label": "final",
+      "processes": {
+        "server": {
+          "tSec": 60.0,
+          "alive": true,
+          "rssMB": 67.39,
+          "privateMB": 54.48,
+          "handles": 260,
+          "cpuSeconds": 0.9688,
+          "cpuPercent": 1.56
+        },
+        "clientA": {
+          "tSec": 60.0,
+          "alive": true,
+          "rssMB": 67.19,
+          "privateMB": 55.6,
+          "handles": 378,
+          "cpuSeconds": 2.25,
+          "cpuPercent": 3.12
+        },
+        "clientB": {
+          "tSec": 60.0,
+          "alive": true,
+          "rssMB": 66.96,
+          "privateMB": 55.68,
+          "handles": 376,
+          "cpuSeconds": 1.9688,
+          "cpuPercent": 1.25
+        },
+        "fakeEngine": {
+          "tSec": 60.0,
+          "alive": true,
+          "rssMB": 67.56,
+          "privateMB": 55.2,
+          "handles": 155,
+          "cpuSeconds": 3.0,
+          "cpuPercent": 5.62
+        }
+      },
+      "sfu": {
+        "tSec": 60.0,
+        "userCount": 2,
+        "sources": 2,
+        "outputs": 2,
+        "queueDrops": 0,
+        "outputDropped": 0,
+        "outputTotalLost": 0,
+        "upstreamPacketsLost": 0,
+        "slots": [
+          "mic",
+          "mic"
+        ],
+        "goroutines": 109
+      }
+    }
+  ],
+  "resources": {
+    "server": {
+      "samples": 13,
+      "aliveSamples": 13,
+      "baselineSampleTSec": 5.0,
+      "rssMB": {
+        "first": 65.48,
+        "baseline": 66.58,
+        "last": 67.39,
+        "max": 67.82
+      },
+      "privateMB": {
+        "first": 52.57,
+        "last": 54.48
+      },
+      "handles": {
+        "first": 200,
+        "baseline": 210,
+        "last": 260,
+        "max": 260
+      },
+      "cpuPercent": {
+        "avg": 1.51,
+        "max": 3.13
+      }
+    },
+    "clientA": {
+      "samples": 13,
+      "aliveSamples": 13,
+      "baselineSampleTSec": 5.0,
+      "rssMB": {
+        "first": 26.11,
+        "baseline": 64.54,
+        "last": 67.19,
+        "max": 67.2
+      },
+      "privateMB": {
+        "first": 52.77,
+        "last": 55.6
+      },
+      "handles": {
+        "first": 305,
+        "baseline": 313,
+        "last": 378,
+        "max": 378
+      },
+      "cpuPercent": {
+        "avg": 3.38,
+        "max": 5.0
+      }
+    },
+    "clientB": {
+      "samples": 13,
+      "aliveSamples": 13,
+      "baselineSampleTSec": 5.0,
+      "rssMB": {
+        "first": 26.1,
+        "baseline": 64.49,
+        "last": 66.96,
+        "max": 66.96
+      },
+      "privateMB": {
+        "first": 53.3,
+        "last": 55.68
+      },
+      "handles": {
+        "first": 309,
+        "baseline": 313,
+        "last": 376,
+        "max": 376
+      },
+      "cpuPercent": {
+        "avg": 2.87,
+        "max": 4.38
+      }
+    },
+    "fakeEngine": {
+      "samples": 13,
+      "aliveSamples": 13,
+      "baselineSampleTSec": 5.0,
+      "rssMB": {
+        "first": 2.44,
+        "baseline": 66.41,
+        "last": 67.56,
+        "max": 67.56
+      },
+      "privateMB": {
+        "first": 33.3,
+        "last": 55.2
+      },
+      "handles": {
+        "first": 3,
+        "baseline": 137,
+        "last": 155,
+        "max": 155
+      },
+      "cpuPercent": {
+        "avg": 5.0,
+        "max": 8.75
+      }
+    }
+  },
+  "cleanup": {
+    "tempRemoved": true,
+    "portsStateAfter": {
+      "udp/17838": "free",
+      "tcp/17839": "free",
+      "tcp/18081": "free"
+    },
+    "residualPids": [],
+    "ownPidsExited": true
+  },
+  "evidenceFiles": []
+}
