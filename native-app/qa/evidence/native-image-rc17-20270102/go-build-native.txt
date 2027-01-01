@@ -1,0 +1,11 @@
+﻿SoundIsle rc.17 Windows native core compile evidence
+timestamp=2027-01-02 05:55:51 +08:00
+host_go_version=go1.27.5 windows/amd64
+env=GOOS=windows GOARCH=amd64 CGO_ENABLED=0 GOWORK=off GOPROXY=off GOTOOLCHAIN=local
+workdir=native-app/app
+command=go build -tags soundnative -trimpath -buildvcs=false -ldflags "-s -w" -o <temp>/SoundCore-test.exe .
+build_exit=0
+output=<temp>/SoundCore-test.exe (not written into native-app/qa/dist)
+size_bytes=14270976
+sha256=327f22a196635480d302f05099703c9443a313ed006c352be018e8ef3d0516f0
+note=compile-only check; C# shell / packaging handled elsewhere.

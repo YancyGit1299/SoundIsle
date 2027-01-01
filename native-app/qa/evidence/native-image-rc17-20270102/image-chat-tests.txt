@@ -1,0 +1,265 @@
+PASS constants: 32768-byte chunks x 64 = 2097152-byte max payload
+PASS constants: send side 1600, receive side 4096, 16M pixels, 44000-char base64 cap
+PASS constants: 200 MiB cache, 100 MB source file, 10000 px source side
+PASS constants: assembler caps 24 pending images and a 90 s timeout
+PASS NewMid: 200 generated ids are exactly 32 lowercase hex characters
+PASS NewMid: 200 generated ids are unique
+PASS PrepareFile: 2400x1200 PNG -> 1600x800 image/jpeg with no error
+PASS PrepareFile: landscape output starts with JPEG SOI/APP magic
+PASS PrepareFile: landscape JPEG fits the 2 MiB payload limit
+PASS PrepareFile: output decodes with the reported 1600x800 dimensions
+PASS PrepareFile fixture: source file still present
+PASS PrepareFile: source file is not kept locked (deletable after prepare)
+PASS PrepareFile: 1000x2400 JPEG -> 667x1600 image/jpeg (portrait long side capped)
+PASS PrepareFile: portrait output is a JPEG within the payload limit
+PASS PrepareFile: small 320x200 image is not enlarged
+PASS PrepareFile: small image is still encoded as JPEG
+PASS PrepareFile: an image already 1600 px on the long side keeps its dimensions
+PASS PrepareFile: 3200x2000 scales with aspect ratio to exactly 1600x1000
+PASS PrepareFile: transparent PNG prepares at its original 300x200 size
+PASS alpha flatten: transparent left half becomes white in the JPEG
+PASS alpha flatten: opaque red right half stays red
+PASS EXIF: orientation 1 keeps the 400x200 layout
+PASS EXIF: orientation 1 keeps red left / blue right
+PASS EXIF: orientation 3 (180 degrees) keeps 400x200
+PASS EXIF: orientation 3 rotates 180 degrees (blue left / red right)
+PASS EXIF: orientation 6 (rotate 90 CW) swaps to 200x400
+PASS EXIF: orientation 6 moves red to the top and blue to the bottom
+PASS EXIF: orientation 8 (rotate 270 CW) swaps to 200x400
+PASS EXIF: orientation 8 moves blue to the top and red to the bottom
+PASS PrepareFile: BMP source decodes and becomes a 160x100 JPEG
+PASS PrepareFile: GIF source decodes and becomes a 120x80 JPEG
+PASS PrepareImage: 500x300 bitmap prepares without resizing
+PASS PrepareImage: caller's source image is not disposed or mutated
+PASS PrepareImage: transparent source is flattened onto white like PrepareFile
+PASS PrepareFile: missing file -> null + error
+PASS PrepareFile: empty file -> null + error
+PASS PrepareFile: non-image text file -> null + error
+PASS PrepareImage: null source -> null payload, zero dims, non-empty error, no throw
+PASS PrepareImage: disposed source -> null + error, no throw
+PASS PrepareFile: file larger than 100 MB -> null + size error
+PASS PrepareFile: 10001x1 PNG rejected by the 10000 px source side limit
+PASS PrepareFile: 10001x1 JPEG rejected by the 10000 px source side limit
+PASS PrepareFile: crafted 9000x9000 PNG (81M px) rejected by the 50M source pixel cap
+PASS PrepareFile: crafted 9000x9000 JPEG header rejected by the 50M source pixel cap
+PASS PrepareFile: truncated JPEG (no EOI) -> null + error
+PASS PrepareFile: truncated PNG (no IEND) -> null + error
+PASS PrepareFile: garbage bytes with JPEG magic -> null + error
+PASS PrepareImage: 1600x1600 noise JPEG fits the real 2 MiB limit at 1600x1600
+PASS quality retry: noise image fits at q85 when the 2 MiB limit allows it
+PASS quality retry fixture: q85 noise payload is multi-chunk (~1.89 MB)
+PASS quality retry: limit one byte below q85 falls back to q75 and stays under the limit
+PASS quality retry: q75 output is smaller than q85 output
+PASS quality retry: limit one byte below q75 falls back to q65 and stays under the limit
+PASS quality retry: q65 output is smaller than q75 output
+PASS quality retry: payload limit below q65 -> null, quality 0, zero dims, non-empty error
+PASS PrepareImage: null source rejected on the public path as well
+PASS chunks: 1 bytes -> 1 chunks
+PASS chunks: 1 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 1-byte payload uses padded standard base64 (Bw==)
+PASS chunks: 2 bytes -> 1 chunks
+PASS chunks: 2 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 2-byte payload uses a single '=' pad
+PASS chunks: 3 bytes -> 1 chunks
+PASS chunks: 3 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 32767 bytes -> 1 chunks
+PASS chunks: 32767 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 32768 bytes -> 1 chunks
+PASS chunks: 32768 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 32769 bytes -> 2 chunks
+PASS chunks: 32769 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 32769 bytes -> full 32768 chunk plus a padded 1-byte final chunk
+PASS chunks: 65536 bytes -> 2 chunks
+PASS chunks: 65536 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 65537 bytes -> 3 chunks
+PASS chunks: 65537 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 98304 bytes -> 3 chunks
+PASS chunks: 98304 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 2097152 bytes -> 64 chunks
+PASS chunks: 2097152 bytes fields, standard base64, chunk sizes and payload roundtrip
+PASS chunks: 2 MiB payload -> 64 chunks, 43692-char base64 per full chunk, full final chunk
+PASS chunks fixture: noise JPEG spans multiple chunks (total=7)
+PASS chunks: JavaScriptSerializer roundtrip preserves every field and reassembles the JPEG
+PASS chunks: serialized JSON carries t:img, mid and total
+PASS chunks reject: null payload
+PASS chunks reject: empty payload
+PASS chunks reject: payload larger than 2 MiB
+PASS chunks reject: unsupported mime
+PASS chunks reject: uppercase mid
+PASS chunks reject: 31-character mid
+PASS chunks reject: path-like mid
+PASS chunks reject: width 0
+PASS chunks reject: width 4097
+PASS chunks reject: height 0
+PASS chunks reject: height 4097
+PASS chunks reject: 4096x4096 exceeds the 16M pixel cap
+PASS assembler fixture: small JPEG fits one chunk
+PASS assembler: valid single-chunk JPEG completes on its first (only) chunk
+PASS assembler: completed image carries exact src/mid/mime/dims/raw bytes
+PASS assembler: completed image is removed from pending
+PASS assembler: valid PNG completes with mime image/png and exact bytes
+PASS assembler fixture: noise JPEG spans 7 chunks
+PASS assembler: first out-of-order chunk creates exactly one pending image
+PASS assembler: out-of-order chunks return null until the last missing chunk arrives
+PASS assembler: out-of-order image completes with the exact reassembled bytes
+PASS assembler: out-of-order completion empties pending state
+PASS assembler: image missing its last chunk stays incomplete (pending 1)
+PASS assembler: the missing final chunk completes the image
+PASS assembler: duplicate seq with identical data is ignored without completing
+PASS assembler: image still completes after an identical duplicate chunk
+PASS assembler: conflicting duplicate for an already-received seq is rejected and keeps the entry
+PASS assembler: conflicting duplicate did not replace the first chunk; image completes with original bytes
+PASS assembler: inconsistent mime/w/h/total for an existing src|mid is ignored (entry intact)
+PASS assembler: image still completes after ignored inconsistent-meta packets
+PASS assembler: same mid from two different sources creates two pending entries
+PASS assembler: src peer-x completes only from its own chunks
+PASS assembler: peer-y entry remains pending after peer-x completes
+PASS assembler: peer-y completes independently with the shared mid
+PASS assembler: a 30 s old incomplete image is not expired yet
+PASS assembler: Expire drops incomplete images after more than 90 s
+PASS assembler: remaining chunks after expiry cannot complete the dropped image
+PASS assembler: post-expiry chunks start one fresh incomplete entry
+PASS assembler: re-sending the missing first chunk completes the fresh entry
+PASS assembler: Expire with a past timestamp is harmless
+PASS assembler: 25 started images leave exactly 24 pending (oldest evicted)
+PASS assembler: the oldest (25th-oldest) entry was the one evicted
+PASS assembler: continuing an evicted image's chunks keeps the pending count at the 24 cap
+PASS assembler: the newest entry survived eviction and completes
+PASS assembler: pending count drops to 23 after the newest image completes
+PASS assembler: Reset clears all pending images
+PASS assembler rejects packet: null packet
+PASS assembler rejects packet: empty src
+PASS assembler rejects packet: whitespace src
+PASS assembler rejects packet: overlong src
+PASS assembler rejects packet: control character in src
+PASS assembler rejects packet: uppercase mid
+PASS assembler rejects packet: 31-char mid
+PASS assembler rejects packet: path-like mid
+PASS assembler rejects packet: mime image/gif
+PASS assembler rejects packet: uppercase mime
+PASS assembler rejects packet: empty mime
+PASS assembler rejects packet: w=0
+PASS assembler rejects packet: h=0
+PASS assembler rejects packet: negative w
+PASS assembler rejects packet: w=4097
+PASS assembler rejects packet: h=4097
+PASS assembler rejects packet: 4096x4096 (over 16M pixels)
+PASS assembler rejects packet: total=0
+PASS assembler rejects packet: total=65
+PASS assembler rejects packet: seq=-1
+PASS assembler rejects packet: seq==total
+PASS assembler rejects packet: null data
+PASS assembler rejects packet: empty data
+PASS assembler rejects packet: non-base64 characters
+PASS assembler rejects packet: base64 length not multiple of 4
+PASS assembler rejects packet: base64 data after padding
+PASS assembler rejects packet: base64 all padding
+PASS assembler rejects packet: whitespace in base64
+PASS assembler rejects packet: leading whitespace in base64
+PASS assembler rejects packet: base64 longer than 44000 chars
+PASS assembler rejects packet: decoded chunk longer than 32768 bytes
+PASS assembler rejects packet: non-final chunk shorter than 32768 bytes
+PASS assembler rejects packet: final chunk longer than 32768 bytes
+PASS assembler rejects packet: short middle chunk
+PASS assembler rejects completed image: payload magic does not match image/jpeg
+PASS assembler rejects completed image: JPEG magic but undecodable body
+PASS assembler rejects completed image: PNG payload declared as image/jpeg
+PASS assembler rejects completed image: JPEG payload declared as image/png
+PASS assembler rejects completed image: truncated JPEG (GDI+ alone would tolerate it)
+PASS assembler rejects completed image: truncated PNG (IEND missing)
+PASS assembler rejects completed image: claimed width does not match decoded width
+PASS assembler rejects completed image: claimed height does not match decoded height
+PASS assembler rejects completed image: swapped claimed width/height
+PASS assembler rejects completed image: 64 chunks / 2 MiB of non-image data
+PASS assembler rejects completed image: tiny non-JPEG payload
+PASS assembler: valid image still completes after rejected completions
+PASS cache: SOUNDISLE_IMAGE_CACHE_DIR override is honored
+PASS cache: alternate SOUNDSILE_IMAGE_CACHE_DIR spelling is honored as a fallback
+PASS cache: default directory is %LOCALAPPDATA%\SoundIsle\images
+PASS quota: unset env -> 200 MiB default
+PASS quota: numeric env override is honored
+PASS quota: alternate SOUNDSILE_IMAGE_CACHE_MAX_BYTES spelling is honored
+PASS quota: zero env override is honored
+PASS quota: invalid env value falls back to 200 MiB
+PASS quota: negative env value falls back to 200 MiB
+PASS cache: SaveOutgoing writes a JPEG file
+PASS cache: SaveOutgoing path is inside the cache directory
+PASS cache: outgoing name is img-<UTC yyyyMMdd-HHmmss>-<mid>.jpg
+PASS cache: SaveOutgoing stores the exact outgoing payload bytes
+PASS cache: stats after first save are Count=1 and the payload byte length
+PASS cache: SaveOutgoing PNG gets a safe .png file name
+PASS cache: SaveOutgoing preserves PNG bytes exactly
+PASS cache: stats sum both saved files
+PASS cache: GetStats ignores foreign files in the cache directory
+PASS cache: SaveOutgoing rejects null payload with an error
+PASS cache: SaveOutgoing rejects empty payload
+PASS cache: SaveOutgoing rejects payload over 2 MiB
+PASS cache: SaveOutgoing rejects unsupported mime
+PASS cache: SaveOutgoing rejects mime/magic mismatch
+PASS cache: SaveOutgoing rejects null mime
+PASS cache: SaveOutgoing rejects non-image bytes
+PASS cache: failed SaveOutgoing calls write nothing
+PASS cache: SaveOutgoing out-overload returns a path and clears the error on success
+PASS cache: malicious mid is sanitized to a safe 32-hex file name inside the cache dir
+PASS cache: malicious mid writes nothing outside the cache directory
+PASS cache: uppercase mid is sanitized to lowercase hex in the file name
+PASS cache fixture: incoming JPEG carries a COM marker before SaveIncoming
+PASS cache: SaveIncoming accepts a valid JPEG and clears the error
+PASS cache: incoming JPEG name is img-<UTC>-<mid>.jpg under the cache dir
+PASS cache: SaveIncoming strips JPEG metadata (COM marker gone)
+PASS cache: incoming JPEG cache file is a JPEG
+PASS cache: incoming JPEG is re-encoded, not copied byte-for-byte
+PASS cache: incoming JPEG re-encode preserves the 320x200 dimensions
+PASS cache fixture: incoming PNG carries a tEXt marker before SaveIncoming
+PASS cache: SaveIncoming accepts a valid PNG and clears the error
+PASS cache: incoming PNG name is img-<UTC>-<mid>.png under the cache dir
+PASS cache: SaveIncoming strips PNG metadata (tEXt marker gone)
+PASS cache: incoming PNG cache file is a PNG
+PASS cache: incoming PNG re-encode preserves the 240x160 dimensions
+PASS cache: incoming PNG re-encode preserves alpha (transparent left, opaque red right)
+PASS cache: SaveIncoming rejects null image
+PASS cache: SaveIncoming rejects null data
+PASS cache: SaveIncoming rejects unsupported mime
+PASS cache: SaveIncoming rejects JPEG bytes declared as PNG
+PASS cache: SaveIncoming rejects a claimed width that does not match the image
+PASS cache: SaveIncoming rejects swapped claimed dimensions
+PASS cache: SaveIncoming rejects a claimed width above 4096
+PASS cache: SaveIncoming rejects a claimed 4096x4096 (>16M px) size
+PASS cache: SaveIncoming rejects a corrupt JPEG body
+PASS cache: SaveIncoming rejects data over 2 MiB
+PASS cache: failed SaveIncoming calls write nothing
+PASS cache: SaveIncoming sanitizes a path-like mid into a safe file inside the cache dir
+PASS cache: LoadCopy returns a Bitmap with the saved dimensions
+PASS cache: LoadCopy does not keep the cache file locked (delete succeeds while loaded)
+PASS cache: LoadCopy bitmap stays usable after its file is deleted
+PASS cache: LoadCopy returns a Bitmap for the saved PNG
+PASS cache: LoadCopy preserves PNG alpha
+PASS cache: LoadCopy returns null for a missing file
+PASS cache: LoadCopy returns null for null/empty paths
+PASS cache: LoadCopy returns null for a non-image file
+PASS cache: LoadCopy returns null for a corrupt img-* file
+PASS cache fixture: three outgoing files saved for eviction
+PASS cache: TrimToQuota deletes the oldest LastWriteTime file first
+PASS cache: stats match the two survivors after the first trim
+PASS cache: a second tighter trim removes the next-oldest file
+PASS cache: stats match the single survivor after the second trim
+PASS cache: TrimToQuota(0) removes every img-* file
+PASS cache: trimming an empty cache again and with a negative quota is tolerated
+PASS cache: SOUNDISLE_IMAGE_CACHE_MAX_BYTES override drives the effective quota
+PASS cache: saving with a small quota override auto-trims the oldest file
+PASS cache: env-quota auto-trim leaves exactly the newest two files within quota
+PASS cache: TrimToQuota tolerates a locked file and still removes unlocked ones
+PASS cache: stats count the locked survivor after trim
+PASS cache: the locked file is evicted once it is closed
+PASS cache: Clear tolerates a locked file and reports it as leftover
+PASS cache: Clear deletes unlocked img-* files and leaves only the locked one
+PASS cache: Clear never touches foreign files
+PASS cache: Clear removes the locked file once it is closed
+PASS cache: foreign files survive a second Clear
+PASS cache: Clear on an empty cache returns zero leftover
+PASS cache: GetStats on a missing directory returns zeros
+PASS cache: Clear on a missing directory is a no-op and does not create it
+PASS cache: TrimToQuota on a missing directory does not throw
+PASS cache: an unusable cache location returns null + error instead of throwing on save
+PASS cache: stats on an unusable cache location return zeros
+{"checks":264,"passed":264,"failed":0,"failures":0}

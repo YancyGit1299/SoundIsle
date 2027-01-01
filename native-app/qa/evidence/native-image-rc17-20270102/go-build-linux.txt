@@ -1,0 +1,19 @@
+﻿SoundIsle rc.17 Linux server build evidence
+timestamp=2027-01-02 05:55:51 +08:00
+host_go_version=go1.27.5 windows/amd64
+env=GOOS=linux GOARCH=amd64 CGO_ENABLED=0 GOWORK=off GOPROXY=off GOTOOLCHAIN=local
+workdir=native-app/app
+command=go build -trimpath -buildvcs=false -ldflags "-s -w" -o release/server-rc17/soundisle-linux-amd64 .
+build_exit=0
+artifact=release/server-rc17/soundisle-linux-amd64
+size_bytes=13492384
+sha256=5c4038f9759e534b824731f4a6084d0aa35ee68adc0a5ce0ff246aab3082c5f3
+elf_magic=7f 45 4c 46
+elf_class=2 (2=ELFCLASS64)
+elf_data=1 (1=ELFDATA2LSB)
+elf_e_type=2 (2=ET_EXEC)
+elf_e_machine=62 (62=EM_X86_64)
+rebuild_to_temp_exit=0
+rebuild_sha256=5c4038f9759e534b824731f4a6084d0aa35ee68adc0a5ce0ff246aab3082c5f3
+rebuild_matches_artifact=true
+note=artifact is a Linux ELF build produced by cross-compiling on Windows; it was not executed in this task (lead handles server deploy).

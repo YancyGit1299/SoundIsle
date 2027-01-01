@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "kind": "native-image-relay-e2e",
+  "when": "2027-01-01T21:58:49.102083+00:00",
+  "ok": true,
+  "checks": [
+    {
+      "name": "two headless clients joined local SFU",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "receiver got every image chunk",
+      "ok": true,
+      "detail": "got=3/3"
+    },
+    {
+      "name": "chunks carry sender id",
+      "ok": true,
+      "detail": "src=AE0F79945DB2F2FC"
+    },
+    {
+      "name": "chunk metadata matches sender",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chunk sequence is complete",
+      "ok": true,
+      "detail": "[0, 1, 2]"
+    },
+    {
+      "name": "reassembled payload is byte-identical",
+      "ok": true,
+      "detail": "bytes=69998/69998"
+    },
+    {
+      "name": "sender receives no echo of its own image",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sender id is not spoofable from payload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ordinary chat still relayed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chat relay works in both directions",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "passed": 10,
+  "failed": 0,
+  "error": null,
+  "privacy": "throw-away local SFU, headless simulated clients, deterministic bytes; no production server or real audio/images",
+  "server_log_tail": ""
+}

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"golang.org/x/sys/windows"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,9 +33,23 @@ func init()           { platformClient = runNative }
 
 type op struct {
 	T, Name, Text, ID, Encoder, Quality, File, Source, Kind string
-	Ch, Volume, Gate, Input, Output                         int
-	Value, Test, Sound, AGC, Muted                          bool
+	// rc.17 image relay chunk fields, one image chunk per stdin JSON line.
+	Mid, Mime, Data                 string
+	Ch, Volume, Gate, Input, Output int
+	W, H, Seq, Total                int
+	Value, Test, Sound, AGC, Muted  bool
 }
+
+// commandScanner reads one JSON command per stdin line. The default scanner
+// limit is 64 KiB; an rc.17 image chunk line carries up to 44,000 base64
+// characters plus the other fields, so the token limit is raised to 1 MiB
+// (the protocol itself caps a line well below that).
+func commandScanner(r io.Reader) *bufio.Scanner {
+	s := bufio.NewScanner(r)
+	s.Buffer(make([]byte, 64*1024), 1024*1024)
+	return s
+}
+
 type feed struct {
 	source *websocket.Conn
 	msg    M
@@ -452,6 +467,11 @@ func (n *nativeCall) receive(m M, f op) {
 			}
 		}
 		emit(m)
+	case "img":
+		// rc.17: image chunks are opaque to the bridge. Forward the server
+		// payload (t, src, mid, mime, w, h, seq, total, data) to the C# UI,
+		// which owns validation and reassembly; the bridge keeps no state.
+		emit(m)
 	case "fail":
 		n.bye()
 		note("服务器无法建立媒体通道，请重试")
@@ -614,6 +634,14 @@ func (n *nativeCall) handle(f op) {
 		if n.joined {
 			n.signal(M{"t": f.T, "ch": f.Ch, "text": f.Text})
 		}
+	case "img":
+		// rc.17: relay one pre-encoded image chunk to the joined room. The main
+		// loop is the only writer here, so this cannot interleave with state or
+		// chat writes. Chunks posted before join or after leave are dropped; the
+		// server validates the protocol limits and silently ignores bad chunks.
+		if n.joined && n.c != nil {
+			n.signal(M{"t": "img", "mid": f.Mid, "mime": f.Mime, "w": f.W, "h": f.H, "seq": f.Seq, "total": f.Total, "data": f.Data})
+		}
 	case "watch":
 		n.watch(f.ID)
 	case "share":
@@ -705,7 +733,7 @@ func runNative() {
 	commands := make(chan op, 12)
 	go func() {
 		defer close(commands)
-		s := bufio.NewScanner(os.Stdin)
+		s := commandScanner(os.Stdin)
 		for s.Scan() {
 			var f op
 			if json.Unmarshal(s.Bytes(), &f) == nil {

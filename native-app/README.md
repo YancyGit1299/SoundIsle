@@ -6,7 +6,7 @@
 
 当前真正可运行的原生路径由两个程序组成：
 
-- `native/SoundIsle.cs` → `SoundIsle.exe`：C# WinForms 界面，负责小队、成员、聊天、麦克风、观看、共享来源选择、档位和编码器设置。
+- `native/SoundIsle.cs` → `SoundIsle.exe`：C# WinForms 界面（rc.17 起按网页 v18 房间页重排），负责小队、成员、文字/图片聊天、麦克风、观看、共享来源选择、档位和编码器设置；`native/ImageChat.cs` 负责图片压缩、分片、重组与本机缓存。
 - `app/*.go` → `SoundCore.exe`（`-tags soundnative`）：Go 核心，负责信令、WebRTC 发布/观看、FFmpeg 屏幕或窗口采集编码、麦克风/耳返和共享声音。
 
 两者通过标准输入/输出上的 JSON 行协议通信。`app/web` 是旧的浏览器包装资源，**不是当前 WinForms 界面**；本轮不把网页直接嵌入原生应用。
@@ -15,7 +15,7 @@
 
 `WinForms 共享对话框 → SoundCore → FFmpeg（ddagrab 整屏 / gdigrab 指定窗口）→ AMF/NVENC/QSV/x264/VP8 → Pion WebRTC → 现有 SFU → 浏览器观众`
 
-房间、成员、聊天和音频继续复用现有 SFU 协议；不修改服务端转发、Nginx 或端口，不增加服务器转码。
+房间、成员、聊天和音频继续复用现有 SFU 协议与端口；rc.17 在现有 SFU 上新增无状态的图片分片即时转发（不落盘、不存历史），不修改 Nginx，不增加服务器转码。
 
 ## 自动更新（rc.16）
 
@@ -26,7 +26,15 @@
 - rc.15 及更早无更新器，需最后一次手动升级到 rc.16；之后走应用内更新。当前包仍未做代码签名，首次运行仍有 SmartScreen 提示。
 - 发布工具：`native/make_update.py` 生成清单与增量补丁；发布步骤、清单 schema、测试记录见 [自动更新记录](docs/native-auto-update-rc16-20270102.md)。
 
-## 当前状态（候选包 0.2.0-rc.16）
+## 界面重排与图片聊天（rc.17）
+
+- **界面按网页 v18 房间页重排**：顶栏为品牌、连接状态、「设置」「检查更新」；左侧栏为我的服务器、昵称、五个小队与「加入小队/离开小队」；中间为主区域（当前小队、共享/观看状态、快捷提示）；右侧为「小队 / 聊天」分页；成员操作按钮位于成员列表下方；底部为麦克风、声音、共享屏幕、画质档位与「离开小队」。设备、耳返、增益/门限、AGC、编码器与图片缓存管理归入「设置」，原生原有功能全部保留。
+- **图片聊天**：右侧「聊天」页点「图片」选图，或在输入框 Ctrl+V 粘贴剪贴板图片。发送前压缩为 JPEG（最长边 1600 像素、质量 85 起、透明铺白底、EXIF 方向校正、上限 2 MB），按 32 KiB 原始分片（最多 64 片）经现有 WebSocket 发送。接收端严格校验分片、大小、JPEG/PNG 魔数与完整解码、声明尺寸后重新编码存入本机缓存并显示缩略图；点击可看大图、用系统查看器打开或定位缓存文件。
+- **服务器即时内存转发**：新增 `t:"img"` 中继（无状态、不落盘、不存历史、不回显发送者、不支持离线补发），随 rc.17 服务端二进制生效。旧原生客户端（rc.16 及更早）与网页 v18 会忽略图片消息；文字聊天与音视频链路不变。
+- **本地缓存**：`%LOCALAPPDATA%\SoundIsle\images`，默认上限 200 MB，超限自动淘汰最旧文件；设置中可查看占用、打开目录、清空缓存。离开小队或重启不会恢复历史消息，缓存文件保留到清理或自动淘汰。
+- 发布、测试与限制详见 [rc.17 界面与图片记录](docs/native-rc17-ui-image-20270102.md) 与 [图片中继记录](docs/native-image-relay-rc17-20270102.md)。
+
+## 当前状态（候选包 0.2.0-rc.17）
 
 已实现并有本机证据：
 
@@ -64,18 +72,19 @@
 - **“重试设备”真机验收未做（rc.12–rc.14）**：输出/输入 `forceRetry`、序号复用拒绝、列表重置后恢复、fallback 默认就地采纳有假设备+合成时钟测试；C# 设备选择/意图/重试目标的纯逻辑现有 39 项 C# 测试（无窗口/无设备），但 WinForms 事件绑定、控件与真实点击仍未验收。真实“拔出>2s→列表回默认→插回→重试一键选回”、序号复用、退避中重试、仍不可用提示、耳返重试与按钮界面观感未真机验收。
 - **共享声音音量/静音真机与听感未验收（rc.15）**：Go 混音（真实 PCM 帧单测）、协议解码/状态、C# 纯逻辑（120 项）与离线构建已通过；fake-engine 实时 soak（真实混音/播控/路由路径 + fake 设备）与 `NATIVE-SOAK-30M`（2× `--simulate` 本地 SFU + fake-engine 并行）已在 clean HEAD `13063fb` 上通过（30 分钟窗口、无掉线/无丢失/无 HardClip、清理后端口 free；见 [rc.15 soak 记录](docs/native-soak-rc15-20270101.md)）；但 WinForms 新按钮/对话框的真实点击、成员徽标渲染/截断、三按钮行布局、真实双人通话中「静音共享声音仍看画面 / 取消恢复音量 / 与语音独立 / 全局闭耳同时静音」的主观听感，以及真实系统声音采集 + 音量调节链路均**未验收**；含共享声音的本地 SFU 冒烟仍待无通话窗口补跑。状态仅本次会话记忆（离线/离开清空）；**新 UI + 旧 core 混装会把 `kind:"sound"` 当语音音量，必须同包**；`kind:"mic"` 静音仅协议/核心支持，C# 无对应 UI。
 - **原生观看端 1080p60**：大关键帧截断已修复并通过本机实看；但“2 秒以上延迟”在本机诊断中未复现，仍需在高动态真实游戏、不同网络和不同发送端下继续验证。网页端语音卡顿属于独立的网页/发送端问题，不受原生端修复影响。
+- **rc.17 界面与图片聊天**：Go 图片中继/桥接测试、Go 全量测试、C# 图片压缩/分片/重组/缓存 264 项测试、本地 SFU 上两个无头 SoundCore 真实进程 E2E 10/10、真实 rc.16→rc.17 补丁应用（19 文件校验、`.team` 与未知文件保留）及界面快照均通过；但 WinForms 图片选择对话框、Ctrl+V 粘贴、点击查看大图/系统查看器、真实双人图片收发、弱网/大图、网页 v18 显示图片（当前忽略图片消息）未做真人验收；新布局按钮的真实点击流程也未真人验收（仅截图 + 代码审查）。图片转发需 rc.17 服务端（旧服务端忽略 `img`，rc.17 客户端发送后仅本机可见）；离线/后加入成员不会收到历史图片。
 - NVENC、Intel QSV、Windows 10、真实安装器的 HKCU 卸载项/设置应用、代码签名：本机无对应硬件或按约束未执行。
 
 完整结果与证据见 [MVP 验证记录](docs/mvp-verification-20261230.md)、[原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)、[原生音频质量 rc.7 记录](docs/native-audio-quality-rc7-20261230.md)、[rc.8 FEC/DTX 记录](docs/native-audio-rc8-fec-dtx-20261230.md)、[rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md)、[rc.10 AGC 记录](docs/native-audio-rc10-agc-20261230.md)、[rc.11 设备列表刷新记录](docs/native-audio-rc11-device-list-refresh-20261230.md)、[rc.12 重试设备记录](docs/native-audio-rc12-device-retry-20261230.md)、[rc.13 设备意图/重试安全记录](docs/native-audio-rc13-device-intent-safety-20261230.md)、[rc.14 验证加强记录](docs/native-audio-rc14-verification-hardening-20261230.md) 与 [rc.15 独立共享声音音量记录](docs/native-audio-rc15-shared-sound-volume-20270101.md)。
 
 ## 交付包与构建
 
-当前候选版本：`0.2.0-rc.16`（应用内更新）。本次已完成完整构建、独立包审计与测试：
+当前候选版本：`0.2.0-rc.17`（界面重排 + 图片聊天）。本次已完成完整构建、独立包审计与测试：
 
-- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.16.zip`（87,681,509 字节，SHA-256 `17a1fe5e0d9282e688762a308aa36b3e7d5623166c04b6a93967f2c281f2da50`）
-- 构建报告源码树 SHA-256 `e88eb655b25a4d54564a408d18ba5db890c9f83c05bd5eaa5b9a22aab64fd099`；`SoundCore.exe` 14,266,368 字节 `e6c2a8bb…`；`SoundIsle.exe` 89,088 字节 `31cfb69c…`；`LoopbackCapture.exe` 48,128 字节 `bf70b4d4…`；`verify_package.py` 19 文件 `ok:true`。
+- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.17.zip`（87,699,921 字节，SHA-256 `d89bb187f3bb1768eb11379d21721658380dd8f1f6e7b0b74ed9c59f9d57260c`）
+- 构建报告源码树 SHA-256 `70f85f5148c417635cad43c957d90dfda7ce532e007eaddf645adc2d733f3188`；`SoundCore.exe` 14,270,976 字节 `327f22a1…`；`SoundIsle.exe` 120,320 字节 `599bc779…`；`LoopbackCapture.exe` 48,128 字节 `5b623175…`；`verify_package.py` 19 文件 `ok:true`。
 - 解压后顶层 `SoundIsle/`，含三个可执行文件、FFmpeg/FFplay、libopus、许可证、使用说明、安装/卸载脚本与 `Update-SoundIsle.ps1`。**不包含任何 `.team`**；把房主提供的 `SoundIsle.team` 放到解压目录后再启动。
-- 自动更新清单 `native-update.json`（4,780 B，SHA-256 `c0ffd5c3…`）；主清单 `https://wwryuyin.online/updates/native/latest.json`，GitHub 备用清单 `https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json`；rc.16 完整包在 GitHub Release，后续小增量补丁可放服务器主源。详见 [rc.16 自动更新记录](docs/native-auto-update-rc16-20270102.md)。
+- 自动更新清单 `native-update.json`（6,451 B，SHA-256 `0156a275…`）；含 1 个增量补丁 `SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip`（5,900,583 B，SHA-256 `517b7f27…`，改 8 个文件）；主清单与补丁放服务器主源，完整包在 GitHub Release，GitHub 备用清单同源。rc.17 服务端二进制（Linux x86-64，13,492,384 B，SHA-256 `5c4038f9…`）源码与部署见 [图片中继记录](docs/native-image-relay-rc17-20270102.md)。详见 [rc.17 界面与图片记录](docs/native-rc17-ui-image-20270102.md) 与 [rc.16 自动更新记录](docs/native-auto-update-rc16-20270102.md)。
 
 在 `native-app` 下离线构建（约 15 秒，要求 Go 1.27.5、.NET Framework 4.x csc；FFmpeg/libopus 放在 `native/runtime`）：
 

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "kind": "soundisle.real-patch-apply-rc17",
+  "when_local": "2027-01-02 06:01:08 +08:00",
+  "scope": "local temp copy of rc.16 portable install; no production files touched",
+  "old_version": "0.2.0-rc.16",
+  "target_version": "0.2.0-rc.17",
+  "mode": "patch",
+  "patch": {
+    "file": "SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip",
+    "bytes": 5900583,
+    "sha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459",
+    "entries": 8
+  },
+  "apply_exit_code": 0,
+  "verification": {
+    "files_checked": 19,
+    "bad": [],
+    "installed_version": "0.2.0-rc.17",
+    "soundisle_team_preserved": true,
+    "unknown_user_file_preserved": true,
+    "extra_files": ["SoundIsle.team", "user-note.txt"]
+  },
+  "log_tail": [
+    "2027-01-02 06:01:09 planned entries=8 needUpdate=8 mode=patch",
+    "2027-01-02 06:01:09 backup ready: ...\\SoundIsle\\updates\\rollback-0.2.0-rc.16-to-0.2.0-rc.17-20270102-060108-45068\\backup",
+    "2027-01-02 06:01:09 copied 8 files",
+    "2027-01-02 06:01:10 verified all 19 target files; version=0.2.0-rc.17",
+    "2027-01-02 06:01:10 SUCCESS 0.2.0-rc.16 -> 0.2.0-rc.17"
+  ],
+  "note": "Uses the shipped rc.16 Update-SoundIsle.ps1 and the real rc.17 manifest file map/patch; -NoRestart -NoDialogs. Does not cover the real WinForms confirmation click, download, or process-exit orchestration, which remain unverified."
+}

@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"github.com/gorilla/websocket"
@@ -82,6 +83,18 @@ type Message struct {
 	SDP                                      webrtc.SessionDescription
 	Candidate                                webrtc.ICECandidateInit
 	Gen                                      int
+	// rc.17 stateless image relay (protocol v1). The JSON tags are explicit:
+	// "mid" must stay distinct from the embedded Person.ID ("id") and the
+	// relayed field names are part of the cross-language protocol. Older
+	// servers decode none of these and ignore t:"img"; older clients ignore
+	// the relayed message type.
+	Mid   string `json:"mid"`
+	Mime  string `json:"mime"`
+	W     int    `json:"w"`
+	H     int    `json:"h"`
+	Seq   int    `json:"seq"`
+	Total int    `json:"total"`
+	Data  string `json:"data"`
 }
 type User struct {
 	Person
@@ -124,6 +137,62 @@ func (u *User) leave() {
 	u.stop()
 	u.room = nil
 }
+
+// rc.17 image relay limits (protocol v1). A sender splits one image into at
+// most imgChunksMax chunks of at most imgRawMax raw bytes (2 MiB in total),
+// each carried as standard base64 of at most imgBase64Max characters. The
+// server validates each chunk on its own and forwards it once; it keeps no
+// per-image or per-user state, assembles nothing, stores nothing on disk and
+// sends no history.
+const (
+	imgMidMin    = 8
+	imgMidMax    = 40
+	imgDimMax    = 4096
+	imgChunksMax = 64
+	imgRawMax    = 32768
+	imgBase64Max = 44000
+)
+
+func validImageMid(mid string) bool {
+	if len(mid) < imgMidMin || len(mid) > imgMidMax {
+		return false
+	}
+	for i := 0; i < len(mid); i++ {
+		c := mid[i]
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+// imageRelay validates one client image chunk and builds the message to relay
+// to the other room members. It is deliberately pure: the same rules apply to
+// every chunk independently, so chunks may arrive interleaved from several
+// senders and an abandoned image simply stops. Invalid input returns ok=false
+// and the caller silently ignores it (no error reply, no close, no broadcast).
+// The sender id is always taken from the authenticated connection, never from
+// the client payload.
+func imageRelay(src string, m Message) (M, bool) {
+	if src == "" || !validImageMid(m.Mid) || (m.Mime != "image/jpeg" && m.Mime != "image/png") {
+		return nil, false
+	}
+	if m.W < 1 || m.W > imgDimMax || m.H < 1 || m.H > imgDimMax {
+		return nil, false
+	}
+	if m.Total < 1 || m.Total > imgChunksMax || m.Seq < 0 || m.Seq >= m.Total {
+		return nil, false
+	}
+	if m.Data == "" || len(m.Data) > imgBase64Max {
+		return nil, false
+	}
+	b, e := base64.StdEncoding.DecodeString(m.Data)
+	if e != nil || len(b) == 0 || len(b) > imgRawMax {
+		return nil, false
+	}
+	return M{"t": "img", "src": src, "mid": m.Mid, "mime": m.Mime, "w": m.W, "h": m.H, "seq": m.Seq, "total": m.Total, "data": m.Data}, true
+}
+
 func (u *User) handle(m Message) {
 	mu.Lock()
 	defer mu.Unlock()
@@ -268,6 +337,13 @@ func (u *User) handle(m Message) {
 		case "chat":
 			if s := clean(m.Text, 300); s != "" {
 				u.notify(M{"t": "chat", "src": u.ID, "text": s})
+			}
+		case "img":
+			// rc.17: stateless one-shot relay. Only members of u.room (checked
+			// above) receive it, and notify skips the sender, so the image is
+			// never echoed back and nothing is retained after this call.
+			if r, ok := imageRelay(u.ID, m); ok {
+				u.notify(r)
 			}
 		case "start":
 			if m.Ch < 0 || m.Ch >= squadCount {

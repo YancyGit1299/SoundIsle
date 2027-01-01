@@ -1,0 +1,40 @@
+﻿SoundIsle rc.17 Go image relay - test/build command summary
+recorded=2027-01-02 05:55:56 +08:00
+toolchain=go1.27.5 (C:\Users\Administrator\Documents\Codex\2026-12-27\new-chat-3\work\go\bin\go.exe), windows/amd64 host
+offline_env=GOOS=windows GOARCH=amd64 CGO_ENABLED=0 GOWORK=off GOPROXY=off GOTOOLCHAIN=local
+workdir=native-app/app
+
+Commands and results (all exit code 0):
+1. go test -count=1 -run 'TestImage' -v .
+   -> PASS; 4 top-level image tests: TestImageRelayValidation, TestImageMessageJSONFields, TestImageRelayOutsideRoomIgnored, TestImageRelayWebSocket
+   -> raw: go-test-image-v.txt
+2. go test -tags soundnative -count=1 -run 'TestNativeImage|TestImage' -v .
+   -> PASS; 7 top-level tests (the 4 server tests + TestNativeImageStdinLine, TestNativeImageForwardToWebSocket, TestNativeImageReceiveEmitsToUI)
+   -> raw: go-test-image-native-v.txt
+3. go test -count=5 -run 'TestImage' .
+   -> PASS (5 repetitions, image tests only)
+   -> raw: go-test-image-repeat5-server.txt
+4. go test -tags soundnative -count=5 -run 'TestNativeImage|TestImage' .
+   -> PASS (5 repetitions, image + native bridge tests)
+   -> raw: go-test-image-repeat5-native.txt
+5. go test -count=1 ./...
+   -> PASS; 20 top-level tests in no-tag (server) build; cmd/cloudtest has no tests
+   -> raw: go-test-full.txt; list: go-test-list-server.txt
+6. go test -tags soundnative -count=1 ./...
+   -> PASS; 212 top-level tests in soundnative (native core) build (rc.16 evidence recorded 205, +7 new image tests)
+   -> raw: go-test-full-native.txt; list: go-test-list-native.txt
+7. go vet ./...
+   -> PASS, no findings; raw: go-vet-server.txt
+8. go vet -tags soundnative ./...
+   -> PASS, no findings; raw: go-vet-native.txt
+
+Builds (see go-build-linux.txt and go-build-native.txt):
+9. GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags '-s -w' -o release/server-rc17/soundisle-linux-amd64 .
+   -> exit 0; 13,492,384 B; sha256 5c4038f9759e534b824731f4a6084d0aa35ee68adc0a5ce0ff246aab3082c5f3; ELF64 LSB x86-64 (e_machine=62); a second clean rebuild to temp produced the same sha256
+10. GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags soundnative -trimpath -buildvcs=false -ldflags '-s -w' -o <temp>/SoundCore-test.exe .
+   -> exit 0; 14,270,976 B; PE32+ (MZ); temp output only, nothing written to native-app/qa/dist
+
+Notes:
+- Tests use ephemeral httptest ports; production ports 17838/17839/17841 are not bound.
+- go test -count=1 ./... was run twice for the no-tag and soundnative builds during verification; all runs passed.
+- No -race run (CGO disabled on Windows); the relay only runs under the existing global mu in the server and the nativeCall main loop for the bridge.
