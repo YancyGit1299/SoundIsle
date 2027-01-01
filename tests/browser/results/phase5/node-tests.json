@@ -1,17 +1,17 @@
 {
   "schemaVersion": "1.0",
   "kind": "soundisle.automation.result",
-  "runId": "run-20270101T173749Z-commit-web.node-08608b9c62e3",
+  "runId": "run-20270101T174723Z-commit-web.node-cdf26f7cf555",
   "suiteId": "web.node",
   "title": "SoundIsle Node 回归（静态/纯函数/诊断格式/自动化结果器）",
   "tier": "commit",
-  "startedAt": "2027-01-01T17:37:49.666Z",
-  "finishedAt": "2027-01-01T17:37:52.314Z",
-  "durationMs": 2648,
+  "startedAt": "2027-01-01T17:47:23.700Z",
+  "finishedAt": "2027-01-01T17:47:26.792Z",
+  "durationMs": 3092,
   "status": "pass",
   "git": {
     "branch": "test/web-audio-v18",
-    "head": "08608b9c62e3e08a0c635b81a7f9ba3edf88b9e3",
+    "head": "cdf26f7cf555d9ef00f87e81e75fad84758981b1",
     "dirty": []
   },
   "environment": {

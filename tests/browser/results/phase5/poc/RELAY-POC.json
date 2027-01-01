@@ -1,0 +1,4633 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "soundisle.automation.result",
+  "runId": "run-20270101T174726Z-diagnostic-web.e2e-RELAY-POC-cdf26f7cf555",
+  "suiteId": "web.e2e",
+  "scenarioId": "RELAY-POC",
+  "title": "Phase 3 relay PoC: WS/SDP/ICE candidate rewrite + loopback UDP hairpin relay + short delay/jitter/reorder smoke",
+  "tier": "diagnostic",
+  "startedAt": "2027-01-01T17:47:26.904Z",
+  "finishedAt": "2027-01-01T17:47:56.478Z",
+  "durationMs": 29574,
+  "status": "pass",
+  "git": {
+    "branch": "test/web-audio-v18",
+    "head": "cdf26f7cf555d9ef00f87e81e75fad84758981b1",
+    "dirty": [
+      "tests/browser/results/phase5/node-tests.json"
+    ]
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "osRelease": "10.0.26300",
+    "arch": "x64",
+    "topology": "local throwaway SoundIsle SFU (--club) + loopback HTTP/WS front door + 5 isolated headless Chrome clients",
+    "chrome": "isolated headless Chrome, temp profile, random DevTools port",
+    "sfu": {
+      "local": true,
+      "mode": "--club"
+    },
+    "webPackage": {
+      "version": "web-v18-schema3",
+      "cache": "20270101-schema3",
+      "label": "网页音频诊断版 v18-schema3"
+    },
+    "clients": [
+      {
+        "id": "T1",
+        "name": "QA-T1",
+        "role": "talker",
+        "fakeAudio": "harmonic 220Hz amp 0.3"
+      },
+      {
+        "id": "T2",
+        "name": "QA-T2",
+        "role": "talker",
+        "fakeAudio": "harmonic 330Hz amp 0.22"
+      },
+      {
+        "id": "Q3",
+        "name": "QA-Q3",
+        "role": "quiet",
+        "fakeAudio": "noise amp 0.004"
+      },
+      {
+        "id": "Q4",
+        "name": "QA-Q4",
+        "role": "quiet",
+        "fakeAudio": "noise amp 0.004"
+      },
+      {
+        "id": "Q5",
+        "name": "QA-Q5",
+        "role": "quiet",
+        "fakeAudio": "noise amp 0.004"
+      }
+    ],
+    "stimulusNote": "Chrome fake-capture WAV (16-bit PCM mono 48 kHz). Browser noise suppression disabled; quiet open mics use sensitivity -65 so they exercise open-mic routing near-silently. v18 input gate/Opus/SFU/WebAudio graph/200% gain remain active (no audio behavior changed).",
+    "diagnosticsNote": "schema 3 in-app diagnostics; routeSignals come from the existing speech-highlight AnalyserNode (not RTP audioLevel); inbound RTP audioLevel can be 0 when ssrc-audio-level is not negotiated (see rtp.sdp).",
+    "localSafety": {
+      "pageOrigin": "loopback front door only",
+      "sfuAdvertise": "loopback via VOICE_IP; existing --club listener binds wildcard (unchanged SFU behavior), all automation traffic stays on loopback",
+      "chromeDebug": "random port 0; isolated temp profile; never attaches to an existing Chrome",
+      "note": "No production domain, credentials, room code or /stats or /pc/* request is used by the page. Evidence stores relative paths and loopback labels only (no IP literals).",
+      "preflight": {
+        "tcpSfuFree": true,
+        "tcpHttpFree": true,
+        "udpSfuFree": true,
+        "checkedBeforeStart": true
+      },
+      "sfu": {
+        "mode": "--club",
+        "flags": [
+          "--club"
+        ],
+        "advertise": "loopback (VOICE_IP)",
+        "stateDir": "temporary directory (removed on cleanup)",
+        "statsAddr": "disabled (VOICE_STATS_ADDR unset)",
+        "proxyOrigin": "unset (VOICE_ORIGIN unset)",
+        "listenerBindNote": "existing --club SFU code binds wildcard TCP/UDP; this harness does not change SFU code/config; all automation clients and the front door connect over loopback only"
+      },
+      "relay": {
+        "mode": "test-only WS/SDP/ICE candidate rewrite + loopback UDP hairpin relay",
+        "bind": "loopback ephemeral UDP ports (one socket per client x PeerConnection)",
+        "sfuUdpPort": 17838,
+        "clients": 5,
+        "peerConnectionsPerClient": 2,
+        "relays": 10,
+        "impairment": "user-space Node packet scheduler; only RTP/SRTP impaired; STUN/DTLS/RTCP bypass; no kernel/firewall/UDP-buffer changes",
+        "note": "Candidate address/port is rewritten to the relay on both sides; ICE ufrag/pwd and DTLS fingerprints are untouched; all traffic stays on loopback."
+      }
+    },
+    "serverBinary": {
+      "bytes": 13906432,
+      "sha256": "cbb6562d223f7ff2acb0193334f8b1e8f6a4eb21815a2522268131cbac4182ee",
+      "name": "SoundIsle local SFU (prebuilt test binary)"
+    },
+    "webFiles": {
+      "index.html": "0879b0c2e21588ef8d5b9ccd8c6dab2458d077cccbaf8e498c0187e120baee26",
+      "app.js": "c4931c875b9a790414d30f2a5f2144b8d7b48bf1219795e529b581bf00d491a8",
+      "performance.js": "1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852",
+      "gate.js": "f21bf0ad1997b01c5a4764d2c76d757d8a382d92d65cb3ed0d72f33dd706f43d",
+      "style.css": "6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5",
+      "servers.js": "0387a2f7336d96fae9de68f588ce1cbcaf460be403e8481d64b8ac85a4be3915"
+    },
+    "host": {
+      "start": {
+        "capturedAt": "2027-01-01T17:47:28.368Z",
+        "freeMemMB": 5613,
+        "totalMemMB": 15417,
+        "freeMemPct": 36.4,
+        "cpuLoadPct": 34
+      },
+      "note": "Host free RAM/CPU load around the run (shared Windows dev host). Very low free RAM or high external CPU load can starve headless Chrome audio (talkers silent, huge jitter/concealment) — such failures are INFRA/HOST-LOAD, not product defects; structural/audio gates are NOT loosened for it.",
+      "gate": {
+        "enabled": true,
+        "minFreeMemMB": 900,
+        "maxCpuLoadPct": 85,
+        "passed": true
+      },
+      "end": {
+        "capturedAt": "2027-01-01T17:47:56.478Z",
+        "freeMemMB": 5697,
+        "totalMemMB": 15417,
+        "freeMemPct": 36.9,
+        "cpuLoadPct": 32
+      },
+      "highLoadObserved": false
+    },
+    "stimulus": {
+      "format": "WAV PCM16 mono 48kHz, deterministic xorshift32",
+      "seconds": 180,
+      "variant": "continuous-phase2",
+      "files": [
+        {
+          "id": "T1",
+          "role": "talker",
+          "bytes": 17280044,
+          "sha256": "d285d6cf6fe4ca776fba7145e16de525a18aa0c8b6e691564d00cd439d9ca994",
+          "freq": 220,
+          "amp": 0.3,
+          "seed": 1,
+          "variant": "continuous-harmonic"
+        },
+        {
+          "id": "T2",
+          "role": "talker",
+          "bytes": 17280044,
+          "sha256": "d570176508a6b9b13ecb268e096b124cd27dcd5eb3e80cd21be77ec6929a8af5",
+          "freq": 330,
+          "amp": 0.22,
+          "seed": 2,
+          "variant": "continuous-harmonic"
+        },
+        {
+          "id": "Q3",
+          "role": "quiet",
+          "bytes": 17280044,
+          "sha256": "122c5dd0e941fc0fd5561ad54c5c3b3fc430a0a46136be8ee255abb1d53e167c",
+          "freq": null,
+          "amp": 0.004,
+          "seed": 3,
+          "variant": "continuous-noise"
+        },
+        {
+          "id": "Q4",
+          "role": "quiet",
+          "bytes": 17280044,
+          "sha256": "d8b2734e07a48e13f8ab0d5e7567ec8caa65e30fef2ef45b99ed490dd5b2bf80",
+          "freq": null,
+          "amp": 0.004,
+          "seed": 4,
+          "variant": "continuous-noise"
+        },
+        {
+          "id": "Q5",
+          "role": "quiet",
+          "bytes": 17280044,
+          "sha256": "33e6446bb54167f5c55d6e2fd0c845a9b42110d02a8cebab34274a2ecb5d90f0",
+          "freq": null,
+          "amp": 0.004,
+          "seed": 5,
+          "variant": "continuous-noise"
+        }
+      ]
+    },
+    "chromeVersion": "Chrome/159.0.8154.113",
+    "chromeDownloadSetup": "Browser.setDownloadBehavior",
+    "talkingHaloReady": {
+      "Q5": true,
+      "Q4": true,
+      "T1": true,
+      "Q3": true,
+      "T2": true
+    },
+    "volumeSetup": {
+      "remoteMemberVolumePct": 200,
+      "method": "Phase 1 baseline: app route level=2 + setAudioGain(2) (same as five-client-sfu.mjs); real slider path covered by WEB-E2E-02",
+      "perClient": [
+        {
+          "clientId": "T1",
+          "applied": 4
+        },
+        {
+          "clientId": "T2",
+          "applied": 4
+        },
+        {
+          "clientId": "Q3",
+          "applied": 4
+        },
+        {
+          "clientId": "Q4",
+          "applied": 4
+        },
+        {
+          "clientId": "Q5",
+          "applied": 4
+        }
+      ]
+    },
+    "seededDiagnosticsSamples": [
+      {
+        "clientId": "T1",
+        "name": "QA-T1",
+        "seq": 1,
+        "first": true,
+        "at": 1798825659609
+      },
+      {
+        "clientId": "T2",
+        "name": "QA-T2",
+        "seq": 1,
+        "first": true,
+        "at": 1798825659622
+      },
+      {
+        "clientId": "Q3",
+        "name": "QA-Q3",
+        "seq": 1,
+        "first": true,
+        "at": 1798825659628
+      },
+      {
+        "clientId": "Q4",
+        "name": "QA-Q4",
+        "seq": 1,
+        "first": true,
+        "at": 1798825659634
+      },
+      {
+        "clientId": "Q5",
+        "name": "QA-Q5",
+        "seq": 1,
+        "first": true,
+        "at": 1798825659644
+      }
+    ],
+    "startupMs": 12641,
+    "topologyDetail": {
+      "clients": [
+        {
+          "id": "T1",
+          "name": "QA-T1",
+          "role": "talker"
+        },
+        {
+          "id": "T2",
+          "name": "QA-T2",
+          "role": "talker"
+        },
+        {
+          "id": "Q3",
+          "name": "QA-Q3",
+          "role": "quiet"
+        },
+        {
+          "id": "Q4",
+          "name": "QA-Q4",
+          "role": "quiet"
+        },
+        {
+          "id": "Q5",
+          "name": "QA-Q5",
+          "role": "quiet"
+        }
+      ],
+      "http": "loopback front door",
+      "sfu": "local --club SFU",
+      "sfuUdpPort": 17838
+    },
+    "relay": {
+      "enabled": true,
+      "started": true,
+      "closed": false,
+      "sfuUdpPort": 17838,
+      "seed": 20270101,
+      "links": {
+        "T1:up": {
+          "id": "T1:up",
+          "clientId": "T1",
+          "clientName": "QA-T1",
+          "side": "up",
+          "port": 51744,
+          "browserEndpoint": {
+            "port": 62263,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 578,
+            "downlink": 173
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        },
+        "T1:down": {
+          "id": "T1:down",
+          "clientId": "T1",
+          "clientName": "QA-T1",
+          "side": "down",
+          "port": 51745,
+          "browserEndpoint": {
+            "port": 65394,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 29,
+            "downlink": 1979
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        },
+        "T2:up": {
+          "id": "T2:up",
+          "clientId": "T2",
+          "clientName": "QA-T2",
+          "side": "up",
+          "port": 51746,
+          "browserEndpoint": {
+            "port": 65384,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 572,
+            "downlink": 172
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        },
+        "T2:down": {
+          "id": "T2:down",
+          "clientId": "T2",
+          "clientName": "QA-T2",
+          "side": "down",
+          "port": 51747,
+          "browserEndpoint": {
+            "port": 65390,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 30,
+            "downlink": 2043
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        },
+        "Q3:up": {
+          "id": "Q3:up",
+          "clientId": "Q3",
+          "clientName": "QA-Q3",
+          "side": "up",
+          "port": 51748,
+          "browserEndpoint": {
+            "port": 54779,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 563,
+            "downlink": 170
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        },
+        "Q3:down": {
+          "id": "Q3:down",
+          "clientId": "Q3",
+          "clientName": "QA-Q3",
+          "side": "down",
+          "port": 51749,
+          "browserEndpoint": {
+            "port": 54785,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 32,
+            "downlink": 2063
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        },
+        "Q4:up": {
+          "id": "Q4:up",
+          "clientId": "Q4",
+          "clientName": "QA-Q4",
+          "side": "up",
+          "port": 51750,
+          "browserEndpoint": {
+            "port": 51011,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 555,
+            "downlink": 169
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        },
+        "Q4:down": {
+          "id": "Q4:down",
+          "clientId": "Q4",
+          "clientName": "QA-Q4",
+          "side": "down",
+          "port": 51751,
+          "browserEndpoint": {
+            "port": 51017,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 31,
+            "downlink": 2028
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        },
+        "Q5:up": {
+          "id": "Q5:up",
+          "clientId": "Q5",
+          "clientName": "QA-Q5",
+          "side": "up",
+          "port": 51752,
+          "browserEndpoint": {
+            "port": 52013,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 534,
+            "downlink": 160
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        },
+        "Q5:down": {
+          "id": "Q5:down",
+          "clientId": "Q5",
+          "clientName": "QA-Q5",
+          "side": "down",
+          "port": 51753,
+          "browserEndpoint": {
+            "port": 52019,
+            "loopback": true,
+            "learned": true
+          },
+          "browserHintPort": null,
+          "activeRules": [],
+          "queued": {
+            "uplink": 0,
+            "downlink": 0,
+            "pendingDown": 0,
+            "timer": false
+          },
+          "errors": 0,
+          "forwarded": {
+            "uplink": 30,
+            "downlink": 1937
+          },
+          "dropped": {
+            "uplink": 0,
+            "downlink": 0
+          }
+        }
+      },
+      "impairment": {
+        "active": false,
+        "profile": "none",
+        "params": null,
+        "seed": 20270101,
+        "targets": [],
+        "ruleSeeds": [],
+        "appliedAt": null,
+        "clearedAt": "2027-01-01T17:47:44.883Z"
+      },
+      "errors": 0,
+      "candidateRewrite": {
+        "mode": "candidate-rewrite",
+        "connectionsOpened": 5,
+        "connectionsClosed": 0,
+        "activeConnections": 5,
+        "clientFrames": 74,
+        "serverFrames": 117,
+        "clientJsonFrames": 69,
+        "serverJsonFrames": 112,
+        "bindings": [
+          {
+            "connection": 1,
+            "clientId": "T1",
+            "by": "join-name"
+          },
+          {
+            "connection": 2,
+            "clientId": "T2",
+            "by": "join-name"
+          },
+          {
+            "connection": 3,
+            "clientId": "Q3",
+            "by": "join-name"
+          },
+          {
+            "connection": 4,
+            "clientId": "Q4",
+            "by": "join-name"
+          },
+          {
+            "connection": 5,
+            "clientId": "Q5",
+            "by": "join-name"
+          }
+        ],
+        "clientOfferRewrites": 0,
+        "clientAnswerRewrites": 22,
+        "clientIceRewrites": 12,
+        "sfuAnswerRewrites": 5,
+        "sfuOfferRewrites": 27,
+        "sfuIceRewrites": 0,
+        "candidateLinesRewritten": 86,
+        "candidateObjectsRewritten": 12,
+        "unmappedCandidateFrames": 0,
+        "controlFrames": {
+          "ping": 5,
+          "pong": 5,
+          "close": 0,
+          "other": 0
+        },
+        "fragmentReassemblies": 0,
+        "errors": []
+      },
+      "counters": {
+        "generatedAt": "2027-01-01T17:47:51.094Z",
+        "active": false,
+        "impairment": {
+          "active": false,
+          "profile": "none",
+          "params": null,
+          "seed": 20270101,
+          "targets": [],
+          "ruleSeeds": [],
+          "appliedAt": null,
+          "clearedAt": "2027-01-01T17:47:44.883Z"
+        },
+        "aggregate": {
+          "uplink": {
+            "received": 2954,
+            "rtpReceived": 2689,
+            "forwarded": 2954,
+            "dropped": 0,
+            "delayed": 204,
+            "reordered": 50,
+            "delaySelected": 2,
+            "bypassStun": 165,
+            "bypassDtls": 45,
+            "bypassRtcp": 50,
+            "bypassOther": 5,
+            "queueOverflowDropped": 0,
+            "noRouteDropped": 0,
+            "bytesReceived": 312328,
+            "bytesForwarded": 312328,
+            "bytesDropped": 0,
+            "lastForwardAt": 1798825668177,
+            "maxQueueDepth": 0
+          },
+          "downlink": {
+            "received": 10894,
+            "rtpReceived": 9755,
+            "forwarded": 10894,
+            "dropped": 0,
+            "delayed": 809,
+            "reordered": 222,
+            "delaySelected": 9,
+            "bypassStun": 165,
+            "bypassDtls": 35,
+            "bypassRtcp": 939,
+            "bypassOther": 0,
+            "queueOverflowDropped": 0,
+            "noRouteDropped": 0,
+            "bytesReceived": 1036886,
+            "bytesForwarded": 1036886,
+            "bytesDropped": 0,
+            "lastForwardAt": 1798825668177,
+            "maxQueueDepth": 0
+          }
+        },
+        "links": {
+          "T1:up": {
+            "id": "T1:up",
+            "clientId": "T1",
+            "clientName": "QA-T1",
+            "side": "up",
+            "port": 51744,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 62263,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 578,
+                "rtpReceived": 556,
+                "forwarded": 578,
+                "dropped": 0,
+                "delayed": 204,
+                "reordered": 50,
+                "delaySelected": 2,
+                "bypassStun": 16,
+                "bypassDtls": 3,
+                "bypassRtcp": 2,
+                "bypassOther": 1,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 63565,
+                "bytesForwarded": 63565,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825666704,
+                "maxQueueDepth": 11
+              },
+              "downlink": {
+                "received": 173,
+                "rtpReceived": 0,
+                "forwarded": 173,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 16,
+                "bypassDtls": 3,
+                "bypassRtcp": 154,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 8783,
+                "bytesForwarded": 8783,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825666703,
+                "maxQueueDepth": 0
+              }
+            }
+          },
+          "T1:down": {
+            "id": "T1:down",
+            "clientId": "T1",
+            "clientName": "QA-T1",
+            "side": "down",
+            "port": 51745,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 65394,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 29,
+                "rtpReceived": 0,
+                "forwarded": 29,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 15,
+                "bypassDtls": 6,
+                "bypassRtcp": 8,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 5214,
+                "bytesForwarded": 5214,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825666703,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 1979,
+                "rtpReceived": 1924,
+                "forwarded": 1979,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 15,
+                "bypassDtls": 4,
+                "bypassRtcp": 36,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 192010,
+                "bytesForwarded": 192010,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825666703,
+                "maxQueueDepth": 0
+              }
+            }
+          },
+          "T2:up": {
+            "id": "T2:up",
+            "clientId": "T2",
+            "clientName": "QA-T2",
+            "side": "up",
+            "port": 51746,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 65384,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 572,
+                "rtpReceived": 549,
+                "forwarded": 572,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 3,
+                "bypassRtcp": 2,
+                "bypassOther": 1,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 63045,
+                "bytesForwarded": 63045,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667085,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 172,
+                "rtpReceived": 0,
+                "forwarded": 172,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 3,
+                "bypassRtcp": 152,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 8721,
+                "bytesForwarded": 8721,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667085,
+                "maxQueueDepth": 0
+              }
+            }
+          },
+          "T2:down": {
+            "id": "T2:down",
+            "clientId": "T2",
+            "clientName": "QA-T2",
+            "side": "down",
+            "port": 51747,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 65390,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 30,
+                "rtpReceived": 0,
+                "forwarded": 30,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 6,
+                "bypassRtcp": 7,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 5334,
+                "bytesForwarded": 5334,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667086,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 2043,
+                "rtpReceived": 1982,
+                "forwarded": 2043,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 4,
+                "bypassRtcp": 40,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 198013,
+                "bytesForwarded": 198013,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667085,
+                "maxQueueDepth": 0
+              }
+            }
+          },
+          "Q3:up": {
+            "id": "Q3:up",
+            "clientId": "Q3",
+            "clientName": "QA-Q3",
+            "side": "up",
+            "port": 51748,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 54779,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 563,
+                "rtpReceived": 540,
+                "forwarded": 563,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 3,
+                "bypassRtcp": 2,
+                "bypassOther": 1,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 54180,
+                "bytesForwarded": 54180,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667457,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 170,
+                "rtpReceived": 0,
+                "forwarded": 170,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 3,
+                "bypassRtcp": 150,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 8637,
+                "bytesForwarded": 8637,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667457,
+                "maxQueueDepth": 0
+              }
+            }
+          },
+          "Q3:down": {
+            "id": "Q3:down",
+            "clientId": "Q3",
+            "clientName": "QA-Q3",
+            "side": "down",
+            "port": 51749,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 54785,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 32,
+                "rtpReceived": 0,
+                "forwarded": 32,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 6,
+                "bypassRtcp": 9,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 5438,
+                "bytesForwarded": 5438,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667458,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 2063,
+                "rtpReceived": 2002,
+                "forwarded": 2063,
+                "dropped": 0,
+                "delayed": 809,
+                "reordered": 222,
+                "delaySelected": 9,
+                "bypassStun": 17,
+                "bypassDtls": 4,
+                "bypassRtcp": 40,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 207329,
+                "bytesForwarded": 207329,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667457,
+                "maxQueueDepth": 34
+              }
+            }
+          },
+          "Q4:up": {
+            "id": "Q4:up",
+            "clientId": "Q4",
+            "clientName": "QA-Q4",
+            "side": "up",
+            "port": 51750,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 51011,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 555,
+                "rtpReceived": 532,
+                "forwarded": 555,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 3,
+                "bypassRtcp": 2,
+                "bypassOther": 1,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 53450,
+                "bytesForwarded": 53450,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667816,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 169,
+                "rtpReceived": 0,
+                "forwarded": 169,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 3,
+                "bypassRtcp": 149,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 8597,
+                "bytesForwarded": 8597,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667816,
+                "maxQueueDepth": 0
+              }
+            }
+          },
+          "Q4:down": {
+            "id": "Q4:down",
+            "clientId": "Q4",
+            "clientName": "QA-Q4",
+            "side": "down",
+            "port": 51751,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 51017,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 31,
+                "rtpReceived": 0,
+                "forwarded": 31,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 6,
+                "bypassRtcp": 8,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 5385,
+                "bytesForwarded": 5385,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667816,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 2028,
+                "rtpReceived": 1968,
+                "forwarded": 2028,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 17,
+                "bypassDtls": 4,
+                "bypassRtcp": 39,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 203099,
+                "bytesForwarded": 203099,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825667816,
+                "maxQueueDepth": 0
+              }
+            }
+          },
+          "Q5:up": {
+            "id": "Q5:up",
+            "clientId": "Q5",
+            "clientName": "QA-Q5",
+            "side": "up",
+            "port": 51752,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 52013,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 534,
+                "rtpReceived": 512,
+                "forwarded": 534,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 16,
+                "bypassDtls": 3,
+                "bypassRtcp": 2,
+                "bypassOther": 1,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 51439,
+                "bytesForwarded": 51439,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825668177,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 160,
+                "rtpReceived": 0,
+                "forwarded": 160,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 16,
+                "bypassDtls": 3,
+                "bypassRtcp": 141,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 8177,
+                "bytesForwarded": 8177,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825668177,
+                "maxQueueDepth": 0
+              }
+            }
+          },
+          "Q5:down": {
+            "id": "Q5:down",
+            "clientId": "Q5",
+            "clientName": "QA-Q5",
+            "side": "down",
+            "port": 51753,
+            "sfuEndpointPort": 17838,
+            "browserEndpoint": {
+              "port": 52019,
+              "loopback": true,
+              "learned": true
+            },
+            "browserHint": null,
+            "activeRules": [],
+            "queued": {
+              "uplink": 0,
+              "downlink": 0,
+              "pendingDown": 0,
+              "timer": false
+            },
+            "errors": 0,
+            "teardownErrors": 0,
+            "counters": {
+              "uplink": {
+                "received": 30,
+                "rtpReceived": 0,
+                "forwarded": 30,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 16,
+                "bypassDtls": 6,
+                "bypassRtcp": 8,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 5278,
+                "bytesForwarded": 5278,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825668177,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 1937,
+                "rtpReceived": 1879,
+                "forwarded": 1937,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 16,
+                "bypassDtls": 4,
+                "bypassRtcp": 38,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 193520,
+                "bytesForwarded": 193520,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825668176,
+                "maxQueueDepth": 0
+              }
+            }
+          }
+        },
+        "errors": [],
+        "candidateRewrite": {
+          "mode": "candidate-rewrite",
+          "connectionsOpened": 5,
+          "connectionsClosed": 0,
+          "activeConnections": 5,
+          "clientFrames": 74,
+          "serverFrames": 117,
+          "clientJsonFrames": 69,
+          "serverJsonFrames": 112,
+          "bindings": [
+            {
+              "connection": 1,
+              "clientId": "T1",
+              "by": "join-name"
+            },
+            {
+              "connection": 2,
+              "clientId": "T2",
+              "by": "join-name"
+            },
+            {
+              "connection": 3,
+              "clientId": "Q3",
+              "by": "join-name"
+            },
+            {
+              "connection": 4,
+              "clientId": "Q4",
+              "by": "join-name"
+            },
+            {
+              "connection": 5,
+              "clientId": "Q5",
+              "by": "join-name"
+            }
+          ],
+          "clientOfferRewrites": 0,
+          "clientAnswerRewrites": 22,
+          "clientIceRewrites": 12,
+          "sfuAnswerRewrites": 5,
+          "sfuOfferRewrites": 27,
+          "sfuIceRewrites": 0,
+          "candidateLinesRewritten": 86,
+          "candidateObjectsRewritten": 12,
+          "unmappedCandidateFrames": 0,
+          "controlFrames": {
+            "ping": 5,
+            "pong": 5,
+            "close": 0,
+            "other": 0
+          },
+          "fragmentReassemblies": 0,
+          "errors": []
+        }
+      },
+      "note": "Final relay counters/config snapshot captured BEFORE cleanup closes the relay sockets. candidateRewrite = WS/SDP/ICE rewrite counts; counters.links[<clientId>:<up|down>].counters.<uplink|downlink> = real relay datagram counts (received/forwarded/dropped/delayed/reordered/bypass*).",
+      "cleanup": {
+        "relayStopped": true,
+        "relayPortsFree": true,
+        "relay": {
+          "stopped": true,
+          "linksClosed": 10,
+          "portsFree": true,
+          "portsChecked": 10,
+          "ports": [
+            {
+              "linkId": "T1:up",
+              "port": 51744,
+              "free": true
+            },
+            {
+              "linkId": "T1:down",
+              "port": 51745,
+              "free": true
+            },
+            {
+              "linkId": "T2:up",
+              "port": 51746,
+              "free": true
+            },
+            {
+              "linkId": "T2:down",
+              "port": 51747,
+              "free": true
+            },
+            {
+              "linkId": "Q3:up",
+              "port": 51748,
+              "free": true
+            },
+            {
+              "linkId": "Q3:down",
+              "port": 51749,
+              "free": true
+            },
+            {
+              "linkId": "Q4:up",
+              "port": 51750,
+              "free": true
+            },
+            {
+              "linkId": "Q4:down",
+              "port": 51751,
+              "free": true
+            },
+            {
+              "linkId": "Q5:up",
+              "port": 51752,
+              "free": true
+            },
+            {
+              "linkId": "Q5:down",
+              "port": 51753,
+              "free": true
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    "sfuStderrObservations": {
+      "totalLines": 2,
+      "classification": {
+        "startupProbe": 2,
+        "leaveTeardown": 0,
+        "customExpected": 0,
+        "unexpected": 0
+      },
+      "leaveWindowCount": 6,
+      "unexpected": 0,
+      "expectedPatternCounts": [
+        {
+          "pattern": "http: TLS handshake error from .*: EOF",
+          "count": 2
+        },
+        {
+          "pattern": "ice ERROR: .*Failed to write packet: io: read/write on closed pipe",
+          "count": 0
+        }
+      ],
+      "unexpectedSamples": [],
+      "note": "Time-correlated classification: TLS EOF allowed only in the SFU startup/readiness window; Pion closed-pipe allowed only in recorded #leave windows; anything else (e.g. mid-round ICE errors) fails WEB-ERR-003. Counts/pattern labels only; raw stderr lines are never stored."
+    },
+    "sfuExit": {
+      "wasRunningBeforeStop": true,
+      "exitCodeAfterIntentionalStop": 1,
+      "signalCode": null,
+      "intentional": true,
+      "unexpectedStderr": 0
+    },
+    "expectedErrors": {
+      "pageExceptionPatterns": [],
+      "consoleErrorPatterns": [],
+      "auditErrorPatterns": [],
+      "proxyErrorPatterns": [],
+      "sfuStderrPatterns": [
+        "http: TLS handshake error from .*: EOF",
+        "ice ERROR: .*Failed to write packet: io: read/write on closed pipe"
+      ],
+      "note": "Known benign SFU stderr, time-correlated: (1) \"http: TLS handshake error ... EOF\" is allowed ONLY for lines timestamped inside the SFU startup/readiness-probe window; (2) \"ice ERROR: ... Failed to write packet: io: read/write on closed pipe\" is allowed ONLY for lines timestamped inside a recorded #leave window (Pion/SFU teardown when a leaving client closes its PC). Anything else, including mid-round ICE errors, fails WEB-ERR-003. Only counts/pattern labels are stored; raw stderr lines are never persisted."
+    },
+    "finishMs": 4033
+  },
+  "scope": {
+    "evidenceLevels": [
+      "real-browser",
+      "local-sfu",
+      "synthetic-audio"
+    ],
+    "productionTouched": false,
+    "realListening": false,
+    "syntheticAudio": true,
+    "realMicrophone": false,
+    "realSpeaker": false,
+    "realBluetooth": false,
+    "realNetwork": false,
+    "faultInjection": [
+      {
+        "type": "udp-relay-impairment",
+        "profile": "delay-jitter-reorder",
+        "targets": [
+          {
+            "clientId": "T1",
+            "side": "up",
+            "direction": "uplink"
+          },
+          {
+            "clientId": "Q3",
+            "side": "down",
+            "direction": "downlink"
+          }
+        ],
+        "durationSeconds": 4,
+        "note": "PoC smoke, test-only loopback"
+      }
+    ],
+    "notes": "本地回环 SFU + 隔离 headless Chrome + 确定性合成 WAV；无真实麦克风/扬声器/生产房间/真实网络。自动化通过不等于真实设备听感通过。"
+  },
+  "criteria": {
+    "topology": {
+      "clients": 5,
+      "talkers": 2,
+      "quiet": 3,
+      "remoteMemberVolumePct": 200,
+      "sharing": "none"
+    },
+    "harness": "scripts/e2e/lib/five-client-harness.mjs (Phase 2)",
+    "localOnly": true,
+    "knownBrowserRetention": {
+      "id": "chrome-159-audioworklet-closed-context-heap-retention",
+      "behavior": "A closed AudioContext that hosted an AudioWorkletNode keeps its JS wrapper + AudioWorkletNode (+ connected destination/analyser wrappers) alive in the heap after GC. Reproduced without app code in scripts/e2e/chrome-audioworklet-gc-probe.mjs: oscillator/destination-only contexts collect to 0; worklet contexts retain 1 each.",
+      "releaseCriterion": "0 non-closed app AudioContexts; 0 live route MediaStreamSourceNodes/GainNodes; 0 WaveShaper/DynamicsCompressor/AudioDestination heap wrappers; 0 DOM anchors/routes; retained CLOSED worklet context wrappers <= worklet-backed input contexts created for that client; every retained context is closed.",
+      "evidence": "artifacts/chrome-audioworklet-gc-probe.json"
+    },
+    "relay": {
+      "enabled": true,
+      "mode": "test-only WS/SDP/ICE candidate rewrite + per-client x PeerConnection loopback UDP hairpin relay",
+      "impairmentPolicy": "only RTP/SRTP is delayed/jittered/reordered/dropped; STUN/DTLS/RTCP are forwarded immediately; impairment is enabled only after ICE/DTLS/RTP is established and cleared before recovery rounds",
+      "fixedSeedDefault": 20270101,
+      "profilesSupported": [
+        "delay-jitter-reorder",
+        "loss",
+        "combined"
+      ],
+      "productionUntouched": [
+        "SFU binary/source",
+        "Nginx",
+        "firewall",
+        "OS UDP buffers",
+        "production room"
+      ],
+      "relayModules": [
+        "scripts/e2e/lib/udp-relay.mjs",
+        "scripts/e2e/lib/signal-proxy.mjs"
+      ],
+      "probe": "relay-poc-probe.mjs",
+      "impairment": "4 s delay+jitter+reorder on T1:up uplink + Q3:down downlink",
+      "targets": [
+        {
+          "clientId": "T1",
+          "side": "up",
+          "direction": "uplink"
+        },
+        {
+          "clientId": "Q3",
+          "side": "down",
+          "direction": "downlink"
+        }
+      ]
+    },
+    "relayRuntime": {
+      "relayPorts": [
+        {
+          "id": "T1:up",
+          "port": 51744
+        },
+        {
+          "id": "T1:down",
+          "port": 51745
+        },
+        {
+          "id": "T2:up",
+          "port": 51746
+        },
+        {
+          "id": "T2:down",
+          "port": 51747
+        },
+        {
+          "id": "Q3:up",
+          "port": 51748
+        },
+        {
+          "id": "Q3:down",
+          "port": 51749
+        },
+        {
+          "id": "Q4:up",
+          "port": 51750
+        },
+        {
+          "id": "Q4:down",
+          "port": 51751
+        },
+        {
+          "id": "Q5:up",
+          "port": 51752
+        },
+        {
+          "id": "Q5:down",
+          "port": 51753
+        }
+      ],
+      "seed": 20270101,
+      "rewriteModule": "scripts/e2e/lib/signal-proxy.mjs",
+      "relayModule": "scripts/e2e/lib/udp-relay.mjs"
+    }
+  },
+  "assertions": [
+    {
+      "id": "POC-000",
+      "category": "infrastructure",
+      "name": "relay PoC 环境就绪：5 客户端 5 路远端路由、up/down 均 connected、relay 10 个 UDP socket 已绑定（回环临时端口）",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "relayLinks": 10,
+        "clients": 5
+      },
+      "actual": {
+        "relayLinks": 10,
+        "ports": [
+          {
+            "id": "T1:up",
+            "port": 51744
+          },
+          {
+            "id": "T1:down",
+            "port": 51745
+          },
+          {
+            "id": "T2:up",
+            "port": 51746
+          },
+          {
+            "id": "T2:down",
+            "port": 51747
+          },
+          {
+            "id": "Q3:up",
+            "port": 51748
+          },
+          {
+            "id": "Q3:down",
+            "port": 51749
+          },
+          {
+            "id": "Q4:up",
+            "port": 51750
+          },
+          {
+            "id": "Q4:down",
+            "port": 51751
+          },
+          {
+            "id": "Q5:up",
+            "port": 51752
+          },
+          {
+            "id": "Q5:down",
+            "port": 51753
+          }
+        ],
+        "setup": "candidate-rewrite signaling proxy + loopback per-client/PC UDP relay"
+      },
+      "roundId": null,
+      "evidence": [
+        "environment.relay",
+        "environment.localSafety.relay"
+      ]
+    },
+    {
+      "id": "WEB-IMP-001",
+      "category": "rtp",
+      "name": "候选改写生效（真实 getStats 选中候选对）：每个客户端 up/down PeerConnection 选中候选对的远端端口 = 对应 relay 端口且地址为回环、连接 connected；SFU answer/offer 与客户端 ice 候选均被改写；无未映射候选帧/改写错误",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "perClient": "up/down selected candidate-pair remotePort == relayPort, remoteAddressIsLoopback=true, connectionState=connected",
+        "sfuAnswerRewrites": ">0",
+        "sfuOfferRewrites": ">0",
+        "clientIceRewrites": ">0",
+        "unmappedCandidateFrames": 0,
+        "rewriteErrors": 0
+      },
+      "actual": {
+        "label": "PoC baseline (relay on, no impairment)",
+        "perClient": [
+          {
+            "clientId": "T1",
+            "name": "QA-T1",
+            "clientRef": "T1",
+            "upState": "connected",
+            "downState": "connected",
+            "up": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51744,
+              "relayPort": 51744,
+              "remotePortMatchesRelay": true,
+              "localPort": 51744,
+              "relayLearnedBrowserPort": 62263,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 6,
+              "responsesReceived": 6,
+              "error": null
+            },
+            "down": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51745,
+              "relayPort": 51745,
+              "remotePortMatchesRelay": true,
+              "localPort": 51745,
+              "relayLearnedBrowserPort": 65394,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 5,
+              "responsesReceived": 5,
+              "error": null
+            },
+            "ok": true
+          },
+          {
+            "clientId": "T2",
+            "name": "QA-T2",
+            "clientRef": "T2",
+            "upState": "connected",
+            "downState": "connected",
+            "up": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51746,
+              "relayPort": 51746,
+              "remotePortMatchesRelay": true,
+              "localPort": 51746,
+              "relayLearnedBrowserPort": 65384,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 5,
+              "responsesReceived": 5,
+              "error": null
+            },
+            "down": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51747,
+              "relayPort": 51747,
+              "remotePortMatchesRelay": true,
+              "localPort": 51747,
+              "relayLearnedBrowserPort": 65390,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 5,
+              "responsesReceived": 5,
+              "error": null
+            },
+            "ok": true
+          },
+          {
+            "clientId": "Q3",
+            "name": "QA-Q3",
+            "clientRef": "Q3",
+            "upState": "connected",
+            "downState": "connected",
+            "up": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51748,
+              "relayPort": 51748,
+              "remotePortMatchesRelay": true,
+              "localPort": 51748,
+              "relayLearnedBrowserPort": 54779,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 5,
+              "responsesReceived": 5,
+              "error": null
+            },
+            "down": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51749,
+              "relayPort": 51749,
+              "remotePortMatchesRelay": true,
+              "localPort": 51749,
+              "relayLearnedBrowserPort": 54785,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 5,
+              "responsesReceived": 5,
+              "error": null
+            },
+            "ok": true
+          },
+          {
+            "clientId": "Q4",
+            "name": "QA-Q4",
+            "clientRef": "Q4",
+            "upState": "connected",
+            "downState": "connected",
+            "up": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51750,
+              "relayPort": 51750,
+              "remotePortMatchesRelay": true,
+              "localPort": 51750,
+              "relayLearnedBrowserPort": 51011,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 5,
+              "responsesReceived": 5,
+              "error": null
+            },
+            "down": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51751,
+              "relayPort": 51751,
+              "remotePortMatchesRelay": true,
+              "localPort": 51751,
+              "relayLearnedBrowserPort": 51017,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 5,
+              "responsesReceived": 5,
+              "error": null
+            },
+            "ok": true
+          },
+          {
+            "clientId": "Q5",
+            "name": "QA-Q5",
+            "clientRef": "Q5",
+            "upState": "connected",
+            "downState": "connected",
+            "up": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51752,
+              "relayPort": 51752,
+              "remotePortMatchesRelay": true,
+              "localPort": 51752,
+              "relayLearnedBrowserPort": 52013,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 5,
+              "responsesReceived": 5,
+              "error": null
+            },
+            "down": {
+              "connectionState": "connected",
+              "pairState": "succeeded",
+              "selectedPairFound": true,
+              "remotePort": 51753,
+              "relayPort": 51753,
+              "remotePortMatchesRelay": true,
+              "localPort": 51753,
+              "relayLearnedBrowserPort": 52019,
+              "localPortMatchesRelayLearned": false,
+              "remoteAddressIsLoopback": true,
+              "localAddressIsLoopback": false,
+              "remoteCandidateType": "host",
+              "protocol": "udp",
+              "requestsSent": 5,
+              "responsesReceived": 5,
+              "error": null
+            },
+            "ok": true
+          }
+        ],
+        "candidateRewrite": {
+          "clientOfferRewrites": 0,
+          "clientAnswerRewrites": 12,
+          "clientIceRewrites": 12,
+          "sfuAnswerRewrites": 5,
+          "sfuOfferRewrites": 17,
+          "sfuIceRewrites": 0,
+          "candidateLinesRewritten": 56,
+          "candidateObjectsRewritten": 12,
+          "bindings": [
+            {
+              "connection": 1,
+              "clientId": "T1",
+              "by": "join-name"
+            },
+            {
+              "connection": 2,
+              "clientId": "T2",
+              "by": "join-name"
+            },
+            {
+              "connection": 3,
+              "clientId": "Q3",
+              "by": "join-name"
+            },
+            {
+              "connection": 4,
+              "clientId": "Q4",
+              "by": "join-name"
+            },
+            {
+              "connection": 5,
+              "clientId": "Q5",
+              "by": "join-name"
+            }
+          ],
+          "unmappedCandidateFrames": 0,
+          "errors": 0,
+          "controlFrames": {
+            "ping": 0,
+            "pong": 0,
+            "close": 0,
+            "other": 0
+          },
+          "fragmentReassemblies": 0,
+          "clientJsonFrames": 54,
+          "serverJsonFrames": 92
+        },
+        "relayLinkPorts": [
+          {
+            "id": "T1:up",
+            "port": 51744
+          },
+          {
+            "id": "T1:down",
+            "port": 51745
+          },
+          {
+            "id": "T2:up",
+            "port": 51746
+          },
+          {
+            "id": "T2:down",
+            "port": 51747
+          },
+          {
+            "id": "Q3:up",
+            "port": 51748
+          },
+          {
+            "id": "Q3:down",
+            "port": 51749
+          },
+          {
+            "id": "Q4:up",
+            "port": 51750
+          },
+          {
+            "id": "Q4:down",
+            "port": 51751
+          },
+          {
+            "id": "Q5:up",
+            "port": 51752
+          },
+          {
+            "id": "Q5:down",
+            "port": 51753
+          }
+        ]
+      },
+      "roundId": null,
+      "evidence": [
+        "environment.relay",
+        "environment.relay.counters.candidateRewrite"
+      ]
+    },
+    {
+      "id": "POC-001",
+      "category": "rtp",
+      "name": "relay 真实转发：10 个 client×PC 链路均在媒体方向转发了真实 UDP 包（up=uplink / down=downlink），并观测到浏览器端实际源端口；STUN/DTLS/RTCP 透传计数存在且不参与损伤",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "links": 10,
+        "eachMediaDirectionForwarded": ">0",
+        "browserEndpointLearned": true
+      },
+      "actual": {
+        "perLink": {
+          "T1:up": {
+            "mediaDirection": "uplink",
+            "forwarded": 275,
+            "repliesForwarded": 89,
+            "browserEndpointLearned": true,
+            "relayPort": 51744,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 22,
+              "dtls": 4,
+              "rtcp": 77
+            }
+          },
+          "T1:down": {
+            "mediaDirection": "downlink",
+            "forwarded": 763,
+            "repliesForwarded": 19,
+            "browserEndpointLearned": true,
+            "relayPort": 51745,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 20,
+              "dtls": 8,
+              "rtcp": 20
+            }
+          },
+          "T2:up": {
+            "mediaDirection": "uplink",
+            "forwarded": 245,
+            "repliesForwarded": 75,
+            "browserEndpointLearned": true,
+            "relayPort": 51746,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 22,
+              "dtls": 4,
+              "rtcp": 63
+            }
+          },
+          "T2:down": {
+            "mediaDirection": "downlink",
+            "forwarded": 768,
+            "repliesForwarded": 20,
+            "browserEndpointLearned": true,
+            "relayPort": 51747,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 22,
+              "dtls": 8,
+              "rtcp": 17
+            }
+          },
+          "Q3:up": {
+            "mediaDirection": "uplink",
+            "forwarded": 216,
+            "repliesForwarded": 68,
+            "browserEndpointLearned": true,
+            "relayPort": 51748,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 20,
+              "dtls": 4,
+              "rtcp": 57
+            }
+          },
+          "Q3:down": {
+            "mediaDirection": "downlink",
+            "forwarded": 747,
+            "repliesForwarded": 19,
+            "browserEndpointLearned": true,
+            "relayPort": 51749,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 20,
+              "dtls": 8,
+              "rtcp": 18
+            }
+          },
+          "Q4:up": {
+            "mediaDirection": "uplink",
+            "forwarded": 192,
+            "repliesForwarded": 63,
+            "browserEndpointLearned": true,
+            "relayPort": 51750,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 20,
+              "dtls": 4,
+              "rtcp": 52
+            }
+          },
+          "Q4:down": {
+            "mediaDirection": "downlink",
+            "forwarded": 689,
+            "repliesForwarded": 19,
+            "browserEndpointLearned": true,
+            "relayPort": 51751,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 20,
+              "dtls": 8,
+              "rtcp": 17
+            }
+          },
+          "Q5:up": {
+            "mediaDirection": "uplink",
+            "forwarded": 156,
+            "repliesForwarded": 52,
+            "browserEndpointLearned": true,
+            "relayPort": 51752,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 20,
+              "dtls": 4,
+              "rtcp": 41
+            }
+          },
+          "Q5:down": {
+            "mediaDirection": "downlink",
+            "forwarded": 597,
+            "repliesForwarded": 19,
+            "browserEndpointLearned": true,
+            "relayPort": 51753,
+            "loopbackSource": true,
+            "bypass": {
+              "stun": 20,
+              "dtls": 8,
+              "rtcp": 16
+            }
+          }
+        },
+        "totals": {
+          "received": 5091,
+          "forwarded": 5091,
+          "dropped": 0,
+          "delayed": 0,
+          "reordered": 0,
+          "bypassStun": 206,
+          "bypassDtls": 60,
+          "bypassRtcp": 378
+        },
+        "candidateRewrite": {
+          "clientOfferRewrites": 0,
+          "clientAnswerRewrites": 12,
+          "clientIceRewrites": 12,
+          "sfuAnswerRewrites": 5,
+          "sfuOfferRewrites": 17,
+          "sfuIceRewrites": 0,
+          "candidateLinesRewritten": 56,
+          "candidateObjectsRewritten": 12,
+          "bindings": [
+            {
+              "connection": 1,
+              "clientId": "T1",
+              "by": "join-name"
+            },
+            {
+              "connection": 2,
+              "clientId": "T2",
+              "by": "join-name"
+            },
+            {
+              "connection": 3,
+              "clientId": "Q3",
+              "by": "join-name"
+            },
+            {
+              "connection": 4,
+              "clientId": "Q4",
+              "by": "join-name"
+            },
+            {
+              "connection": 5,
+              "clientId": "Q5",
+              "by": "join-name"
+            }
+          ],
+          "unmappedCandidateFrames": 0,
+          "errors": 0,
+          "controlFrames": {
+            "ping": 0,
+            "pong": 0,
+            "close": 0,
+            "other": 0
+          },
+          "fragmentReassemblies": 0,
+          "clientJsonFrames": 54,
+          "serverJsonFrames": 92
+        }
+      },
+      "roundId": null,
+      "evidence": [
+        "environment.relay.counters.links"
+      ]
+    },
+    {
+      "id": "POC-002",
+      "category": "rtp",
+      "name": "短时 delay+jitter+reorder 损伤：目标链路 T1:up uplink 与 Q3:down downlink 实际 delayed>0 且 reordered>0、dropped=0；非目标链路零注入；全部客户端 up/down 仍 connected、4 路由、输出 running",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "targets": {
+          "T1:up/uplink": "delayed>0, reordered>0, dropped=0",
+          "Q3:down/downlink": "delayed>0, reordered>0, dropped=0"
+        },
+        "nonTargetLinks": "delayed/dropped/reordered=0",
+        "allClientsConnected": true,
+        "activeRoutes": 4
+      },
+      "actual": {
+        "applied": {
+          "active": true,
+          "profile": "delay-jitter-reorder",
+          "params": {
+            "baseDelayMs": 100,
+            "jitterMaxMs": 60,
+            "reorderPct": 1.5,
+            "reorderHoldMs": 40,
+            "lossPct": 0
+          },
+          "seed": 20270101,
+          "targets": [
+            {
+              "clientId": "T1",
+              "clientName": "QA-T1",
+              "side": "up",
+              "direction": "uplink",
+              "linkId": "T1:up"
+            },
+            {
+              "clientId": "Q3",
+              "clientName": "QA-Q3",
+              "side": "down",
+              "direction": "downlink",
+              "linkId": "Q3:down"
+            }
+          ],
+          "ruleSeeds": [
+            {
+              "linkId": "T1:up",
+              "direction": "uplink",
+              "ruleSeed": 630542936
+            },
+            {
+              "linkId": "Q3:down",
+              "direction": "downlink",
+              "ruleSeed": 745370366
+            }
+          ],
+          "appliedAt": "2027-01-01T17:47:40.871Z",
+          "clearedAt": null,
+          "counters": {
+            "generatedAt": "2027-01-01T17:47:40.871Z",
+            "active": true,
+            "impairment": {
+              "active": true,
+              "profile": "delay-jitter-reorder",
+              "params": {
+                "baseDelayMs": 100,
+                "jitterMaxMs": 60,
+                "reorderPct": 1.5,
+                "reorderHoldMs": 40,
+                "lossPct": 0
+              },
+              "seed": 20270101,
+              "targets": [
+                {
+                  "clientId": "T1",
+                  "clientName": "QA-T1",
+                  "side": "up",
+                  "direction": "uplink",
+                  "linkId": "T1:up"
+                },
+                {
+                  "clientId": "Q3",
+                  "clientName": "QA-Q3",
+                  "side": "down",
+                  "direction": "downlink",
+                  "linkId": "Q3:down"
+                }
+              ],
+              "ruleSeeds": [
+                {
+                  "linkId": "T1:up",
+                  "direction": "uplink",
+                  "ruleSeed": 630542936
+                },
+                {
+                  "linkId": "Q3:down",
+                  "direction": "downlink",
+                  "ruleSeed": 745370366
+                }
+              ],
+              "appliedAt": "2027-01-01T17:47:40.871Z",
+              "clearedAt": null
+            },
+            "aggregate": {
+              "uplink": {
+                "received": 1185,
+                "rtpReceived": 1017,
+                "forwarded": 1185,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 103,
+                "bypassDtls": 35,
+                "bypassRtcp": 25,
+                "bypassOther": 5,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 136084,
+                "bytesForwarded": 136084,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825660867,
+                "maxQueueDepth": 0
+              },
+              "downlink": {
+                "received": 3931,
+                "rtpReceived": 3450,
+                "forwarded": 3931,
+                "dropped": 0,
+                "delayed": 0,
+                "reordered": 0,
+                "delaySelected": 0,
+                "bypassStun": 103,
+                "bypassDtls": 25,
+                "bypassRtcp": 353,
+                "bypassOther": 0,
+                "queueOverflowDropped": 0,
+                "noRouteDropped": 0,
+                "bytesReceived": 377665,
+                "bytesForwarded": 377665,
+                "bytesDropped": 0,
+                "lastForwardAt": 1798825660867,
+                "maxQueueDepth": 0
+              }
+            },
+            "links": {
+              "T1:up": {
+                "id": "T1:up",
+                "clientId": "T1",
+                "clientName": "QA-T1",
+                "side": "up",
+                "port": 51744,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 62263,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [
+                  {
+                    "direction": "uplink",
+                    "profile": "delay-jitter-reorder",
+                    "params": {
+                      "baseDelayMs": 100,
+                      "jitterMaxMs": 60,
+                      "reorderPct": 1.5,
+                      "reorderHoldMs": 40,
+                      "lossPct": 0
+                    },
+                    "ruleSeed": 630542936
+                  }
+                ],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 276,
+                    "rtpReceived": 261,
+                    "forwarded": 276,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 11,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 1,
+                    "bypassOther": 1,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 30353,
+                    "bytesForwarded": 30353,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660867,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 89,
+                    "rtpReceived": 0,
+                    "forwarded": 89,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 11,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 76,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 4876,
+                    "bytesForwarded": 4876,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660854,
+                    "maxQueueDepth": 0
+                  }
+                }
+              },
+              "T1:down": {
+                "id": "T1:down",
+                "clientId": "T1",
+                "clientName": "QA-T1",
+                "side": "down",
+                "port": 51745,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 65394,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 19,
+                    "rtpReceived": 0,
+                    "forwarded": 19,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 5,
+                    "bypassRtcp": 4,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 4559,
+                    "bytesForwarded": 4559,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660627,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 767,
+                    "rtpReceived": 738,
+                    "forwarded": 767,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 3,
+                    "bypassRtcp": 16,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 74930,
+                    "bytesForwarded": 74930,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660867,
+                    "maxQueueDepth": 0
+                  }
+                }
+              },
+              "T2:up": {
+                "id": "T2:up",
+                "clientId": "T2",
+                "clientName": "QA-T2",
+                "side": "up",
+                "port": 51746,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 65384,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 246,
+                    "rtpReceived": 231,
+                    "forwarded": 246,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 11,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 1,
+                    "bypassOther": 1,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 27226,
+                    "bytesForwarded": 27226,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660867,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 75,
+                    "rtpReceived": 0,
+                    "forwarded": 75,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 11,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 62,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 4290,
+                    "bytesForwarded": 4290,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660850,
+                    "maxQueueDepth": 0
+                  }
+                }
+              },
+              "T2:down": {
+                "id": "T2:down",
+                "clientId": "T2",
+                "clientName": "QA-T2",
+                "side": "down",
+                "port": 51747,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 65390,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 20,
+                    "rtpReceived": 0,
+                    "forwarded": 20,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 11,
+                    "bypassDtls": 5,
+                    "bypassRtcp": 4,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 4623,
+                    "bytesForwarded": 4623,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660546,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 772,
+                    "rtpReceived": 745,
+                    "forwarded": 772,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 11,
+                    "bypassDtls": 3,
+                    "bypassRtcp": 13,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 75773,
+                    "bytesForwarded": 75773,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660867,
+                    "maxQueueDepth": 0
+                  }
+                }
+              },
+              "Q3:up": {
+                "id": "Q3:up",
+                "clientId": "Q3",
+                "clientName": "QA-Q3",
+                "side": "up",
+                "port": 51748,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 54779,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 217,
+                    "rtpReceived": 203,
+                    "forwarded": 217,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 1,
+                    "bypassOther": 1,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 21225,
+                    "bytesForwarded": 21225,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660857,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 68,
+                    "rtpReceived": 0,
+                    "forwarded": 68,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 56,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 3938,
+                    "bytesForwarded": 3938,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660798,
+                    "maxQueueDepth": 0
+                  }
+                }
+              },
+              "Q3:down": {
+                "id": "Q3:down",
+                "clientId": "Q3",
+                "clientName": "QA-Q3",
+                "side": "down",
+                "port": 51749,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 54785,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [
+                  {
+                    "direction": "downlink",
+                    "profile": "delay-jitter-reorder",
+                    "params": {
+                      "baseDelayMs": 100,
+                      "jitterMaxMs": 60,
+                      "reorderPct": 1.5,
+                      "reorderHoldMs": 40,
+                      "lossPct": 0
+                    },
+                    "ruleSeed": 745370366
+                  }
+                ],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 19,
+                    "rtpReceived": 0,
+                    "forwarded": 19,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 5,
+                    "bypassRtcp": 4,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 4559,
+                    "bytesForwarded": 4559,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660547,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 751,
+                    "rtpReceived": 724,
+                    "forwarded": 751,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 3,
+                    "bypassRtcp": 14,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 76438,
+                    "bytesForwarded": 76438,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660867,
+                    "maxQueueDepth": 0
+                  }
+                }
+              },
+              "Q4:up": {
+                "id": "Q4:up",
+                "clientId": "Q4",
+                "clientName": "QA-Q4",
+                "side": "up",
+                "port": 51750,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 51011,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 193,
+                    "rtpReceived": 179,
+                    "forwarded": 193,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 1,
+                    "bypassOther": 1,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 18956,
+                    "bytesForwarded": 18956,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660857,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 63,
+                    "rtpReceived": 0,
+                    "forwarded": 63,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 51,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 3730,
+                    "bytesForwarded": 3730,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660788,
+                    "maxQueueDepth": 0
+                  }
+                }
+              },
+              "Q4:down": {
+                "id": "Q4:down",
+                "clientId": "Q4",
+                "clientName": "QA-Q4",
+                "side": "down",
+                "port": 51751,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 51017,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 19,
+                    "rtpReceived": 0,
+                    "forwarded": 19,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 5,
+                    "bypassRtcp": 4,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 4558,
+                    "bytesForwarded": 4558,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660657,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 693,
+                    "rtpReceived": 667,
+                    "forwarded": 693,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 3,
+                    "bypassRtcp": 13,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 70043,
+                    "bytesForwarded": 70043,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660867,
+                    "maxQueueDepth": 0
+                  }
+                }
+              },
+              "Q5:up": {
+                "id": "Q5:up",
+                "clientId": "Q5",
+                "clientName": "QA-Q5",
+                "side": "up",
+                "port": 51752,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 52013,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 157,
+                    "rtpReceived": 143,
+                    "forwarded": 157,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 1,
+                    "bypassOther": 1,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 15466,
+                    "bytesForwarded": 15466,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660857,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 52,
+                    "rtpReceived": 0,
+                    "forwarded": 52,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 2,
+                    "bypassRtcp": 40,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 3252,
+                    "bytesForwarded": 3252,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660807,
+                    "maxQueueDepth": 0
+                  }
+                }
+              },
+              "Q5:down": {
+                "id": "Q5:down",
+                "clientId": "Q5",
+                "clientName": "QA-Q5",
+                "side": "down",
+                "port": 51753,
+                "sfuEndpointPort": 17838,
+                "browserEndpoint": {
+                  "port": 52019,
+                  "loopback": true,
+                  "learned": true
+                },
+                "browserHint": null,
+                "activeRules": [],
+                "queued": {
+                  "uplink": 0,
+                  "downlink": 0,
+                  "pendingDown": 0,
+                  "timer": false
+                },
+                "errors": 0,
+                "teardownErrors": 0,
+                "counters": {
+                  "uplink": {
+                    "received": 19,
+                    "rtpReceived": 0,
+                    "forwarded": 19,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 5,
+                    "bypassRtcp": 4,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 4559,
+                    "bytesForwarded": 4559,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660498,
+                    "maxQueueDepth": 0
+                  },
+                  "downlink": {
+                    "received": 601,
+                    "rtpReceived": 576,
+                    "forwarded": 601,
+                    "dropped": 0,
+                    "delayed": 0,
+                    "reordered": 0,
+                    "delaySelected": 0,
+                    "bypassStun": 10,
+                    "bypassDtls": 3,
+                    "bypassRtcp": 12,
+                    "bypassOther": 0,
+                    "queueOverflowDropped": 0,
+                    "noRouteDropped": 0,
+                    "bytesReceived": 60395,
+                    "bytesForwarded": 60395,
+                    "bytesDropped": 0,
+                    "lastForwardAt": 1798825660867,
+                    "maxQueueDepth": 0
+                  }
+                }
+              }
+            },
+            "errors": [],
+            "candidateRewrite": {
+              "mode": "candidate-rewrite",
+              "connectionsOpened": 5,
+              "connectionsClosed": 0,
+              "activeConnections": 5,
+              "clientFrames": 54,
+              "serverFrames": 92,
+              "clientJsonFrames": 54,
+              "serverJsonFrames": 92,
+              "bindings": [
+                {
+                  "connection": 1,
+                  "clientId": "T1",
+                  "by": "join-name"
+                },
+                {
+                  "connection": 2,
+                  "clientId": "T2",
+                  "by": "join-name"
+                },
+                {
+                  "connection": 3,
+                  "clientId": "Q3",
+                  "by": "join-name"
+                },
+                {
+                  "connection": 4,
+                  "clientId": "Q4",
+                  "by": "join-name"
+                },
+                {
+                  "connection": 5,
+                  "clientId": "Q5",
+                  "by": "join-name"
+                }
+              ],
+              "clientOfferRewrites": 0,
+              "clientAnswerRewrites": 12,
+              "clientIceRewrites": 12,
+              "sfuAnswerRewrites": 5,
+              "sfuOfferRewrites": 17,
+              "sfuIceRewrites": 0,
+              "candidateLinesRewritten": 56,
+              "candidateObjectsRewritten": 12,
+              "unmappedCandidateFrames": 0,
+              "controlFrames": {
+                "ping": 0,
+                "pong": 0,
+                "close": 0,
+                "other": 0
+              },
+              "fragmentReassemblies": 0,
+              "errors": []
+            }
+          }
+        },
+        "windowMs": 4000,
+        "target": {
+          "T1:up/uplink": {
+            "received": 208,
+            "rtpReceived": 204,
+            "forwarded": 200,
+            "dropped": 0,
+            "delayed": 204,
+            "reordered": 47,
+            "delaySelected": 2,
+            "bypassStun": 3,
+            "bypassDtls": 0,
+            "bypassRtcp": 1,
+            "bypassOther": 0,
+            "queueOverflowDropped": 0,
+            "noRouteDropped": 0,
+            "bytesReceived": 22896,
+            "bytesForwarded": 22008,
+            "bytesDropped": 0
+          },
+          "Q3:down/downlink": {
+            "received": 827,
+            "rtpReceived": 807,
+            "forwarded": 799,
+            "dropped": 0,
+            "delayed": 807,
+            "reordered": 215,
+            "delaySelected": 9,
+            "bypassStun": 4,
+            "bypassDtls": 0,
+            "bypassRtcp": 16,
+            "bypassOther": 0,
+            "queueOverflowDropped": 0,
+            "noRouteDropped": 0,
+            "bytesReceived": 82753,
+            "bytesForwarded": 79917,
+            "bytesDropped": 0
+          }
+        },
+        "nonTarget": {
+          "T1:down": {
+            "uplink": {
+              "received": 6,
+              "forwarded": 6,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 4,
+              "bypassDtls": 0,
+              "bypassRtcp": 2
+            },
+            "downlink": {
+              "received": 835,
+              "forwarded": 835,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 4,
+              "bypassDtls": 0,
+              "bypassRtcp": 16
+            }
+          },
+          "T2:up": {
+            "uplink": {
+              "received": 209,
+              "forwarded": 209,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 4,
+              "bypassDtls": 0,
+              "bypassRtcp": 1
+            },
+            "downlink": {
+              "received": 60,
+              "forwarded": 60,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 4,
+              "bypassDtls": 0,
+              "bypassRtcp": 56
+            }
+          },
+          "T2:down": {
+            "uplink": {
+              "received": 5,
+              "forwarded": 5,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 4,
+              "bypassDtls": 0,
+              "bypassRtcp": 1
+            },
+            "downlink": {
+              "received": 827,
+              "forwarded": 827,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 4,
+              "bypassDtls": 0,
+              "bypassRtcp": 16
+            }
+          },
+          "Q3:up": {
+            "uplink": {
+              "received": 209,
+              "forwarded": 209,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 4,
+              "bypassDtls": 0,
+              "bypassRtcp": 1
+            },
+            "downlink": {
+              "received": 60,
+              "forwarded": 60,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 4,
+              "bypassDtls": 0,
+              "bypassRtcp": 56
+            }
+          },
+          "Q4:up": {
+            "uplink": {
+              "received": 206,
+              "forwarded": 206,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 3,
+              "bypassDtls": 0,
+              "bypassRtcp": 0
+            },
+            "downlink": {
+              "received": 59,
+              "forwarded": 59,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 3,
+              "bypassDtls": 0,
+              "bypassRtcp": 56
+            }
+          },
+          "Q4:down": {
+            "uplink": {
+              "received": 6,
+              "forwarded": 6,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 3,
+              "bypassDtls": 0,
+              "bypassRtcp": 3
+            },
+            "downlink": {
+              "received": 827,
+              "forwarded": 827,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 3,
+              "bypassDtls": 0,
+              "bypassRtcp": 16
+            }
+          },
+          "Q5:up": {
+            "uplink": {
+              "received": 208,
+              "forwarded": 208,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 3,
+              "bypassDtls": 0,
+              "bypassRtcp": 1
+            },
+            "downlink": {
+              "received": 59,
+              "forwarded": 59,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 3,
+              "bypassDtls": 0,
+              "bypassRtcp": 56
+            }
+          },
+          "Q5:down": {
+            "uplink": {
+              "received": 5,
+              "forwarded": 5,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 3,
+              "bypassDtls": 0,
+              "bypassRtcp": 2
+            },
+            "downlink": {
+              "received": 826,
+              "forwarded": 826,
+              "dropped": 0,
+              "delayed": 0,
+              "reordered": 0,
+              "bypassStun": 3,
+              "bypassDtls": 0,
+              "bypassRtcp": 16
+            }
+          }
+        },
+        "connections": {
+          "T1": {
+            "up": "connected",
+            "down": "connected",
+            "routes": 4,
+            "out": "running"
+          },
+          "T2": {
+            "up": "connected",
+            "down": "connected",
+            "routes": 4,
+            "out": "running"
+          },
+          "Q3": {
+            "up": "connected",
+            "down": "connected",
+            "routes": 4,
+            "out": "running"
+          },
+          "Q4": {
+            "up": "connected",
+            "down": "connected",
+            "routes": 4,
+            "out": "running"
+          },
+          "Q5": {
+            "up": "connected",
+            "down": "connected",
+            "routes": 4,
+            "out": "running"
+          }
+        }
+      },
+      "roundId": null,
+      "evidence": [
+        "environment.relay.counters.links"
+      ]
+    },
+    {
+      "id": "POC-003",
+      "category": "rtp",
+      "name": "解除损伤后：relay 无新增 drop/delay/reorder；全部 10 条链路媒体方向继续转发真实包；up/down 保持 connected",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "newImpairmentCounters": 0,
+        "mediaForwardedContinues": true,
+        "connected": true
+      },
+      "actual": {
+        "recoveryWindowMs": 1800,
+        "nonZeroLinks": [],
+        "mediaForwarded": {
+          "T1:up": 93,
+          "T1:down": 369,
+          "T2:up": 96,
+          "T2:down": 375,
+          "Q3:up": 91,
+          "Q3:down": 379,
+          "Q4:up": 93,
+          "Q4:down": 380,
+          "Q5:up": 92,
+          "Q5:down": 380
+        },
+        "connections": {
+          "T1": {
+            "up": "connected",
+            "down": "connected"
+          },
+          "T2": {
+            "up": "connected",
+            "down": "connected"
+          },
+          "Q3": {
+            "up": "connected",
+            "down": "connected"
+          },
+          "Q4": {
+            "up": "connected",
+            "down": "connected"
+          },
+          "Q5": {
+            "up": "connected",
+            "down": "connected"
+          }
+        },
+        "aggregate": {
+          "uplink": {
+            "received": 481,
+            "rtpReceived": 456,
+            "forwarded": 481,
+            "dropped": 0,
+            "delayed": 0,
+            "reordered": 0,
+            "delaySelected": 0,
+            "bypassStun": 15,
+            "bypassDtls": 0,
+            "bypassRtcp": 10,
+            "bypassOther": 0,
+            "queueOverflowDropped": 0,
+            "noRouteDropped": 0,
+            "bytesReceived": 48236,
+            "bytesForwarded": 48236,
+            "bytesDropped": 0
+          },
+          "downlink": {
+            "received": 2017,
+            "rtpReceived": 1840,
+            "forwarded": 2017,
+            "dropped": 0,
+            "delayed": 0,
+            "reordered": 0,
+            "delaySelected": 0,
+            "bypassStun": 15,
+            "bypassDtls": 0,
+            "bypassRtcp": 162,
+            "bypassOther": 0,
+            "queueOverflowDropped": 0,
+            "noRouteDropped": 0,
+            "bytesReceived": 192620,
+            "bytesForwarded": 192620,
+            "bytesDropped": 0
+          }
+        }
+      },
+      "roundId": null,
+      "evidence": [
+        "environment.relay.counters.links"
+      ]
+    },
+    {
+      "id": "POC-004",
+      "category": "release",
+      "name": "relay PoC 结束时全员真实 leave 并完成 GC 审计（不替代 08/09/10 的 WebAudio 释放断言，仅验证 relay 场景清理链）",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "allLeft": true,
+        "gcAudit": true
+      },
+      "actual": {
+        "leftCount": 5,
+        "allLeft": true,
+        "gcCollected": true
+      },
+      "roundId": null,
+      "evidence": [
+        "cleanup"
+      ]
+    },
+    {
+      "id": "WEB-ERR-001",
+      "category": "safety",
+      "name": "全部动作与诊断导出之后：无未预期的页面异常、console error 或应用错误（QA audit/window error）",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "unexpectedErrors": 0,
+        "allowedPatterns": {
+          "page": [],
+          "console": [],
+          "audit": []
+        }
+      },
+      "actual": {
+        "totalCaptured": 0,
+        "unexpectedCount": 0,
+        "unexpected": [],
+        "perClient": [
+          {
+            "clientId": "T1",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          },
+          {
+            "clientId": "T2",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          },
+          {
+            "clientId": "Q3",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          },
+          {
+            "clientId": "Q4",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          },
+          {
+            "clientId": "Q5",
+            "pageExceptions": 0,
+            "consoleErrors": 0,
+            "auditErrors": 0,
+            "consoleWarnings": 0
+          }
+        ]
+      },
+      "roundId": null,
+      "evidence": [
+        "observations/final-errors"
+      ]
+    },
+    {
+      "id": "WEB-ERR-002",
+      "category": "safety",
+      "name": "本地 HTTP/WS 前门与代理在全部动作及导出后无未预期传输错误",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "proxyErrors": 0
+      },
+      "actual": {
+        "proxyErrors": 0,
+        "samples": []
+      },
+      "roundId": null,
+      "evidence": [
+        "observations/proxy-errors"
+      ]
+    },
+    {
+      "id": "WEB-ERR-003",
+      "category": "safety",
+      "name": "本地 SFU 在全部动作/诊断导出期间保持运行，无提前退出；stderr 无未预期错误（仅允许启动就绪探测 TLS EOF 与 #leave 窗口内 Pion closed-pipe 清理日志；中途 ICE/传输错误一律失败）",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "runningBeforeStop": true,
+        "unexpectedStderr": 0,
+        "tlsEofOnlyDuringStartupProbeWindow": true,
+        "closedPipeOnlyDuringRecordedLeaveWindow": true
+      },
+      "actual": {
+        "runningBeforeStop": true,
+        "exitCodeBeforeStop": null,
+        "stderrBytes": 144,
+        "totalStderrLines": 2,
+        "classification": {
+          "startupProbe": 2,
+          "leaveTeardown": 0,
+          "customExpected": 0,
+          "unexpected": 0
+        },
+        "leaveWindowCount": 6,
+        "expectedPatternCounts": [
+          {
+            "pattern": "http: TLS handshake error from .*: EOF",
+            "count": 2
+          },
+          {
+            "pattern": "ice ERROR: .*Failed to write packet: io: read/write on closed pipe",
+            "count": 0
+          }
+        ],
+        "expectedPatterns": [
+          "http: TLS handshake error from .*: EOF",
+          "ice ERROR: .*Failed to write packet: io: read/write on closed pipe"
+        ],
+        "unexpectedStderr": []
+      },
+      "roundId": null,
+      "evidence": [
+        "observations/sfu"
+      ]
+    },
+    {
+      "id": "WEB-ERR-004",
+      "category": "safety",
+      "name": "测试专用 UDP relay 在全部动作/损伤/导出期间无未预期 socket 或调度错误（仅 RTP/SRTP 受损伤；STUN/DTLS/RTCP 透传；错误计数为 0）",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "relayErrors": 0,
+        "relayPresent": true
+      },
+      "actual": {
+        "relayErrors": 0,
+        "samples": [],
+        "relayClosed": false,
+        "candidateRewriteErrors": 0
+      },
+      "roundId": null,
+      "evidence": [
+        "environment.relay",
+        "rounds"
+      ]
+    },
+    {
+      "id": "SAFE-001",
+      "category": "safety",
+      "name": "页面与 WebSocket 请求仅命中本地回环前门；无外部/生产域名请求；页面未请求 /stats 或 /pc/*",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "externalRequestCount": 0,
+        "productionDomainHits": 0,
+        "forbiddenPageEndpoints": 0,
+        "onlyLoopbackFrontDoor": true
+      },
+      "actual": {
+        "requestCount": 50,
+        "localRequestCount": 50,
+        "wsUrlCount": 5,
+        "proxyRequestCount": 50,
+        "proxyUpgradeCount": 5,
+        "paths": [
+          "/",
+          "/app.js",
+          "/isle.svg",
+          "/logo.svg",
+          "/performance.js",
+          "/servers.js",
+          "/style.css",
+          "/ws"
+        ],
+        "external": [],
+        "forbidden": [],
+        "productionDomainHits": 0,
+        "forbiddenPageEndpoints": 0,
+        "pageConfig": [
+          "loopback front door",
+          "local SFU --club via loopback",
+          "no /stats, no /pc/*"
+        ]
+      },
+      "roundId": null,
+      "evidence": [
+        "observations/network-safety"
+      ]
+    },
+    {
+      "id": "SAFE-002",
+      "category": "safety",
+      "name": "启动前后仅使用自建临时本地 SFU/前门/隔离 Chrome：启动前端口空闲；Chrome 临时 profile + 随机调试端口；SFU --club + 回环 VOICE_IP + 临时 state",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "preflightPortsFree": true,
+        "isolatedChromeProfiles": true,
+        "randomDebugPorts": true,
+        "sfuMode": "--club",
+        "sfuLoopbackAdvertise": true,
+        "downloadBehavior": "Browser.setDownloadBehavior"
+      },
+      "actual": {
+        "preflight": {
+          "tcpSfuFree": true,
+          "tcpHttpFree": true,
+          "udpSfuFree": true
+        },
+        "chrome": [
+          {
+            "clientId": "T1",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          },
+          {
+            "clientId": "T2",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          },
+          {
+            "clientId": "Q3",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          },
+          {
+            "clientId": "Q4",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          },
+          {
+            "clientId": "Q5",
+            "isolatedProfile": true,
+            "debugPort": "random (port 0)",
+            "downloadSetup": "Browser.setDownloadBehavior",
+            "clipboardGranted": true
+          }
+        ],
+        "sfu": {
+          "mode": "--club",
+          "flags": [
+            "--club"
+          ],
+          "advertise": "loopback (VOICE_IP)",
+          "stateDir": "temporary directory (removed on cleanup)",
+          "statsAddr": "disabled (VOICE_STATS_ADDR unset)",
+          "proxyOrigin": "unset (VOICE_ORIGIN unset)",
+          "listenerBindNote": "existing --club SFU code binds wildcard TCP/UDP; this harness does not change SFU code/config; all automation clients and the front door connect over loopback only"
+        }
+      },
+      "roundId": null,
+      "evidence": [
+        "environment/localSafety"
+      ]
+    },
+    {
+      "id": "SAFE-003",
+      "category": "safety",
+      "name": "清理验证：自有 Chrome/SFU/前门/relay socket 全部停止、临时 profile/state/download 目录已删除、测试端口与随机调试端口及 relay 临时 UDP 端口全部释放；未触碰其他进程",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "chromeClosed": true,
+        "sfuStopped": true,
+        "proxyStopped": true,
+        "tempDirsRemoved": true,
+        "portsFree": true,
+        "chromeProfilesRemoved": true,
+        "chromeDebugPortsClosed": true,
+        "ownProcessesStopped": true,
+        "relayStopped": true,
+        "relayPortsFree": true
+      },
+      "actual": {
+        "chromeClosed": true,
+        "sfuStopped": true,
+        "proxyStopped": true,
+        "tempDirsRemoved": true,
+        "portsFree": true,
+        "chromeProfilesRemoved": true,
+        "chromeDebugPortsClosed": true,
+        "ownProcessesStopped": true,
+        "relayStopped": true,
+        "relayPortsFree": true,
+        "relay": {
+          "stopped": true,
+          "linksClosed": 10,
+          "portsFree": true,
+          "portsChecked": 10,
+          "ports": [
+            {
+              "linkId": "T1:up",
+              "port": 51744,
+              "free": true
+            },
+            {
+              "linkId": "T1:down",
+              "port": 51745,
+              "free": true
+            },
+            {
+              "linkId": "T2:up",
+              "port": 51746,
+              "free": true
+            },
+            {
+              "linkId": "T2:down",
+              "port": 51747,
+              "free": true
+            },
+            {
+              "linkId": "Q3:up",
+              "port": 51748,
+              "free": true
+            },
+            {
+              "linkId": "Q3:down",
+              "port": 51749,
+              "free": true
+            },
+            {
+              "linkId": "Q4:up",
+              "port": 51750,
+              "free": true
+            },
+            {
+              "linkId": "Q4:down",
+              "port": 51751,
+              "free": true
+            },
+            {
+              "linkId": "Q5:up",
+              "port": 51752,
+              "free": true
+            },
+            {
+              "linkId": "Q5:down",
+              "port": 51753,
+              "free": true
+            }
+          ],
+          "errors": 0
+        },
+        "ports": {
+          "preflight": {
+            "tcpSfuFree": true,
+            "tcpHttpFree": true,
+            "udpSfuFree": true
+          },
+          "post": {
+            "tcpSfuFree": true,
+            "tcpHttpFree": true,
+            "udpSfuFree": true
+          }
+        },
+        "errors": []
+      },
+      "roundId": null,
+      "evidence": [
+        "cleanup"
+      ]
+    },
+    {
+      "id": "WEB-RES-001",
+      "category": "release",
+      "name": "最终 GC 后：0 个非 closed 应用 AudioContext、0 个存活 route Source/Gain/输出链节点（WaveShaper/Compressor/AudioDestination）、0 DOM 锚点/路由；已关闭输入 AudioWorklet 上下文包装对象的 Chrome 堆保留 ≤ 已创建输入上下文数（最小页面探针证实，仅记录）",
+      "status": "pass",
+      "severity": "blocker",
+      "required": true,
+      "expected": {
+        "nonClosedAppContexts": 0,
+        "appSourcesAlive": 0,
+        "appGainsAlive": 0,
+        "appDestinationsAlive": "<= workletBackedInputContextsCreated (retained input MediaStreamDestination wrappers are part of the documented Chrome AudioWorklet retention)",
+        "mediaStreamAudioSourceNodes": 0,
+        "mediaElementAudioSourceNodes": 0,
+        "appGainNodes": 0,
+        "waveShaperNodes": 0,
+        "dynamicsCompressorNodes": 0,
+        "audioDestinationNodes": 0,
+        "audioElements": 0,
+        "domAnchors": 0,
+        "activeRoutes": 0,
+        "retainedClosedWorkletContexts": "<= workletBackedInputContextsCreated (Chrome 159 AudioWorklet wrapper retention; minimal-page probe artifact)"
+      },
+      "actual": {
+        "QA-T1": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        },
+        "QA-T2": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        },
+        "QA-Q3": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        },
+        "QA-Q4": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        },
+        "QA-Q5": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "audit": {
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "sourceDetailsAlive": 0,
+            "appDestinationsAlive": 1
+          },
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "inputCtxState": null,
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedWorkletNodes": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true,
+          "checks": {
+            "nonClosedAppContexts": 0,
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "mediaStreamAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "domAnchors": 0,
+            "activeRoutes": 0
+          },
+          "issues": []
+        }
+      },
+      "detail": "",
+      "roundId": null,
+      "evidence": [
+        "cleanup.gcAudit",
+        "artifacts/chrome-audioworklet-gc-probe.json"
+      ]
+    }
+  ],
+  "rounds": [],
+  "summary": {
+    "assertionsTotal": 14,
+    "assertionsPassed": 14,
+    "assertionsFailed": 0,
+    "assertionsSkipped": 0,
+    "clients": 0,
+    "rounds": 0,
+    "metricsSummary": {
+      "masterSignal": [],
+      "rtp": [],
+      "exports": [],
+      "gcAudit": {
+        "collected": true,
+        "aliveRouteSources": 0,
+        "aliveGains": 0,
+        "aliveAppContexts": 0,
+        "retainedClosedWorkletContexts": 1,
+        "retainedWorkletNodes": 1,
+        "workletBackedInputContextsCreated": 1,
+        "knownChromeAudioWorkletRetention": "Chrome 159 retains closed AudioWorklet-backed input AudioContext wrappers after GC (reproduced in a minimal non-app page; artifacts/chrome-audioworklet-gc-probe.json). Output/route graph objects, non-closed contexts, anchors and routes are all zero.",
+        "nonzeroClosedWorkletClients": 5,
+        "perClient": {
+          "T1": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          },
+          "T2": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          },
+          "Q3": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          },
+          "Q4": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          },
+          "Q5": {
+            "heap": {
+              "mediaStreamAudioSourceNodes": 0,
+              "mediaElementAudioSourceNodes": 0,
+              "appGainNodes": 0,
+              "appAudioContexts": 1,
+              "audioWorkletNodes": 1,
+              "mediaStreamDestinationNodes": 1,
+              "waveShaperNodes": 0,
+              "dynamicsCompressorNodes": 0,
+              "audioDestinationNodes": 0,
+              "analyserNodes": 1
+            },
+            "appSourcesAlive": 0,
+            "appGainsAlive": 0,
+            "appContextsAlive": [
+              "closed"
+            ],
+            "domAnchors": 0,
+            "activeRoutes": 0,
+            "outputState": "closed",
+            "workletBackedInputContextsCreated": 1,
+            "retainedClosedWorkletContexts": 1,
+            "retainedInputDestinations": 1,
+            "knownChromeAudioWorkletRetention": true
+          }
+        },
+        "collector": "CDP HeapProfiler.collectGarbage + Runtime.queryObjects(prototype) + QA WeakRef audit; QA-owned nodes excluded by __audit.ownNodes/ownContexts"
+      },
+      "firstFailure": null,
+      "talkingHaloReady": {
+        "Q5": true,
+        "Q4": true,
+        "T1": true,
+        "Q3": true,
+        "T2": true
+      }
+    }
+  },
+  "artifacts": [],
+  "unverified": [
+    {
+      "id": "real-device-listening",
+      "area": "真实耳机/扬声器听感与真实设备",
+      "reason": "自动化不含真实耳机、扬声器、蓝牙、声学回声或 AGC/降噪听感验收。"
+    },
+    {
+      "id": "production-room",
+      "area": "生产固定 club 房间/真实公网",
+      "reason": "自动化仅使用本机本地 SFU，未进入生产房间或真实公网。"
+    },
+    {
+      "id": "relay-poc-scope",
+      "area": "生产网络/真实时延/丢包与真实听感",
+      "reason": "PoC 仅验证本地回环候选改写与用户态 relay 转发/延迟/重排；不代表真实网络损伤或听感验收。"
+    },
+    {
+      "id": "synthetic-stimulus",
+      "area": "真实人声/噪声、真实自动播放策略、真实网络损伤",
+      "reason": "本场景使用确定性合成 WAV、本地回环 SFU 与隔离 headless Chrome；真实音频内容/真实网络/真实设备行为未验证。"
+    },
+    {
+      "id": "chrome-audioworklet-gc-retention",
+      "area": "Chrome 159 关闭后的 AudioWorklet 输入 AudioContext 包装对象堆保留",
+      "reason": "Chrome 对曾承载 AudioWorkletNode 的已关闭 AudioContext 保留 JS 包装对象/Worklet 节点（最小非应用页面可复现，见 chrome-audioworklet-gc-probe.json）。自动化以 0 个非 closed 上下文、0 个 Source/Gain/输出链节点/锚点/路由，以及 retained closed wrappers <= 已创建输入上下文数为释放判据；未修改产品输入处理或 Chrome。"
+    }
+  ],
+  "gate": {
+    "required": true,
+    "eligible": true,
+    "blockers": []
+  },
+  "triage": null,
+  "cleanup": {
+    "chromeClosed": true,
+    "sfuStopped": true,
+    "proxyStopped": true,
+    "tempDirsRemoved": true,
+    "portsFree": true,
+    "chromeProfilesRemoved": true,
+    "chromeDebugPortsClosed": true,
+    "ownProcessesStopped": true,
+    "relayStopped": true,
+    "relayPortsFree": true,
+    "relay": {
+      "stopped": true,
+      "linksClosed": 10,
+      "portsFree": true,
+      "portsChecked": 10,
+      "ports": [
+        {
+          "linkId": "T1:up",
+          "port": 51744,
+          "free": true
+        },
+        {
+          "linkId": "T1:down",
+          "port": 51745,
+          "free": true
+        },
+        {
+          "linkId": "T2:up",
+          "port": 51746,
+          "free": true
+        },
+        {
+          "linkId": "T2:down",
+          "port": 51747,
+          "free": true
+        },
+        {
+          "linkId": "Q3:up",
+          "port": 51748,
+          "free": true
+        },
+        {
+          "linkId": "Q3:down",
+          "port": 51749,
+          "free": true
+        },
+        {
+          "linkId": "Q4:up",
+          "port": 51750,
+          "free": true
+        },
+        {
+          "linkId": "Q4:down",
+          "port": 51751,
+          "free": true
+        },
+        {
+          "linkId": "Q5:up",
+          "port": 51752,
+          "free": true
+        },
+        {
+          "linkId": "Q5:down",
+          "port": 51753,
+          "free": true
+        }
+      ],
+      "errors": 0
+    },
+    "gcAudit": {
+      "collected": true,
+      "aliveRouteSources": 0,
+      "aliveGains": 0,
+      "aliveAppContexts": 0,
+      "retainedClosedWorkletContexts": 1,
+      "retainedWorkletNodes": 1,
+      "workletBackedInputContextsCreated": 1,
+      "knownChromeAudioWorkletRetention": "Chrome 159 retains closed AudioWorklet-backed input AudioContext wrappers after GC (reproduced in a minimal non-app page; artifacts/chrome-audioworklet-gc-probe.json). Output/route graph objects, non-closed contexts, anchors and routes are all zero.",
+      "nonzeroClosedWorkletClients": 5,
+      "perClient": {
+        "T1": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        },
+        "T2": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        },
+        "Q3": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        },
+        "Q4": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        },
+        "Q5": {
+          "heap": {
+            "mediaStreamAudioSourceNodes": 0,
+            "mediaElementAudioSourceNodes": 0,
+            "appGainNodes": 0,
+            "appAudioContexts": 1,
+            "audioWorkletNodes": 1,
+            "mediaStreamDestinationNodes": 1,
+            "waveShaperNodes": 0,
+            "dynamicsCompressorNodes": 0,
+            "audioDestinationNodes": 0,
+            "analyserNodes": 1
+          },
+          "appSourcesAlive": 0,
+          "appGainsAlive": 0,
+          "appContextsAlive": [
+            "closed"
+          ],
+          "domAnchors": 0,
+          "activeRoutes": 0,
+          "outputState": "closed",
+          "workletBackedInputContextsCreated": 1,
+          "retainedClosedWorkletContexts": 1,
+          "retainedInputDestinations": 1,
+          "knownChromeAudioWorkletRetention": true
+        }
+      },
+      "collector": "CDP HeapProfiler.collectGarbage + Runtime.queryObjects(prototype) + QA WeakRef audit; QA-owned nodes excluded by __audit.ownNodes/ownContexts"
+    },
+    "ports": {
+      "preflight": {
+        "tcpSfuFree": true,
+        "tcpHttpFree": true,
+        "udpSfuFree": true
+      },
+      "post": {
+        "tcpSfuFree": true,
+        "tcpHttpFree": true,
+        "udpSfuFree": true
+      }
+    },
+    "errors": [],
+    "autoLeave": null,
+    "stoppedAt": "2027-01-01T17:47:51.095Z",
+    "chromeDetails": [
+      {
+        "clientId": "T1",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      },
+      {
+        "clientId": "T2",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      },
+      {
+        "clientId": "Q3",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      },
+      {
+        "clientId": "Q4",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      },
+      {
+        "clientId": "Q5",
+        "closed": true,
+        "profileRemoved": true,
+        "debugPortClosed": true
+      }
+    ],
+    "sfuExitAfterStop": {
+      "exitCode": 1,
+      "signalCode": null,
+      "intentional": true
+    },
+    "cleanupMs": null
+  },
+  "failureEvidence": null
+}
