@@ -10,9 +10,12 @@ import { userInfo } from 'node:os';
 import path from 'node:path';
 import { privacyFindings } from './lib/result.mjs';
 
-const files = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const args = process.argv.slice(2);
+const outAt = args.indexOf('--out');
+const outFile = outAt >= 0 ? args[outAt + 1] : null;
+const files = args.filter((a, i) => !a.startsWith('--') && !(outAt >= 0 && i === outAt + 1));
 if (!files.length) {
-  console.error('usage: node scripts/automation/scan-privacy.mjs <evidence.json> [...]');
+  console.error('usage: node scripts/automation/scan-privacy.mjs <evidence.json> [...] [--out report.json]');
   process.exit(2);
 }
 const username = userInfo().username;
@@ -34,5 +37,12 @@ for (const file of files) {
   if (findings.length) report.ok = false;
   report.files.push({ file: path.basename(file), bytes: statSync(file).size, sha256: createHash('sha256').update(body).digest('hex'), findings });
 }
-console.log(JSON.stringify(report, null, 2));
+const body = JSON.stringify(report, null, 2) + '\n';
+if (outFile) {
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync(outFile, body, 'utf8');
+  console.log(`privacy scan: ${report.ok ? 'PASS' : 'FINDINGS'} (${files.length} files) -> ${outFile}`);
+} else {
+  console.log(body);
+}
 process.exitCode = report.ok ? 0 : 1;
