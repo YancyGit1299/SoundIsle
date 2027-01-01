@@ -1,133 +1,427 @@
 {
   "kind": "soundisle.automation.phase2-summary",
   "schemaVersion": "1.0",
-  "generatedAt": "2027-01-01T17:45:07.832Z",
+  "generatedAt": "2027-01-01T17:48:42.584Z",
   "workspaceBranch": "test/web-audio-v18",
-  "workspaceHead": "199992a3b52c01ee166bcd40eab4c630e9816672",
-  "workspaceDirty": [
-    "tests/browser/results/phase5/e2e/WEB-E2E-10.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R01-QA-Q3.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R01-QA-Q4.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R01-QA-Q5.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R01-QA-T1.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R01-QA-T2.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R02-QA-Q3.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R02-QA-Q4.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R02-QA-Q5.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R02-QA-T1.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R02-QA-T2.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R03-QA-Q3.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R03-QA-Q4.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R03-QA-Q5.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R03-QA-T1.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R03-QA-T2.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R90-QA-Q3.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R90-QA-Q4.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R90-QA-Q5.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R90-QA-T1.json",
-    "tests/browser/results/phase5/e2e/diagnostics/WEB-E2E-10-R90-QA-T2.json"
-  ],
-  "command": [
-    "node",
-    "scripts/e2e/five-client-scenarios.mjs",
-    "--scenario",
-    "WEB-E2E-10",
-    "--web-dir",
-    "release/web-v18-schema3/web",
-    "--out-dir",
-    "tests/browser/results/phase5/e2e",
-    "--tier",
-    "release",
-    "--min-free-mem-mb",
-    "900",
-    "--max-cpu-pct",
-    "92"
-  ],
-  "availableScenarios": [
-    {
-      "id": "WEB-E2E-01",
-      "title": "五客户端本地 SFU 基线：5 麦全开、2 说话 3 近静音、全员 200%、无共享；3 轮测量 + 每轮真实导出 + 最终释放",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-01.mjs"
-    },
-    {
-      "id": "WEB-E2E-02",
-      "title": "Five-client local-SFU action matrix 02: real #leave/#join churn, #mic on/off, #deaf mute/unmute, real member-volume slider 200->100->0->200; per-round graph/RTP/context/transitions/counters/master RMS/real export and final release",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-02.mjs"
-    },
-    {
-      "id": "WEB-E2E-03",
-      "title": "Five-client local-SFU recovery matrix 03: real input-device switch path + synthetic capture stand-in (>=2 cycles) + real output AudioContext suspend/blocked resume/recovery (pending + reject) + real leave/rejoin input-context and gate.js AudioWorklet rebuild (2 loops); per-round measurement/real export/final release",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-03.mjs"
-    },
-    {
-      "id": "WEB-E2E-04",
-      "title": "Five-client local-SFU fault matrix 04: single-client autoplay block (injected NotAllowedError) -> #unlock/classification/other 4 clients unaffected -> real trusted CDP click unlock -> RMS/peak recovery; second round with multiple anchors; per-round export/transitions/playFailures evidence/final release",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-04.mjs"
-    },
-    {
-      "id": "WEB-E2E-05",
-      "title": "Five-client local-SFU fault matrix 05: single client (QA-T2) real setSinkId to Chrome Fake Audio Output -> injected setSinkId NotFoundError rejection and fallback default -> recover/reselect -> injected device-list disappearance + synthetic devicechange fallback -> restore/reselect; sinkError/sinkEvents/fallback RMS/no Source rebuild/other clients unaffected/real export every round/final release (explicitly non-physical)",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-05.mjs"
-    },
-    {
-      "id": "WEB-E2E-06",
-      "title": "Five-client local-SFU share matrix 06: one member shares a screen via real #screen path with synthetic display-capture stand-in (canvas video + oscillator sound), remote member watches via real UI watch button and attaches the shared-sound route; 4 mic routes/voice continuity, independent shared-sound gain/mute, real #screen stop releases shared tracks/routes, no lingering share state, repeated 2 times (QA-T1->QA-Q3, QA-T2->QA-Q4); per-round export/GC/final release",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-06.mjs"
-    },
-    {
-      "id": "WEB-E2E-07",
-      "title": "route 重建与资源释放：成员 QA-Q5 真实 leave→剩余 4 人释放其路由→真实 rejoin→全员重建路由（新轨道）；稳态复核 + 最终全员 leave + GC/进程/端口清理 + 真实导出",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-07.mjs"
-    },
-    {
-      "id": "WEB-E2E-08",
-      "title": "受控 UDP 延迟+抖动+乱序（全链路 T1 上行 + Q3 下行）：relay 候选改写路径控制轮 → 16s 固定种子损伤 → 解除恢复；真实 RTP 与 relay 计数证据",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-08.mjs"
-    },
-    {
-      "id": "WEB-E2E-09",
-      "title": "单观众下行丢包（Q3 downlink 2.5% 固定种子）：relay 仅命中 Q3:down/downlink；目标 inbound lost/隐藏变化、其余 4 客户端保持基线；解除恢复",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-09.mjs"
-    },
-    {
-      "id": "WEB-E2E-10",
-      "title": "单发布者上行损伤（T1 uplink 2.5% 固定种子）：relay 仅命中 T1:up/uplink；全部观众 inbound-from-QA-T1 出现 lost/隐藏、另一说话者 QA-T2 保持基线；解除恢复",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-10.mjs"
-    },
-    {
-      "id": "WEB-E2E-11",
-      "title": "诊断导出契约（真实 SFU 房间）：5 客户端真实点击 #audioDiagExport→Chrome 下载→解析；schema 3/v17 兼容/必需字段与文本/按钮恢复/隐私 toast/实时 RTP 交叉核对；真实 #audioDiagCopy 文本核心数据一致",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-E2E-11.mjs"
-    },
-    {
-      "id": "WEB-SMOKE-MINI",
-      "title": "WEB-SMOKE-MINI 五客户端本地 SFU 快速冒烟：2 基线轮 + 固定扰动全序列（join/leave/rejoin、mic、deaf、成员音量、合成麦切换、AudioContext suspend/resume、autoplay 注入、fake sink 失效、fake display 共享、受控 UDP 损伤）+ 恢复轮 + T0/baseline-end/final 真实导出 + 全员 leave/GC/清理（约 2–4 分钟，不替代 30 分钟长稳）",
-      "tier": "commit",
-      "file": "scripts/e2e/scenarios/WEB-SMOKE-MINI.mjs"
-    },
-    {
-      "id": "WEB-SOAK-30M",
-      "title": "WEB-SOAK-30M 五客户端本地 SFU 30 分钟网页长稳：15min 稳态（30×30s compact + 5s RTP + 10s 进程/宿主指标 + 每 5min GC/heap + T0/T+15 真实导出）→ 10min 固定扰动（join/leave/rejoin、mic、deaf、成员音量、合成麦切换、AudioContext suspend/resume、autoplay 注入/恢复、fake sink 失效/恢复、fake display 共享、受控 UDP 损伤）→ 5min 恢复稳态（T+30 导出）→ 全员 leave/GC/清理；资源/GC/计数趋势与未验证范围",
-      "tier": "release",
-      "file": "scripts/e2e/scenarios/WEB-SOAK-30M.mjs"
-    }
-  ],
-  "loadErrors": [],
-  "selected": [
-    "WEB-E2E-10"
-  ],
+  "workspaceHead": "a88d7ad7dd2d9f241d4758f9d7841fd10febfbd5",
+  "workspaceDirty": [],
+  "aggregator": "scripts/e2e/aggregate-phase2-results.mjs",
+  "sourceDir": "tests/browser/results/phase5/e2e",
   "results": [
+    {
+      "scenarioId": "WEB-E2E-01",
+      "title": "五客户端本地 SFU 基线：5 麦全开、2 说话 3 近静音、全员 200%、无共享；3 轮测量 + 每轮真实导出 + 最终释放",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T171256Z-release-web.e2e-WEB-E2E-01-437acb8da17f",
+      "file": "WEB-E2E-01.json",
+      "bytes": 950646,
+      "sha256": "95c5ebb7950048c34364a7ca089e6336c255e35f9d61f7be7eabca5d5c9a01d8",
+      "durationMs": 88131,
+      "resultDurationMs": 88131,
+      "assertions": {
+        "total": 61,
+        "passed": 61,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 4,
+      "clients": 5,
+      "git": {
+        "head": "437acb8da17f1f60b5717ac14b11cd7c758baba8",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 20,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:12:57.489Z",
+          "freeMemMB": 6216,
+          "totalMemMB": 15417,
+          "freeMemPct": 40.3,
+          "cpuLoadPct": 30
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-02",
+      "title": "Five-client local-SFU action matrix 02: real #leave/#join churn, #mic on/off, #deaf mute/unmute, real member-volume slider 200->100->0->200; per-round graph/RTP/context/transitions/counters/master RMS/real export and final release",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T171428Z-release-web.e2e-WEB-E2E-02-968027a0b3f6",
+      "file": "WEB-E2E-02.json",
+      "bytes": 2116221,
+      "sha256": "e9b0f00000a7d894c34a5d2eb0c4444edad2ea9c4fef4d037d14c63f58722bd1",
+      "durationMs": 219221,
+      "resultDurationMs": 219221,
+      "assertions": {
+        "total": 77,
+        "passed": 77,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 9,
+      "clients": 5,
+      "git": {
+        "head": "968027a0b3f6a8edbfa2d116f791fc688d0df9a1",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 44,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:14:29.498Z",
+          "freeMemMB": 6396,
+          "totalMemMB": 15417,
+          "freeMemPct": 41.5,
+          "cpuLoadPct": 14
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-03",
+      "title": "Five-client local-SFU recovery matrix 03: real input-device switch path + synthetic capture stand-in (>=2 cycles) + real output AudioContext suspend/blocked resume/recovery (pending + reject) + real leave/rejoin input-context and gate.js AudioWorklet rebuild (2 loops); per-round measurement/real export/final release",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T171811Z-release-web.e2e-WEB-E2E-03-cea14e0feaf3",
+      "file": "WEB-E2E-03.json",
+      "bytes": 1440621,
+      "sha256": "2cf1920328ff0a75071013a9d7fb12e339d378aee32ba36d6fba3b0a742833e8",
+      "durationMs": 175504,
+      "resultDurationMs": 175504,
+      "assertions": {
+        "total": 57,
+        "passed": 57,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 6,
+      "clients": 5,
+      "git": {
+        "head": "cea14e0feaf3998a60ba94616ae0f270f1161fa5",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 32,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:18:12.714Z",
+          "freeMemMB": 6867,
+          "totalMemMB": 15417,
+          "freeMemPct": 44.5,
+          "cpuLoadPct": 32
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-04",
+      "title": "Five-client local-SFU fault matrix 04: single-client autoplay block (injected NotAllowedError) -> #unlock/classification/other 4 clients unaffected -> real trusted CDP click unlock -> RMS/peak recovery; second round with multiple anchors; per-round export/transitions/playFailures evidence/final release",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T172110Z-release-web.e2e-WEB-E2E-04-8616a745c8f3",
+      "file": "WEB-E2E-04.json",
+      "bytes": 1425374,
+      "sha256": "e3e1607cad0bce5e3d648e62c894aa2426fbfae0b95c08ec76edece856f078d7",
+      "durationMs": 144457,
+      "resultDurationMs": 144457,
+      "assertions": {
+        "total": 54,
+        "passed": 54,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 6,
+      "clients": 5,
+      "git": {
+        "head": "8616a745c8f3ec3e86b195e3dd68840ef97765f1",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 30,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:21:12.075Z",
+          "freeMemMB": 6956,
+          "totalMemMB": 15417,
+          "freeMemPct": 45.1,
+          "cpuLoadPct": 19
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-05",
+      "title": "Five-client local-SFU fault matrix 05: single client (QA-T2) real setSinkId to Chrome Fake Audio Output -> injected setSinkId NotFoundError rejection and fallback default -> recover/reselect -> injected device-list disappearance + synthetic devicechange fallback -> restore/reselect; sinkError/sinkEvents/fallback RMS/no Source rebuild/other clients unaffected/real export every round/final release (explicitly non-physical)",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T172339Z-release-web.e2e-WEB-E2E-05-0d0263d7d62a",
+      "file": "WEB-E2E-05.json",
+      "bytes": 1692995,
+      "sha256": "a6b69947f978f179af312907f57b93fcb856b80ff9ebb3f7173fbc4b70f5f7cc",
+      "durationMs": 162055,
+      "resultDurationMs": 162055,
+      "assertions": {
+        "total": 79,
+        "passed": 79,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 7,
+      "clients": 5,
+      "git": {
+        "head": "0d0263d7d62abd3470bc2d73d5e35641d3172ccd",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 35,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:23:40.835Z",
+          "freeMemMB": 6789,
+          "totalMemMB": 15417,
+          "freeMemPct": 44,
+          "cpuLoadPct": 8
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-06",
+      "title": "Five-client local-SFU share matrix 06: one member shares a screen via real #screen path with synthetic display-capture stand-in (canvas video + oscillator sound), remote member watches via real UI watch button and attaches the shared-sound route; 4 mic routes/voice continuity, independent shared-sound gain/mute, real #screen stop releases shared tracks/routes, no lingering share state, repeated 2 times (QA-T1->QA-Q3, QA-T2->QA-Q4); per-round export/GC/final release",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T172625Z-release-web.e2e-WEB-E2E-06-ddc9b5851822",
+      "file": "WEB-E2E-06.json",
+      "bytes": 1472697,
+      "sha256": "49a2aa2188515b42b3535b853fc88cf6041d0439b3e47bbce802b31948f80f14",
+      "durationMs": 167916,
+      "resultDurationMs": 167916,
+      "assertions": {
+        "total": 56,
+        "passed": 56,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 6,
+      "clients": 5,
+      "git": {
+        "head": "ddc9b58518220393cba714801e3e06e0d3c8da77",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 30,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:26:27.265Z",
+          "freeMemMB": 6926,
+          "totalMemMB": 15417,
+          "freeMemPct": 44.9,
+          "cpuLoadPct": 20
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-07",
+      "title": "route 重建与资源释放：成员 QA-Q5 真实 leave→剩余 4 人释放其路由→真实 rejoin→全员重建路由（新轨道）；稳态复核 + 最终全员 leave + GC/进程/端口清理 + 真实导出",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T172917Z-release-web.e2e-WEB-E2E-07-b9e50701a537",
+      "file": "WEB-E2E-07.json",
+      "bytes": 1170945,
+      "sha256": "ec0148025f7126a5f6f0188f896768cd2d22de8bb113e6366f4a065124a0a064",
+      "durationMs": 107847,
+      "resultDurationMs": 107847,
+      "assertions": {
+        "total": 78,
+        "passed": 78,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 5,
+      "clients": 5,
+      "git": {
+        "head": "b9e50701a53708664b82ae9ae44dbf6d95312406",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 25,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:29:19.056Z",
+          "freeMemMB": 6918,
+          "totalMemMB": 15417,
+          "freeMemPct": 44.9,
+          "cpuLoadPct": 9
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-08",
+      "title": "受控 UDP 延迟+抖动+乱序（全链路 T1 上行 + Q3 下行）：relay 候选改写路径控制轮 → 16s 固定种子损伤 → 解除恢复；真实 RTP 与 relay 计数证据",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T173757Z-release-web.e2e-WEB-E2E-08-45f6f3314669",
+      "file": "WEB-E2E-08.json",
+      "bytes": 995256,
+      "sha256": "b2c2fa6423c9135cef25cde4b7b247310657f961a4084b5e495e01a70acb8b38",
+      "durationMs": 110437,
+      "resultDurationMs": 110437,
+      "assertions": {
+        "total": 36,
+        "passed": 36,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 4,
+      "clients": 5,
+      "git": {
+        "head": "45f6f331466955de038268c1580925f147ce07b0",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 20,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:37:59.306Z",
+          "freeMemMB": 6118,
+          "totalMemMB": 15417,
+          "freeMemPct": 39.7,
+          "cpuLoadPct": 20
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-09",
+      "title": "单观众下行丢包（Q3 downlink 2.5% 固定种子）：relay 仅命中 Q3:down/downlink；目标 inbound lost/隐藏变化、其余 4 客户端保持基线；解除恢复",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T173952Z-release-web.e2e-WEB-E2E-09-952ee537027d",
+      "file": "WEB-E2E-09.json",
+      "bytes": 1002457,
+      "sha256": "22011e3326c789e46b7e936e65a27e86bd998bce78ed8df40b6c9962a5081143",
+      "durationMs": 113363,
+      "resultDurationMs": 113363,
+      "assertions": {
+        "total": 36,
+        "passed": 36,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 4,
+      "clients": 5,
+      "git": {
+        "head": "952ee537027db4b4cb00d6d156cf14b7b19dbe1e",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 20,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:39:53.611Z",
+          "freeMemMB": 6657,
+          "totalMemMB": 15417,
+          "freeMemPct": 43.2,
+          "cpuLoadPct": 18
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
     {
       "scenarioId": "WEB-E2E-10",
       "title": "单发布者上行损伤（T1 uplink 2.5% 固定种子）：relay 仅命中 T1:up/uplink；全部观众 inbound-from-QA-T1 出现 lost/隐藏、另一说话者 QA-T2 保持基线；解除恢复",
@@ -137,7 +431,7 @@
       "file": "WEB-E2E-10.json",
       "bytes": 1002513,
       "sha256": "fc3374c9963d9ee0b6beacf4569b574f9dc55aa0b8b5a4f5ef285b19cfc46389",
-      "durationMs": 114105,
+      "durationMs": 114087,
       "resultDurationMs": 114087,
       "assertions": {
         "total": 37,
@@ -162,20 +456,74 @@
         "diagnostics": 20,
         "failure": 0
       },
-      "fallback": false,
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:45:09.243Z",
+          "freeMemMB": 6071,
+          "totalMemMB": 15417,
+          "freeMemPct": 39.4,
+          "cpuLoadPct": 15
+        },
+        "highLoadObserved": false
+      },
+      "error": null
+    },
+    {
+      "scenarioId": "WEB-E2E-11",
+      "title": "诊断导出契约（真实 SFU 房间）：5 客户端真实点击 #audioDiagExport→Chrome 下载→解析；schema 3/v17 兼容/必需字段与文本/按钮恢复/隐私 toast/实时 RTP 交叉核对；真实 #audioDiagCopy 文本核心数据一致",
+      "status": "pass",
+      "exitCode": 0,
+      "runId": "run-20270101T173109Z-release-web.e2e-WEB-E2E-11-370f8893d62b",
+      "file": "WEB-E2E-11.json",
+      "bytes": 504680,
+      "sha256": "1733a095952eb1a080b350ebcf9a56e3dd1f34956fe2635fe7a83eeb0616ba91",
+      "durationMs": 55993,
+      "resultDurationMs": 55993,
+      "assertions": {
+        "total": 45,
+        "passed": 45,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rounds": 2,
+      "clients": 5,
+      "git": {
+        "head": "370f8893d62ba5c585521c45f3b4cfd0335daf23",
+        "branch": "test/web-audio-v18",
+        "dirtyCount": 0
+      },
+      "gate": {
+        "eligible": true,
+        "blockers": []
+      },
+      "triageBuckets": [],
+      "failureEvidence": null,
+      "artifacts": {
+        "diagnostics": 10,
+        "failure": 0
+      },
+      "host": {
+        "start": {
+          "capturedAt": "2027-01-01T17:31:10.766Z",
+          "freeMemMB": 6593,
+          "totalMemMB": 15417,
+          "freeMemPct": 42.8,
+          "cpuLoadPct": 32
+        },
+        "highLoadObserved": false
+      },
       "error": null
     }
   ],
+  "skipped": [],
   "totals": {
-    "scenarios": 1,
-    "pass": 1,
+    "scenarios": 11,
+    "pass": 11,
     "fail": 0,
     "error": 0,
     "blocked": 0,
-    "assertionsTotal": 37,
-    "assertionsPassed": 37,
-    "assertionsFailed": 0,
-    "runtimeMs": 114255
-  },
-  "summaryFile": "tests/browser/results/phase5/e2e/summary.json"
+    "assertionsTotal": 616,
+    "assertionsPassed": 616,
+    "assertionsFailed": 0
+  }
 }
