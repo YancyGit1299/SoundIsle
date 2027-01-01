@@ -35,6 +35,7 @@
 | C# `ImageChat` / `ImageChatTests` | **264 / 264**，exit 0；缓存重定向到 `%TEMP%` | `image-chat-tests.json`、`image-chat-tests.txt` |
 | 本地 SFU 真实进程图片 E2E | **10 / 10**，exit 0：2 个无头 SoundCore 加入本地 `--club` SFU；3 片 69,998 B 图片 blob 完整转发、元数据/发送者/顺序一致、无回显、无伪造；文字聊天双向通过 | `image-relay-e2e.json` |
 | 真实 rc.16→rc.17 增量补丁应用 | exit 0；19 目标文件校验通过；VERSION=rc.17；`SoundIsle.team` 与未知文件保留；备份生成 | `real-patch-apply.json` |
+| 生产更新链路实测（`UpdateClient.CheckForUpdate` + `SelectAsset` + `DownloadVerified`） | rc.16 视角：找到 rc.17，选中增量补丁（主源 URL 优先），实际下载 5,900,583 B 并通过 SHA-256 `517b7f27…` 校验；rc.17 视角：找到 rc.17、不视为更新。未启动安装器、未替换文件；测试期间 GitHub 偶发连接重置/超时，重试后通过 | `live-update-check.txt`、`live-update-check.cs` |
 | 界面渲染 | 3 张真实窗口截图（people/settings/chat 含图片气泡）；`--snapshot` 的 DrawToBitmap 对重叠空态标签有已知伪影，故用 PrintWindow 抓图 | `ui-snapshot-*.png` |
 | 应用内真实在线更新（点击确认→下载→退出→替换→重启） | **未执行**；仅合成测试与上述真实补丁应用 | — |
 | 生产服务端部署与健康 | 旧二进制 `7d6c2156…` 备份到 `/root/soundisle-backup-before-rc17-img-20270102-061336/`；新服务端 `5c4038f9…` 已安装并重启（重启时 userCount=0）；`soundisle-pc` active，`/stats` uptimeSeconds=1、goroutines=7、rooms=1、userCount=0、queueDrops=0；公网主清单 200 / 6,451 B / `0156a275…`，主源补丁 200 / 5,900,583 B / `517b7f27…` | `deployment-rc17.json` |

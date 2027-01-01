@@ -1,0 +1,14 @@
+SoundIsle rc.17 live UpdateClient check (production endpoints)
+when_local=2027-01-02 06:19-06:20 +08:00
+
+--- as 0.2.0-rc.16 (update available; real patch downloaded+verified) ---
+CURRENT=0.2.0-rc.16 SOURCE=https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json FOUND=0.2.0-rc.17
+ASSET=SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip bytes=5900583 sha=517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459 isPatch=True
+DOWNLOADS: primary server URL then GitHub URL
+DOWNLOAD_OK bytes=5900583
+downloaded_sha256=517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459
+
+--- as 0.2.0-rc.17 (no newer version) ---
+try1 exit=0 CURRENT=0.2.0-rc.17 SOURCE=https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json FOUND=0.2.0-rc.17
+
+Note: transient GitHub connection resets/timeouts occurred during checks; one rc.17 check failed with network errors and was retried. The rc.16 run selected the primary server patch URL and downloaded/verified the patch. No installer was launched and no files were replaced in this check.
