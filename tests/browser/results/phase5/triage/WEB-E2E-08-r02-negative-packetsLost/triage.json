@@ -1,0 +1,41 @@
+{
+  "kind": "soundisle.triage.evidence",
+  "schemaVersion": "1.0",
+  "generatedAt": "2027-01-01T17:37:39.357Z",
+  "gate": "WEB-E2E-08 clean-commit release-tier run (web-dir release/web-v18-schema3/web)",
+  "stage": "R02 impairment (T1 uplink + Q3 downlink delay+jitter+reorder)",
+  "symptom": "WEB-DIAG-010: one or more real-button exports failed diagnostics contract; scenario aborted before result JSON written",
+  "rootCause": "QA-Q3 R02 export contains WebRTC cumulative packetsLost=-2 on one inbound stream (late/reordered packet reclassification). Test contract required non-negative packetsLost and treated a decrease between live read and export as regression; both are valid WebRTC semantics.",
+  "observed": {
+    "file": "WEB-E2E-08-R02-QA-Q3.json",
+    "inboundPacketsLost": [
+      {
+        "peerName": "成员4",
+        "ssrc": 1164126300,
+        "packetsLost": 5,
+        "windowLost": 0
+      },
+      {
+        "peerName": "成员3",
+        "ssrc": 1465563185,
+        "packetsLost": -2,
+        "windowLost": 0
+      },
+      {
+        "peerName": "成员2",
+        "ssrc": 3754013400,
+        "packetsLost": 0,
+        "windowLost": 0
+      },
+      {
+        "peerName": "成员1",
+        "ssrc": 3779899365,
+        "packetsLost": 8,
+        "windowLost": 0
+      }
+    ]
+  },
+  "productChange": false,
+  "fix": "scripts/e2e/lib/diagnostics-contract.mjs: require integer (not non-negative) for inbound packetsLost; do not fail cross-check when cumulative packetsLost decreases between live read and export (delta still recorded).",
+  "rerun": "clean rerun of WEB-E2E-08 (and remaining 09/10) after fix; failure evidence preserved here"
+}

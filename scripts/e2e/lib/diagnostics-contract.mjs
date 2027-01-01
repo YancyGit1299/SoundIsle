@@ -220,9 +220,15 @@ function requiredFieldCheck(parsed, expectRoutes) {
       else if (k === 'jitterBufferDelayAvgMs') { if (!(row.windowDelta[k] === null || isNum(row.windowDelta[k]))) missing.push(`inbound[${i}].windowDelta.${k}:type`); }
       else if (!isNum(row.windowDelta[k])) missing.push(`inbound[${i}].windowDelta.${k}:type`);
     }
-    for (const k of ['packetsReceived', 'packetsLost', 'bytesReceived', 'jitterBufferEmittedCount', 'concealedSamples', 'silentConcealedSamples', 'concealmentEvents']) {
+    for (const k of ['packetsReceived', 'bytesReceived', 'jitterBufferEmittedCount', 'concealedSamples', 'silentConcealedSamples', 'concealmentEvents']) {
       if (!isNonNegInt(row[k])) missing.push(`inbound[${i}].${k}:type`);
     }
+    // WebRTC cumulative packetsLost is an integer that may legitimately be
+    // negative: packets initially counted as lost can be reclassified when
+    // late/reordered packets arrive (same behaviour Phase 3 relay observed as
+    // cumulative lost decreasing). Observed -2 on QA-Q3 under the R02
+    // delay+jitter+reorder profile; only the integer type is required here.
+    if (!isInt(row.packetsLost)) missing.push(`inbound[${i}].packetsLost:type`);
     for (const k of ['jitter', 'jitterMs', 'jitterBufferDelay', 'totalProcessingDelay', 'totalSamplesDuration']) {
       if (!isNum(row[k])) missing.push(`inbound[${i}].${k}:type`);
     }
@@ -336,7 +342,10 @@ function liveCrossCheck(parsed, { direct, rawGetStats, expectRoutes }) {
     perStream.push(d);
     if (row.packetsReceived < live.packetsReceived) issues.push(`inbound ssrc=${row.ssrc} packetsReceived regressed`);
     if (row.bytesReceived < live.bytesReceived) issues.push(`inbound ssrc=${row.ssrc} bytesReceived regressed`);
-    if (row.packetsLost < live.packetsLost) issues.push(`inbound ssrc=${row.ssrc} packetsLost regressed`);
+    // packetsLost is a live estimate: it can go down between the live read and
+    // the export when delayed packets are reclassified as received. Record the
+    // delta in perStream above but do not treat a decrease as a contract error
+    // (the same WebRTC semantics accepted by relay/soak recovery criteria).
     if (!row.windowDelta) issues.push(`inbound ssrc=${row.ssrc} windowDelta null after seeded live sample`);
     else if (row.windowDelta.packetsReceived == null || row.windowDelta.packetsReceived < 0) issues.push(`inbound ssrc=${row.ssrc} windowDelta.packetsReceived invalid`);
     else windowDeltaNonEmpty++;
