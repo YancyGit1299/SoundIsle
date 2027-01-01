@@ -1,8 +1,8 @@
 # 音岛 SoundIsle 网页客户端（wwryuyin.online）
 
-当前线上网页版的源代码镜像，包含音频修复、音量调整与屏幕共享质量优化记录；当前线上脚本为 `share-quality8` 自动恢复版（目标帧率保持 60/90，采集 ≥40fps 不自动降低采集分辨率，资源压力解除后自动尝试恢复）。线上地址：<https://wwryuyin.online>。
+当前线上网页版的源代码镜像，包含音频修复、音量调整与屏幕共享质量优化记录；**当前线上为 `web-v16-audio-fix1`（`20261231-audio-fix1`，2027-01-01 15:25 北京时间上线）**，在 v14 的共享/采集策略上启用统一远端音频路由与 5 人全开麦卡顿修复。线上地址：<https://wwryuyin.online>。
 
-> **网页修复版（尚未上线）：`web-v16-audio-fix1` — 5 人全开麦语音卡顿修复。** 分支 `test/web-audio-v16`，标签 `web-v16-audio-fix1`；基于 `web-v15-audio-beta1`，保留统一远端音频路由（`MediaStreamAudioSourceNode → 每路 Gain → 总线 → DynamicsCompressor → WaveShaper 安全限幅 → 单个输出 AudioContext → 统一 setSinkId`，常驻 muted `<audio>` 仅作 Chrome 解码锚点），并修复用户在 5 人全开麦场景反馈的断续/机器人音：v14 与 v15-beta1 都会为每条远端 mic 额外新建 `speechMeter` 的 `MediaStreamSource`（v14 对 >100% 音量还叠加 `createMediaElementSource`）。v16 把说话高亮改为复用路由/输入节点上的 Analyser，不再新建重复源。Node **60/60**、真实无头 Chrome **12 组 446/446 + 安全 14/14** 通过（新增 `five-mics` 5 人全开麦回归）。完整根因、修复、证据与部署/回退见 [v16 修复报告](docs/web-audio-v16-stutter-fix-report-20261231.md)；v15-beta1 的分析见 [历史测试版报告](docs/web-audio-quality-beta1-report-20261230.md)。**线上仍为 v14，v16 尚未部署；下面“修复一/二/三”等章节描述的是线上 v14 的历史行为，最新修复以 v16 报告为准。**
+> **网页修复版（已上线）：`web-v16-audio-fix1` — 5 人全开麦语音卡顿修复。** 分支 `test/web-audio-v16`，标签 `web-v16-audio-fix1`；2027-01-01 15:25（北京时间）已通过 Workbench 正式替换线上网页文件，部署前备份为 `/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533`。它基于 `web-v15-audio-beta1`，保留统一远端音频路由（`MediaStreamAudioSourceNode → 每路 Gain → 总线 → DynamicsCompressor → WaveShaper 安全限幅 → 单个输出 AudioContext → 统一 setSinkId`，常驻 muted `<audio>` 仅作 Chrome 解码锚点），并修复用户在 5 人全开麦场景反馈的断续/机器人音：v14 与 v15-beta1 都会为每条远端 mic 额外新建 `speechMeter` 的 `MediaStreamSource`（v14 对 >100% 音量还叠加 `createMediaElementSource`）。v16 把说话高亮改为复用路由/输入节点上的 Analyser，不再新建重复源。Node **60/60**、真实无头 Chrome **12 组 446/446 + 安全 14/14** 通过（新增 `five-mics` 5 人全开麦回归）。完整根因、修复、证据与回退见 [v16 修复报告](docs/web-audio-v16-stutter-fix-report-20261231.md)；v15-beta1 的分析见 [历史测试版报告](docs/web-audio-quality-beta1-report-20261230.md)。**线上已切到 v16；如仍加载旧脚本，请按 `Ctrl+F5` 强制刷新。下面“修复一/二/三”等章节描述的是历史 v14 行为，最新修复以 v16 报告为准。**
 >
 > 好版本基线标签：`web-v14-good-20261230`（网页 v14）、`native-rc6-good-20261230`（原生 rc.6）、`good-20261230`（整体）。
 
@@ -183,7 +183,7 @@ v14 的处理：
 - 隔离无头 Chrome 实验验证了 `degradationPreference` 的 balanced → maintain-framerate 切换、`targetBitrate` 与 `availableOutgoingBitrate` 统计字段，以及 320×180 → 1280×720 的实际解卡效果；测试页面与 Chrome 配置均为临时隔离实例，未连接生产房间。
 - **尚未完成真实房间长时间 A/B**，因此不能据此声称所有观看端 0fps 过渡或带宽锁死都已消除。
 
-### 网页音频修复版 v16：5 人全开麦卡顿（2026-12-31，未上线）
+### 网页音频修复版 v16：5 人全开麦卡顿（2026-12-31 修复；2027-01-01 15:25 上线）
 
 - 用户确认场景：Chrome 网页版线上 v14（`wwryuyin.online`）；5 人房、5 个麦全开、有人把队友音量调到 100% 以上、无人共享屏幕；多人反馈声音断续 + 机器人/爆音，即使只有 1 人说话也卡。
 - 根因：v14/v15-beta1 的 `speechMeter` 对每条远端 mic 额外调用 `createMediaStreamSource`（每台客户端 4 个额外源）；v14 的 >100% 音量还走 `createMediaElementSource`（真实 Chrome 159 对 MediaStream 失效/异常）。v15-beta1 的统一路由没有去掉 `speechMeter`，因此仅部署 v15 不够。
@@ -192,8 +192,13 @@ v14 的处理：
   - `five-mics`：本机开麦 + 4 路远端全开麦、4 路均 200%、仅 1 人说话；每路远端只有 **1 个** App MediaStreamSource（路由），全房间 **5** 个（4 路由 + 1 本机输入采集），旧重复源=0；说话高亮/静音清除正常；最终 master 峰值 **0.6397**、RMS≈**0.452**。
   - `routing`：2 条远端路由 = 2 个 App Source（0 电平表）；`lifecycle`：30 条路由 = 30 个 App Source、`meterSources=0`；GC 后 Source/Gain/AudioContext 存活均为 0。
   - v15-beta1 对照重跑：routing 2 路由=3 个 App Source；lifecycle 30 路由=60 个 App Source（其中 30 个 speechMeter 额外源）。
-- 发布包：`release/web-v16-audio-fix1/`、`release/SoundIsle-Web-v16-audio-fix1.tgz`（**69,124 字节**，SHA-256 `8bba737b5a8dc6fcc42a470124c8491582da7308689b86c13152e0855953310c`）。隔离安装到 `/beta/audio-v16/`；`update-web.sh` 未执行。**线上仍为 v14，本机无部署凭据。**
-- 详见 [网页端 5 人语音卡顿修复报告](docs/web-audio-v16-stutter-fix-report-20261231.md) 与 `tests/browser/results/summary.json|md`。线上部署前临时缓解：先把队友音量调回 100%，不说话的人暂时关麦；正式修复需部署 v16。
+- 发布包：`release/web-v16-audio-fix1/`、`release/SoundIsle-Web-v16-audio-fix1.tgz`（**69,124 字节**，SHA-256 `8bba737b5a8dc6fcc42a470124c8491582da7308689b86c13152e0855953310c`）。
+- **已上线（2027-01-01 15:25 北京时间）**：服务器无法直连 GitHub/jsDelivr，改用 Workbench 文件管理上传本地发布包到 `/tmp`；上传文件 SHA-256 与发布包一致，`sha256sum -c SHA256SUMS` 11 项全 OK；执行 `sudo bash update-web.sh`，8 个网页文件与包内逐字节一致（`cmp` 全部 MATCH），`nginx -t` 成功，仅重载 Nginx，后端未重启。
+  - 备份：`/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533`
+  - 服务：`nginx`、`soundisle-pc.service`、`soundisle-pc-health.timer` 均 active；公网 `https://wwryuyin.online/` HTTP 200；首页已引用 `20261231-audio-fix1` 与 `web-v16-audio-fix1`，不再含 `share-quality8`。
+  - 线上 `app.js` SHA-256 `bf8cc605bca5bd2363059e269ccda7f0ba8a8c94f385cd9000dc375a9e76a9a1`、`performance.js` SHA-256 `1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852`、`index.html` SHA-256 `318edf4350b110eff4cb3276c9ca086d51bb0959902b300a0ca37b4126aa497d`（与包内一致）。
+- 未使用 `/beta/audio-v16/` 预发路径；直接按 `update-web.sh` 做了带备份替换。回退与临时缓解见 [修复报告](docs/web-audio-v16-stutter-fix-report-20261231.md) §5–6。所有参与者需 `Ctrl+F5` 强制刷新；若仍有卡顿，请反馈新版设置面板里的诊断信息。
+- 详见 [网页端 5 人语音卡顿修复报告](docs/web-audio-v16-stutter-fix-report-20261231.md) 与 `tests/browser/results/summary.json|md`。
 
 ### 网页音频测试版 v15 验收（2026-12-30，未上线；历史，已被 v16 取代）
 
@@ -203,7 +208,7 @@ v14 的处理：
 - **不是真机/真人验收**：真实蓝牙/USB/耳机切换、真人 30 人、真实 SFU 转发、真实系统声音采集与立体声端到端、真实声学回声未验证。共享声音 96 kbps 已写入真实 sender；立体声因现有 SFU/SDP 不含 `stereo=1` 且 Chrome 拒绝修改 fmtp，仅保留多声道路径并记录限制，未修改服务器。
 - 测试版包：`release/web-v15-audio-beta1/`、`release/SoundIsle-Web-v15-audio-beta1.tgz`（68,326 字节，SHA-256 `c201c0806f39acd9e039d0aad8a0930053dadd77c00bc13d75787ec159d029f2`）。独立部署脚本为 `install-beta.sh`（只写 `/beta/audio-v15/`，不重载 Nginx、不重启后端）；`update-web.sh` 未执行。
 
-当前线上核对（2026-12-30 04:39 之后，北京时间）：
+v14 线上核对（2026-12-30 04:39 之后，北京时间；历史，2027-01-01 已被 v16 取代，以下保留作回退对照）：
 
 - 公网抓取 `https://wwryuyin.online/index.html`、带查询串的 `app.js` 和 `performance.js` 均返回 HTTP 200，正文哈希与本地逐字节一致。
 - HTML 已引用 `performance.js?v=20261230-share-quality8` 与 `app.js?v=20261230-share-quality8`；线上脚本包含 `CAPTURE_RECOVERY_SAMPLES=20`、`RESOLUTION_STUCK_MS=6000`、`availableOutgoingBitrate`、`kickResolutionRecovery` 和“资源释放后会自动尝试恢复”提示，且不再包含 `captureNoRecovery`。
@@ -214,7 +219,9 @@ v14 的处理：
 - 部署脚本核对 `nginx`、`soundisle-pc.service`、`soundisle-pc-health.timer` 均为 active；本次未重启 Nginx 或音岛后端。
 - 本次仅通过公网请求核对静态资源，尚未验证真实参与者页面已切换到新版；真实房间 A/B 仍需在所有参与者强制刷新并重新共享后完成。
 
-> 请所有参与者（尤其是共享者）按 `Ctrl+F5` 强制刷新并重新进入音岛，再重新发起共享；已打开的旧页面不会自行切换脚本。共享者页面应加载 `app.js?v=20261230-share-quality8` 与 `performance.js?v=20261230-share-quality8`。目标 60/90 帧应保持不变；采集达到 40fps 及以上时不再自动降低采集分辨率，低于 40fps 才按 8/12 次确认和 25 秒冷却逐级降低。资源压力解除后，连续 20 次稳定在 40fps 底线以上且无编码限制即可逐级恢复；若 Chrome 把分辨率卡在低档且仍有带宽余量，页面会自动尝试解卡（每 60 秒最多一次）。如果仍然显示“带宽受限 · 清晰度保护”且上传长期停在约 0.07Mbps，先确认本机已空闲，仍有问题再停止共享后重新共享；若恢复后 540p 下仍提示采集受限，请记录共享统计中的目标/采集/发送 fps、实际分辨率、受限原因和编码器；这通常意味着需要改用原生采集端，而不是继续在服务器或码率上加东西。共享文字/代码建议选择“文字 / 文档”预设（1080p30）；90fps 仅建议在显示器、硬件编码和上行都满足条件时使用；多人观看时会自动限制单路码率。若开麦后共享音频仍被系统静音：确认双方在同一小队、成员单独音量不为 0、底部按钮为“声音已开”，在设置里选择默认扬声器；蓝牙耳机可临时改用有线/USB 或关闭“免提通话”音频模式排查系统硬件路由。
+> **当前 v16（2027-01-01 15:25 上线）**：请所有参与者按 `Ctrl+F5` 强制刷新并重新进入音岛；页面脚本应为 `app.js?v=20261231-audio-fix1`、`performance.js?v=20261231-audio-fix1`、`style.css?v=20261231-audio-fix1`，设置面板应显示“网页音频修复版 v16-fix1”。旧 v14 标签页不会自动切换，请强制刷新后再测试 5 人全开麦。
+>
+> 以下为 v14 时期（`share-quality8`）说明，历史保留：请所有参与者（尤其是共享者）按 `Ctrl+F5` 强制刷新并重新进入音岛，再重新发起共享；已打开的旧页面不会自行切换脚本。共享者页面应加载 `app.js?v=20261230-share-quality8` 与 `performance.js?v=20261230-share-quality8`。目标 60/90 帧应保持不变；采集达到 40fps 及以上时不再自动降低采集分辨率，低于 40fps 才按 8/12 次确认和 25 秒冷却逐级降低。资源压力解除后，连续 20 次稳定在 40fps 底线以上且无编码限制即可逐级恢复；若 Chrome 把分辨率卡在低档且仍有带宽余量，页面会自动尝试解卡（每 60 秒最多一次）。如果仍然显示“带宽受限 · 清晰度保护”且上传长期停在约 0.07Mbps，先确认本机已空闲，仍有问题再停止共享后重新共享；若恢复后 540p 下仍提示采集受限，请记录共享统计中的目标/采集/发送 fps、实际分辨率、受限原因和编码器；这通常意味着需要改用原生采集端，而不是继续在服务器或码率上加东西。共享文字/代码建议选择“文字 / 文档”预设（1080p30）；90fps 仅建议在显示器、硬件编码和上行都满足条件时使用；多人观看时会自动限制单路码率。若开麦后共享音频仍被系统静音：确认双方在同一小队、成员单独音量不为 0、底部按钮为“声音已开”，在设置里选择默认扬声器；蓝牙耳机可临时改用有线/USB 或关闭“免提通话”音频模式排查系统硬件路由。
 
 ## 目录
 
@@ -227,8 +234,8 @@ v14 的处理：
 - `tests/capture-switch-logic.test.mjs`：用 Node `vm` 和虚拟时间验证采集降档、切换冷却、40fps 底线恢复、退避重试、清晰度保护解除和 Chrome 分辨率卡死解卡的状态机。
 - `native-app/`：Windows 原生应用端（WinForms + Go `SoundCore` + `LoopbackCapture` helper）、构建打包脚本、QA 工具和验证记录。当前候选包为 `0.2.0-rc.6`（含 rc.4 远端语音抖动缓冲/预缓冲修复与 rc.6 原生观看端大关键帧修复）；源码已纳入 Git，87MB ZIP 单独放在 `release/`；使用方式、已实现/未实现范围见 [native-app/README.md](native-app/README.md) 和 [原生语音/视频修复记录](native-app/docs/native-audio-video-fixes-20261230.md)。
 - `deploy/`：交接过程中准备的 Nginx 模板与工具（不含真实令牌；线上实配在服务器上，不提交）。
-- `release/SoundIsle-Web-v14-auto-recovery.tgz`：当前线上自动恢复版（`share-quality8`）的本地发布包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。解压后在服务器执行 `sudo bash update-web.sh`；包内网页与当前线上文件逐字节一致。
-- `release/web-v16-audio-fix1/` 与 `release/SoundIsle-Web-v16-audio-fix1.tgz`：**当前网页修复版发布包（未上线）**；69,124 字节，SHA-256 `8bba737b5a8dc6fcc42a470124c8491582da7308689b86c13152e0855953310c`；包含完整网页文件、`SHA256SUMS`、`install-beta.sh`（只写 `/beta/audio-v16/`）与 `update-web.sh`（正式替换，需确认后执行）。`scripts/build_web_release.py` 可复现构建。
+- `release/SoundIsle-Web-v14-auto-recovery.tgz`：v14 自动恢复版（`share-quality8`）历史回退包，内含网页文件、`SHA256SUMS` 和只重载 Nginx 的 `update-web.sh`。线上 2027-01-01 已更新到 v16；如回退可使用本包或标签 `web-v14-good-20261230`。
+- `release/web-v16-audio-fix1/` 与 `release/SoundIsle-Web-v16-audio-fix1.tgz`：**当前线上网页版（已上线）**；69,124 字节，SHA-256 `8bba737b5a8dc6fcc42a470124c8491582da7308689b86c13152e0855953310c`；包含完整网页文件、`SHA256SUMS`、`install-beta.sh`（只写 `/beta/audio-v16/`）与 `update-web.sh`。`scripts/build_web_release.py` 可复现构建；`update-web.sh` 已于 2027-01-01 15:25 在服务器执行。
 - `release/web-v15-audio-beta1/` 与 `release/SoundIsle-Web-v15-audio-beta1.tgz`：历史网页音频测试版发布包（未上线，保留作对照）；存在重复 `speechMeter` 源问题，不应作为最新修复部署。
 - `release/SoundIsle-Web-v13-low-churn.tgz`：上一版 v13 低频切换版（`share-quality7`）发布包，保留作历史回退参考，不应作为当前最新版部署。
 - `release/SoundIsle-Web-v12-keep-target-fps.tgz`：更早的 v12 保帧版（`share-quality6`）发布包，保留作历史回退参考。
@@ -272,7 +279,8 @@ v14 的处理：
 26. 干净提交上的最终真实浏览器留档：`test(web): record final browser acceptance`。
 27. 网页 v16 5 人卡顿修复提交：`fix(web): stop duplicate media sources causing multi-mic stutter`（`6ec9675`）。
 28. v16 文档、验收摘要与发布包提交：`docs(web): record v16 stutter fix and archive release`。
+29. v16 线上部署记录提交：`docs(web): record v16 production deployment`（2027-01-01 15:25 北京时间上线，备份与公网核对记录）。
 
-好版本基线标签为 `web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`；网页修复版在分支 `test/web-audio-v16` 上，标签 `web-v16-audio-fix1`，`main` 暂不合入，直到真机/真人验收确认。v15-beta1（`test/web-audio-v15` / `web-v15-audio-beta1`）保留为历史对照，不再作为修复部署目标。
+好版本基线标签为 `web-v14-good-20261230`、`native-rc6-good-20261230`、`good-20261230`；网页修复版在分支 `test/web-audio-v16` 上，标签 `web-v16-audio-fix1`（发布代码 `c5332ea`），**2027-01-01 15:25 已上线**；`main` 暂不合入，继续等真实 5 人房间听感验收。v15-beta1（`test/web-audio-v15` / `web-v15-audio-beta1`）保留为历史对照，不再作为修复部署目标。
 
 远端仓库为 `origin`：<https://github.com/YancyGit1299/SoundIsle>，`main` 跟踪 `origin/main`。仓库已通过 `.gitignore` 排除本地运行痕迹，`.gitattributes` 保留线上文件原始换行字节。仓库不包含私钥、房主凭据或线上 Nginx 的实际邀请令牌。

@@ -1,6 +1,6 @@
 # 网页端 5 人语音卡顿修复（web-v16-audio-fix1）
 
-日期：2026-12-31（北京时间）。分支：`test/web-audio-v16`；修复提交：`6ec9675`；标签：`web-v16-audio-fix1`。基线：`web-v15-audio-beta1`（`56537d2`），更早线上好版本：`web-v14-good-20261230`（`2906d97`）。
+修复日期：2026-12-31（北京时间）；上线时间：**2027-01-01 15:25（北京时间）**。分支：`test/web-audio-v16`；修复提交：`6ec9675`；发布/标签：`web-v16-audio-fix1`（`c5332ea`）；部署记录提交见分支历史。基线：`web-v15-audio-beta1`（`56537d2`），更早线上好版本：`web-v14-good-20261230`（`2906d97`）。
 
 ## 0. 结论摘要
 
@@ -21,7 +21,7 @@ v16 的修复：
 
 验证结果：**Node 60/60；真实无头 Chrome 159 共 12 组 446/446 断言 + 安全 14/14**。5 人回归组实测每路远端只有 1 个 App MediaStreamSource（即路由 Source），全房间只有 5 个 Source（4 路由 + 1 本机输入采集），旧重复源=0；说话高亮和静音清除正常；最终 master 峰值 0.6397、RMS≈0.452（可听、无削波）。
 
-**线上仍是 v14，尚未被本机修改**。本机没有服务器 SSH/部署凭据，因此 v16 需要由你或服务器管理员部署后才能线上生效。
+**v16 已于 2027-01-01 15:25（北京时间）正式上线**，部署前 v14 备份位于 `/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533`。服务器无法直连 GitHub / 外网镜像，发布包通过阿里云 Workbench 文件管理上传到 `/tmp`，校验 SHA-256 后执行 `update-web.sh`；只替换 8 个网页文件并重载 Nginx，**没有重启音岛后端**。线上已核验 HTTP 200、首页引用 `20261231-audio-fix1` / `web-v16-audio-fix1`；真人 5 人房间听感验收仍需参与者在强制刷新后进行。
 
 ## 1. 用户反馈与确认条件
 
@@ -188,7 +188,7 @@ tests 60 / pass 60 / fail 0
 | lifecycle：30 路由时 App Source / meter Source | 60 / 30 | **30 / 0** |
 | five-mics：4 远端全开麦时每路源数 | 无该组；按旧 `speechMeter` 逻辑每路 2 | **1（路由）** |
 | 5 人场景最终输出 | 未做（v15 beta 未上线） | 峰值 0.6397、RMS≈0.452 |
-| 线上可用性 | v15-beta1 未部署 | v16 待部署；线上仍是 v14 |
+| 线上可用性 | v15-beta1 未上线（历史） | v16 **已于 2027-01-01 15:25 上线**；v14 备份保留 |
 
 ## 5. 发布包与部署
 
@@ -201,9 +201,23 @@ tests 60 / pass 60 / fail 0
 - 包内：`web/`（8 个静态文件）、`SHA256SUMS`、`README.md`、`install-beta.sh`、`update-web.sh`。
 - 包内网页与 `site/` 当前文件逐字节一致；`SHA256SUMS` 逐项校验通过。
 
-### 5.2 安全预发（不动线上根目录）
+### 5.2 线上部署记录（2027-01-01 15:25 北京时间，已执行）
 
-本机没有服务器凭据，未执行以下步骤。拥有 SSH 权限的人可在服务器执行：
+- 服务器无法直连 GitHub / GitHub Raw / jsDelivr（均连接超时，且没有代理环境变量），因此没有采用服务器端 `curl` 下载。
+- 通过阿里云 Workbench 文件管理，将本机 `release/SoundIsle-Web-v16-audio-fix1.tgz` 上传到服务器 `/tmp/`；上传后实测 **69,124 字节**、SHA-256 `8bba737b5a8dc6fcc42a470124c8491582da7308689b86c13152e0855953310c`，与发布包一致。
+- 解压到 `/tmp/wwryuyin-v16-deploy/web-v16-audio-fix1/`；`sha256sum -c SHA256SUMS` 11 项全部 `OK`；随后执行 `cd /tmp/wwryuyin-v16-deploy/web-v16-audio-fix1 && sudo bash update-web.sh`。
+- 实际输出：`nginx: configuration file /etc/nginx/nginx.conf test is successful`；`SoundIsle web-v16-audio-fix1 installed. Backend was not restarted.`
+- 部署前备份：**`/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533`**。
+- 安装后逐文件 `cmp -s` 对照包内 `web/`：`index.html`、`app.js`、`performance.js`、`style.css`、`gate.js`、`servers.js`、`logo.svg`、`isle.svg` **全部 MATCH**。
+- 服务状态：`nginx`、`soundisle-pc.service`、`soundisle-pc-health.timer` 均 `active`；后端未重启，Nginx 仅重载。
+- 线上验证：服务器侧 `https://wwryuyin.online/` 返回 HTTP 200；`index.html` 已含 `20261231-audio-fix1`、`web-v16-audio-fix1`，不再含 `share-quality8`；站点外部抓取 HTTP 200。线上文件哈希与包内一致：
+  - `app.js`：`bf8cc605bca5bd2363059e269ccda7f0ba8a8c94f385cd9000dc375a9e76a9a1`
+  - `performance.js`：`1552d3b8185e43adcac1fff924c092878594fe0582254c8c1b5dcd8a8a41d852`
+  - `index.html`：`318edf4350b110eff4cb3276c9ca086d51bb0959902b300a0ca37b4126aa497d`
+
+### 5.3 备选：安全预发（本次未使用）
+
+本次按用户“更新吧”的指示直接执行了带备份的正式替换，没有使用 `/beta/audio-v16/` 预发路径。如后续需要预发，可在服务器执行：
 
 ```bash
 # 上传后解压
@@ -218,43 +232,43 @@ bash install-beta.sh
 - 测试地址：<https://wwryuyin.online/beta/audio-v16/>；
 - 所有参与者需要 `Ctrl+F5` 强制刷新并重新进房（旧页面不会自动换脚本）。
 
-### 5.3 正式替换与回退（必须经确认后再执行）
+### 5.4 再次替换与回退（本次已执行）
 
-只有在预发/真人 5 人房间确认听感后，才应执行正式替换：
+本次实际执行的正式替换命令：
 
 ```bash
-cd /root/web-v16-audio-fix1
+cd /tmp/wwryuyin-v16-deploy/web-v16-audio-fix1
 sudo bash update-web.sh
 ```
 
 脚本先校验 `SHA256SUMS`，备份现有根目录到
-`/root/wwryuyin.online.before-web-v16-audio-fix1-<时间戳>`，再替换 8 个网页文件，执行 `nginx -t` 与 `systemctl reload nginx`；**不会重启音岛后端**。修改的是静态资源，不需要重启 SFU/信令。
+`/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533`，再替换 8 个网页文件，执行 `nginx -t` 与 `systemctl reload nginx`；**不会重启音岛后端**。修改的是静态资源，不需要重启 SFU/信令。
 
-回退：
+本次回退命令（恢复 v14）：
 
 ```bash
-sudo cp -a /root/wwryuyin.online.before-web-v16-audio-fix1-<时间戳>/. /var/www/wwryuyin.online/
+sudo cp -a /root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533/. /var/www/wwryuyin.online/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-或使用 `web-v14-good-20261230` 标签 / `release/SoundIsle-Web-v14-auto-recovery.tgz` 重新部署 v14。v14 备份、v15 标签与包全部保留。
+也可使用 `web-v14-good-20261230` 标签 / `release/SoundIsle-Web-v14-auto-recovery.tgz` 重新部署 v14。v14 备份、v15 标签与包全部保留。
 
 ## 6. 验收边界与未验证
 
-- 本报告所有“真实 Chrome”结果是**隔离 headless Chrome + 合成远端音轨 + fake 麦克风**；不是线上 SFU、真实网络、真实声卡或真人 5 人房间听感验收。v16 的重复源修复与信号图有真实浏览器证据，但“线上 5 人不再卡”仍需要部署后真人复验。
+- 本报告所有“真实 Chrome”结果是**隔离 headless Chrome + 合成远端音轨 + fake 麦克风**；不是线上 SFU、真实网络、真实声卡或真人 5 人房间听感验收。v16 的重复源修复与信号图有真实浏览器证据，且已于 2027-01-01 上线；但“线上 5 人不再卡”仍需要参与者强制刷新后真人复验。
 - 没有测试真实蓝牙/USB/HDMI 切换、真实声学回声、真实系统声音采集；这些是 v15 起就存在的边界，本轮未改相关策略。
 - 共享声音立体声端到端仍受现有 SFU/SDP 不含 `stereo=1` 限制；本轮未改 SFU/协议。
-- 线上 v14 未被本机改动，也没有向生产 `/stats`、Nginx 或后端发起修改请求；本机未核验真实用户页面的脚本版本是否已切换。
-- 修复后的首次线上验证建议：预发 URL 先做 5 人全开麦测试（所有人都把成员音量调到 200% 再还原），确认无人再报断续/机器人音，再切正式根路径。
+- 2027-01-01 15:25 已上线 v16：只替换 8 个网页文件并重载 Nginx，**未重启后端、未修改 Nginx 配置、未查询生产 `/stats`**；已核验公网 HTTP 200、首页新版本标记、8 文件与包逐字节一致。真实参与者页面是否全部刷新仍需现场确认；首次上线没有走 beta 预发路径，5 人听感验收直接在线上进行。
+- 上线后验证建议：所有参与者 `Ctrl+F5` 后进入同一房间，5 人全开麦，部分成员音量调到 200%，先由 1 人说话，再由多人同时说话；设置面板应显示“网页音频修复版 v16-fix1”。如仍有卡顿，请反馈“设置 → 音视频设置”中的诊断文本。若需回退，按 §5.4 使用 `/root/wwryuyin.online.before-web-v16-audio-fix1-20270101-152533` 恢复 v14。
 
-### 6.1 部署前临时缓解（v14）
+### 6.1 回退到 v14 时的临时缓解（历史参考）
 
-在 v16 上线前，线上 v14 仍有上述两条问题路径，可以临时：
+若因任何原因回退到 v14，仍有上述两条问题路径，可以临时：
 
 1. 把所有队友音量先调回 **100%**（避免 >100% 触发 `createMediaElementSource`）；
 2. 不说话的人先关麦（减少每台客户端被重复拉取的远端 mic 数量）。
 
-这只是减少触发条件，不是修复；真正的修复需要部署 v16（或停用重复 `speechMeter`/改走统一路由的等价修改）。
+这只是减少触发条件，不是修复；v16 上线后不再需要。若回退到 v14 则仍适用。
 
 ## 7. 文件索引
 
