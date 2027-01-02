@@ -165,10 +165,13 @@ python -X utf8 native/build_native.py --tests --out qa\dist\SoundIsle-Windows-x6
 
 ### 5.2 GitHub Release
 
-- Tag：`native-0.2.0-rc.18`；普通 Release（非 draft/prerelease），以保证 `/releases/latest/download/native-update.json` 解析。
-- 资产：最终完整包 `SoundIsle-Windows-x64-portable-0.2.0-rc.18.zip`、`native-update.json`、`SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip`。
-- 备用清单：`https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json`；完整包与补丁的 GitHub URL 见清单。
-- 发布后的资产摘要与 API/下载校验记录在 `qa/evidence/native-rc18-20270102/github-release-rc18.json`。
+- Tag：`native-0.2.0-rc.18`（指向提交 `cf98fc3`）；已于 2027-01-02 22:47 CST 发布为普通 Release（id `507721504`，非 draft/prerelease），`latest` 指针已指向 rc.18，`/releases/latest/download/native-update.json` 可解析。
+- 资产与 GitHub API digest：
+  - `SoundIsle-Windows-x64-portable-0.2.0-rc.18.zip`：87,719,641 B，`sha256:b3d0a90f…ce73f`（asset id `990206227`）；
+  - `native-update.json`：7,867 B，`sha256:8d59a115…41d68`（asset id `990211298`）；
+  - `SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip`：5,920,303 B，`sha256:658603d0…7a78b`（asset id `990211589`）。
+- 备用源实测：`https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json` → 200 / 7,867 B / `8d59a115…`，版本 `0.2.0-rc.18`；GitHub 补丁 URL → 200 / 5,920,303 B / `658603d0…`；完整包 GitHub URL 的 Range 请求返回 `bytes 0-1023/87719641`，大小与 API digest 一致。
+- 证据：`qa/evidence/native-rc18-20270102/github-release-rc18.json`（`ok:true`，`/releases/latest` 已验证为 rc.18）。
 
 ### 5.3 回退
 

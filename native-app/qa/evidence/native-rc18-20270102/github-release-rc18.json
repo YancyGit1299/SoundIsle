@@ -1,0 +1,98 @@
+{
+  "kind": "soundisle.rc18-github-release-verify",
+  "startedAt": "2027-01-02T22:47:25+08:00",
+  "finishedAt": "2027-01-02T23:00:22+08:00",
+  "repo": "YancyGit1299/SoundIsle",
+  "tag": "native-0.2.0-rc.18",
+  "createdNow": true,
+  "release": {
+    "id": 507721504,
+    "tagName": "native-0.2.0-rc.18",
+    "name": "SoundIsle Native 0.2.0-rc.18 — Oopz 风格界面、更新修复与聊天记录本地缓存",
+    "htmlUrl": "https://github.com/YancyGit1299/SoundIsle/releases/tag/native-0.2.0-rc.18",
+    "draft": false,
+    "prerelease": false,
+    "targetCommitish": "main",
+    "publishedAt": "2027-01-02T14:47:26Z",
+    "bodyBytes": 4163,
+    "bodySha256": "e12aae3fd9610ee04d055aa612c1fee3e2a717436c18264a53f8b2df958aed83",
+    "releaseNotesSha256": "e12aae3fd9610ee04d055aa612c1fee3e2a717436c18264a53f8b2df958aed83",
+    "assets": [
+      {
+        "name": "SoundIsle-Windows-x64-portable-0.2.0-rc.18.zip",
+        "expectedBytes": 87719641,
+        "expectedSha256": "b3d0a90f094dd5cf4f0fc5240f7c82f6d345c35fe3bf1d4fd6900d12adece73f",
+        "contentType": "application/zip",
+        "id": 990206227,
+        "size": 87719641,
+        "state": "uploaded",
+        "digest": "sha256:b3d0a90f094dd5cf4f0fc5240f7c82f6d345c35fe3bf1d4fd6900d12adece73f",
+        "browserDownloadUrl": "https://github.com/YancyGit1299/SoundIsle/releases/download/native-0.2.0-rc.18/SoundIsle-Windows-x64-portable-0.2.0-rc.18.zip",
+        "url": "https://api.github.com/repos/YancyGit1299/SoundIsle/releases/assets/990206227",
+        "ok": true
+      },
+      {
+        "name": "native-update.json",
+        "expectedBytes": 7867,
+        "expectedSha256": "8d59a1152d7cfbdbeab685c35cd3c3a96febc30e655062510cb0257cd2321d68",
+        "contentType": "application/json",
+        "id": 990211298,
+        "size": 7867,
+        "state": "uploaded",
+        "digest": "sha256:8d59a1152d7cfbdbeab685c35cd3c3a96febc30e655062510cb0257cd2321d68",
+        "browserDownloadUrl": "https://github.com/YancyGit1299/SoundIsle/releases/download/native-0.2.0-rc.18/native-update.json",
+        "url": "https://api.github.com/repos/YancyGit1299/SoundIsle/releases/assets/990211298",
+        "ok": true
+      },
+      {
+        "name": "SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip",
+        "expectedBytes": 5920303,
+        "expectedSha256": "658603d0f269296101ecee7587df5ce96d58474f1b829c13e331558e7fe7a78b",
+        "contentType": "application/zip",
+        "id": 990211589,
+        "size": 5920303,
+        "state": "uploaded",
+        "digest": "sha256:658603d0f269296101ecee7587df5ce96d58474f1b829c13e331558e7fe7a78b",
+        "browserDownloadUrl": "https://github.com/YancyGit1299/SoundIsle/releases/download/native-0.2.0-rc.18/SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip",
+        "url": "https://api.github.com/repos/YancyGit1299/SoundIsle/releases/assets/990211589",
+        "ok": true
+      }
+    ]
+  },
+  "fallbackChecks": {
+    "manifest": {
+      "url": "https://github.com/YancyGit1299/SoundIsle/releases/latest/download/native-update.json",
+      "status": 200,
+      "bytes": 7867,
+      "sha256": "8d59a1152d7cfbdbeab685c35cd3c3a96febc30e655062510cb0257cd2321d68",
+      "expectedBytes": 7867,
+      "expectedSha256": "8d59a1152d7cfbdbeab685c35cd3c3a96febc30e655062510cb0257cd2321d68",
+      "ok": true,
+      "version": "0.2.0-rc.18"
+    },
+    "patch": {
+      "url": "https://github.com/YancyGit1299/SoundIsle/releases/download/native-0.2.0-rc.18/SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip",
+      "status": 200,
+      "bytes": 5920303,
+      "sha256": "658603d0f269296101ecee7587df5ce96d58474f1b829c13e331558e7fe7a78b",
+      "expectedBytes": 5920303,
+      "expectedSha256": "658603d0f269296101ecee7587df5ce96d58474f1b829c13e331558e7fe7a78b",
+      "ok": true
+    },
+    "fullZip": {
+      "url": "https://github.com/YancyGit1299/SoundIsle/releases/download/native-0.2.0-rc.18/SoundIsle-Windows-x64-portable-0.2.0-rc.18.zip",
+      "status": 206,
+      "contentRange": "bytes 0-1023/87719641",
+      "totalBytes": 87719641,
+      "expectedBytes": 87719641,
+      "sha256VerifiedBy": "GitHub release asset digest (API)",
+      "ok": true
+    }
+  },
+  "latestRelease": {
+    "tag": "native-0.2.0-rc.18",
+    "id": 507721504,
+    "ok": true
+  },
+  "ok": true
+}

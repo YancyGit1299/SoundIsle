@@ -16,6 +16,7 @@
 | `ui-oopz-history-restored.png` | 临时缓存目录预置 4 条消息后启动真实窗口，验证从本机 JSONL 恢复显示 |
 | `server-install-workbench.png` | 阿里云 Workbench 安装终端：服务器端 SHA-256 与 `soundisle-pc active` |
 | `server-deploy-rc18.json` | 主源部署记录：路径、大小、哈希、服务端二进制未变/未重启、/tmp 清理 |
+| `github-release-rc18.json` | GitHub Release `native-0.2.0-rc.18`（id `507721504`）发布校验：三资产 state/size/API digest、latest 指针、备用清单/补丁/完整包 URL 全部通过 |
 | `public-source-verify.json` | 安装后的 `SoundCore.exe --fetch` 公网实测主清单与补丁：200 等价、大小/SHA 全部匹配 |
 | `local-install-rc18.json` | 本机覆盖安装最终包：版本、三可执行文件哈希、房主 `.team` 保留 |
 | `teammate-kit-verify.json` | 桌面 `SoundIsle-rc18-队友包.zip`：87,723,966 B、`fad54a18…`、21 条目、19 包文件逐字节一致、guest `.team` 与房主证书匹配 |
