@@ -26,10 +26,11 @@
 - 本包不包含 .team、邀请令牌、私钥、日志或任何用户数据；只包含 BUILD-INFO.json 列出的应用、运行时、许可证和说明文件。
 - 运行时用户数据位于 %LOCALAPPDATA%\SoundIsle（服务器记录/历史、更新日志与 rc.17 图片缓存 `images\` 等）；SoundIsle.team 由用户自行放置，不随本包分发。
 - 图片聊天缓存（rc.17）只保存在本机 `%LOCALAPPDATA%\SoundIsle\images`，默认上限 200 MB、超限自动清理最旧文件；可在「设置 → 图片聊天」打开目录或清空。服务器只即时转发图片，不落盘、不保存图片历史。卸载默认保留该目录，`-RemoveUserData` 会连同用户数据一起删除。
+- 聊天记录缓存（rc.18）同样只保存在本机 `%LOCALAPPDATA%\SoundIsle\chat`（每个服务器一个 `.jsonl` 文件，最多保留最近 300 条文字/图片引用/发送者/时间）；服务器不保存聊天历史。可在「设置 → 聊天记录（本地）」打开目录、清空记录；清空记录不会删除图片缓存文件。卸载默认保留该目录，`-RemoveUserData` 会连同用户数据一起删除。聊天记录为本机明文，不含加密。
 - 请勿把含邀请权限的 SoundIsle.team 发给不受信任的人。
 
 五、升级与回退
-- 应用内更新（rc.16+）：点击右上角“检查更新”或“发现更新”，确认后客户端会自动下载（增量优先，必要时完整包）、校验 SHA-256、退出音岛和核心、备份被替换文件、替换并重启。更新主源为 `https://wwryuyin.online/updates/native/latest.json`，备用源为 GitHub Releases；更新只访问清单中的 HTTPS 地址。更新过程会中断当前语音/共享，界面会先提示。rc.16 → rc.17 的图片聊天与界面重排通过增量补丁发布，不会覆盖 `.team`、用户数据或图片缓存。
+- 应用内更新（rc.16+）：点击顶部右侧“检查更新”或“发现更新”，确认后客户端会自动下载（增量优先，必要时完整包）、校验 SHA-256、退出音岛和核心、备份被替换文件、替换并重启。更新主源为 `https://wwryuyin.online/updates/native/latest.json`，备用源为 GitHub Releases；更新只访问清单中的 HTTPS 地址。更新过程会中断当前语音/共享，界面会先提示。rc.16 → rc.17 的图片聊天与界面重排、rc.17 → rc.18 的 Oopz 风格界面与更新组件改进都通过增量补丁发布，不会覆盖 `.team`、用户数据或图片缓存。rc.18 起，更新检查/下载优先通过随包 `SoundCore.exe --fetch`（Go 网络栈）完成，失败时回退系统网络栈；使用该功能的 `SoundCore.exe` 需与 `SoundIsle.exe` 同包。
 - 应用内更新只替换更新清单列出的文件，不会删除或覆盖 `SoundIsle.team`、用户数据或安装目录里的未知文件；任一步骤失败会自动恢复旧版并重启。日志/结果/备份位于 `%LOCALAPPDATA%\SoundIsle\updates\`（`last-update.log`、`last-update.json`、`rollback-*/backup`）。
 - 手动升级：退出音岛；把新版本便携包解压到新目录，或运行新包的 Install-SoundIsle.ps1 覆盖安装（保留用户数据与 .team；安装脚本只复制包内校验过的文件，不删除未知文件）。
 - 回退：退出音岛；用旧版本便携包替换安装目录，或运行旧包 Install-SoundIsle.ps1；用户数据仍保留在 `%LOCALAPPDATA%\SoundIsle`。若刚在应用内更新失败，更新器会自动回滚；若成功后发现兼容问题，可退出音岛，把 `%LOCALAPPDATA%\SoundIsle\updates\rollback-*\backup` 中对应文件复制回安装目录，或重新使用旧版完整包。跨版本回退前建议备份用户数据与 SoundIsle.team。

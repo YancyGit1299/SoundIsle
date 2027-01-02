@@ -1,0 +1,36 @@
+{
+    "kind":  "soundisle.real-patch-apply-rc18",
+    "schema":  1,
+    "when_local":  "2027-01-02 22:38:47 +08:00",
+    "mode":  "patch",
+    "old_version":  "0.2.0-rc.17",
+    "target_version":  "0.2.0-rc.18",
+    "patch":  {
+                  "file":  "SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip",
+                  "bytes":  5920303,
+                  "sha256":  "658603d0f269296101ecee7587df5ce96d58474f1b829c13e331558e7fe7a78b"
+              },
+    "apply_exit_code":  0,
+    "verification":  {
+                         "files_checked":  19,
+                         "bad":  [
+
+                                 ],
+                         "installed_version":  "0.2.0-rc.18",
+                         "team_preserved":  "legacy-team-fixture",
+                         "user_note_preserved":  "keep me",
+                         "extra_files":  [
+                                             "SoundIsle.team",
+                                             "user-note.txt"
+                                         ]
+                     },
+    "log_tail":  [
+                     "2027-01-02 22:38:46  BEGIN old=0.2.0-rc.17 target=0.2.0-rc.18 mode=patch pid=63020",
+                     "2027-01-02 22:38:46  planned entries=8 needUpdate=8 mode=patch",
+                     "2027-01-02 22:38:46  backup ready: C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-rc18-real-apply-final\\localappdata\\SoundIsle\\updates\\rollback-0.2.0-rc.17-to-0.2.0-rc.18-20270102-223846-63020\\backup",
+                     "2027-01-02 22:38:46  copied 8 files",
+                     "2027-01-02 22:38:47  verified all 19 target files; version=0.2.0-rc.18",
+                     "2027-01-02 22:38:47  SUCCESS 0.2.0-rc.17 -\u003e 0.2.0-rc.18"
+                 ],
+    "note":  "Uses shipped rc.17 Update-SoundIsle.ps1 + real rc.18 manifest and an rc.18 patch copy; -NoRestart -NoDialogs; real WinForms click/download/exit/restart not exercised"
+}

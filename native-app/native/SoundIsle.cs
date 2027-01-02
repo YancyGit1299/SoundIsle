@@ -12,31 +12,91 @@ using System.Web.Script.Serialization;
 using System.Runtime.InteropServices;
 using Obj=System.Collections.Generic.Dictionary<string,object>;
 
+static class UiRound{
+ public static GraphicsPath Rect(Rectangle r,int radius){
+  var p=new GraphicsPath();int d=Math.Max(0,Math.Min(radius*2,Math.Min(r.Width,r.Height)));
+  if(d<=0){p.AddRectangle(r);return p;}
+  p.AddArc(r.X,r.Y,d,d,180,90);p.AddArc(r.Right-d,r.Y,d,d,270,90);p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);p.AddArc(r.X,r.Bottom-d,d,d,90,90);p.CloseFigure();return p;
+ }
+}
 class Choice:ComboBox{
  protected override void WndProc(ref Message m){
   base.WndProc(ref m);
   if((m.Msg==15||((m.Msg==792||m.Msg==791)&&m.WParam!=IntPtr.Zero))&&IsHandleCreated&&!IsDisposed){
    using(Graphics g=m.Msg==15?CreateGraphics():Graphics.FromHdc(m.WParam)){
-    var rect=ClientRectangle;var c=Color.FromArgb(43,52,69);
+    var rect=ClientRectangle;var c=Color.FromArgb(40,43,58);
     using(var brush=new SolidBrush(c))g.FillRectangle(brush,rect);
     rect.Inflate(-7,0);rect.Width-=20;
     TextRenderer.DrawText(g,Text,Font,rect,Enabled?Color.White:Color.Silver,TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
     int x=Width-15,y=Height/2;
     using(var pen=new Pen(Color.Silver,1.5f))g.DrawLines(pen,new Point[]{new Point(x-4,y-2),new Point(x,y+2),new Point(x+4,y-2)});
-    if(Focused)g.DrawRectangle(Pens.Aquamarine,0,0,Width-1,Height-1);
+    if(Focused)g.DrawRectangle(new Pen(Color.FromArgb(182,251,106)),0,0,Width-1,Height-1);
    }
   }
  }
 }
 class ActionButton:Button{
+ public ActionButton(){FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);}
+ protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);ApplyRegion();}
+ protected override void OnResize(EventArgs e){base.OnResize(e);ApplyRegion();}
+ void ApplyRegion(){try{if(Width>0&&Height>0){using(var path=UiRound.Rect(ClientRectangle,Math.Min(10,Math.Min(Width,Height)/2)))Region=new Region(path);}}catch{}}
  protected override void OnPaint(PaintEventArgs e){
- if(Enabled){base.OnPaint(e);return;}
- e.Graphics.Clear(Color.FromArgb(37,44,60));
- TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Color.FromArgb(137,154,181),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+  var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+  Color bg=Enabled?BackColor:Color.FromArgb(36,38,52);Color fg=Enabled?ForeColor:Color.FromArgb(120,124,146);
+  using(var path=UiRound.Rect(ClientRectangle,Math.Min(10,Math.Min(Width,Height)/2)))using(var br=new SolidBrush(bg))g.FillPath(br,path);
+  TextRenderer.DrawText(g,Text,Font,ClientRectangle,fg,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
+ }
+}
+class AvatarBox:Control{
+ public string Initial="?";public Color Fill=Color.FromArgb(96,110,190);
+ public AvatarBox(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);Enabled=false;}
+ protected override void OnPaint(PaintEventArgs e){
+  var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+  using(var br=new SolidBrush(Fill))g.FillEllipse(br,1,1,Width-3,Height-3);
+  using(var f=new Font("Microsoft YaHei UI",Math.Max(11f,Width*0.42f),FontStyle.Bold,GraphicsUnit.Pixel))TextRenderer.DrawText(g,Initial,f,ClientRectangle,Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
+ }
+}
+class ChannelButton:Button{
+ public string Count="";public bool Active;
+ public ChannelButton(){FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);Cursor=Cursors.Hand;UseMnemonic=false;}
+ protected override void OnPaint(PaintEventArgs e){
+  var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.Clear(BackColor);
+  Color bg=Active?Color.FromArgb(38,42,58):BackColor;
+  using(var path=UiRound.Rect(new Rectangle(0,1,Width-1,Height-3),9))using(var br=new SolidBrush(bg))g.FillPath(br,path);
+  using(var br=new SolidBrush(Active?Color.FromArgb(182,251,106):Color.FromArgb(126,131,156)))g.FillEllipse(br,11,Height/2-3,6,6);
+  int right=Count!=""?66:12;
+  TextRenderer.DrawText(g,Text,Font,new Rectangle(26,0,Width-26-right,Height),Active?Color.FromArgb(238,240,247):Color.FromArgb(196,199,214),TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+  if(Count!="")TextRenderer.DrawText(g,Count,Font,new Rectangle(Width-68,0,56,Height),Color.FromArgb(140,144,168),TextFormatFlags.Right|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
+ }
+}
+class RoundPanel:Panel{
+ public Color Fill=Color.FromArgb(32,34,47);public int Radius=14;public Color Border=Color.Transparent;
+ public RoundPanel(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);}
+ protected override void OnPaint(PaintEventArgs e){
+  var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+  using(var path=UiRound.Rect(new Rectangle(0,0,Width-1,Height-1),Radius)){
+   using(var br=new SolidBrush(Fill))g.FillPath(br,path);
+   if(Border!=Color.Transparent){using(var pen=new Pen(Border,1))g.DrawPath(pen,path);}
+  }
+ }
+}
+class BannerPanel:Panel{
+ public Color C1=Color.FromArgb(62,48,112),C2=Color.FromArgb(34,96,88);public int Radius=14;
+ public string Title="",Sub="";
+ public BannerPanel(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);}
+ protected override void OnPaint(PaintEventArgs e){
+  var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+  using(var path=UiRound.Rect(new Rectangle(0,0,Width-1,Height-1),Radius)){
+   using(var br=new LinearGradientBrush(new Rectangle(0,0,Width,Height),C1,C2,35f))g.FillPath(br,path);
+   using(var br2=new SolidBrush(Color.FromArgb(34,255,255,255)))g.FillEllipse(br2,Width-76,-30,110,110);
+   using(var br3=new SolidBrush(Color.FromArgb(24,255,255,255)))g.FillEllipse(br3,Width-118,34,72,72);
+  }
+  if(Title!="")using(var f=new Font("Microsoft YaHei UI",15,FontStyle.Bold,GraphicsUnit.Pixel))g.DrawString(Title,f,Brushes.White,12,14);
+  if(Sub!="")using(var f=new Font("Microsoft YaHei UI",10.5f,FontStyle.Regular,GraphicsUnit.Pixel))using(var br=new SolidBrush(Color.FromArgb(224,228,244)))g.DrawString(Sub,f,br,13,44);
  }
 }
 class Island : Form {
- static Color ink=Color.FromArgb(17,21,30), pane=Color.FromArgb(26,32,44), chip=Color.FromArgb(43,52,69), text=Color.FromArgb(235,241,248), sub=Color.FromArgb(162,178,201), mint=Color.FromArgb(108,234,191), purple=Color.FromArgb(192,178,255), rose=Color.FromArgb(255,143,151);
+ static Color ink=Color.FromArgb(18,19,26), pane=Color.FromArgb(27,28,38), chip=Color.FromArgb(40,43,58), text=Color.FromArgb(238,240,247), sub=Color.FromArgb(154,158,180), mint=Color.FromArgb(182,251,106), purple=Color.FromArgb(167,139,250), rose=Color.FromArgb(228,84,100), railBg=Color.FromArgb(15,16,22), card=Color.FromArgb(32,34,47), cardHi=Color.FromArgb(34,42,40);
  JavaScriptSerializer json=new JavaScriptSerializer();
  Process core;StreamWriter writer;bool closing,online,busy,hosting,sharing,hearing,live,testing;
  string own="",watched="",current="",nickname="",snapshot="";
@@ -50,17 +110,19 @@ class Island : Form {
  List<Obj> servers=new List<Obj>();
  string[] rooms={"第一小队","第二小队","第三小队","第四小队","第五小队"};
  Button[] squad=new Button[5];int ch;
- Button join,rename,mic,listen,share,watch,monitor,send,manage,import,update,leave,imageButton,peopleTab,chatTab;
+ Button join,rename,mic,listen,share,monitor,send,manage,import,update,imageButton;
  UpdateManifest pendingUpdate;bool updateBusy;
   ComboBox profiles,quality,encoder,input,output;
   object[] inputKeys=new object[0],outputKeys=new object[0];
   string pendingInKey="",pendingOutKey="";
   CheckBox ptt,agc;NumericUpDown gain,gate;
- Label emptyList,emptyChat,status,header,summary,hint,stat,rxstat,codec,tag,volume,stageTitle,stageSub,cacheInfo;
- TextBox name,line;FlowLayoutPanel chatList;ListBox roster;Panel main,settings,bar,side,peoplePage,chatPage;
+ Label emptyCards,emptyRoster,emptyChat,status,header,summary,hint,stat,rxstat,codec,tag,volume,srvTitle,onlineHeader,cacheInfo,chatInfo;
+ TextBox name,line;FlowLayoutPanel chatList,cardList;ListBox roster;Panel main,settings,rail,sidebar;
  ProgressBar level;
  ImageAssembler imgAssembler=new ImageAssembler();
- bool chatShown,chatUnread,imgBusy;
+ bool imgBusy,chatPersist=true;
+ string chatKey="";
+ List<Button> railServers=new List<Button>();string cardSig="";
  string[] modes={"720","1080","72090","90","30"},engines={"auto","amf","nvenc","qsv","x264","vp8"};
  static string S(Obj o,string k){return o!=null&&o.ContainsKey(k)?Convert.ToString(o[k]):"";}
  static bool B(Obj o,string k){return S(o,k)=="True";}
@@ -75,6 +137,15 @@ class Island : Form {
  Button Btn(Control p,string s,int x,int y,int w,int h,Action fn){
   var b=Place(p,new ActionButton{Text=s,BackColor=chip,ForeColor=text,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,UseMnemonic=false,Font=F(14,true)},x,y,w,h);
   b.FlatAppearance.BorderSize=0;b.Click+=delegate{fn();};return b;}
+ Button BtnS(Control p,string s,int x,int y,int w,int h,Action fn){
+  var b=Place(p,new ActionButton{Text=s,BackColor=chip,ForeColor=text,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,UseMnemonic=false,Font=F(12,true)},x,y,w,h);
+  b.FlatAppearance.BorderSize=0;b.Click+=delegate{fn();};return b;}
+ static Color AvatarColor(string name){
+  Color[] pal={Color.FromArgb(104,116,220),Color.FromArgb(64,150,190),Color.FromArgb(150,100,205),Color.FromArgb(210,110,150),Color.FromArgb(90,160,120),Color.FromArgb(200,140,80),Color.FromArgb(90,130,210)};
+  int h=0;if(name!=null)for(int i=0;i<name.Length;i++)h=(h*31+name[i])&0x7fffffff;
+  return pal[h%pal.Length];
+ }
+ static string InitialOf(string name){string t=(name??"").Trim();return t.Length==0?"?":t.Substring(0,1).ToUpperInvariant();}
  void Accent(Button b,Color c){b.BackColor=c;b.ForeColor=c.GetBrightness()>.5?ink:text;}
  ComboBox Pick(Control p,int x,int y,int w,params string[] choices){
   var b=Place(p,new Choice{DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Standard,BackColor=chip,ForeColor=text,Font=F(15)},x,y,w,32);
@@ -127,6 +198,7 @@ class Island : Form {
   if(online)Post(new{t="move",ch=i});
   else{ch=i;UpdateUI();}
  }
+ [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd,int attr,ref int value,int size);
  [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc cb,IntPtr extra);
  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
  [DllImport("user32.dll")] static extern int GetWindowText(IntPtr h,StringBuilder text,int count);
@@ -181,49 +253,39 @@ class Island : Form {
   c.Dispose();
  }
  void ClearChat(){
-  chatUnread=false;UpdateChatTab();
   if(chatList==null)return;
   while(chatList.Controls.Count>0){var c=chatList.Controls[0];chatList.Controls.RemoveAt(0);DropChatControl(c);}
   if(emptyChat!=null)emptyChat.Visible=true;
  }
- void UpdateChatTab(){if(chatTab!=null)chatTab.Text=chatUnread?"聊天  •":"聊天";}
- void ShowSide(bool chat){
-  chatShown=chat;
-  if(peoplePage!=null)peoplePage.Visible=!chat;
-  if(chatPage!=null)chatPage.Visible=chat;
-  if(peopleTab!=null){peopleTab.BackColor=!chat?Color.FromArgb(43,71,74):pane;peopleTab.ForeColor=!chat?mint:sub;}
-  if(chatTab!=null){chatTab.BackColor=chat?Color.FromArgb(43,71,74):pane;chatTab.ForeColor=chat?mint:sub;}
-  if(chat){chatUnread=false;try{chatList.Focus();}catch{}if(emptyChat!=null){emptyChat.Visible=chatList.Controls.Count==0;if(emptyChat.Visible)emptyChat.BringToFront();}}
-  UpdateChatTab();
- }
- void AddMessage(string who,string body,string imagePath,bool own){
+ void ShowSide(bool chat){if(chat){try{chatList.Focus();}catch{}}}
+ void AddMessage(string who,string body,string imagePath,bool own){AddMessageCore(who,body,imagePath,own,DateTime.Now,true);}
+ void AddMessageCore(string who,string body,string imagePath,bool own,DateTime when,bool persist){
   if(chatList==null)return;
-  chatUnread=chatUnread||(!chatShown&&!own);UpdateChatTab();
   while(chatList.Controls.Count>=200){var old=chatList.Controls[0];chatList.Controls.RemoveAt(0);DropChatControl(old);}
-  const int bw=250;int inner=bw-20;
-  var bubble=new Panel{Width=bw,BackColor=own?Color.FromArgb(28,49,48):Color.FromArgb(31,38,52),Margin=new Padding(0,0,0,8)};
-  var head=new Label{Text=who+"   "+DateTime.Now.ToString("HH:mm")+(own?"   ·   我":""),Font=F(12,true),ForeColor=own?mint:purple,AutoSize=false,Location=new Point(10,6),Size=new Size(inner,20),UseMnemonic=false};
-  bubble.Controls.Add(head);int y=30;
+  int bw=Math.Max(280,chatList.ClientSize.Width-40);int inner=bw-8;
+  var bubble=new Panel{Width=bw,BackColor=ink,Margin=new Padding(4,0,4,10)};
+  var head=new Label{Text=who+"   "+when.ToString("HH:mm")+(own?"   ·   我":""),Font=F(12,true),ForeColor=own?mint:purple,AutoSize=false,Location=new Point(0,0),Size=new Size(inner,20),UseMnemonic=false,BackColor=ink};
+  bubble.Controls.Add(head);int y=24;
   if(body!=null){
    int th=TextRenderer.MeasureText(body,F(14),new Size(inner,0),TextFormatFlags.WordBreak).Height;
-   var lbl=new Label{Text=body,Font=F(14),ForeColor=text,AutoSize=false,Location=new Point(10,y),Size=new Size(inner,th+4),UseMnemonic=false};
-   bubble.Controls.Add(lbl);y+=th+10;
+   var lbl=new Label{Text=body,Font=F(14),ForeColor=text,AutoSize=false,Location=new Point(0,y),Size=new Size(inner,th+4),UseMnemonic=false,BackColor=ink};
+   bubble.Controls.Add(lbl);y+=th+8;
   }
   if(imagePath!=null){
    Image full=null;try{full=ImageChat.LoadCopy(imagePath);}catch{}
    if(full!=null){
-    int ow=full.Width,oh=full.Height;double scale=Math.Min(230.0/ow,176.0/oh);if(scale>1.0)scale=1.0;
+    int ow=full.Width,oh=full.Height;double scale=Math.Min(340.0/ow,230.0/oh);if(scale>1.0)scale=1.0;
     int iw=Math.Max(1,(int)Math.Round(ow*scale)),ih=Math.Max(1,(int)Math.Round(oh*scale));
     var thumb=new Bitmap(iw,ih);
     using(var g=Graphics.FromImage(thumb)){g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.DrawImage(full,0,0,iw,ih);}
     full.Dispose();
-    var pic=new PictureBox{Image=thumb,SizeMode=PictureBoxSizeMode.Zoom,Size=new Size(iw,ih),Location=new Point(10,y),Cursor=Cursors.Hand,BackColor=ink};
+    var pic=new PictureBox{Image=thumb,SizeMode=PictureBoxSizeMode.Zoom,Size=new Size(iw,ih),Location=new Point(0,y),Cursor=Cursors.Hand,BackColor=chip};
     string p=imagePath;pic.Click+=delegate{ShowImage(p);};
     bubble.Controls.Add(pic);y+=ih+4;
-    var tip=new Label{Text="点击查看大图 · "+ow+"×"+oh,Font=F(11),ForeColor=sub,AutoSize=false,Location=new Point(10,y),Size=new Size(inner,18),UseMnemonic=false};
+    var tip=new Label{Text="点击查看大图 · "+ow+"×"+oh,Font=F(11),ForeColor=sub,AutoSize=false,Location=new Point(0,y),Size=new Size(inner,18),UseMnemonic=false,BackColor=ink};
     bubble.Controls.Add(tip);y+=22;
    }else{
-    var bad=new Label{Text="[图片无法显示]",Font=F(13),ForeColor=rose,AutoSize=false,Location=new Point(10,y),Size=new Size(inner,24),UseMnemonic=false};
+    var bad=new Label{Text="[图片无法显示]",Font=F(13),ForeColor=rose,AutoSize=false,Location=new Point(0,y),Size=new Size(inner,24),UseMnemonic=false,BackColor=ink};
     bubble.Controls.Add(bad);y+=28;
    }
   }
@@ -231,6 +293,37 @@ class Island : Form {
   chatList.Controls.Add(bubble);
   emptyChat.Visible=false;
   try{chatList.ScrollControlIntoView(bubble);}catch{}
+  if(persist&&chatPersist&&chatKey!=""){
+   ChatHistoryStore.Append(chatKey,new ChatHistoryEntry{Who=who??"",Own=own,Text=body??"",Image=imagePath??"",WhenUtcMs=ChatHistoryStore.NowMs()});
+   if(settings!=null&&settings.Visible)RefreshChatCacheInfo();
+  }
+ }
+ void LoadChatForCurrent(bool force=false){
+  if(chatList==null)return;
+  string key=ChatHistoryStore.KeyFor(current);
+  if(!force&&key==chatKey)return;
+  chatKey=key;
+  ClearChat();
+  foreach(var e in ChatHistoryStore.Load(key,200)){
+   string body=(e.Text??"").Length>0?e.Text:null;
+   string img=(e.Image??"").Length>0?e.Image:null;
+   if(body==null&&img==null)continue;
+   AddMessageCore(string.IsNullOrEmpty(e.Who)?"队友":e.Who,body,img,e.Own,ChatHistoryStore.FromMs(e.WhenUtcMs),false);
+  }
+  RefreshChatCacheInfo();
+ }
+ void RefreshChatCacheInfo(){
+  if(chatInfo==null)return;
+  try{var st=ChatHistoryStore.GetStats();chatInfo.Text="已缓存 "+st.Entries+" 条 · "+FormatBytes(st.Bytes)+"（每服务器最多保留最近 300 条）";chatInfo.ForeColor=sub;}
+  catch(Exception ex){chatInfo.Text="聊天记录缓存不可用："+ex.Message;chatInfo.ForeColor=rose;}
+ }
+ void OpenChatCacheDir(){
+  try{string d=ChatHistoryStore.CacheDir;Directory.CreateDirectory(d);Process.Start("explorer.exe",d);}
+  catch(Exception ex){Tell("无法打开聊天记录目录："+ex.Message);}
+ }
+ void ClearChatHistory(){
+  if(MessageBox.Show(this,"清空本机聊天记录缓存？\n会删除所有服务器的本地文字/图片引用记录（图片缓存文件不删除），当前房间显示也会清空。","聊天记录",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+  ChatHistoryStore.ClearAll();ClearChat();RefreshChatCacheInfo();hint.ForeColor=sub;hint.Text="已清空本机聊天记录缓存（图片缓存保留）。";
  }
  string FormatBytes(long b){
   if(b>=1048576)return (b/1048576.0).ToString("0.0")+" MB";
@@ -341,6 +434,17 @@ class Island : Form {
  }
  void SeedChatDemo(){
   try{
+   chatPersist=false;ClearChat();
+   if(!online&&Environment.GetEnvironmentVariable("SOUNDISLE_SNAPSHOT_NO_CORE")=="1"){
+    online=true;live=true;hearing=true;sharing=false;hosting=false;nickname="玩家";own="me";ch=0;
+    status.Text="●  已连接";status.ForeColor=mint;
+    peers.Clear();
+    peers["p1"]=new Dictionary<string,object>{{"id","p1"},{"name","风铃"},{"ch",0},{"mic",true},{"screen",true},{"sound",true},{"deaf",false}};
+    peers["p2"]=new Dictionary<string,object>{{"id","p2"},{"name","阿澈"},{"ch",0},{"mic",true},{"screen",false},{"sound",false},{"deaf",false}};
+    servers.Clear();servers.Add(new Dictionary<string,object>{{"id","demo"},{"name","音岛测试服"},{"host","8.134.33.90:17839"},{"owner",true}});current="demo";
+    profiles.Items.Clear();profiles.Items.Add("音岛测试服");profiles.SelectedIndex=0;tag.Text="房主   /   8.134.33.90";RebuildServerRail();
+    UpdateUI();
+   }
    AddMessage("队友甲","今晚八点开黑，记得进频道。",null,false);
    AddMessage("玩家","收到，我先共享屏幕。",null,true);
    using(var bmp=new Bitmap(720,405)){
@@ -356,27 +460,25 @@ class Island : Form {
    RefreshImageCacheInfo();
   }catch{}
  }
- class Row{public string id,label,name;public bool cast;public override string ToString(){return label;}}
+ class Row{public string id,label,name,status="";public bool cast;public override string ToString(){return label;}}
  int VolumeOf(string id){int v;return peerVolume.TryGetValue(id,out v)?v:100;}
  int SoundVolumeOf(string id){return VolumeRouting.VolumeOf(soundVolume,id);}
  bool SoundMutedOf(string id){return VolumeRouting.MutedOf(soundMuted,id);}
- void AdjustVolume(){
-  var r=roster.SelectedItem as Row;
-  if(r==null||r.id==own){Tell("请选择一位队友");return;}
-  using(var d=new Form{Text="队友音量  /  "+r.name,ClientSize=new Size(410,178),StartPosition=FormStartPosition.CenterParent,BackColor=pane,MaximizeBox=false,MinimizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
+ void AdjustVolumeFor(string id,string who){
+  if(id==""||id==own){Tell("请选择一位队友");return;}
+  using(var d=new Form{Text="队友音量  /  "+who,ClientSize=new Size(410,178),StartPosition=FormStartPosition.CenterParent,BackColor=pane,MaximizeBox=false,MinimizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
    var label=L(d,"音量   100%",24,20,350,30,text,17,true);
-   var track=Place(d,new TrackBar{Minimum=0,Maximum=200,TickFrequency=25,LargeChange=10,SmallChange=5,Value=VolumeOf(r.id)},24,54,350,36);
+   var track=Place(d,new TrackBar{Minimum=0,Maximum=200,TickFrequency=25,LargeChange=10,SmallChange=5,Value=VolumeOf(id)},24,54,350,36);
    track.ValueChanged+=delegate{label.Text="音量   "+track.Value+"%"+(track.Value==0?"   （已静音）":"");};
    var ok=Btn(d,"保存",230,112,142,36,delegate{d.DialogResult=DialogResult.OK;});
    Btn(d,"取消",72,112,142,36,d.Close);
-   if(d.ShowDialog(this)==DialogResult.OK){Post(VolumeRouting.SaveVoice(peerVolume,r.id,track.Value));UpdateUI();}
+   if(d.ShowDialog(this)==DialogResult.OK){Post(VolumeRouting.SaveVoice(peerVolume,id,track.Value));UpdateUI();}
   }
  }
- void AdjustSound(){
-  var r=roster.SelectedItem as Row;
-  if(r==null||r.id==own){Tell("请选择一位队友");return;}
-  int current=SoundVolumeOf(r.id);bool muted=SoundMutedOf(r.id);
-  using(var d=new Form{Text="共享声音  /  "+r.name,ClientSize=new Size(450,232),StartPosition=FormStartPosition.CenterParent,BackColor=pane,MaximizeBox=false,MinimizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
+ void AdjustSoundFor(string id,string who){
+  if(id==""||id==own){Tell("请选择一位队友");return;}
+  int current=SoundVolumeOf(id);bool muted=SoundMutedOf(id);
+  using(var d=new Form{Text="共享声音  /  "+who,ClientSize=new Size(450,232),StartPosition=FormStartPosition.CenterParent,BackColor=pane,MaximizeBox=false,MinimizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
    var label=L(d,VolumeRouting.SoundDialogLabel(current,muted),24,20,402,30,text,17,true);
    var track=Place(d,new TrackBar{Minimum=0,Maximum=200,TickFrequency=25,LargeChange=10,SmallChange=5,Value=current},24,54,402,36);
    var mute=Place(d,new CheckBox{Text="静音共享声音（保留画面）",Checked=muted,ForeColor=text,Font=F(14)},24,98,402,30);
@@ -388,56 +490,113 @@ class Island : Form {
    if(d.ShowDialog(this)==DialogResult.OK){
     // Emit kind:"sound" volume first (the core remembers the level even while
     // muted), then the independent mute overlay. Voice state is untouched.
-    foreach(var m in VolumeRouting.SaveSound(soundVolume,soundMuted,r.id,track.Value,mute.Checked))Post(m);
+    foreach(var m in VolumeRouting.SaveSound(soundVolume,soundMuted,id,track.Value,mute.Checked))Post(m);
     UpdateUI();
    }
   }
  }
- void Watch(){
-  if(watched!=""){Post(new{t="watch",id=""});return;}
-  var r=roster.SelectedItem as Row;
-  if(r==null||!r.cast){Tell("先在成员列表选择正在共享的队友");return;}
-  Post(new{t="watch",id=r.id});
+ void ToggleWatch(string id){
+  if(id=="")return;
+  if(watched==id){Post(new{t="watch",id=""});return;}
+  Obj p=null;if(!online||!peers.TryGetValue(id,out p)||!B(p,"screen")){Tell("该队友当前没有共享屏幕");return;}
+  Post(new{t="watch",id=id});
  }
- Button volumeButton;
- Button soundButton;
- void WatchButton(){
-  var r=roster.SelectedItem as Row;
-  watch.Enabled=online&&(watched!=""||r!=null&&r.cast);
-  watch.Text=watched!=""?"停止观看":"观看所选屏幕";
-  Accent(watch,watched!=""?rose:watch.Enabled?purple:chip);
-  volumeButton.Enabled=online&&r!=null&&r.id!=own;Accent(volumeButton,volumeButton.Enabled?mint:chip);
-  soundButton.Enabled=VolumeRouting.CanAdjustSound(online,r!=null,r!=null&&r.id==own,r!=null&&r.cast);
-  Accent(soundButton,soundButton.Enabled?mint:chip);
+ string PeerStatus(Obj p){
+  return (B(p,"mic")?"开麦":"静音")+(B(p,"screen")?" · 共享屏幕":"")+(B(p,"sound")?" · 系统声音":"")+(B(p,"deaf")?" · 已闭听":"");
+ }
+ Label CL(Control p,string s,int x,int y,int w,int h,Color c,Color bg,float size=12,bool bold=false){var l=L(p,s,x,y,w,h,c,size,bold);l.BackColor=bg;return l;}
+ RoundPanel NewCard(Color fill){
+  return new RoundPanel{Fill=fill,Radius=14,BackColor=ink,Width=226,Height=154,Margin=new Padding(0,0,8,10)};
+ }
+ void AddSelfCard(){
+  Color fill=sharing?cardHi:card;var c=NewCard(fill);
+  c.Controls.Add(new AvatarBox{Initial=InitialOf(nickname),Fill=AvatarColor(nickname),BackColor=fill,Location=new Point(14,14),Size=new Size(46,46)});
+  CL(c,nickname+"（我）",70,14,152,24,text,fill,15,true);
+  CL(c,(live?(ptt.Checked?"按住右Ctrl说话":"麦克风开启"):"麦克风静音")+(sharing?" · 共享中":"")+(hearing?"":" · 已闭听"),70,38,154,24,sharing?mint:sub,fill,11);
+  if(sharing)CL(c,"● 正在共享屏幕",16,72,200,20,mint,fill,11,true);
+  else if(watched!="")CL(c,"● 正在观看队友共享",16,72,200,20,purple,fill,11,true);
+  else CL(c,"● 语音已连接",16,72,200,20,sub,fill,11);
+  BtnS(c,"麦克风",14,108,66,34,delegate{Apply();Post(new{t="mic"});});
+  BtnS(c,"声音",86,108,66,34,delegate{Post(new{t="deaf"});});
+  var lv=BtnS(c,"离开",158,108,60,34,delegate{Post(new{t="leave"});});Accent(lv,rose);
+  cardList.Controls.Add(c);
+ }
+ void AddPeerCard(Obj p){
+  string id=S(p,"id");string nm=S(p,"name");bool cast=B(p,"screen");Color fill=cast?cardHi:card;var c=NewCard(fill);
+  c.Controls.Add(new AvatarBox{Initial=InitialOf(nm),Fill=AvatarColor(nm),BackColor=fill,Location=new Point(14,14),Size=new Size(46,46)});
+  CL(c,nm,70,14,152,24,text,fill,15,true);
+  CL(c,PeerStatus(p),70,38,154,24,cast?mint:sub,fill,11);
+  if(cast)CL(c,watched==id?"● 正在观看":"● 屏幕共享",16,72,200,20,watched==id?rose:mint,fill,11,true);
+  else if(B(p,"deaf"))CL(c,"● 已闭听",16,72,200,20,sub,fill,11);
+  else CL(c,"● 在线",16,72,200,20,sub,fill,11);
+  if(cast){
+   var wb=BtnS(c,watched==id?"停止观看":"观看",14,108,62,34,delegate{ToggleWatch(id);});Accent(wb,watched==id?rose:purple);
+   BtnS(c,"音量",81,108,60,34,delegate{AdjustVolumeFor(id,nm);});
+   var sb=BtnS(c,"共享声音",146,108,74,34,delegate{AdjustSoundFor(id,nm);});
+   bool can=VolumeRouting.CanAdjustSound(online,true,false,cast);sb.Enabled=can;if(!can)Accent(sb,chip);
+  }else{
+   BtnS(c,"音量",14,108,100,34,delegate{AdjustVolumeFor(id,nm);});
+   var sb=BtnS(c,"共享声音",122,108,96,34,delegate{AdjustSoundFor(id,nm);});
+   bool can=VolumeRouting.CanAdjustSound(online,true,false,cast);sb.Enabled=can;if(!can)Accent(sb,chip);
+  }
+  cardList.Controls.Add(c);
+ }
+ void RebuildCards(){
+  if(cardList==null)return;
+  var sig=new StringBuilder();sig.Append(online).Append('|').Append(nickname).Append('|').Append(sharing).Append('|').Append(live).Append('|').Append(hearing).Append('|').Append(watched).Append('|').Append(ch).Append('|').Append(rooms[ch]).Append('|').Append(ptt.Checked);
+  if(online){sig.Append("|S:").Append(own).Append(',').Append(nickname).Append(',').Append(sharing).Append(',').Append(live).Append(',').Append(hearing);}
+  foreach(var p in peers.Values.Where(p=>I(p,"ch")==ch).OrderByDescending(p=>B(p,"screen")).ThenBy(p=>S(p,"name")))sig.Append("|P:").Append(S(p,"id")).Append(',').Append(S(p,"name")).Append(',').Append(B(p,"mic")).Append(',').Append(B(p,"screen")).Append(',').Append(B(p,"sound")).Append(',').Append(B(p,"deaf"));
+  string s=sig.ToString();if(s==cardSig)return;cardSig=s;
+  while(cardList.Controls.Count>0){var old=cardList.Controls[0];cardList.Controls.RemoveAt(0);old.Dispose();}
+  if(!online)return;
+  AddSelfCard();
+  foreach(var p in peers.Values.Where(p=>I(p,"ch")==ch).OrderByDescending(p=>B(p,"screen")).ThenBy(p=>S(p,"name")))AddPeerCard(p);
+ }
+ void SelectServer(int idx){
+  if(idx<0||idx>=servers.Count)return;
+  if(online||busy){Tell("请先离开小队再切换服务器");return;}
+  if(profiles!=null&&idx<profiles.Items.Count)profiles.SelectedIndex=idx;
+  string id=S(servers[idx],"id");if(id==current)return;Post(new{t="select",id=id});
+ }
+ void RebuildServerRail(){
+  if(rail==null)return;
+  foreach(var old in railServers)old.Dispose();railServers.Clear();
+  int n=Math.Min(servers.Count,8);
+  for(int i=0;i<n;i++){
+   int idx=i;string sid=S(servers[i],"id");string nm=S(servers[i],"name");
+   var b=Place(rail,new ActionButton{Text=InitialOf(nm),BackColor=sid==current?mint:chip,ForeColor=sid==current?ink:text,Font=F(14,true),Cursor=Cursors.Hand,UseMnemonic=false},11,14+i*54,46,46);
+   b.Click+=delegate{SelectServer(idx);};railServers.Add(b);
+  }
+  var plus=Place(rail,new ActionButton{Text="＋",BackColor=chip,ForeColor=sub,Font=F(18,true),Cursor=Cursors.Hand,UseMnemonic=false},11,14+n*54,46,46);
+  plus.Click+=delegate{Import();};railServers.Add(plus);import=plus;
  }
  void UpdateUI(){
-  emptyList.Visible=!online;
-  if(!online){roster.Visible=false;}else{roster.Visible=true;}
+  emptyCards.Visible=!online;
+  if(!online){roster.Visible=false;emptyRoster.Visible=true;}else{roster.Visible=true;emptyRoster.Visible=false;}
   emptyChat.Visible=chatList.Controls.Count==0;
   if(emptyChat.Visible)emptyChat.BringToFront();
   join.Text=online?"离开小队":busy?"取消连接":"加入小队";Accent(join,online?rose:mint);
-  profiles.Enabled=name.Enabled=import.Enabled=manage.Enabled=encoder.Enabled=!online&&!busy;
+  name.Enabled=!online&&!busy;
+  if(profiles!=null)profiles.Enabled=!online&&!busy;
+  if(import!=null)import.Enabled=!online&&!busy;
+  manage.Enabled=!online&&!busy;encoder.Enabled=!online&&!busy;
   rename.Visible=online&&hosting;
   mic.Enabled=listen.Enabled=share.Enabled=line.Enabled=send.Enabled=imageButton.Enabled=online;
-  leave.Visible=online;
-  stageTitle.Text=!online?"未加入小队":watched!=""?"正在观看共享":sharing?"正在共享屏幕":"语音已连接";
-  stageSub.Text=!online?"选择左侧小队并加入，开始语音、共享与图片聊天。":"当前小队："+rooms[ch]+"   ·   切换小队不会断开连接";
   for(int i=0;i<5;i++){
    var n=peers.Values.Count(p=>I(p,"ch")==i)+(online&&i==ch?1:0);
-   squad[i].Text="  0"+(i+1)+"    "+rooms[i]+(online?"    ·  "+n:"");
-   Accent(squad[i],ch==i?Color.FromArgb(43,71,74):pane);squad[i].ForeColor=ch==i?mint:sub;
+   var cb=squad[i] as ChannelButton;if(cb!=null){cb.Text=rooms[i];cb.Count=n+"/30";cb.Active=(ch==i);cb.BackColor=pane;cb.Invalidate();}
   }
   header.Text=rooms[ch];
-  var old=roster.SelectedItem as Row;
+  RebuildCards();
   roster.BeginUpdate();roster.Items.Clear();
-  if(online)roster.Items.Add(new Row{id=own,name=nickname,label=nickname+"   (我)"+(sharing?"    共享中":"")+(live?"    开麦":"    静音")});
-  foreach(var p in peers.Values.Where(p=>I(p,"ch")==ch).OrderByDescending(p=>B(p,"screen"))){
+  if(online)roster.Items.Add(new Row{id=own,name=nickname,label=nickname,cast=sharing,status=(live?(ptt.Checked?"按住说话":"开麦"):"静音")+(sharing?" · 共享中":"")+(hearing?"":" · 已闭听")});
+  foreach(var p in peers.Values.Where(p=>I(p,"ch")==ch).OrderByDescending(p=>B(p,"screen")).ThenBy(p=>S(p,"name"))){
    bool cast=B(p,"screen");string id=S(p,"id");
-   var row=new Row{id=id,name=S(p,"name"),cast=cast,label=VolumeRouting.RosterLabel(S(p,"name"),VolumeOf(id),cast,B(p,"mic"),B(p,"deaf"),SoundVolumeOf(id),SoundMutedOf(id))};
-   roster.Items.Add(row);if((old!=null&&old.id==id)||(cast&&roster.SelectedIndex<0))roster.SelectedItem=row;
+   roster.Items.Add(new Row{id=id,name=S(p,"name"),cast=cast,label=S(p,"name"),status=PeerStatus(p)});
   }
-  roster.EndUpdate();WatchButton();
+  roster.EndUpdate();onlineHeader.Text="在线 - "+roster.Items.Count;
   summary.Text=online?roster.Items.Count+" 人在队  ·  "+peers.Values.Count(p=>I(p,"ch")==ch&&B(p,"screen"))+" 路可观看":"加入后显示队友和共享画面";
+  if(srvTitle!=null){string sn="";foreach(var sv in servers)if(S(sv,"id")==current)sn=S(sv,"name");srvTitle.Text=sn==""?"未选择服务器":sn;}
   mic.Text=live?(ptt.Checked?"关闭按键说话":"关闭麦克风"):"开启麦克风";
   listen.Text=hearing?"关闭声音":"开启声音";share.Text=sharing?"停止共享":"共享屏幕";
   Accent(mic,live?mint:chip);Accent(listen,hearing?chip:rose);Accent(share,sharing?rose:purple);
@@ -472,10 +631,11 @@ class Island : Form {
      servers.Add(s);profiles.Items.Add(S(s,"name"));
      if(S(s,"id")==current){profiles.SelectedIndex=servers.Count-1;tag.Text=S(s,"host")==""?"等待导入配置":(B(s,"owner")?"房主   /   ":"队友   /   ")+S(s,"host").Split(':')[0];}
     }
+    RebuildServerRail();LoadChatForCurrent();
     if(S(o,"warning")!="")Tell(S(o,"warning"));else if(current!="preview"){hint.ForeColor=sub;hint.Text="选择小队并加入，麦克风和屏幕共享默认关闭。";}break;
    case "hello":own=S(o,"id");break;
    case "joined":
-    online=true;busy=false;hosting=B(o,"owner");peers.Clear();imgAssembler.Reset();ClearChat();ShowSide(false);
+    online=true;busy=false;hosting=B(o,"owner");peers.Clear();imgAssembler.Reset();LoadChatForCurrent(true);ShowSide(false);
     VolumeRouting.ClearAll(peerVolume,soundVolume,soundMuted);
     foreach(Obj p in A(o,"members"))Peer(p);
     hint.ForeColor=sub;hint.Text="语音仅限当前小队   ·   文字消息全房间可见";
@@ -498,7 +658,7 @@ class Island : Form {
    case "img":HandleImageEvent(o);return;
    case "offline":
     line.Clear();VolumeRouting.ClearAll(peerVolume,soundVolume,soundMuted);
-    online=busy=hosting=sharing=live=testing=false;watched="";peers.Clear();status.Text="●  未连接";status.ForeColor=sub;codec.Text="";imgAssembler.Reset();ClearChat();ShowSide(false);break;
+    online=busy=hosting=sharing=live=testing=false;watched="";peers.Clear();status.Text="●  未连接";status.ForeColor=sub;codec.Text="";imgAssembler.Reset();ShowSide(false);break;
    case "transport":
     ch=I(o,"ch");status.Text="●  正在接入";codec.Text=S(o,"codec").EndsWith("H264")?"H.264":"VP8 兼容";break;
    case "connection":
@@ -635,8 +795,8 @@ class Island : Form {
  }
  void ShowSettings(bool yes){
   if(!yes&&testing)Post(new{t="monitor"});
-  main.Visible=!yes;side.Visible=!yes;settings.Visible=yes;
-  if(yes)RefreshImageCacheInfo();else Apply();
+  main.Visible=!yes;sidebar.Visible=!yes;settings.Visible=yes;
+  if(yes){RefreshImageCacheInfo();RefreshChatCacheInfo();}else Apply();
  }
  void BuildSettings(){
   var p=settings;
@@ -653,7 +813,7 @@ class Island : Form {
   L(p,"麦克风",26,78,300,25,sub);L(p,"扬声器",26,158,300,25,sub);
   input=Pick(p,26,108,440);output=Pick(p,26,188,440);
   L(p,"麦克风增益  %",26,238,170,25,sub);gain=Num(p,26,268,0,400,100);
-  L(p,"静音门限  dB",150,238,160,25,sub);gate=Num(p,150,268,-65,0,-48);
+  L(p,"门限 dB",150,238,90,25,sub);gate=Num(p,150,268,-65,0,-48);
   L(p,"门限越高越能过滤小声响，拉到最左关闭",268,264,210,34,sub,12);
   agc=Place(p,new CheckBox{Text="自动增益 AGC（实验，默认关）",ForeColor=text,Font=F(13)},26,312,440,26);
   ptt=Place(p,new CheckBox{Text="按住右 Ctrl 说话",ForeColor=text,Font=F(15)},26,346,440,32);
@@ -678,95 +838,97 @@ class Island : Form {
   L(p,"· 点击聊天中的图片缩略图可查看大图或打开缓存目录。",512,496,384,24,sub,12);
   L(p,"· 单张图片发送前自动压缩到最长边 1600 像素、最大 2 MB。",512,522,384,24,sub,12);
   L(p,"· 关闭设置即返回房间；离开小队不会删除本机图片缓存。",512,548,384,24,sub,12);
+  Box(p,512,584,384,1,chip);
+  L(p,"聊天记录（本地）",512,596,384,28,text,16,true);
+  chatInfo=L(p,"",512,630,384,24,sub,13);
+  Btn(p,"打开记录目录",512,660,184,36,OpenChatCacheDir);
+  Btn(p,"清空聊天记录",706,660,190,36,ClearChatHistory);
+  L(p,"文字、图片引用和时间全部缓存在本机（每个服务器最多保留最近 300 条）；服务器不保存聊天历史。清空记录不会删除图片缓存文件。",512,704,384,54,sub,12);
   agc.CheckedChanged+=delegate{Apply();UpdateUI();};ptt.CheckedChanged+=delegate{Apply();UpdateUI();};gain.ValueChanged+=delegate{Apply();};gate.ValueChanged+=delegate{Apply();};
   output.SelectionChangeCommitted+=delegate{RememberOutputIntent();Apply();};input.SelectionChangeCommitted+=delegate{RememberInputIntent();Apply();};
  }
  Island(string snap){
   snapshot=snap;AutoScaleMode=AutoScaleMode.None;BackColor=ink;ForeColor=text;Font=F(14);DoubleBuffered=true;
-  Text="音岛   /   SoundIsle     ·     Windows 原生版";StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(1202,800);
+  Text="音岛 SoundIsle";StartPosition=FormStartPosition.CenterScreen;ClientSize=new Size(1320,820);
   FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-  var mark=Box(this,18,14,40,38,ink);
+  var top=Box(this,0,0,1320,56,railBg);
+  var mark=Box(top,14,9,36,38,railBg);
   mark.Paint+=delegate(object s,PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
-   using(var pen=new Pen(mint,4){StartCap=LineCap.Round,EndCap=LineCap.Round}){
-    int[] heights={7,17,30,13,22,8};for(int i=0;i<6;i++)g.DrawLine(pen,3+6*i,19-heights[i]/2,3+6*i,19+heights[i]/2);
+   using(var pen=new Pen(mint,3.5f){StartCap=LineCap.Round,EndCap=LineCap.Round}){
+    int[] heights={7,16,28,12,21,8};for(int i=0;i<6;i++)g.DrawLine(pen,5+5*i,19-heights[i]/2,5+5*i,19+heights[i]/2);
    }};
-  L(this,"音岛",68,10,68,42,text,24,true);L(this,"SOUNDISLE    /    PC",140,16,240,34,sub,13,true);
-  status=L(this,"●  未连接",752,14,120,40,sub,15,true);
-  Btn(this,"设置",884,15,126,38,delegate{ShowSettings(!settings.Visible);});
-  update=Btn(this,"检查更新",1020,15,164,38,UpdateButtonClick);
-  Box(this,0,64,1202,1,chip);
-  var left=Box(this,18,72,232,618,pane);
-  L(left,"我的服务器",16,10,100,30,sub,13,true);
-  import=Btn(left,"导入",114,10,48,28,Import);manage=Btn(left,"管理",166,10,48,28,Manage);
-  profiles=Pick(left,16,48,200);profiles.SelectionChangeCommitted+=delegate{Post(new{t="select",id=S(servers[profiles.SelectedIndex],"id")});};
-  tag=L(left,"",16,82,200,26,mint,13);
-  Box(left,16,116,200,1,chip);
-  L(left,"昵称",16,128,44,30,sub);name=Edit(left,62,130,154,14);name.Text="玩家";
+  L(top,"音岛",56,8,58,38,text,21,true);L(top,"SOUNDISLE",116,16,120,24,sub,10,true);
+  status=L(top,"●  未连接",250,11,110,34,sub,13,true);
+  hint=L(top,"选择频道并加入小队，麦克风和屏幕共享默认关闭。",372,11,560,34,sub,12);
+  Btn(top,"设置",1032,10,100,36,delegate{ShowSettings(!settings.Visible);});
+  update=Btn(top,"检查更新",1140,10,150,36,UpdateButtonClick);
+  rail=Box(this,0,57,68,763,railBg);
+  var left=Box(this,68,57,240,763,pane);
+  srvTitle=L(left,"未选择服务器",14,12,184,28,text,17,true);
+  manage=BtnS(left,"⋯",198,12,30,28,Manage);
+  tag=L(left,"",14,40,212,22,mint,12);
+  var banner=new BannerPanel{Location=new Point(12,68),Size=new Size(216,86),BackColor=pane,Title="音岛 · 小队语音",Sub="开黑 / 屏幕共享 / 清晰语音"};
+  left.Controls.Add(banner);
+  L(left,"语音频道",16,168,200,22,sub,12,true);
+  for(int i=0;i<5;i++){int j=i;squad[i]=Place(left,new ChannelButton{Text=rooms[i],Count="0/30",Active=false,BackColor=pane,ForeColor=text,Font=F(13,true)},10,194+i*40,220,36);squad[i].Click+=delegate{SelectRoom(j);};}
+  L(left,"点击频道切换小队；语音只在本小队内播放。",16,406,208,36,sub,11);
+  L(left,"我的昵称",16,452,200,22,sub,11,true);
+  name=Edit(left,14,476,212,14);name.Text="玩家";
   name.KeyDown+=delegate(object s,KeyEventArgs e){if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;ToggleJoin();}};
-  Box(left,16,174,200,1,chip);
-  L(left,"语音小队",16,184,200,26,sub,13,true);
-  for(int i=0;i<5;i++){int j=i;squad[i]=Btn(left,"",10,216+i*44,212,38,delegate{SelectRoom(j);});squad[i].TextAlign=ContentAlignment.MiddleLeft;}
-  L(left,"切换小队不会打断当前连接；语音只在本小队内互通。",14,448,204,40,sub,12);
-  join=Btn(left,"加入小队",12,562,208,40,ToggleJoin);
-  main=Box(this,262,72,610,618,pane);settings=Box(this,262,72,922,618,pane);settings.Visible=false;
-  header=L(main,"",22,16,440,40,text,24,true);summary=L(main,"",22,58,560,26,sub);
-  rename=Btn(main,"修改队名",484,20,104,36,delegate{var v=Prompt("小队名称（最多 12 个字）",rooms[ch]);if(v!="")Post(new{t="rename",ch=ch,text=v});});
-  var stage=Box(main,18,96,574,344,ink);
-  stageTitle=L(stage,"未加入小队",24,24,526,42,text,23,true);
-  stageSub=L(stage,"选择左侧小队并加入，开始语音、共享与图片聊天。",24,70,526,26,sub,13);
-  Box(stage,24,112,526,1,chip);
-  stat=L(stage,"",24,130,526,28,mint,15,true);rxstat=L(stage,"",24,160,526,26,sub,14);
-  Box(stage,24,202,526,1,chip);
-  L(stage,"观看或共享时，画面在独立窗口播放；这里显示当前状态。",24,214,526,26,sub,12);
-  codec=L(stage,"",24,294,526,28,purple,14,true);
-  var tips=Box(main,18,452,574,148,ink);
-  L(tips,"快捷提示",20,14,300,28,text,15,true);
-  L(tips,"· 在右侧「小队」选择正在共享的队友，再点「观看所选屏幕」。",20,50,536,24,sub,12);
-  L(tips,"· 聊天支持发送图片（JPG / PNG），单张压缩后不超过 2 MB。",20,78,536,24,sub,12);
-  L(tips,"· 麦克风与屏幕共享默认关闭；切换小队不会掉线。",20,106,536,24,sub,12);
-  side=Box(this,884,72,300,618,pane);
-  peopleTab=Btn(side,"小队",8,8,140,36,delegate{ShowSide(false);});
-  chatTab=Btn(side,"聊天",152,8,140,36,delegate{ShowSide(true);});
-  Box(side,10,48,280,1,chip);
-  peoplePage=Box(side,0,52,298,564,pane);
-  chatPage=Box(side,0,52,298,564,pane);
-  roster=Place(peoplePage,new ListBox{BackColor=ink,ForeColor=text,BorderStyle=BorderStyle.None,IntegralHeight=false,DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=37,Font=F(14)},10,6,278,406);
-  roster.DrawItem+=delegate(object s,DrawItemEventArgs e){
-   if(e.Index<0)return;var row=(Row)roster.Items[e.Index];
-   using(var b=new SolidBrush((e.State&DrawItemState.Selected)!=0?chip:ink))e.Graphics.FillRectangle(b,e.Bounds);
-   var rect=e.Bounds;rect.Inflate(-9,0);TextRenderer.DrawText(e.Graphics,row.label,roster.Font,rect,row.cast?purple:text,TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix);
-  };
-  roster.SelectedIndexChanged+=delegate{WatchButton();};
-  roster.MouseUp+=delegate(object sender,MouseEventArgs e){if(e.Button==MouseButtons.Right){int i=roster.IndexFromPoint(e.Location);if(i>=0){roster.SelectedIndex=i;AdjustVolume();}}};
-  watch=Btn(peoplePage,"观看所选屏幕",10,420,278,38,Watch);
-  volumeButton=Btn(peoplePage,"成员音量",10,466,134,38,AdjustVolume);
-  soundButton=Btn(peoplePage,"共享声音",154,466,134,38,AdjustSound);
-  emptyList=L(peoplePage,"还未加入语音小队",10,6,278,406,sub,15);emptyList.BackColor=ink;emptyList.TextAlign=ContentAlignment.MiddleCenter;emptyList.BringToFront();
-  chatList=Place(chatPage,new FlowLayoutPanel{BackColor=ink,AutoScroll=true,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(8,8,6,8)},4,2,290,486);
-  emptyChat=L(chatPage,"和五个小队的朋友聊聊吧",10,20,278,440,sub,15);emptyChat.BackColor=ink;emptyChat.TextAlign=ContentAlignment.MiddleCenter;emptyChat.BringToFront();
-  line=Edit(chatPage,8,496,178,300);
-  imageButton=Btn(chatPage,"图片",192,493,50,38,PickImage);
-  send=Btn(chatPage,"发送",246,493,44,38,SendChat);
+  L(left,"房间聊天全房间可见；图片只缓存在本机。",16,520,208,36,sub,11);
+  mic=BtnS(left,"",14,636,102,36,delegate{Apply();Post(new{t="mic"});});
+  listen=BtnS(left,"",128,636,98,36,delegate{Post(new{t="deaf"});});
+  join=Btn(left,"加入小队",14,684,212,40,ToggleJoin);
+  profiles=Pick(this,-300,-300,10);profiles.Visible=false;
+  main=Box(this,308,57,762,763,ink);
+  var hd=Box(main,0,0,762,74,pane);
+  header=L(hd,rooms[ch],18,8,180,34,text,22,true);
+  rename=BtnS(hd,"改队名",198,12,58,28,delegate{var v=Prompt("小队名称（最多 12 个字）",rooms[ch]);if(v!="")Post(new{t="rename",ch=ch,text=v});});
+  summary=L(hd,"",18,42,240,22,sub,12);
+  stat=L(hd,"",268,6,252,20,mint,12,true);
+  rxstat=L(hd,"",268,26,252,20,sub,12);
+  codec=L(hd,"",268,46,252,20,purple,12,true);
+  share=BtnS(hd,"共享屏幕",534,18,96,36,Share);
+  quality=Pick(hd,638,20,114,"720p / 60","1080p / 60","720p / 90 试验","1080p / 90 试验","720p / 30");quality.Font=F(12);
+  quality.SelectionChangeCommitted+=delegate{Post(new{t="quality",quality=Quality()});};
+  cardList=Place(main,new FlowLayoutPanel{BackColor=ink,AutoScroll=true,WrapContents=true,FlowDirection=FlowDirection.LeftToRight,Padding=new Padding(14,12,8,4)},10,78,742,180);
+  emptyCards=L(main,"加入小队后显示成员卡片",20,90,720,144,sub,14);emptyCards.BackColor=ink;emptyCards.TextAlign=ContentAlignment.MiddleCenter;emptyCards.BringToFront();
+  L(main,"房间聊天",18,262,110,24,text,15,true);
+  L(main,"全房间可见",112,264,220,22,sub,11);
+  chatList=Place(main,new FlowLayoutPanel{BackColor=ink,AutoScroll=true,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(6,2,6,6)},10,288,742,410);
+  emptyChat=L(main,"还没有消息，发一条打个招呼吧",24,300,714,386,sub,14);emptyChat.BackColor=ink;emptyChat.TextAlign=ContentAlignment.MiddleCenter;emptyChat.BringToFront();
+  var comp=Box(main,0,706,762,57,pane);
+  L(comp,"发送至  房间聊天",14,2,300,18,sub,10);
+  line=Edit(comp,14,22,624,300);
+  imageButton=BtnS(comp,"图片",646,21,48,34,PickImage);
+  send=BtnS(comp,"发送",700,21,48,34,SendChat);
   line.KeyDown+=delegate(object s,KeyEventArgs e){
    if(e.Control&&e.KeyCode==Keys.V){try{if(Clipboard.ContainsImage()){e.SuppressKeyPress=true;SendClipboardImage();return;}}catch{}}
    if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;SendChat();}
   };
+  sidebar=Box(this,1070,57,250,763,pane);
+  onlineHeader=L(sidebar,"在线 - 0",16,14,200,26,mint,14,true);
+  roster=Place(sidebar,new ListBox{BackColor=pane,ForeColor=text,BorderStyle=BorderStyle.None,IntegralHeight=false,DrawMode=DrawMode.OwnerDrawFixed,ItemHeight=48,Font=F(13),SelectionMode=SelectionMode.None},0,48,248,700);
+  roster.DrawItem+=delegate(object s,DrawItemEventArgs e){
+   if(e.Index<0)return;var row=roster.Items[e.Index] as Row;if(row==null)return;
+   using(var b=new SolidBrush(pane))e.Graphics.FillRectangle(b,e.Bounds);
+   using(var b2=new SolidBrush(AvatarColor(row.name)))e.Graphics.FillEllipse(b2,e.Bounds.X+10,e.Bounds.Y+10,28,28);
+   using(var f=new Font("Microsoft YaHei UI",12,FontStyle.Bold,GraphicsUnit.Pixel))TextRenderer.DrawText(e.Graphics,InitialOf(row.name),f,new Rectangle(e.Bounds.X+10,e.Bounds.Y+10,28,28),Color.White,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
+   TextRenderer.DrawText(e.Graphics,row.label,Font,new Rectangle(e.Bounds.X+46,e.Bounds.Y+5,196,20),row.cast?mint:text,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+   using(var f2=new Font("Microsoft YaHei UI",11,FontStyle.Regular,GraphicsUnit.Pixel))TextRenderer.DrawText(e.Graphics,row.status,f2,new Rectangle(e.Bounds.X+46,e.Bounds.Y+24,196,18),sub,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+  };
+  emptyRoster=L(sidebar,"加入后显示在线成员",16,60,218,120,sub,13);emptyRoster.BackColor=pane;emptyRoster.TextAlign=ContentAlignment.MiddleCenter;emptyRoster.BringToFront();
+  settings=Box(this,308,57,1012,763,pane);settings.Visible=false;
   BuildSettings();
-  bar=Box(this,18,700,1166,62,pane);
-  mic=Btn(bar,"",14,11,150,40,delegate{Apply();Post(new{t="mic"});});
-  listen=Btn(bar,"",174,11,112,40,delegate{Post(new{t="deaf"});});
-  share=Btn(bar,"共享屏幕",296,11,122,40,Share);
-  quality=Pick(bar,428,15,178,"720p   /   60 帧","1080p  /   60 帧","720p  /   90 试验","1080p  /   90 试验","720p  /   30 帧");
-  quality.SelectionChangeCommitted+=delegate{Post(new{t="quality",quality=Quality()});};
-  leave=Btn(bar,"离开小队",1024,11,128,40,delegate{Post(new{t="leave"});});Accent(leave,rose);
-  hint=L(this,"选择小队并加入，麦克风和屏幕共享默认关闭。",22,766,920,28,sub,13);
-  ShowSide(false);hearing=true;UpdateUI();
+  hearing=true;RebuildServerRail();ShowSide(false);UpdateUI();
   if(snapshot!=""){
    string view=Environment.GetEnvironmentVariable("SOUNDISLE_SNAPSHOT_VIEW");
    if(view=="settings")ShowSettings(true);
-   else if(view=="chat"){ShowSide(true);if(Environment.GetEnvironmentVariable("SOUNDISLE_SNAPSHOT_DEMO")=="1")SeedChatDemo();}
+   else if(view=="chat"&&Environment.GetEnvironmentVariable("SOUNDISLE_SNAPSHOT_DEMO")=="1")SeedChatDemo();
   }
-  Shown+=delegate{Start();
+  Shown+=delegate{
+   try{int dark=1;DwmSetWindowAttribute(Handle,20,ref dark,4);try{DwmSetWindowAttribute(Handle,19,ref dark,4);}catch{}}catch{}
+   if(!(snapshot!=""&&Environment.GetEnvironmentVariable("SOUNDISLE_SNAPSHOT_NO_CORE")=="1"))Start();
    var imgTimer=new System.Windows.Forms.Timer{Interval=15000};imgTimer.Tick+=delegate{if(!closing)imgAssembler.Expire(DateTime.UtcNow);};imgTimer.Start();
    if(snapshot==""&&Environment.GetEnvironmentVariable("SOUNDISLE_UPDATE_AUTOCHECK")!="0"){
     var updateTimer=new System.Windows.Forms.Timer{Interval=1500};updateTimer.Tick+=delegate{updateTimer.Stop();updateTimer.Dispose();if(!closing)CheckForUpdates(false);};updateTimer.Start();

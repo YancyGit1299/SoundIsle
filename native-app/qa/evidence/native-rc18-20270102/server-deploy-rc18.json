@@ -1,0 +1,39 @@
+{
+  "kind": "soundisle.rc18-server-deploy",
+  "when_local": "2027-01-02 22:42:22 +08:00",
+  "host": "wwryuyin.online",
+  "primary_base": "https://wwryuyin.online/updates/native",
+  "installed": {
+    "manifest": {
+      "path": "/var/www/wwryuyin.online/updates/native/latest.json",
+      "bytes": 7867,
+      "sha256": "8d59a1152d7cfbdbeab685c35cd3c3a96febc30e655062510cb0257cd2321d68",
+      "version": "0.2.0-rc.18",
+      "publishedAt": "2027-01-02T14:37:16Z"
+    },
+    "patch": {
+      "path": "/var/www/wwryuyin.online/updates/native/0.2.0-rc.18/SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip",
+      "bytes": 5920303,
+      "sha256": "658603d0f269296101ecee7587df5ce96d58474f1b829c13e331558e7fe7a78b",
+      "file": "SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip"
+    }
+  },
+  "server_binary": {
+    "unchanged": true,
+    "restarted": false,
+    "service": "soundisle-pc",
+    "state": "active",
+    "version": "0.2.0-rc.17",
+    "sha256": "5c4038f9759e534b824731f4a6084d0aa35ee68adc0a5ce0ff246aab3082c5f3"
+  },
+  "server_side_checks": {
+    "manifest_sha256_match": true,
+    "patch_sha256_match": true,
+    "systemctl_is_active": "active"
+  },
+  "temp_uploads_removed": true,
+  "workbench_screenshot": "server-install-workbench.png",
+  "public_verification": "public-source-verify.json",
+  "update_client_final_verification": "../native-update-rc18-20270102/live-verify-rc18.json",
+  "notes": "Uploaded via Aliyun Workbench file manager to /tmp, installed with sudo -n install and atomic mv of latest.json.new; server binary not replaced or restarted; /tmp uploads deleted after install."
+}

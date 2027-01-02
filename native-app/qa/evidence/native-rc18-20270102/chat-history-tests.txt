@@ -1,0 +1,24 @@
+PASS cache dir honors SOUNDISLE_CHAT_CACHE_DIR
+PASS key: normal id kept
+PASS key: empty -> default
+PASS key: preview -> default
+PASS key: traversal chars replaced
+PASS key: bounded to 80
+PASS missing dir load returns empty
+PASS missing dir stats zero
+PASS clear on missing dir no throw
+PASS roundtrip count
+PASS roundtrip order/fields
+PASS timestamps preserved
+PASS other key isolated
+PASS stats count/bytes
+PASS load last N
+PASS cap stores last 300
+PASS cap keeps newest entries
+PASS corrupt lines skipped
+PASS clear removes jsonl
+PASS clear removes our tmp
+PASS clear preserves foreign file
+PASS stats zero after clear
+PASS FromMs sane
+{"passed":23,"failed":0}

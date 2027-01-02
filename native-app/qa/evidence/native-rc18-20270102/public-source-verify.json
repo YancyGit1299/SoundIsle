@@ -1,0 +1,32 @@
+{
+  "kind": "soundisle.rc18-public-source-verify",
+  "checked_at": "2027-01-02 22:43:15 +0800",
+  "helper": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\SoundIsle\\SoundCore.exe",
+  "ok": true,
+  "checks": {
+    "manifest": {
+      "url": "https://wwryuyin.online/updates/native/latest.json",
+      "exit": 0,
+      "seconds": 0.12,
+      "stdout": "P 0 7867\nP 7867 7867\n",
+      "stderr": "",
+      "bytes": 7867,
+      "sha256": "8d59a1152d7cfbdbeab685c35cd3c3a96febc30e655062510cb0257cd2321d68",
+      "expectedBytes": 7867,
+      "expectedSha256": "8d59a1152d7cfbdbeab685c35cd3c3a96febc30e655062510cb0257cd2321d68",
+      "ok": true
+    },
+    "patch": {
+      "url": "https://wwryuyin.online/updates/native/0.2.0-rc.18/SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip",
+      "exit": 0,
+      "seconds": 0.36,
+      "stdout": "P 0 5920303\nP 5920303 5920303\n",
+      "stderr": "",
+      "bytes": 5920303,
+      "sha256": "658603d0f269296101ecee7587df5ce96d58474f1b829c13e331558e7fe7a78b",
+      "expectedBytes": 5920303,
+      "expectedSha256": "658603d0f269296101ecee7587df5ce96d58474f1b829c13e331558e7fe7a78b",
+      "ok": true
+    }
+  }
+}

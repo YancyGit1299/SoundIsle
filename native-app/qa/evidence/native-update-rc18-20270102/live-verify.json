@@ -1,0 +1,268 @@
+{
+  "kind": "soundisle.update-client-live-verify",
+  "startedAt": "2027-01-02T14:27:45.864417+00:00",
+  "finishedAt": "2027-01-02T14:27:49.202813+00:00",
+  "host": "付凌汐臭狗屎",
+  "expected": {
+    "primaryUrl": "https://wwryuyin.online/updates/native/latest.json",
+    "manifestVersion": "0.2.0-rc.17",
+    "manifestBytes": 6451,
+    "manifestSha256": "0156a275fed52048d287eb7b4739b49783a22b89682327afca4b1204cb21d5d3",
+    "patchBytes": 5900583,
+    "patchSha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459",
+    "currentVersions": [
+      "0.2.0-rc.16",
+      "0.2.0-rc.17"
+    ]
+  },
+  "diagnostics": {
+    "goPath": "C:\\Users\\Administrator\\Documents\\Codex\\2026-12-27\\new-chat-3\\work\\go\\bin\\go.exe",
+    "goVersion": "go version go1.27.5 windows/amd64",
+    "csc": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+    "startedAt": "2027-01-02T14:27:45.864417+00:00",
+    "primaryUrl": "https://wwryuyin.online/updates/native/latest.json",
+    "fetchedManifestVersion": "0.2.0-rc.17",
+    "fetchedManifestFullBytes": 87699921,
+    "fetchedManifestPatches": [
+      {
+        "file": "SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip",
+        "bytes": 5900583,
+        "sha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459",
+        "from": [
+          "0.2.0-rc.16"
+        ],
+        "urls": [
+          "https://wwryuyin.online/updates/native/0.2.0-rc.17/SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip",
+          "https://github.com/YancyGit1299/SoundIsle/releases/download/native-0.2.0-rc.17/SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip"
+        ]
+      }
+    ],
+    "negativeControl": {
+      "name": "primary-only --check with SOUNDISLE_UPDATE_USE_FETCHER=0 (HttpWebRequest/Schannel)",
+      "cmd": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\UpdateHarness.exe",
+        "--check",
+        "0.2.0-rc.16"
+      ],
+      "envOverrides": {
+        "SOUNDISLE_UPDATE_MANIFEST_URLS": "https://wwryuyin.online/updates/native/latest.json",
+        "SOUNDISLE_UPDATE_USE_FETCHER": "0"
+      },
+      "exit": 2,
+      "seconds": 0.17,
+      "timedOut": false,
+      "stdout": "CHECK_ERR 检查更新失败：主源 基础连接已经关闭: 发送时发生错误。",
+      "stderr": "",
+      "directFailedAsDiagnosed": true
+    },
+    "cleanup": {
+      "tempDir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_",
+      "removed": true
+    }
+  },
+  "steps": [
+    {
+      "name": "build SoundCore.exe (offline, -tags soundnative)",
+      "cmd": [
+        "C:\\Users\\Administrator\\Documents\\Codex\\2026-12-27\\new-chat-3\\work\\go\\bin\\go.exe",
+        "build",
+        "-tags",
+        "soundnative",
+        "-trimpath",
+        "-buildvcs=false",
+        "-ldflags",
+        "-s -w",
+        "-o",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\SoundCore.exe",
+        "."
+      ],
+      "cwd": "C:\\Users\\Administrator\\Documents\\deepseek-harness\\default-workspace\\native-app\\app",
+      "envOverrides": {
+        "GOOS": "windows",
+        "GOARCH": "amd64",
+        "CGO_ENABLED": "0",
+        "GOWORK": "off",
+        "GOPROXY": "off",
+        "GOFLAGS": "",
+        "GOTOOLCHAIN": "local"
+      },
+      "exit": 0,
+      "seconds": 1.76,
+      "timedOut": false,
+      "stdout": "",
+      "stderr": "",
+      "ok": true,
+      "exePath": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\SoundCore.exe",
+      "exeBytes": 14286336,
+      "exeSha256": "c16ebff5ba6d4955a6bf7c6a71605d611649a2beca53f60612d2004e98c84b66",
+      "goVersion": "go version go1.27.5 windows/amd64"
+    },
+    {
+      "name": "helper raw fetch: SoundCore.exe --fetch primary latest.json",
+      "cmd": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\SoundCore.exe",
+        "--fetch",
+        "https://wwryuyin.online/updates/native/latest.json",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\m.json"
+      ],
+      "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_",
+      "envOverrides": {},
+      "exit": 0,
+      "seconds": 0.17,
+      "timedOut": false,
+      "stdout": "P 0 6451\nP 6451 6451\n",
+      "stderr": "",
+      "ok": true,
+      "measured": {
+        "bytes": 6451,
+        "sha256": "0156a275fed52048d287eb7b4739b49783a22b89682327afca4b1204cb21d5d3",
+        "expectedBytes": 6451,
+        "expectedSha256": "0156a275fed52048d287eb7b4739b49783a22b89682327afca4b1204cb21d5d3"
+      }
+    },
+    {
+      "name": "compile C# live harness next to SoundCore.exe",
+      "cmd": [
+        "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+        "/nologo",
+        "/target:exe",
+        "/platform:x64",
+        "/optimize+",
+        "/codepage:65001",
+        "/r:System.Web.Extensions.dll",
+        "/out:C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\UpdateHarness.exe",
+        "C:\\Users\\Administrator\\Documents\\deepseek-harness\\default-workspace\\native-app\\native\\UpdateClient.cs",
+        "C:\\Users\\Administrator\\Documents\\deepseek-harness\\default-workspace\\native-app\\qa\\UpdateClientTests.cs"
+      ],
+      "cwd": "C:\\Users\\Administrator\\Documents\\deepseek-harness\\default-workspace\\native-app\\app",
+      "envOverrides": {},
+      "exit": 0,
+      "seconds": 0.11,
+      "timedOut": false,
+      "stdout": "",
+      "stderr": "",
+      "ok": true,
+      "harnessPath": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\UpdateHarness.exe",
+      "harnessBytes": 38400
+    },
+    {
+      "name": "live harness (primary URL only, current rc.16): CheckForUpdate + SelectAsset + DownloadVerified",
+      "cmd": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\UpdateHarness.exe",
+        "--live",
+        "0.2.0-rc.16",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\downloads-rc16"
+      ],
+      "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_",
+      "envOverrides": {
+        "SOUNDISLE_UPDATE_MANIFEST_URLS": "https://wwryuyin.online/updates/native/latest.json"
+      },
+      "exit": 0,
+      "seconds": 0.62,
+      "timedOut": false,
+      "stdout": "CHECK_OK 0.2.0-rc.17 https://wwryuyin.online/updates/native/latest.json\nASSET file=SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip bytes=5900583 sha256=517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459 patch=true urls=2\nPROGRESS calls=2 first=0/5900583 last=5900583/5900583\nDOWNLOAD_OK bytes=5900583 sha256=517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459 expectedBytes=5900583 expectedSha256=517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459\nDOWNLOAD_MATCH bytes=true sha256=true\n",
+      "stderr": "",
+      "ok": true,
+      "measured": {
+        "checkVersion": "0.2.0-rc.17",
+        "sourceUrl": "https://wwryuyin.online/updates/native/latest.json",
+        "sourceIsPrimary": true,
+        "asset": {
+          "file": "SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip",
+          "bytes": "5900583",
+          "sha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459",
+          "patch": "true",
+          "urls": "2"
+        },
+        "download": {
+          "bytes": "5900583",
+          "sha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459",
+          "expectedBytes": "5900583",
+          "expectedSha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459"
+        },
+        "downloadMatch": {
+          "bytes": "true",
+          "sha256": "true"
+        },
+        "progress": {
+          "calls": "2",
+          "first": "0/5900583",
+          "last": "5900583/5900583"
+        },
+        "downloadedBytes": 5900583,
+        "downloadedSha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459",
+        "expectedBytes": 5900583,
+        "expectedSha256": "517b7f27c6e6f29f707cfd9dfde565b1b26427a0e689677ce6af6a28078dc459"
+      }
+    },
+    {
+      "name": "live harness (primary URL only, current rc.17): CheckForUpdate finds rc.17, no newer version",
+      "cmd": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\UpdateHarness.exe",
+        "--live",
+        "0.2.0-rc.17",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\downloads-rc17"
+      ],
+      "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_",
+      "envOverrides": {
+        "SOUNDISLE_UPDATE_MANIFEST_URLS": "https://wwryuyin.online/updates/native/latest.json"
+      },
+      "exit": 0,
+      "seconds": 0.22,
+      "timedOut": false,
+      "stdout": "CHECK_OK 0.2.0-rc.17 https://wwryuyin.online/updates/native/latest.json\nUP_TO_DATE current=0.2.0-rc.17 manifest=0.2.0-rc.17\n",
+      "stderr": "",
+      "ok": true,
+      "measured": {
+        "checkVersion": "0.2.0-rc.17",
+        "sourceUrl": "https://wwryuyin.online/updates/native/latest.json",
+        "upToDate": "UP_TO_DATE current=0.2.0-rc.17 manifest=0.2.0-rc.17",
+        "downloaded": false
+      }
+    },
+    {
+      "name": "live harness default URLs (no env override): primary selected",
+      "cmd": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\UpdateHarness.exe",
+        "--check",
+        "0.2.0-rc.16"
+      ],
+      "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_",
+      "envOverrides": {},
+      "exit": 0,
+      "seconds": 0.22,
+      "timedOut": false,
+      "stdout": "CHECK_OK 0.2.0-rc.17 https://wwryuyin.online/updates/native/latest.json\n",
+      "stderr": "",
+      "ok": true,
+      "measured": {
+        "checkVersion": "0.2.0-rc.17",
+        "sourceUrl": "https://wwryuyin.online/updates/native/latest.json"
+      }
+    },
+    {
+      "name": "diagnostic negative control: helper disabled (direct HttpWebRequest)",
+      "cmd": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_\\UpdateHarness.exe",
+        "--check",
+        "0.2.0-rc.16"
+      ],
+      "cwd": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\soundisle-update-live-y6pdcna_",
+      "envOverrides": {
+        "SOUNDISLE_UPDATE_MANIFEST_URLS": "https://wwryuyin.online/updates/native/latest.json",
+        "SOUNDISLE_UPDATE_USE_FETCHER": "0"
+      },
+      "exit": 2,
+      "seconds": 0.17,
+      "timedOut": false,
+      "stdout": "CHECK_ERR 检查更新失败：主源 基础连接已经关闭: 发送时发生错误。\n",
+      "stderr": "",
+      "ok": true,
+      "diagnostic": true,
+      "directFailedAsDiagnosed": true
+    }
+  ],
+  "passed": 6,
+  "failed": 0,
+  "ok": true
+}

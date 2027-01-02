@@ -1,0 +1,9 @@
+{
+  "kind": "soundisle.chat-history-tests",
+  "compile_exit": 0,
+  "compile_stderr": "",
+  "exit_code": 0,
+  "passed": 23,
+  "failed": 0,
+  "log": "PASS cache dir honors SOUNDISLE_CHAT_CACHE_DIR\nPASS key: normal id kept\nPASS key: empty -> default\nPASS key: preview -> default\nPASS key: traversal chars replaced\nPASS key: bounded to 80\nPASS missing dir load returns empty\nPASS missing dir stats zero\nPASS clear on missing dir no throw\nPASS roundtrip count\nPASS roundtrip order/fields\nPASS timestamps preserved\nPASS other key isolated\nPASS stats count/bytes\nPASS load last N\nPASS cap stores last 300\nPASS cap keeps newest entries\nPASS corrupt lines skipped\nPASS clear removes jsonl\nPASS clear removes our tmp\nPASS clear preserves foreign file\nPASS stats zero after clear\nPASS FromMs sane\n{\"passed\":23,\"failed\":0}\n"
+}

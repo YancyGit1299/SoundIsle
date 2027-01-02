@@ -1,0 +1,5 @@
+﻿command: go build -trimpath -buildvcs=false -o <temp>/soundisle-server . (GOOS=linux GOARCH=amd64 CGO_ENABLED=0 GOWORK=off GOPROXY=off GOTOOLCHAIN=local, no build tag)
+exit=0
+artifactBytes=19648873
+stdout/stderr:
+

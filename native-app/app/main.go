@@ -576,6 +576,12 @@ var checkOnly = len(os.Args) > 1 && os.Args[1] == "--check"
 var platformClient func()
 
 func main() {
+	// rc.18: `SoundCore.exe --fetch ...` is the updater's fetch helper mode
+	// (see update_fetch.go). Handle it before any platform/server setup so it
+	// has no side effects beyond the requested download.
+	if len(os.Args) > 1 && os.Args[1] == "--fetch" {
+		os.Exit(runUpdateFetchCLI(os.Args[2:], os.Stdout, os.Stderr))
+	}
 	if platformClient != nil {
 		platformClient()
 		return

@@ -1,0 +1,132 @@
+{
+  "kind": "soundisle.update-client-tests",
+  "passed": 18,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "pure unit checks",
+      "ok": true,
+      "detail": {
+        "passed": 34,
+        "failed": 0
+      },
+      "exit": 0
+    },
+    {
+      "name": "manifest primary failure falls back",
+      "ok": true,
+      "exit": 0,
+      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:52887/latest.json"
+    },
+    {
+      "name": "plain HTTP rejected by default",
+      "ok": true,
+      "exit": 2,
+      "stdout": "CHECK_ERR 检查更新失败：主源 不允许的更新地址：http://127.0.0.1:52887/latest.json"
+    },
+    {
+      "name": "asset primary failure falls back to second URL",
+      "ok": true,
+      "exit": 0,
+      "stdout": "DOWNLOAD_OK bytes=2112 progressCalls=2 expectedBytes=2112"
+    },
+    {
+      "name": "tampered asset rejected by SHA-256",
+      "ok": true,
+      "exit": 3,
+      "stdout": "DOWNLOAD_ERR 下载更新失败：主源 SHA-256 校验失败"
+    },
+    {
+      "name": "all manifest sources failing reports error",
+      "ok": true,
+      "exit": 2,
+      "stdout": "CHECK_ERR 检查更新失败：主源 无法连接到远程服务器"
+    },
+    {
+      "name": "manifest fetched through env fetch helper",
+      "ok": true,
+      "exit": 0,
+      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:52887/latest.json",
+      "helperLog": "http://127.0.0.1:52887/latest.json|exit=0"
+    },
+    {
+      "name": "manifest helper failure moves to next source",
+      "ok": true,
+      "exit": 0,
+      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:52887/latest.json",
+      "helperLog": "http://127.0.0.1:52887/helper-fail/latest.json|exit=3\nhttp://127.0.0.1:52887/latest.json|exit=0"
+    },
+    {
+      "name": "manifest helper failure reported as 主源 fetch helper",
+      "ok": true,
+      "exit": 2,
+      "stdout": "CHECK_ERR 检查更新失败：主源 fetch helper: 退出码 3：simulated helper failure",
+      "helperLog": "http://127.0.0.1:52887/helper-fail/latest.json|exit=3"
+    },
+    {
+      "name": "manifest helper failure does not use direct fallback",
+      "ok": true,
+      "exit": 2,
+      "stdout": "CHECK_ERR 检查更新失败：主源 fetch helper: 退出码 3：simulated helper failure",
+      "helperLog": "http://127.0.0.1:52887/latest.json|exit=3",
+      "helperCalls": 1
+    },
+    {
+      "name": "asset fetched through env fetch helper with progress",
+      "ok": true,
+      "exit": 0,
+      "stdout": "DOWNLOAD_OK bytes=2112 progressCalls=1 expectedBytes=2112",
+      "helperLog": "http://127.0.0.1:52887/payload.zip|exit=0"
+    },
+    {
+      "name": "asset helper failure falls back to direct download",
+      "ok": true,
+      "exit": 0,
+      "stdout": "DOWNLOAD_OK bytes=2112 progressCalls=2 expectedBytes=2112",
+      "helperLog": "http://127.0.0.1:52887/helper-fail/payload.zip|exit=3"
+    },
+    {
+      "name": "fetch helper disabled with SOUNDISLE_UPDATE_USE_FETCHER=0",
+      "ok": true,
+      "exit": 0,
+      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:52887/latest.json",
+      "helperLog": ""
+    },
+    {
+      "name": "plain HTTP rejected before fetching helper",
+      "ok": true,
+      "exit": 2,
+      "stdout": "CHECK_ERR 检查更新失败：主源 不允许的更新地址：http://127.0.0.1:52887/latest.json",
+      "helperLog": ""
+    },
+    {
+      "name": "fallback manifest retried once after HTTP 503 (direct)",
+      "ok": true,
+      "exit": 0,
+      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:52887/flaky/latest.json",
+      "flakyHits": 2
+    },
+    {
+      "name": "fallback manifest retried once after HTTP 503 (helper)",
+      "ok": true,
+      "exit": 0,
+      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:52887/flaky/latest.json",
+      "flakyHits": 2,
+      "helperLog": "http://127.0.0.1:52888/latest.json|exit=4\nhttp://127.0.0.1:52887/flaky/latest.json|exit=4\nhttp://127.0.0.1:52887/flaky/latest.json|exit=0"
+    },
+    {
+      "name": "primary manifest not retried on failure",
+      "ok": true,
+      "exit": 2,
+      "stdout": "CHECK_ERR 检查更新失败：主源 远程服务器返回错误: (503) 服务器不可用。",
+      "flakyHits": 1
+    },
+    {
+      "name": "default SoundCore.exe next to app is used",
+      "ok": true,
+      "exit": 0,
+      "stdout": "CHECK_OK 0.2.0-rc.17 http://127.0.0.1:52887/latest.json",
+      "helperLog": "http://127.0.0.1:52887/latest.json|exit=0"
+    }
+  ]
+}

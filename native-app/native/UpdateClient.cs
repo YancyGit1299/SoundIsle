@@ -9,6 +9,7 @@ using System.Net.Cache;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Web.Script.Serialization;
 
 // Self-update support for the Windows native client (rc.16+).
@@ -125,8 +126,18 @@ public static class UpdateClient {
  static readonly Regex ShaPattern = new Regex(@"^[0-9a-fA-F]{64}$", RegexOptions.CultureInvariant);
  static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
  static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);
+ // rc.18: Go fetch helper (SoundCore.exe --fetch). See update_fetch.go.
+ const string AllowLoopbackHttpEnv = "SOUNDISLE_UPDATE_ALLOW_LOOPBACK_HTTP";
+ const string FetchHelperEnv = "SOUNDISLE_UPDATE_FETCHER";
+ const string UseFetchHelperEnv = "SOUNDISLE_UPDATE_USE_FETCHER";
+ const int ManifestTimeoutMs = 15000;
+ const int ManifestMaxBytes = 524288;
+ const long HelperManifestMaxBytes = 2L * 1024 * 1024;
+ const long HelperDefaultAssetMaxBytes = 160L * 1024 * 1024;
+ const int AssetHelperTimeoutSeconds = 600;
+ const int FallbackRetryDelayMs = 1500;
  public static bool AllowLoopbackHttp {
-  get { return Environment.GetEnvironmentVariable("SOUNDISLE_UPDATE_ALLOW_LOOPBACK_HTTP") == "1"; }
+  get { return Environment.GetEnvironmentVariable(AllowLoopbackHttpEnv) == "1"; }
  }
  static UpdateClient() {
   try {
@@ -301,8 +312,192 @@ public static class UpdateClient {
   return m;
  }
 
+ // ---- rc.18 Go fetch helper ------------------------------------------------
+ //
+ // On some Windows machines Schannel resets TLS handshakes to the primary
+ // update host while Go's TLS stack still works. When SoundCore.exe (the Go
+ // core shipped next to SoundIsle.exe) is present, transfers go through
+ // `SoundCore.exe --fetch <url> <outputPath> <timeoutSeconds> <maxBytes>`.
+ // Without the helper (or if the helper fails for an asset) the previous
+ // HttpWebRequest implementation below is used unchanged.
+ static string FindFetchHelperPath() {
+  try {
+   if (Environment.GetEnvironmentVariable(UseFetchHelperEnv) == "0") return null;
+   string env = Environment.GetEnvironmentVariable(FetchHelperEnv);
+   string path = env != null && env.Trim().Length > 0
+    ? env.Trim()
+    : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SoundCore.exe");
+   if (path.Length == 0) return null;
+   path = Path.GetFullPath(path);
+   if (!File.Exists(path)) return null;
+   return path;
+  } catch { return null; }
+ }
+
+ // Test hooks for helper discovery and argument formatting.
+ public static string ResolveFetchHelperForTest() { return FindFetchHelperPath(); }
+ public static string FetchHelperArgumentsForTest(string url, string outputPath, int timeoutSeconds, long maxBytes) {
+  return BuildFetchHelperArguments(url, outputPath, timeoutSeconds, maxBytes);
+ }
+
+ // Quotes one argument using the CommandLineToArgvW / Go os.Args rules so
+ // URLs and temp paths containing spaces survive the round trip.
+ static string QuoteArgument(string value) {
+  if (value == null) value = "";
+  bool needsQuotes = value.Length == 0;
+  for (int i = 0; i < value.Length && !needsQuotes; i++) {
+   char c = value[i];
+   if (c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '"') needsQuotes = true;
+  }
+  if (!needsQuotes) return value;
+  StringBuilder sb = new StringBuilder();
+  sb.Append('"');
+  int backslashes = 0;
+  for (int i = 0; i < value.Length; i++) {
+   char c = value[i];
+   if (c == '\\') { backslashes++; continue; }
+   if (c == '"') {
+    sb.Append('\\', backslashes * 2 + 1);
+    sb.Append('"');
+    backslashes = 0;
+    continue;
+   }
+   if (backslashes > 0) { sb.Append('\\', backslashes); backslashes = 0; }
+   sb.Append(c);
+  }
+  if (backslashes > 0) sb.Append('\\', backslashes * 2);
+  sb.Append('"');
+  return sb.ToString();
+ }
+
+ static string BuildFetchHelperArguments(string url, string outputPath, int timeoutSeconds, long maxBytes) {
+  StringBuilder sb = new StringBuilder();
+  sb.Append("--fetch ");
+  sb.Append(QuoteArgument(url));
+  sb.Append(' ');
+  sb.Append(QuoteArgument(outputPath));
+  sb.Append(' ');
+  sb.Append(timeoutSeconds.ToString(CultureInfo.InvariantCulture));
+  sb.Append(' ');
+  sb.Append(maxBytes.ToString(CultureInfo.InvariantCulture));
+  return sb.ToString();
+ }
+
+ static int HelperTimeoutSeconds(int timeoutMs) {
+  int seconds = (timeoutMs + 999) / 1000;
+  if (seconds < 1) seconds = 1;
+  if (seconds > 3600) seconds = 3600;
+  return seconds;
+ }
+
+ // Runs the helper and forwards its stdout progress lines (`P <done> <total>`)
+ // to the caller. Throws UpdateException("fetch helper: ...") on launch
+ // failure, timeout, missing output file or non-zero exit code.
+ static void RunFetchHelper(string helper, string url, string outputPath, int timeoutSeconds, long maxBytes, Action<long, long> progress) {
+  ProcessStartInfo psi = new ProcessStartInfo();
+  psi.FileName = helper;
+  psi.Arguments = BuildFetchHelperArguments(url, outputPath, timeoutSeconds, maxBytes);
+  psi.UseShellExecute = false;
+  psi.CreateNoWindow = true;
+  psi.WindowStyle = ProcessWindowStyle.Hidden;
+  psi.RedirectStandardInput = false;
+  psi.RedirectStandardOutput = true;
+  psi.RedirectStandardError = true;
+  psi.StandardOutputEncoding = Utf8NoBom;
+  psi.StandardErrorEncoding = Utf8NoBom;
+  string helperDir = Path.GetDirectoryName(helper);
+  if (!string.IsNullOrEmpty(helperDir)) psi.WorkingDirectory = helperDir;
+  object gate = new object();
+  StringBuilder stderr = new StringBuilder();
+  Process proc = new Process();
+  proc.StartInfo = psi;
+  proc.OutputDataReceived += delegate(object sender, DataReceivedEventArgs e) {
+   if (e.Data == null || progress == null) return;
+   string line = e.Data.Trim();
+   if (line.Length < 4 || line[0] != 'P' || line[1] != ' ') return;
+   int sp = line.IndexOf(' ', 2);
+   if (sp < 0) return;
+   long done, total;
+   if (!long.TryParse(line.Substring(2, sp - 2), NumberStyles.Integer, CultureInfo.InvariantCulture, out done)) return;
+   if (!long.TryParse(line.Substring(sp + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out total)) return;
+   if (done < 0) return;
+   try { progress(done, total); } catch { }
+  };
+  proc.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs e) {
+   if (e.Data == null) return;
+   string line = e.Data.Trim();
+   if (line.Length == 0) return;
+   lock (gate) {
+    if (stderr.Length >= 4000) return;
+    if (stderr.Length > 0) stderr.Append(' ');
+    stderr.Append(line);
+   }
+  };
+  try {
+   proc.Start();
+  } catch (Exception ex) {
+   try { proc.Dispose(); } catch { }
+   throw new UpdateException("fetch helper: 无法启动（" + FriendlyError(ex) + "）");
+  }
+  try {
+   proc.BeginOutputReadLine();
+   proc.BeginErrorReadLine();
+   int waitMs = (timeoutSeconds + 30) * 1000;
+   bool exited;
+   try { exited = proc.WaitForExit(waitMs); }
+   catch (Exception ex) {
+    try { proc.Kill(); } catch { }
+    throw new UpdateException("fetch helper: 等待失败（" + FriendlyError(ex) + "）");
+   }
+   if (!exited) {
+    try { proc.Kill(); } catch { }
+    try { proc.WaitForExit(5000); } catch { }
+    string partial;
+    lock (gate) { partial = stderr.ToString(); }
+    throw new UpdateException("fetch helper: 运行超时" + (partial.Length > 0 ? "：" + partial : ""));
+   }
+   // The parameterless overload flushes the asynchronous output handlers.
+   try { proc.WaitForExit(); } catch { }
+   int code;
+   try { code = proc.ExitCode; } catch { code = -1; }
+   string detail;
+   lock (gate) { detail = stderr.ToString(); }
+   if (code != 0) {
+    throw new UpdateException("fetch helper: 退出码 " + code + (detail.Length > 0 ? "：" + detail : ""));
+   }
+   if (!File.Exists(outputPath)) throw new UpdateException("fetch helper: 未生成输出文件");
+  } finally {
+   try { proc.Dispose(); } catch { }
+  }
+ }
+
  static string DownloadString(string url, int timeoutMs) {
   if (!IsAllowedUrl(url)) throw new UpdateException("不允许的更新地址：" + url);
+  string helper = FindFetchHelperPath();
+  if (helper != null) return DownloadStringViaHelper(helper, url, timeoutMs);
+  return DownloadStringDirect(url, timeoutMs);
+ }
+
+ static string DownloadStringViaHelper(string helper, string url, int timeoutMs) {
+  string temp = Path.Combine(Path.GetTempPath(), "soundisle-update-" + Guid.NewGuid().ToString("N") + ".json");
+  string helperTemp = temp + ".tmp";
+  try {
+   RunFetchHelper(helper, url, temp, HelperTimeoutSeconds(timeoutMs), HelperManifestMaxBytes, null);
+   FileInfo info = new FileInfo(temp);
+   if (!info.Exists) throw new UpdateException("fetch helper: 未生成清单文件");
+   if (info.Length > ManifestMaxBytes) throw new UpdateException("更新清单过大");
+   byte[] bytes = File.ReadAllBytes(temp);
+   if (bytes.Length > ManifestMaxBytes) throw new UpdateException("更新清单过大");
+   return Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF');
+  } catch (UpdateException) { throw; }
+  catch (Exception ex) { throw new UpdateException("fetch helper: " + FriendlyError(ex)); }
+  finally {
+   try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+   try { if (File.Exists(helperTemp)) File.Delete(helperTemp); } catch { }
+  }
+ }
+
+ static string DownloadStringDirect(string url, int timeoutMs) {
   HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
   req.Method = "GET";
   req.UserAgent = "SoundIsleUpdater/1.0";
@@ -342,11 +537,21 @@ public static class UpdateClient {
   string[] urls = GetManifestUrls();
   List<string> errors = new List<string>();
   for (int i = 0; i < urls.Length; i++) {
-   try {
-    string text = DownloadString(urls[i], 9000);
-    return ParseManifest(text, urls[i]);
-   } catch (Exception ex) {
-    errors.Add((i == 0 ? "主源 " : "备用源 ") + FriendlyError(ex));
+   bool primary = i == 0;
+   // The fallback mirror (GitHub) is slower/flakier: give it one extra try
+   // with a short pause. The primary source fails over immediately.
+   int attempts = primary ? 1 : 2;
+   for (int attempt = 0; attempt < attempts; attempt++) {
+    try {
+     string text = DownloadString(urls[i], ManifestTimeoutMs);
+     return ParseManifest(text, urls[i]);
+    } catch (Exception ex) {
+     if (attempt + 1 < attempts) {
+      try { Thread.Sleep(FallbackRetryDelayMs); } catch { }
+      continue;
+     }
+     errors.Add((primary ? "主源 " : "备用源 ") + FriendlyError(ex));
+    }
    }
   }
   throw new UpdateException("检查更新失败：" + string.Join("；", errors.ToArray()));
@@ -378,8 +583,41 @@ public static class UpdateClient {
   return manifest.Full;
  }
 
- static long DownloadToFile(string url, string path, Action<long, long> progress) {
+ static long DownloadToFile(string url, string path, Action<long, long> progress, long expectedBytes) {
   if (!IsAllowedUrl(url)) throw new UpdateException("不允许的下载地址：" + url);
+  string helper = FindFetchHelperPath();
+  if (helper != null) {
+   long maxBytes = expectedBytes > 0 ? expectedBytes : HelperDefaultAssetMaxBytes;
+   bool progressSeen = false;
+   Action<long, long> tracked = null;
+   if (progress != null) {
+    tracked = delegate(long done, long total) {
+     progressSeen = true;
+     progress(done, total);
+    };
+   }
+   try {
+    RunFetchHelper(helper, url, path, AssetHelperTimeoutSeconds, maxBytes, tracked);
+    FileInfo info = new FileInfo(path);
+    if (!info.Exists) throw new UpdateException("fetch helper: 未生成输出文件");
+    if (progress != null && !progressSeen) { try { progress(info.Length, info.Length); } catch { } }
+    return info.Length;
+   } catch (Exception helperEx) {
+    // The helper is preferred (Go TLS works where Schannel may not), but for
+    // any single URL the old HttpWebRequest path is still a safe fallback.
+    try { if (File.Exists(path)) File.Delete(path); } catch { }
+    try { if (File.Exists(path + ".tmp")) File.Delete(path + ".tmp"); } catch { }
+    try {
+     return DownloadToFileDirect(url, path, progress);
+    } catch (Exception directEx) {
+     throw new UpdateException(FriendlyError(helperEx) + "；直连失败: " + FriendlyError(directEx));
+    }
+   }
+  }
+  return DownloadToFileDirect(url, path, progress);
+ }
+
+ static long DownloadToFileDirect(string url, string path, Action<long, long> progress) {
   HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
   req.Method = "GET";
   req.UserAgent = "SoundIsleUpdater/1.0";
@@ -434,7 +672,7 @@ public static class UpdateClient {
   for (int i = 0; i < asset.Urls.Count; i++) {
    try {
     try { if (File.Exists(part)) File.Delete(part); } catch { }
-    long bytes = DownloadToFile(asset.Urls[i], part, progress);
+    long bytes = DownloadToFile(asset.Urls[i], part, progress, asset.Bytes);
     if (bytes != asset.Bytes) throw new UpdateException("大小不符（期望 " + asset.Bytes + "，实际 " + bytes + "）");
     string sha = Sha256File(part);
     if (!string.Equals(sha, asset.Sha256, StringComparison.OrdinalIgnoreCase)) throw new UpdateException("SHA-256 校验失败");

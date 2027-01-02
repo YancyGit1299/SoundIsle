@@ -6,7 +6,7 @@
 
 当前真正可运行的原生路径由两个程序组成：
 
-- `native/SoundIsle.cs` → `SoundIsle.exe`：C# WinForms 界面（rc.17 起按网页 v18 房间页重排），负责小队、成员、文字/图片聊天、麦克风、观看、共享来源选择、档位和编码器设置；`native/ImageChat.cs` 负责图片压缩、分片、重组与本机缓存。
+- `native/SoundIsle.cs` → `SoundIsle.exe`：C# WinForms 界面（rc.18 参考 Oopz 游戏语音开黑结构重做，使用音岛自有品牌与素材，与 Oopz 官方无关联），负责小队、成员卡片、文字/图片聊天、麦克风、观看、共享来源选择、档位和编码器设置；`native/ImageChat.cs` 负责图片压缩、分片、重组与本机缓存；`native/ChatHistory.cs` 负责文字/图片引用的本机聊天记录缓存。
 - `app/*.go` → `SoundCore.exe`（`-tags soundnative`）：Go 核心，负责信令、WebRTC 发布/观看、FFmpeg 屏幕或窗口采集编码、麦克风/耳返和共享声音。
 
 两者通过标准输入/输出上的 JSON 行协议通信。`app/web` 是旧的浏览器包装资源，**不是当前 WinForms 界面**；本轮不把网页直接嵌入原生应用。
@@ -31,11 +31,19 @@
 - **界面按网页 v18 房间页重排**：顶栏为品牌、连接状态、「设置」「检查更新」；左侧栏为我的服务器、昵称、五个小队与「加入小队/离开小队」；中间为主区域（当前小队、共享/观看状态、快捷提示）；右侧为「小队 / 聊天」分页；成员操作按钮位于成员列表下方；底部为麦克风、声音、共享屏幕、画质档位与「离开小队」。设备、耳返、增益/门限、AGC、编码器与图片缓存管理归入「设置」，原生原有功能全部保留。
 - **图片聊天**：右侧「聊天」页点「图片」选图，或在输入框 Ctrl+V 粘贴剪贴板图片。发送前压缩为 JPEG（最长边 1600 像素、质量 85 起、透明铺白底、EXIF 方向校正、上限 2 MB），按 32 KiB 原始分片（最多 64 片）经现有 WebSocket 发送。接收端严格校验分片、大小、JPEG/PNG 魔数与完整解码、声明尺寸后重新编码存入本机缓存并显示缩略图；点击可看大图、用系统查看器打开或定位缓存文件。
 - **服务器即时内存转发**：新增 `t:"img"` 中继（无状态、不落盘、不存历史、不回显发送者、不支持离线补发），随 rc.17 服务端二进制生效。旧原生客户端（rc.16 及更早）与网页 v18 会忽略图片消息；文字聊天与音视频链路不变。
-- **本地缓存**：`%LOCALAPPDATA%\SoundIsle\images`，默认上限 200 MB，超限自动淘汰最旧文件；设置中可查看占用、打开目录、清空缓存。离开小队或重启不会恢复历史消息，缓存文件保留到清理或自动淘汰。
+- **本地缓存**：图片文件缓存在 `%LOCALAPPDATA%\SoundIsle\images`，默认上限 200 MB，超限自动淘汰最旧文件；设置中可查看占用、打开目录、清空缓存。rc.17 时离开小队或重启不会恢复历史消息；rc.18 起文字与图片引用另写入本机聊天记录缓存（见下节），重启/重新加入可恢复本机记录，图片原图仍依赖图片缓存文件。
 - 发布、测试与限制详见 [rc.17 界面与图片记录](docs/native-rc17-ui-image-20270102.md) 与 [图片中继记录](docs/native-image-relay-rc17-20270102.md)。
 - **上线状态（2027-01-02 06:13–06:15 CST）**：rc.17 服务端二进制已备份旧版并部署重启（重启时 `/stats` userCount=0），`soundisle-pc` active；主源清单与增量补丁已上线（公网实测 `0156a275…` / `517b7f27…`），GitHub Release `native-0.2.0-rc.17` 已发布；本机已升级 rc.17，桌面对应的 `SoundIsle-rc17-队友包.zip` 已重建。
 
-## 当前状态（候选包 0.2.0-rc.17）
+## Oopz 风格界面与更新组件修复（rc.18）
+
+- **界面再改版（参考 Oopz 游戏语音开黑结构，音岛自有品牌/素材，与 Oopz 官方无关联）**：最左服务器图标栏（已导入服务器、底部「＋」导入）；左侧服务器名/身份、横幅、五个语音频道（显示在线人数/30）、昵称、麦克风、声音、加入/离开；中间房间标题/人数/共享统计、成员卡片（头像、昵称、开麦/静音、共享状态；卡片上直接提供「观看」「音量」「共享声音」，自己的卡片提供「麦克风」「声音」「离开」）与房间聊天（文字 + 图片，图片缩略图/大图/系统查看器/本地缓存入口保留）；右侧在线成员列表；顶部品牌/状态/提示/设置/检查更新；共享屏幕与画质档位在房间顶部。设备、耳返、增益/AGC、编码器、图片缓存仍在「设置」。**共享/观看画面仍为独立窗口播放**，未嵌入成员卡片；Oopz 的社区/好友/私信/会员/播放伴奏等无关功能不包含；为 WinForms 风格实现，不是 Oopz 像素级复制，不使用其 Logo/图标/素材。
+- **更新组件修复**：部分 Windows 网络环境下 .NET Framework/Schannel 到主源 `wwryuyin.online` 的 HTTPS 握手被重置（Go TLS 正常；服务端 nginx/证书正常），导致 rc.17「检查更新」报“主源 基础连接已经关闭…；备用源 操作超时”。rc.18 起，`SoundCore.exe` 增加 `--fetch <url> <out>` 模式（Go 网络栈，仅 HTTPS，支持进度行），`UpdateClient` 在随包 SoundCore.exe 存在时优先用其获取清单与下载补丁/完整包，失败或组件不可用时回退原有 HttpWebRequest；备用源超时延长并在失败时重试。rc.17 及更早版本仍用旧组件，在该网络环境下需手动安装 rc.18 完整包/队友包一次；rc.18 之后应用内更新恢复正常。
+- **聊天记录本地缓存（rc.18）**：除图片文件外，文字消息、图片引用、发送者和时间也全部写入本机 `%LOCALAPPDATA%\SoundIsle\chat\<服务器键>.jsonl`（每服务器最多保留最近 300 条）；重新加入、切换服务器、重启后自动加载本机记录。服务器仍不保存聊天历史、不跨设备同步；设置新增「聊天记录（本地）」可查看条数/大小、打开目录、清空（不删除图片缓存）。本机明文存储，含敏感内容时请用后清空。离线存储自动化测试 23/23；用预置缓存文件启动真实窗口验证了本机历史恢复显示（`ui-oopz-history-restored.png`），但真实发送→重启的真人点击流程仍未验收。
+- **未改变**：图片协议（服务端 rc.17 无状态即时转发、不落盘/不存历史）、本地图片缓存、音视频/共享链路、服务端二进制与端口；rc.18 只需更新 Windows 客户端与更新清单/补丁，无需重启 `soundisle-pc`。
+- 详见 [rc.18 记录](docs/native-rc18-oopz-ui-update-fetch-20270102.md)。
+
+## 当前状态（候选包 0.2.0-rc.18）
 
 已实现并有本机证据：
 
@@ -74,18 +82,20 @@
 - **共享声音音量/静音真机与听感未验收（rc.15）**：Go 混音（真实 PCM 帧单测）、协议解码/状态、C# 纯逻辑（120 项）与离线构建已通过；fake-engine 实时 soak（真实混音/播控/路由路径 + fake 设备）与 `NATIVE-SOAK-30M`（2× `--simulate` 本地 SFU + fake-engine 并行）已在 clean HEAD `13063fb` 上通过（30 分钟窗口、无掉线/无丢失/无 HardClip、清理后端口 free；见 [rc.15 soak 记录](docs/native-soak-rc15-20270101.md)）；但 WinForms 新按钮/对话框的真实点击、成员徽标渲染/截断、三按钮行布局、真实双人通话中「静音共享声音仍看画面 / 取消恢复音量 / 与语音独立 / 全局闭耳同时静音」的主观听感，以及真实系统声音采集 + 音量调节链路均**未验收**；含共享声音的本地 SFU 冒烟仍待无通话窗口补跑。状态仅本次会话记忆（离线/离开清空）；**新 UI + 旧 core 混装会把 `kind:"sound"` 当语音音量，必须同包**；`kind:"mic"` 静音仅协议/核心支持，C# 无对应 UI。
 - **原生观看端 1080p60**：大关键帧截断已修复并通过本机实看；但“2 秒以上延迟”在本机诊断中未复现，仍需在高动态真实游戏、不同网络和不同发送端下继续验证。网页端语音卡顿属于独立的网页/发送端问题，不受原生端修复影响。
 - **rc.17 界面与图片聊天**：Go 图片中继/桥接测试、Go 全量测试、C# 图片压缩/分片/重组/缓存 264 项测试、本地 SFU 上两个无头 SoundCore 真实进程 E2E 10/10、真实 rc.16→rc.17 补丁应用（19 文件校验、`.team` 与未知文件保留）及界面快照均通过；但 WinForms 图片选择对话框、Ctrl+V 粘贴、点击查看大图/系统查看器、真实双人图片收发、弱网/大图、网页 v18 显示图片（当前忽略图片消息）未做真人验收；新布局按钮的真实点击流程也未真人验收（仅截图 + 代码审查）。图片转发需 rc.17 服务端（旧服务端忽略 `img`，rc.17 客户端发送后仅本机可见）；离线/后加入成员不会收到历史图片。
+- **rc.18 Oopz 风格界面、更新组件与聊天记录**：用真实窗口截图验证了离线、房间（成员卡片/聊天/在线列表）、设置和从预置本机缓存恢复聊天记录（`qa/evidence/native-rc18-20270102/ui-oopz-*.png`）；聊天记录离线存储测试 23/23；Go `--fetch` 11 项、`UpdateClient` 18 项、公网主源最终更新检查/补丁下载 6/6（`live-verify-rc18.json`）与真实 rc.17→rc.18 补丁应用均通过。**未做**真人点击加入/切频道/成员卡片按钮/图片选择等新界面流程；聊天记录是预置缓存启动验证，未做真人发送→重启流程；共享/观看画面仍在独立窗口，未嵌入成员卡片；界面为 Oopz 风格 WinForms 实现，不是像素级复制，未使用 Oopz Logo/图标/素材，也不包含 Oopz 社区/好友/私信/会员/播放伴奏等功能；真实应用内更新整链路（点击确认→退出→替换→重启）仍未做真人验收。聊天记录仅本机明文保存、不跨设备同步；rc.17 及更早版本在部分 Windows 网络下“检查更新”仍可能报主源连接关闭/备用源超时，需手动安装 rc.18 一次。
 - NVENC、Intel QSV、Windows 10、真实安装器的 HKCU 卸载项/设置应用、代码签名：本机无对应硬件或按约束未执行。
 
 完整结果与证据见 [MVP 验证记录](docs/mvp-verification-20261230.md)、[原生语音/视频修复记录](docs/native-audio-video-fixes-20261230.md)、[原生音频质量 rc.7 记录](docs/native-audio-quality-rc7-20261230.md)、[rc.8 FEC/DTX 记录](docs/native-audio-rc8-fec-dtx-20261230.md)、[rc.9 设备恢复记录](docs/native-audio-rc9-device-recovery-20261230.md)、[rc.10 AGC 记录](docs/native-audio-rc10-agc-20261230.md)、[rc.11 设备列表刷新记录](docs/native-audio-rc11-device-list-refresh-20261230.md)、[rc.12 重试设备记录](docs/native-audio-rc12-device-retry-20261230.md)、[rc.13 设备意图/重试安全记录](docs/native-audio-rc13-device-intent-safety-20261230.md)、[rc.14 验证加强记录](docs/native-audio-rc14-verification-hardening-20261230.md) 与 [rc.15 独立共享声音音量记录](docs/native-audio-rc15-shared-sound-volume-20270101.md)。
 
 ## 交付包与构建
 
-当前候选版本：`0.2.0-rc.17`（界面重排 + 图片聊天）。本次已完成完整构建、独立包审计与测试：
+当前候选版本：`0.2.0-rc.18`（Oopz 风格界面 + 更新组件修复 + 聊天记录本地缓存；服务端二进制仍为 rc.17，未改变/未重启）。本次已完成完整构建、独立包审计与测试：
 
-- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.17.zip`（87,699,921 字节，SHA-256 `d89bb187f3bb1768eb11379d21721658380dd8f1f6e7b0b74ed9c59f9d57260c`）
-- 构建报告源码树 SHA-256 `70f85f5148c417635cad43c957d90dfda7ce532e007eaddf645adc2d733f3188`；`SoundCore.exe` 14,270,976 字节 `327f22a1…`；`SoundIsle.exe` 120,320 字节 `599bc779…`；`LoopbackCapture.exe` 48,128 字节 `5b623175…`；`verify_package.py` 19 文件 `ok:true`。
-- 解压后顶层 `SoundIsle/`，含三个可执行文件、FFmpeg/FFplay、libopus、许可证、使用说明、安装/卸载脚本与 `Update-SoundIsle.ps1`。**不包含任何 `.team`**；把房主提供的 `SoundIsle.team` 放到解压目录后再启动。
-- 自动更新清单 `native-update.json`（6,451 B，SHA-256 `0156a275…`）；含 1 个增量补丁 `SoundIsle-patch-0.2.0-rc.16-to-0.2.0-rc.17.zip`（5,900,583 B，SHA-256 `517b7f27…`，改 8 个文件）；主清单与补丁放服务器主源，完整包在 GitHub Release，GitHub 备用清单同源。rc.17 服务端二进制（Linux x86-64，13,492,384 B，SHA-256 `5c4038f9…`）源码与部署见 [图片中继记录](docs/native-image-relay-rc17-20270102.md)。详见 [rc.17 界面与图片记录](docs/native-rc17-ui-image-20270102.md) 与 [rc.16 自动更新记录](docs/native-auto-update-rc16-20270102.md)。
+- `release/SoundIsle-Windows-x64-portable-0.2.0-rc.18.zip`（87,719,641 字节，SHA-256 `b3d0a90f094dd5cf4f0fc5240f7c82f6d345c35fe3bf1d4fd6900d12adece73f`）
+- 构建报告源码树 SHA-256 `6c9f486c6f6ccd05ef1f17412c5de187e4e10fa7b27717ccfab86642118b40ed`；`SoundCore.exe` 14,286,336 字节 `c16ebff5…`；`SoundIsle.exe` 139,776 字节 `937eaa3f…`；`LoopbackCapture.exe` 48,128 字节 `19cce05e…`；`verify_package.py` 19 文件 `ok:true`（`qa/evidence/native-rc18-20270102/final-package-verify.json`）。
+- 解压后顶层 `SoundIsle/`，含三个可执行文件、FFmpeg/FFplay、libopus、许可证、使用说明、安装/卸载脚本与 `Update-SoundIsle.ps1`。**不包含任何 `.team`**；把房主提供的 `SoundIsle.team` 放到解压目录后再启动。本机已用最终包覆盖安装（保留房主 `.team`）；桌面队友包 `SoundIsle-rc18-队友包.zip`（87,723,966 B，SHA-256 `fad54a18…`）含队友身份 `.team` 与 19 个逐字节一致的包文件。
+- 自动更新清单 `native-update.json`（7,867 B，SHA-256 `8d59a1152d7cfbdbeab685c35cd3c3a96febc30e655062510cb0257cd2321d68`，`publishedAt=2027-01-02T14:37:16Z`）；含 1 个增量补丁 `SoundIsle-patch-0.2.0-rc.17-to-0.2.0-rc.18.zip`（5,920,303 B，SHA-256 `658603d0f269296101ecee7587df5ce96d58474f1b829c13e331558e7fe7a78b`，改 8 个文件：`BUILD-INFO.json`、`LoopbackCapture.exe`、`SHA256SUMS`、`SoundCore.exe`、`SoundIsle.exe`、`VERSION`、`使用说明.txt`、`安装与卸载.txt`）。主清单与补丁放服务器主源，完整包只放 GitHub Release；GitHub 备用清单同源。
+- **上线状态（2027-01-02 22:42 CST）**：主清单与增量补丁已安装到 `/var/www/wwryuyin.online/updates/native/`，服务器端 SHA-256 与本地一致；`soundisle-pc` 保持 active，**服务端二进制未变、未重启**。公网实测（Go helper）：主清单 7,867 B / `8d59a115…`，主源补丁 5,920,303 B / `658603d0…`。以 `0.2.0-rc.17` 视角走真实 `UpdateClient` 已完成主源检查、选中补丁并下载校验通过（6/6 PASS，`live-verify-rc18.json`）；禁用 helper 的负对照仍复现“主源 基础连接已经关闭…”错误。GitHub Release `native-0.2.0-rc.18` 随后发布。详见 [rc.18 界面、更新修复与聊天记录记录](docs/native-rc18-oopz-ui-update-fetch-20270102.md)。
 
 在 `native-app` 下离线构建（约 15 秒，要求 Go 1.27.5、.NET Framework 4.x csc；FFmpeg/libopus 放在 `native/runtime`）：
 
@@ -122,6 +132,7 @@ python -X utf8 native/build_native.py --tests
 - [原生音频 rc.14 验证加强记录](docs/native-audio-rc14-verification-hardening-20261230.md)
 - [原生音频 rc.15 独立共享声音音量记录](docs/native-audio-rc15-shared-sound-volume-20270101.md)
 - [原生 rc.15 fake device/engine soak 与 NATIVE-SOAK-30M 记录](docs/native-soak-rc15-20270101.md)
+- [原生 rc.18 Oopz 风格界面、更新组件修复与聊天记录记录](docs/native-rc18-oopz-ui-update-fetch-20270102.md)
 - [原生路线图与发布说明（2027-01-01）](docs/native-roadmap-release-notes-20270101.md)
 - [原生 rc.14 真机验收清单](docs/native-rc14-real-device-acceptance-20270101.md)
 - [原生设备路由与 WASAPI 评估](docs/native-device-routing-evaluation-20261230.md)

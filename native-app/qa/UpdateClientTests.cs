@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
 using System.Text;
 using System.Web.Script.Serialization;
 
@@ -86,8 +87,97 @@ class UpdateClientTests {
    Dictionary<string, object> files = root["files"] as Dictionary<string, object>;
    Check("metadata JSON has files map", root["version"].ToString() == "0.2.0-rc.17" && root["mode"].ToString() == "full" && files != null && files.Count == 8 && files.ContainsKey("SoundIsle.exe"), text);
   } finally { try { if (File.Exists(tmp)) File.Delete(tmp); } catch { } }
+
+  // rc.18: fetch helper discovery and argument formatting (pure; no helper runs).
+  Check("fetch helper absent by default", UpdateClient.ResolveFetchHelperForTest() == null, "");
+  string dummy = Path.Combine(Path.GetTempPath(), "soundisle-fake-helper-" + Guid.NewGuid().ToString("N") + ".exe");
+  File.WriteAllText(dummy, "not a real helper");
+  string oldFetcher = Environment.GetEnvironmentVariable("SOUNDISLE_UPDATE_FETCHER");
+  string oldUse = Environment.GetEnvironmentVariable("SOUNDISLE_UPDATE_USE_FETCHER");
+  try {
+   Environment.SetEnvironmentVariable("SOUNDISLE_UPDATE_FETCHER", dummy);
+   Environment.SetEnvironmentVariable("SOUNDISLE_UPDATE_USE_FETCHER", null);
+   string resolved = UpdateClient.ResolveFetchHelperForTest();
+   Check("fetch helper honors env path", resolved != null && string.Equals(resolved, Path.GetFullPath(dummy), StringComparison.OrdinalIgnoreCase), resolved);
+   Environment.SetEnvironmentVariable("SOUNDISLE_UPDATE_USE_FETCHER", "0");
+   Check("fetch helper disabled by env", UpdateClient.ResolveFetchHelperForTest() == null, "");
+   Environment.SetEnvironmentVariable("SOUNDISLE_UPDATE_USE_FETCHER", null);
+   Environment.SetEnvironmentVariable("SOUNDISLE_UPDATE_FETCHER", Path.Combine(Path.GetTempPath(), "soundisle-missing-" + Guid.NewGuid().ToString("N") + ".exe"));
+   Check("missing fetch helper falls back", UpdateClient.ResolveFetchHelperForTest() == null, "");
+   Environment.SetEnvironmentVariable("SOUNDISLE_UPDATE_FETCHER", dummy);
+   string helperArgs = UpdateClient.FetchHelperArgumentsForTest("https://wwryuyin.online/updates/native/latest.json", "C:\\Temp\\a b\\out.json", 15, 2097152);
+   Check("fetch helper args quoted", helperArgs == "--fetch https://wwryuyin.online/updates/native/latest.json \"C:\\Temp\\a b\\out.json\" 15 2097152", helperArgs);
+   string helperArgsPlain = UpdateClient.FetchHelperArgumentsForTest("https://example.com/x.json", "C:\\Temp\\out.json", 600, 5900583);
+   Check("fetch helper args plain", helperArgsPlain == "--fetch https://example.com/x.json C:\\Temp\\out.json 600 5900583", helperArgsPlain);
+  } finally {
+   Environment.SetEnvironmentVariable("SOUNDISLE_UPDATE_FETCHER", oldFetcher);
+   Environment.SetEnvironmentVariable("SOUNDISLE_UPDATE_USE_FETCHER", oldUse);
+   try { if (File.Exists(dummy)) File.Delete(dummy); } catch { }
+  }
  }
+
+ // Minimal stand-in for `SoundCore.exe --fetch`, used only by the QA script so
+ // the C# helper path can be exercised without building the Go core. The
+ // compiled test exe is pointed at via SOUNDISLE_UPDATE_FETCHER (or copied to
+ // SoundCore.exe next to itself for the default-discovery check).
+ //   FAKE_HELPER_LOG=<file>   append "<url>|exit=<code>" per invocation
+ //   FAKE_HELPER_FAIL=1       always fail with exit 3
+ //   URL containing /helper-fail  fail that one URL with exit 3
+ static int FakeFetch(string[] args) {
+  if (args.Length < 3) { Console.Error.WriteLine("usage: --fetch <url> <outputPath> [timeoutSeconds] [maxBytes]"); return 2; }
+  string url = args[1], output = args[2];
+  string logPath = Environment.GetEnvironmentVariable("FAKE_HELPER_LOG");
+  int code = 0;
+  string err = "";
+  try {
+   int timeoutMs = 20000;
+   long maxBytes = 160L * 1024 * 1024;
+   if (args.Length > 3) timeoutMs = int.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) * 1000;
+   if (args.Length > 4) maxBytes = long.Parse(args[4], System.Globalization.CultureInfo.InvariantCulture);
+   if (Environment.GetEnvironmentVariable("FAKE_HELPER_FAIL") == "1" || url.IndexOf("/helper-fail", StringComparison.Ordinal) >= 0) {
+    err = "simulated helper failure";
+    code = 3;
+   } else {
+    HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+    req.Method = "GET";
+    req.UserAgent = "SoundIsleUpdater/1.0";
+    req.Timeout = timeoutMs;
+    req.ReadWriteTimeout = timeoutMs;
+    using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse()) {
+     if ((int)resp.StatusCode < 200 || (int)resp.StatusCode >= 300) throw new Exception("HTTP " + (int)resp.StatusCode);
+     string dir = Path.GetDirectoryName(output);
+     if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+     string tmp = output + ".tmp";
+     long total = resp.ContentLength, done = 0;
+     int n;
+     byte[] buf = new byte[65536];
+     using (Stream input = resp.GetResponseStream())
+     using (FileStream fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None)) {
+      while ((n = input.Read(buf, 0, buf.Length)) > 0) {
+       if (done + n > maxBytes) throw new Exception("response too large");
+       fs.Write(buf, 0, n);
+       done += n;
+      }
+     }
+     if (File.Exists(output)) File.Delete(output);
+     File.Move(tmp, output);
+     Console.WriteLine("P " + done + " " + (total > 0 ? total : -1));
+    }
+   }
+  } catch (Exception ex) {
+   err = ex.Message.Replace('\r', ' ').Replace('\n', ' ');
+   code = 4;
+  }
+  if (logPath != null) { try { File.AppendAllText(logPath, url + "|exit=" + code + "\n"); } catch { } }
+  if (code != 0) { Console.Error.WriteLine(err); return code; }
+  return 0;
+ }
+
  static void Main(string[] args) {
+  if (args.Length >= 3 && args[0] == "--fetch") {
+   Environment.ExitCode = FakeFetch(args);
+   return;
+  }
   if (args.Length == 2 && args[0] == "--check") {
    try {
     UpdateManifest m = UpdateClient.CheckForUpdate(args[1]);
@@ -110,6 +200,38 @@ class UpdateClientTests {
    } catch (Exception ex) {
     Console.WriteLine("DOWNLOAD_ERR " + ex.Message.Replace('\r', ' ').Replace('\n', ' '));
     Environment.ExitCode = 3; return;
+   }
+  }
+  if (args.Length == 3 && args[0] == "--live") {
+   try {
+    string current = args[1];
+    string outDir = args[2];
+    UpdateManifest m = UpdateClient.CheckForUpdate(current);
+    Console.WriteLine("CHECK_OK " + m.Version + " " + m.SourceUrl);
+    bool isPatch;
+    UpdateAsset a = UpdateClient.SelectAsset(m, current, out isPatch);
+    if (a == null) {
+     Console.WriteLine("UP_TO_DATE current=" + current + " manifest=" + m.Version);
+     return;
+    }
+    Console.WriteLine("ASSET file=" + a.File + " bytes=" + a.Bytes + " sha256=" + a.Sha256 + " patch=" + (isPatch ? "true" : "false") + " urls=" + a.Urls.Count);
+    Directory.CreateDirectory(outDir);
+    string dest = Path.Combine(outDir, "live-download.bin");
+    int progressCalls = 0;
+    long firstDone = -1, firstTotal = -1, lastDone = -1, lastTotal = -1;
+    UpdateClient.DownloadVerified(a, dest, delegate(long done, long total) {
+     if (progressCalls == 0) { firstDone = done; firstTotal = total; }
+     lastDone = done; lastTotal = total; progressCalls++;
+    });
+    long bytes = new FileInfo(dest).Length;
+    string sha = UpdateClient.Sha256File(dest);
+    Console.WriteLine("PROGRESS calls=" + progressCalls + " first=" + firstDone + "/" + firstTotal + " last=" + lastDone + "/" + lastTotal);
+    Console.WriteLine("DOWNLOAD_OK bytes=" + bytes + " sha256=" + sha + " expectedBytes=" + a.Bytes + " expectedSha256=" + a.Sha256);
+    Console.WriteLine("DOWNLOAD_MATCH bytes=" + (bytes == a.Bytes ? "true" : "false") + " sha256=" + (string.Equals(sha, a.Sha256, StringComparison.OrdinalIgnoreCase) ? "true" : "false"));
+    return;
+   } catch (Exception ex) {
+    Console.WriteLine("LIVE_ERR " + ex.Message.Replace('\r', ' ').Replace('\n', ' '));
+    Environment.ExitCode = 4; return;
    }
   }
   try { RunPure(); }

@@ -1,0 +1,20 @@
+{
+  "kind": "soundisle.rc18-teammate-kit-verify",
+  "path": "C:\\Users\\Administrator\\Desktop\\SoundIsle-rc18-队友包.zip",
+  "bytes": 87723966,
+  "sha256": "fad54a18fb8191f11e3272f70f59e6335314f75c0f5957856f9c02ebc65a80f2",
+  "entries": 21,
+  "top_level": [
+    "SoundIsle-rc18-队友包"
+  ],
+  "package_files": 19,
+  "files_mismatch": [],
+  "version": "0.2.0-rc.18",
+  "team": {
+    "owner": false,
+    "host": "8.134.33.90:17839",
+    "cert_matches_host_config": true
+  },
+  "readme": "先读我-队友.txt",
+  "testzip": null
+}

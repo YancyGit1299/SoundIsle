@@ -1,0 +1,26 @@
+{
+  "kind": "soundisle.rc18-local-install",
+  "version": "0.2.0-rc.18",
+  "files": {
+    "SoundIsle.exe": {
+      "bytes": 139776,
+      "sha256": "937eaa3f5708e926531fed8ef4e61e10e7fdfde23a91ca51cccecf320e7ce95b"
+    },
+    "SoundCore.exe": {
+      "bytes": 14286336,
+      "sha256": "c16ebff5ba6d4955a6bf7c6a71605d611649a2beca53f60612d2004e98c84b66"
+    },
+    "LoopbackCapture.exe": {
+      "bytes": 48128,
+      "sha256": "19cce05e44769a418abf9fad4f00c006a40a646edba9c0dcc498782eb18adad0"
+    },
+    "Update-SoundIsle.ps1": {
+      "bytes": 16073,
+      "sha256": "d689d63f949925e9a03cf089dc8eb4f0f02fb4e943ac12a032ad62b933ec80df"
+    }
+  },
+  "team_preserved_sha256": "9d9f501c9dfe96ad04c66c90b7a4d2fbb9135a69b01fd3f33a1e581bf555f8fc",
+  "team_owner": true,
+  "team_host": "8.134.33.90:17839",
+  "uninstall_display_version": "0.2.0-rc.18"
+}
