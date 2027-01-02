@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>音岛 SoundIsle · 小队语音</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css?v=20270101-schema3">
+<style>/* Header direct-download CTA (UI-only): audio tag and cache query are intentionally unchanged. */
+.downloadClient{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;margin-right:7px;border:1px solid #a4e35f;border-radius:11px;background:var(--lime);color:#15220d;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none;white-space:nowrap;transition:filter .16s,transform .16s}
+.downloadClient:hover{filter:brightness(1.08);color:#15220d}
+.downloadClient:active{transform:scale(.97)}
+.downloadClient:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.downloadClient svg{width:18px;height:18px}
+@media(max-width:650px){.downloadClient{min-height:36px;padding:0 9px;margin-right:5px;gap:5px;font-size:12px}.downloadClient svg{width:15px;height:15px}}
+@media(max-width:390px){.bar:has(.downloadClient) .network span{display:none}.bar:has(.downloadClient) .network{padding-right:8px}.downloadClient{padding:0 8px;margin-right:4px;gap:4px}.bar:has(#serversOpen:not([hidden])) .network{display:none}.bar:has(#serversOpen:not([hidden])) .downloadClient{padding:0 7px;gap:0}.bar:has(#serversOpen:not([hidden])) .downloadClient svg{display:none}}
+@media(max-width:370px){.bar:has(#serversOpen:not([hidden])) .brand{font-size:0;gap:0}}
+@media(max-width:340px){.downloadClient{padding:0 7px;gap:3px}.bar:has(.downloadClient) .network{padding-right:6px}}
+</style>
+<script defer src="servers.js"></script><script defer src="performance.js?v=20270101-schema3"></script><script defer src="app.js?v=20270101-schema3"></script></head><body>
+<header><div class="bar"><div class="brand"><img src="logo.svg" alt="">音岛 <span>SoundIsle</span></div>
+<div class="spacer"></div><small class="network"><i id="status"></i><span id="network">正在连接</span></small>
+<button id="serversOpen" hidden>服务器管理</button>
+<a id="downloadClient" class="downloadClient" href="/downloads/SoundIsle-rc18-team.zip" download="SoundIsle-rc18-队友包.zip" title="下载 Windows 客户端 0.2.0-rc.18 队友包（含队友身份，解压即用，约 84 MB）" aria-label="下载客户端：Windows 0.2.0-rc.18 队友包（含队友身份，解压即用，约 84 MB）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>下载客户端</a>
+<button id="settings" class="plain" data-icon="gear" title="设置">设置</button></div></header>
+<main id="home">
+<div id="connectionHint" hidden></div><section class="hero">
+<div class="eyebrow"><b data-icon="game"></b> 小队语音<span id="serverTitle" hidden></span></div>
+<h1>今晚，一起开黑<span>。</span></h1>
+<p id="homeText">多人语音，和队友实时共享游戏画面。</p>
+<div class="actions"><button class="primary" id="create" data-icon="plus">创建房间</button><button id="join" data-icon="enter">加入房间</button></div>
+</section>
+<div class="panels">
+<section class="panel"><h2 data-icon="user">我的身份</h2>
+<div class="profile"><button class="avatar" title="切换头像" id="avatar"></button>
+<label class="field">游戏昵称<div class="input"><input id="nick" maxlength="14" autocomplete="off" placeholder="输入昵称"><b data-icon="edit"></b></div></label></div>
+<div class="defaults"><label><b data-icon="mic"></b>入房开麦<input id="autoMic" type="checkbox"></label>
+<label><b data-icon="head"></b>智能降噪<input id="homeNoise" type="checkbox" checked></label></div></section>
+<section class="panel"><div class="row"><h2 data-icon="sliders">设备检测</h2><span class="spacer"></span><span class="sub" id="testHint">未开始检测</span></div>
+<div class="check"><div class="select"><b data-icon="mic"></b><select id="inDevice" aria-label="麦克风"></select></div><button id="testMic">测试麦克风</button></div>
+<div id="meter"></div>
+<div id="monitorLine" hidden>
+<div class="row"><label class="line"><b data-icon="head"></b>直通耳返<input type="checkbox" id="listen"></label><button id="playback" type="button">录 3 秒回放</button><button id="tune" class="plain">通话设置</button></div>
+<div id="monitorControl" hidden>
+<label for="monitorVolume" class="row">耳返音量<input id="monitorVolume" type="range" min="0" max="200" value="100" step="5"><output id="monitorPercent">100%</output></label>
+<div class="row"><progress id="monitorBar" max="1" value="0" aria-label="耳返输出电平"></progress><span id="monitorValue"></span></div>
+</div>
+<small>请戴好耳机。试听不受通话阈值影响，录音仅在本机临时回放。</small>
+</div>
+<div class="check"><div class="select"><b data-icon="head"></b><select id="outDevice" aria-label="扬声器"></select></div><button id="testAudio">播放测试音</button></div>
+</section></div>
+<footer><b data-icon="shield"></b> 音视频通过 WebRTC 加密传输 <span>·</span> 每个房间最多 30 人</footer>
+</main>
+<main id="room" hidden>
+<div class="roomtop"><div class="roomname"><b data-icon="game"></b><h2 id="roomTitle"></h2></div><select id="channel" aria-label="选择小队"><option value="0">第一小队</option></select><div id="duration">00:00</div>
+<span class="spacer"></span><button class="primary" id="invite" data-icon="add">邀请队友</button></div>
+<div class="layout"><div class="stage"><div id="usage" title="按媒体载荷估算，不含语音、重传和协议开销" hidden></div><div id="shareStats" hidden></div><div id="streams" hidden></div><div id="shares" hidden></div><div id="tiles"></div></div>
+<aside id="side"><div class="tabs"><button id="peopleTab" class="current">小队</button><button id="chatTab">聊天</button></div>
+<div id="people"></div>
+<div id="chat" hidden><div id="messages"></div><form id="composer"><input id="message" placeholder="发送消息…" aria-label="发送消息" maxlength="300" autocomplete="off"><button class="plain" data-icon="send" title="发送"></button></form></div></aside></div>
+<div class="dock">
+<button id="mic"></button><button id="deaf"></button><button id="screen"></button>
+<button id="toggleSide" data-icon="panel">小队 / 聊天</button><button id="leave" class="danger" data-icon="end">离开</button>
+</div></main>
+<dialog id="modal"><div class="row"><h2 id="heading"></h2><span class="spacer"></span><button id="close" class="plain" data-icon="close" title="关闭"></button></div>
+<form id="form"><section id="createForm" hidden><label id="pinBox" hidden>建房口令<input id="pin" type="password" autocomplete="off"></label><label>房间名称<input id="title" maxlength="20" placeholder="开黑小队" autocomplete="off"></label><p>房间包含 5 个小队。建房后，点击小队旁的铅笔可修改队名。</p></section>
+<section id="renameForm" hidden><label>小队名称<input id="squadName" maxlength="12" autocomplete="off" placeholder="输入新队名"></label><p>保存后所有成员都能看到新名字，当前通话不会中断。</p></section>
+<section id="joinForm" hidden><label>我的昵称<input id="joinNick" maxlength="14" autocomplete="off"></label><label>房间码或邀请链接<input id="code" autocomplete="off" placeholder="粘贴房间码或完整链接" maxlength="512" required></label>
+<p>进入后可以自由切换小队。跨服务器加入请粘贴完整邀请链接。</p></section>
+<section id="prefs" hidden>
+<label>麦克风<select id="micSelect"></select></label>
+<label>扬声器<select id="speakerSelect"></select></label>
+<p id="audioBeta"><b>网页音频诊断版 v18-schema3</b> · web-v18-schema3</p>
+
+<section class="adjust">
+<div class="row"><strong>麦克风调节</strong><span class="spacer"></span><button type="button" id="defaults" class="plain">恢复默认</button></div>
+<label for="volume">输入音量 <output id="volValue">100%</output></label>
+<input type="range" min="0" max="400" id="volume" step="1" value="100">
+<label for="sensitivity">说话阈值 <output id="gateValue">-48 dB</output></label>
+<input type="range" min="-65" max="-20" step="1" id="sensitivity" value="-48">
+<div id="settingsMeter"></div>
+<p><span id="micStatus">无输入</span> · 阈值越高，越能过滤小声响。拉到最左关闭。</p></section>
+<label>说话模式<select id="mode"><option value="open">自由说话</option><option value="hold">按住右 Ctrl 说话</option></select></label>
+<p id="modeTip"></p>
+<label class="line">智能降噪<input type="checkbox" id="noise" checked></label>
+<div id="shareOptions"><strong>屏幕共享 · 性能设置</strong>
+<div id="presets">
+<button type="button" data-q="fast" data-scene="motion">游戏<small>720p · 60 帧</small></button>
+<button type="button" data-q="full" data-scene="motion">高清游戏<small>1080p · 60 帧</small></button>
+<button type="button" data-q="1080" data-scene="text">文字 / 文档<small>1080p · 30 帧</small></button>
+</div>
+<label>共享场景<select id="shareScene"><option value="motion">游戏 / 视频 · 流畅优先</option><option value="text">文字 / 文档 · 清晰优先</option></select></label>
+<label>分辨率与帧率<select id="quality"><option value="540">省流 · 540p / 15 帧</option><option value="720">标准 · 720p / 30 帧</option><option value="1080">清晰 · 1080p / 30 帧</option><option value="fast">流畅 · 720p / 60 帧</option><option value="full">高清 · 1080p / 60 帧</option><option value="quick">实验 · 720p / 90 帧</option><option value="ultra">实验 · 1080p / 90 帧</option></select></label>
+<p id="shareHint">文字 / 文档优先清晰度，游戏 / 视频优先流畅度。共享声音需在浏览器的分享窗口中勾选。</p>
+<label class="line">显示自己的共享预览<input id="previewLocal" type="checkbox"></label>
+<label class="line">无人观看时暂停发送<input id="pauseUnused" type="checkbox" checked></label>
+<p>暂停时仍保留屏幕采集权限。有人观看会自动恢复，点「停止共享」可完全结束采集。</p>
+<label>编码偏好<select id="codecMode"><option value="auto">自动 · 优先低功耗</option><option value="h264">优先 H.264</option><option value="vp8">兼容 · VP8</option></select></label>
+<p id="codecNote">下次进入小队时生效。高帧率共享优先 H.264；是否启用硬件编码由浏览器和显卡决定。</p></div>
+<section id="audioDiag" class="adjust">
+<div class="row"><strong>远端音频诊断</strong><span class="spacer"></span><button type="button" id="audioDiagRefresh" class="plain">刷新</button><button type="button" id="audioDiagCopy" class="plain">复制</button><button type="button" id="audioDiagExport" class="plain" title="导出已脱敏的 WebRTC RTP/运行态 JSON 诊断（不含昵称、设备标识、IP 或本地路径）">导出诊断</button></div>
+<pre id="audioDiagText" tabindex="0" aria-label="远端音频诊断">打开设置后显示远端音频诊断。</pre>
+<p id="audioDiagUpdated">正在等待远端音频状态…</p>
+</section>
+</section>
+<section id="invitation" hidden><label>房间码<div class="row"><input id="roomCode" readonly><button id="copyCode" type="button" data-icon="copy">复制</button></div></label>
+<label id="addresses" hidden>主机地址<select id="host"></select></label>
+<label>邀请链接<div class="row"><input id="link" readonly><button type="button" id="copyLink" data-icon="copy">复制</button></div></label>
+<p id="help"></p><button id="enable" type="button" class="primary">开启局域网邀请</button><details id="cert" hidden><summary>查看主机证书指纹（SHA-256）</summary><p id="finger"></p></details></section>
+<p id="formError" hidden></p><button id="submit" class="primary" type="submit">确定</button>
+</form></dialog>
+<dialog id="serversBox" aria-labelledby="serversHeading">
+<div class="row"><h2 id="serversHeading">服务器管理</h2><span class="spacer"></span><button class="plain" id="serversClose" data-icon="close" aria-label="关闭"></button></div>
+<p id="serversHint">自动记住上次选择。移除旧服只影响本机列表，原始文件保留。</p>
+<div id="serverList"></div>
+<div id="serverEditor" hidden>
+<strong id="serverPreview"></strong>
+<label for="serverName">服务器别名</label>
+<input id="serverName" maxlength="24" placeholder="例：周末开黑" autocomplete="off">
+<div class="row"><button id="serverCancel">取消</button><button id="serverSave" class="primary">导入并切换</button></div>
+</div>
+<input hidden type="file" id="serverFile" accept=".team">
+<button id="serverImport" data-icon="plus">导入 .team 配置</button>
+<p id="serverPrivacy">仅导入可信来源的文件。记录保存在本机 Windows 账户下，房主配置请勿转发。</p>
+<div role="alert" id="serverError" hidden></div>
+</dialog>
+<div id="toast" role="status" hidden></div><div id="audios"></div><button hidden id="unlock">开启声音</button>
+</body></html>

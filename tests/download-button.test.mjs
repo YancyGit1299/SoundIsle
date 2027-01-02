@@ -1,4 +1,4 @@
-// Regression checks for the header direct-download CTA (web-v19-download1, rc.18).
+// Regression checks for the header direct-download CTA (web-v20-team1, rc.18 teammate ZIP).
 // Run with: node --test tests/download-button.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,10 +10,10 @@ const styleCssBytes = readFileSync(new URL('../site/style.css', import.meta.url)
 const styleCss = styleCssBytes.toString('utf8').replace(/\r\n/g, '\n');
 
 const VERSION = '0.2.0-rc.18';
-const ZIP = `SoundIsle-Windows-x64-portable-${VERSION}.zip`;
-const HREF = `/downloads/${ZIP}`;
-const TITLE = `下载 Windows 客户端 ${VERSION}（约 84 MB）`;
-const ARIA = `下载客户端：Windows ${VERSION}（约 84 MB）`;
+const ZIP = 'SoundIsle-rc18-队友包.zip';
+const HREF = '/downloads/SoundIsle-rc18-team.zip';
+const TITLE = `下载 Windows 客户端 ${VERSION} 队友包（含队友身份，解压即用，约 84 MB）`;
+const ARIA = `下载客户端：Windows ${VERSION} 队友包（含队友身份，解压即用，约 84 MB）`;
 const CTA_TEXT = '下载客户端';
 // The pre-release style.css must stay byte-identical so existing CSS cache entries remain valid.
 const STYLE_BASELINE_SHA256 = '6e220cae2c65a8fd21721655190dff7f5ff1743648a602f20f29ed84e5f59ae5';
@@ -50,7 +50,7 @@ const header = headerStart >= 0 && headerEnd > headerStart
 const cta = header.match(/<a\b[^>]*\bid="downloadClient"[^>]*>[\s\S]*?<\/a>/);
 const ctaOpen = cta ? cta[0].slice(0, cta[0].indexOf('>') + 1) : '';
 
-test('header downloads the Windows 0.2.0-rc.18 portable ZIP directly', () => {
+test('header downloads the ready-to-use Windows 0.2.0-rc.18 teammate ZIP directly', () => {
   assert.ok(cta, 'a #downloadClient anchor exists in the shared header');
   assert.match(ctaOpen, /^<a\b/, 'download control is a real anchor, not a scripted button');
   assert.equal(attr(ctaOpen, 'href'), HREF, 'exact root-relative download URL');
@@ -63,6 +63,7 @@ test('header downloads the Windows 0.2.0-rc.18 portable ZIP directly', () => {
   assert.doesNotMatch(ctaOpen, /\btarget=|\bonclick=|javascript:/, 'direct download without JS or a popup target');
   assert.doesNotMatch(attr(ctaOpen, 'href') || '', /^https?:|^\/\//, 'same-origin path keeps the download attribute effective');
   assert.doesNotMatch(html, /rc\.19/i, 'the page does not target the unreleased rc.19 client');
+  assert.doesNotMatch(html, /SoundIsle-Windows-x64-portable-0\.2\.0-rc\.18\.zip/, 'the public button must not point at the generic ZIP without a team config');
 });
 
 test('download CTA sits before 设置 in the shared header and serves both home and room views', () => {
@@ -122,5 +123,5 @@ test('audio tag and cache-busting query stay on v18-schema3 for the UI-only rele
   assert.match(html, /style\.css\?v=20270101-schema3/);
   assert.match(html, /<p id="audioBeta"><b>网页音频诊断版 v18-schema3<\/b> · web-v18-schema3<\/p>/);
   assert.equal((html.match(/20270101-schema3/g) || []).length, 3, 'only the three existing static asset queries carry the cache version');
-  assert.doesNotMatch(html, /v19-download1/, 'the package release id is not written into the page or audio diagnostics');
+  assert.doesNotMatch(html, /v20-team1/, 'the package release id is not written into the page or audio diagnostics');
 });
